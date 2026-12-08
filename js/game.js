@@ -22,6 +22,7 @@
   var ROT_MS = DATA.ROTATION.rotateIntervalMs;
   var REFILL_MS = DATA.MACHINE_REFILL_MS;
   var PITY_MAX = DATA.PITY_MAX;
+  var SECRET_COUNT = DOLLS.filter(function(d){ return d.grade === 'secret'; }).length;
 
   /* ---------- 저장 프로필 ---------- */
   var S = {
@@ -135,12 +136,22 @@
      마을 · 전광판
      ========================================================= */
   var bbIndex = 0, bbTimer = null;
+
+  /* 마을 게시판 아이콘 — OS 이모지 대신 쓰는 자체 SVG */
+  var BB_ICONS = {
+    town: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 11.2 12 3.4l9.4 7.8" fill="none" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10.2v9.4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9.4" fill="#fff2e4" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><rect x="9.4" y="14" width="5.2" height="6.6" rx="1.2" fill="#ff9ec6" stroke="#8a4f56" stroke-width="1.5"/></svg>',
+    claw: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6v6.2" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2.2" width="4" height="3" rx="1.4" fill="#b8a4d8" stroke="#8a4f56" stroke-width="1.4"/><path d="M9 9.2c-3 3-3.6 6.4-1.4 8.4M15 9.2c3 3 3.6 6.4 1.4 8.4" fill="none" stroke="#f5477b" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.8" fill="#ffcf5c" stroke="#8a4f56" stroke-width="1.3"/></svg>',
+    bowl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 12.6h15.2a7.6 6.4 0 0 1-7.6 6.2 7.6 6.4 0 0 1-7.6-6.2z" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.4 12.2h17.2" stroke="#8a4f56" stroke-width="2" stroke-linecap="round"/><path d="M8.2 9.4c0-2 1.8-2 1.8-4M12.4 9.4c0-2 1.8-2 1.8-4M16.2 9.4c0-2 1.8-2 1.8-4" fill="none" stroke="#f5477b" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffc7d8" stroke="#8a4f56" stroke-width="1.7"/><circle cx="12" cy="12" r="6" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.4"/><circle cx="12" cy="12" r="3" fill="#f5477b"/><circle cx="12" cy="12" r="1.1" fill="#fff6ea"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.5 6.2 6.6.4-5.2 4.3 1.7 6.4-5.6-3.7-5.6 3.7 1.7-6.4L2.9 9.4l6.6-.4z" fill="#ffe08a" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  };
+
   function renderBillboard(){
     var s = DATA.BILLBOARD_SLIDES[bbIndex % DATA.BILLBOARD_SLIDES.length];
     var inner = $('bbInner');
     inner.innerHTML =
       '<span class="bb-tag">' + s.tag + '</span>' +
-      '<span class="bb-emoji">' + s.emoji + '</span>' +
+      '<span class="bb-ico">' + (BB_ICONS[s.icon] || BB_ICONS.town) + '</span>' +
       '<span class="bb-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
     inner.style.setProperty('--bb-tint', s.tint);
     inner.classList.remove('swap');
@@ -170,29 +181,15 @@
     $('townCollected').textContent = collected + ' / ' + DOLLS.length;
     $('townPity').textContent = S.pity;
     $('townPotato').textContent = S.potatoTotal;
+    if($('townSecret')) $('townSecret').textContent = SECRET_COUNT;
 
-    var box = $('placeCards');
-    box.innerHTML = '';
+    /* 가게 이름판 — 문구는 DATA.TOWN_PLACES 하나에서만 고친다 */
     DATA.TOWN_PLACES.forEach(function(p){
-      var b = el('div', 'place');
-      b.style.setProperty('--tint', p.tint);
-      b.style.setProperty('--roof', p.roof);
-      b.setAttribute('role', 'button');
-      b.setAttribute('tabindex', '0');
-      b.innerHTML =
-        '<span class="sky"></span>' +
-        '<span class="shop">' +
-          '<span class="roof"></span><span class="body"></span>' +
-          '<span class="awning"></span><span class="sign">' + (p.id === 'diner' ? 'EAT' : 'CLAW') + '</span>' +
-          '<span class="win"></span><span class="emoji">' + p.emoji + '</span>' +
-        '</span>' +
-        '<h3>' + p.name + '</h3><p>' + p.sub + '</p>' +
-        '<span class="go">들어가기 →</span>';
-      b.addEventListener('click', function(){ showScreen(p.go); });
-      b.addEventListener('keydown', function(e){
-        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); showScreen(p.go); }
-      });
-      box.appendChild(b);
+      var node = document.querySelector('[data-place="' + p.id + '"]');
+      if(!node) return;
+      var nm = node.querySelector('.shop-name'), sub = node.querySelector('.shop-sub');
+      if(nm && p.name) nm.textContent = p.name;
+      if(sub && p.sub) sub.textContent = p.sub;
     });
 
     /* 마을 친구들 — 대표 인형 8종 미리보기 */
@@ -204,7 +201,7 @@
         var d2 = DOLLS_BY[id];
         if(!d2) return;
         var cell2 = el('div', 'ts-cell');
-        cell2.appendChild(makeThumb(id, 76));
+        cell2.appendChild(makeThumb(id, 128));
         var nm = el('b', '', d2.name);
         cell2.appendChild(nm);
         cell2.appendChild(el('small', '', stars5(d2.stars)));
@@ -1509,9 +1506,9 @@
   function applyTheme(mode){
     document.documentElement.setAttribute('data-theme', mode);
     S.theme = mode; saveProfile();
-    $('themeBtn').textContent = mode === 'light' ? '🌙' : '☀️';
+    $('themeBtn').classList.toggle('is-light', mode === 'light');
     var meta = document.querySelector('meta[name="theme-color"]');
-    if(meta) meta.setAttribute('content', mode === 'light' ? '#fdf6ff' : '#0a0714');
+    if(meta) meta.setAttribute('content', mode === 'light' ? '#fff8ee' : '#120b22');
   }
 
   /* =========================================================

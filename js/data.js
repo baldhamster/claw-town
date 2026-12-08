@@ -350,8 +350,8 @@
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', emoji:'🕹️', name:'인형 뽑기방', sub:'기계 6대 · 인형 56종', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
-    { id:'diner', emoji:'🍽️', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'기계 6대 · 마을 친구 56명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
   ];
 
   var DINER_MENU = [
@@ -371,13 +371,13 @@
     cutlet: { id:'cutlet', emoji:'🍛', name:'특식' }
   };
 
-  /* 마을 대문 전광판 — 30초마다 한 장씩 넘어간다 */
+  /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
   var BILLBOARD_SLIDES = [
-    { id:'open', tag:'NEW', emoji:'🏘️', title:'클로 타운 오픈!', body:'뽑기방 · 식당 · 감자 알바가 한 마을에', tint:'#ff4f96' },
-    { id:'refill', tag:'TIP', emoji:'🕹️', title:'기계 6대 · 10분마다 새 인형', body:'🎟️ 초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
-    { id:'diner', tag:'EAT', emoji:'🍛', title:'돈까스 특식 & 감자 깎기 알바', body:'특식으로 레어·시크릿 도전, 알바로 코인 벌기', tint:'#e08a2b' },
-    { id:'pity', tag:'TIP', emoji:'🎯', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
-    { id:'secret', tag:'SECRET', emoji:'🌟', title:'마을 시크릿관', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' }
+    { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
+    { id:'refill', tag:'TIP', icon:'claw', title:'기계 6대 · 10분마다 새 인형', body:'초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
+    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'특식으로 레어 친구에 도전하고, 알바로 코인을 모아요', tint:'#e08a2b' },
+    { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
+    { id:'secret', tag:'SECRET', icon:'star', title:'마을 시크릿관', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' }
   ];
 
   window.CLAW_DATA = {
