@@ -1604,7 +1604,7 @@
   }
 
   /* ---------- 껍질이 벗겨진 면적(%) — 칠한 자리를 격자로 세어 본다 ---------- */
-  var COVER_DONE = 80;      /* 80% 이상 벗겨야 완성 */
+  var COVER_DONE = 75;      /* 껍질 75% 이상 벗겨야 완성 */
   function buildCoverage(W, H){
     var GW = POT.GW, GH = POT.GH;
     POT.cov = new Uint8Array(GW * GH);
@@ -1624,7 +1624,7 @@
   function markCoverage(x, y, w){
     if(!POT.inBody || !POT.need) return;
     var GW = POT.GW, GH = POT.GH, W = POT.cw, H = POT.ch;
-    var r = w * 0.55;
+    var r = w * 0.72;
     var gx0 = Math.max(0, Math.floor((x - r) / W * GW));
     var gx1 = Math.min(GW - 1, Math.floor((x + r) / W * GW));
     var gy0 = Math.max(0, Math.floor((y - r) / H * GH));
@@ -1968,7 +1968,7 @@
     var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
     if(rx*rx + ry*ry > 1.02) return;
 
-    var w = Math.max(12, Math.min(24, 9 + dist*0.9));
+    var w = Math.max(13, Math.min(26, 10 + dist*0.9));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
     addPeelPoint(x, y, w);
 
