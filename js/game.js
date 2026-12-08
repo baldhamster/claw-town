@@ -572,9 +572,26 @@
   }
 
   /* 로비에서 기계를 골라 들어간다 */
+  /* 시즌 기계 운영 기간 — 데이터(season.start/end)만 고치면 열고 닫힌다 */
+  function seasonOpen(m){
+    if(!m || !m.season) return true;
+    var t = Date.now();
+    var s = m.season.start ? Date.parse(m.season.start) : -Infinity;
+    var e = m.season.end ? Date.parse(m.season.end) : Infinity;
+    return t >= s && t < e;
+  }
+  function seasonEnded(m){
+    if(!m || !m.season || !m.season.end) return false;
+    return Date.now() >= Date.parse(m.season.end);
+  }
+
   function enterMachine(mid){
     var target = MACHINE_BY[mid];
     if(target && target.locked){ toast('🎄 ' + target.name + '은 아직 준비 중이에요'); return; }
+    if(target && !seasonOpen(target)){
+      toast('🎄 ' + target.name + '은 ' + ((target.season && target.season.label) || '시즌') + '에만 열렸어요 · 모은 인형은 도감에 그대로 있어요');
+      return;
+    }
     if(mid && mid !== S.machine){
       if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
       try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
@@ -610,18 +627,21 @@
   function machineCard(m, live){
     var owned = m.pool.filter(function(d){ return foundOf(d.id); }).length;
     var rem = refillRemainFor(m.id);
+    var ended = seasonEnded(m);
+    var shut = m.locked || ended;
     var card = el('button', 'machine-card' + (m.id === S.machine ? ' now' : '') +
-      (m.locked ? ' is-locked' : '') + (m.cat === 'theme' ? ' is-theme' : ''));
+      (shut ? ' is-locked' : '') + (m.cat === 'theme' ? ' is-theme' : ''));
     card.type = 'button';
     card.style.setProperty('--tint', m.tint);
-    card.setAttribute('aria-label', m.name + (m.locked ? ' · 준비 중' : ' 뽑기 화면으로'));
+    card.setAttribute('aria-label', m.name + (m.locked ? ' · 준비 중' : (ended ? ' · 시즌 종료' : ' 뽑기 화면으로')));
 
     var badges = '';
     if(m.cat === 'theme'){
       badges += live ? '<span class="mc-live">LIVE</span>'
                      : '<span class="mc-wait">체험 가능</span>';
     }
-    if(m.cat === 'season' && !m.locked) badges += '<span class="mc-season">12월 한정</span>';
+    if(m.cat === 'season' && !m.locked && !ended) badges += '<span class="mc-season">시즌 한정</span>';
+    if(ended) badges += '<span class="mc-soon">시즌 종료</span>';
     if(m.locked) badges += '<span class="mc-soon">준비 중</span>';
 
     var thumbs = '';
@@ -642,8 +662,10 @@
         (m.locked
           ? '<span class="mc-count">' + (m.seasonNote || '곧 열려요') + '</span>'
           : '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + m.pool.length + '</span>' +
-            '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
-              (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>') +
+            (m.season
+              ? '<span class="mc-refill">' + (m.season.label || '시즌 한정') + (ended ? ' · 종료' : ' 운영') + '</span>'
+              : '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
+                (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>')) +
       '</span>';
 
     card.addEventListener('click', function(){ enterMachine(m.id); });
@@ -684,6 +706,7 @@
     var els = document.querySelectorAll('.mc-refill');
     for(var i=0;i<els.length;i++){
       var mid = els[i].getAttribute('data-mid');
+      if(!mid) continue;
       var rem = refillRemainFor(mid);
       els[i].textContent = rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem);
       els[i].classList.toggle('ready', rem <= 0);
@@ -732,6 +755,11 @@
     var m = machineById(S.machine);
     $('marqueeEmoji').innerHTML = machineIconHTML(m) || m.emoji;
     $('marqueeName').textContent = m.name;
+    var mqSeason = $('marqueeSeason');
+    if(mqSeason){
+      if(m.season && !seasonEnded(m)){ mqSeason.textContent = m.season.label || '시즌 한정'; mqSeason.hidden = false; }
+      else mqSeason.hidden = true;
+    }
     document.querySelector('.cabinet').style.setProperty('--tint', m.tint);
     applyMachineSkin(m);
 
@@ -1707,6 +1735,23 @@
     ctx.beginPath(); roundRectPath(ctx, ch.x0, ch.yTop, ch.x1-ch.x0, ch.yBot-ch.yTop, 10); ctx.stroke();
     ctx.restore();
     var skn = currentSkin();
+    if(skn && skn.decor && skn.decor.giftChute){
+      /* 선물상자 출구 — 레드 몸통에 금색 리본 테두리 */
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232,197,140,.95)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); roundRectPath(ctx, ch.x0 + 1.5, ch.yTop + 1.5,
+        ch.x1-ch.x0 - 3, ch.yBot-ch.yTop - 3, 9); ctx.stroke();
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.moveTo((ch.x0+ch.x1)/2, ch.yTop + 4); ctx.lineTo((ch.x0+ch.x1)/2, ch.yBot - 4);
+      ctx.stroke();
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ch.x0 + 4, ch.yTop + (ch.yBot-ch.yTop)*0.22);
+      ctx.lineTo(ch.x1 - 4, ch.yTop + (ch.yBot-ch.yTop)*0.22);
+      ctx.stroke();
+      ctx.restore();
+    }
     if(skn && skn.decor && skn.decor.cakeSheet){
       ctx.save();
       ctx.globalAlpha = 0.9;
@@ -1765,11 +1810,14 @@
       ctx.save(); ctx.fillStyle = stg; ctx.fillRect(0, g.railY, W, fy - g.railY); ctx.restore();
     }
 
-    /* 인형들 */
+    /* 인형들 — 스킨이 noDollShadow면 개별 타원 그림자를 그리지 않는다 */
+    var skNow = currentSkin();
+    var noDollShadow = !!(skNow && skNow.decor && skNow.decor.noDollShadow);
     var list = world.pit.slice().sort(function(a,b){ return a.y - b.y; });    for(var d=0; d<list.length; d++){
       var b = list[d];
       if(b.held) continue;
-      drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang, { shadow: (b.y + b.r*0.72) >= g.floorY });
+      drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang,
+        { shadow: !noDollShadow && (b.y + b.r*0.72) >= g.floorY });
     }
     /* 떨어지는 인형 */
     for(var k=0;k<world.dropping.length;k++){

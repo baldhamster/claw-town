@@ -888,44 +888,44 @@ html[data-theme="dark"] .cabinet[data-skin="magic_academy"] .cab-hint{ color:rgb
    ========================================================= */
 .cabinet[data-skin="christmas_workshop"]{
   background:
-    radial-gradient(120% 66% at 50% -18%, rgba(255,243,226,.85) 0%, rgba(255,243,226,0) 58%),
-    linear-gradient(168deg, #E0505A 0%, #C42F3A 42%, #8E1F28 100%);
+    radial-gradient(120% 66% at 50% -18%, rgba(255,250,245,.90) 0%, rgba(255,243,228,0) 60%),
+    linear-gradient(168deg, #D67C74 0%, #C85A54 44%, #A8453F 100%);
   box-shadow:
-    0 0 0 2px rgba(217,169,74,.58),
-    0 26px 62px rgba(48,8,14,.58),
+    0 0 0 2px rgba(232,197,140,.62),
+    0 26px 62px rgba(60,24,22,.50),
     inset 0 2px 0 rgba(255,255,255,.55),
-    inset 0 -14px 30px rgba(60,6,14,.36);
+    inset 0 -14px 30px rgba(110,40,38,.30);
 }
 html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"]{
   background:
-    radial-gradient(120% 66% at 50% -18%, rgba(255,220,170,.26) 0%, transparent 60%),
-    linear-gradient(168deg, #7E1B25 0%, #5E1119 48%, #3E0A10 100%);
+    radial-gradient(120% 66% at 50% -18%, rgba(255,213,138,.22) 0%, transparent 60%),
+    linear-gradient(168deg, #8E3A36 0%, #6E2A28 50%, #4E1C1C 100%);
   box-shadow:
-    0 0 0 2px rgba(217,169,74,.5),
-    0 26px 64px rgba(0,0,0,.66),
-    inset 0 2px 0 rgba(255,214,180,.18),
-    inset 0 -14px 30px rgba(0,0,0,.42);
+    0 0 0 2px rgba(232,197,140,.55),
+    0 26px 64px rgba(0,0,0,.62),
+    inset 0 2px 0 rgba(255,213,138,.20),
+    inset 0 -14px 30px rgba(0,0,0,.38);
 }
 /* 간판 — 크림 화이트 + 골드 테두리 + 짙은 레드 글씨 */
 .cabinet[data-skin="christmas_workshop"] .marquee{
-  background:linear-gradient(180deg, #FFFBF2 0%, #FFF3E2 58%, #F7E3C8 100%);
-  border-bottom:1.5px solid rgba(217,169,74,.75);
-  color:#8E1F28;
-  box-shadow:inset 0 -8px 16px rgba(217,169,74,.22), inset 0 2px 0 #fff;
+  background:linear-gradient(180deg, #FFFCF6 0%, #FFF3E4 58%, #F3E0C6 100%);
+  border-bottom:1.5px solid rgba(232,197,140,.85);
+  color:#A83F42;
+  box-shadow:inset 0 -8px 16px rgba(232,197,140,.26), inset 0 2px 0 #fff;
 }
 html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .marquee{
-  background:linear-gradient(180deg, #7A1A24, #5C1119);
-  border-bottom:1.5px solid rgba(217,169,74,.7);
-  color:#FFF3E2;
-  box-shadow:inset 0 -8px 16px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,214,180,.2);
+  background:linear-gradient(180deg, #8E3A36, #6E2A28);
+  border-bottom:1.5px solid rgba(232,197,140,.8);
+  color:#FFF3E4;
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,213,138,.24);
 }
 /* 지붕에 쌓인 눈 — 기계 위면과 간판 상단 */
 .cabinet.sk-snowCap::before{
   content:""; position:absolute; left:3px; right:3px; top:2px; height:25px; pointer-events:none; z-index:3;
   border-radius:29px 29px 0 0;
   background-image:
-    radial-gradient(circle at 50% 100%, #FFFFFF 0 11.5px, rgba(255,255,255,0) 12px),
-    linear-gradient(#FFFFFF, #FFFFFF);
+    radial-gradient(circle at 50% 100%, #FFFAF5 0 11.5px, rgba(255,250,245,0) 12px),
+    linear-gradient(#FFFAF5, #FFFAF5);
   background-size:23px 14px, 100% 12px;
   background-position:0 100%, 0 0;
   background-repeat:repeat-x, no-repeat;
@@ -935,44 +935,50 @@ html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .marquee{
 .cabinet.sk-candyCane::after{
   content:""; position:absolute; inset:30px 0 34px; pointer-events:none; z-index:1; border-radius:0 0 28px 28px;
   background-image:
-    repeating-linear-gradient(-45deg, #FFF3E2 0 7px, #D63A46 7px 14px),
-    repeating-linear-gradient(-45deg, #FFF3E2 0 7px, #D63A46 7px 14px);
+    repeating-linear-gradient(-45deg, #FFFAF5 0 7px, #C85A54 7px 14px),
+    repeating-linear-gradient(-45deg, #FFFAF5 0 7px, #C85A54 7px 14px);
   background-size:12px 100%, 12px 100%;
   background-position:left top, right top;
   background-repeat:no-repeat;
-  box-shadow:0 0 0 1px rgba(217,169,74,.35);
-  opacity:.92;
+  box-shadow:0 0 0 1px rgba(232,197,140,.45);
+  opacity:.95;
 }
 /* 간판 아래 전구 가랜드 — 소나무 잎 사이로 금빛·빨강 전구 */
 .cabinet.sk-garland .marquee::before{
   content:""; position:absolute; left:-1px; right:-1px; bottom:-1px; height:14px; z-index:4; pointer-events:none;
   background-image:
-    radial-gradient(circle at 6px 7px, #FFD86B 0 3.1px, rgba(255,216,107,0) 3.6px),
-    radial-gradient(circle at 18px 8px, #FF7A7A 0 2.8px, rgba(255,122,122,0) 3.3px),
-    radial-gradient(circle at 50% 0, #2F6B47 0 6.6px, rgba(47,107,71,0) 7.1px);
+    radial-gradient(circle at 6px 7px, #FFD58A 0 3.1px, rgba(255,213,138,0) 3.6px),
+    radial-gradient(circle at 18px 8px, #C85A54 0 2.8px, rgba(200,90,84,0) 3.3px),
+    radial-gradient(circle at 50% 0, #718568 0 6.6px, rgba(113,133,104,0) 7.1px);
   background-size:24px 14px, 24px 14px, 14px 14px;
   background-repeat:repeat-x;
-  filter:drop-shadow(0 0 5px rgba(255,200,120,.5)) drop-shadow(0 2px 3px rgba(10,40,24,.45));
+  filter:drop-shadow(0 0 5px rgba(255,213,138,.55)) drop-shadow(0 2px 3px rgba(40,60,40,.35));
 }
 .cabinet.sk-garland .mq-bulbs{ display:none; }
 .cabinet[data-skin="christmas_workshop"] .glass{
-  box-shadow:inset 0 0 0 1.5px rgba(217,169,74,.5), inset 0 14px 22px rgba(255,190,150,.14);
+  box-shadow:inset 0 0 0 1.5px rgba(232,197,140,.62), inset 0 14px 22px rgba(232,197,140,.16);
 }
 /* 버튼 — 산타 레드 / 크림 + 금색 화살표 */
 .cabinet[data-skin="christmas_workshop"] .ctl.grab{
-  background:linear-gradient(180deg, #F0737C, #C8323C 48%, #8E1F28);
-  color:#FFF6E8; text-shadow:0 1px 0 rgba(80,10,16,.4);
-  border:1px solid rgba(217,169,74,.65);
-  box-shadow:0 5px 0 #6E1620, 0 12px 26px rgba(200,50,60,.42), inset 0 1px 0 rgba(255,255,255,.45);
+  background:linear-gradient(180deg, #C8595B, #A83F42 48%, #8A3134);
+  color:#FFF6EC; text-shadow:0 1px 0 rgba(90,24,26,.42);
+  border:1px solid rgba(232,197,140,.75);
+  box-shadow:0 5px 0 #74282B, 0 12px 26px rgba(168,63,66,.38), inset 0 1px 0 rgba(255,255,255,.45);
 }
 .cabinet[data-skin="christmas_workshop"] .ctl.move{
-  background:linear-gradient(180deg, #FFFDF6, #FFF3E2 58%, #F3DFC0);
-  color:#8E1F28;
-  border:1px solid rgba(217,169,74,.55);
-  box-shadow:0 5px 0 #D9C29A, 0 10px 20px rgba(120,60,40,.2);
+  background:linear-gradient(180deg, #FFFDF8, #FFF3E4 58%, #EAD8C1);
+  color:#A83F42;
+  border:1px solid rgba(232,197,140,.65);
+  box-shadow:0 5px 0 #D6C0A0, 0 10px 20px rgba(120,70,50,.18);
 }
-.cabinet[data-skin="christmas_workshop"] .cab-hint{ color:rgba(255,243,226,.86); }
-html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .cab-hint{ color:rgba(255,230,205,.72); }
+.cabinet[data-skin="christmas_workshop"] .cab-hint{ color:rgba(255,243,228,.88); }
+html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .cab-hint{ color:rgba(255,236,214,.74); }
+
+/* 간판의 시즌 한정 배지 */
+.mq-season{ font-size:9.5px; font-weight:900; letter-spacing:.02em; padding:2px 7px; border-radius:999px;
+  color:#FFF6EC; background:linear-gradient(90deg, #C85A54, #718568);
+  box-shadow:0 2px 8px rgba(150,70,60,.35); white-space:nowrap; }
+html[data-theme="dark"] .mq-season{ color:#FFF6EC; }
 
 /* =========================================================
    로비 3분류 — 상시 / 테마 / 시즌
@@ -992,8 +998,8 @@ html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .cab-hint{ colo
 .mc-wait{ font-size:9px; font-weight:800; letter-spacing:-0.01em; color:var(--dim);
   border:1px solid var(--line); padding:2px 7px; border-radius:999px; }
 .mc-season{ font-size:9px; font-weight:900; letter-spacing:.04em; color:#fff;
-  background:linear-gradient(90deg,#C8323C,#2F6B47); padding:2.5px 7px; border-radius:999px;
-  box-shadow:0 3px 10px rgba(160,40,50,.4); }
+  background:linear-gradient(90deg,#C85A54,#718568); padding:2.5px 7px; border-radius:999px;
+  box-shadow:0 3px 10px rgba(150,70,60,.38); }
 .mc-soon{ font-size:9px; font-weight:800; color:var(--ink);
   background:color-mix(in srgb, var(--tint) 30%, var(--panel2)); border:1px solid var(--line);
   padding:2px 7px; border-radius:999px; }

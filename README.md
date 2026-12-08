@@ -99,10 +99,16 @@ claw-town/
 
 ### 🎄 시즌 뽑기 (1대 · 12종 · 12월 한정)
 
-**🎅 산타의 선물 공방 (12)**
-산타 곰돌이 · 꼬마 루돌프 · 눈송이 토끼 · 목도리 펭귄 · 진저브레드 쿠키 · 크리스마스 트리냥 · 선물상자 햄스터 · 핫초코 수달 · 호두까기 병정 · 눈꽃 발레리나 · **크리스마스 요정(시크릿)** · **성야의 천사(시크릿)**
+**🎅 산타의 선물 공방 (12)** — 12월 한정. 운영 기간은 `data.js`의 `season.start/end`로 바꿉니다(12.01~12.31).
 
-기계 스킨 `christmas_workshop` — 크리스마스 레드·크림 화이트·골드 팔레트, 지붕에 쌓인 눈(`snowCap`), 캔디 케인 기둥(`candyCane`), 전구 가랜드(`garland`), 벽의 눈송이(`snowGlass`)와 휘날리는 눈(`snowFall`), 집게의 리본(`clawBow`).
+- ★ 노멀(4) — `xmas_santa_bear` 산타 곰돌이 · `xmas_rudolph` 꼬마 루돌프 · `xmas_snow_bunny` 눈송이 토끼 · `xmas_penguin` 목도리 펭귄
+- ★★ 보통(4) — `xmas_gingerbread` 진저브레드 쿠키 · `xmas_tree_cat` 크리스마스 트리냥 · `xmas_gift_hamster` 선물상자 햄스터 · `xmas_cocoa_otter` 핫초코 수달
+- ★★★ 레어(3) — `xmas_nutcracker` 호두까기 병정 · `xmas_ballerina` 눈꽃 발레리나 · `xmas_fairy` 크리스마스 요정
+- ★★★★ 시크릿(1) — `xmas_angel` 성야의 천사
+
+기계 스킨 `christmas_workshop` — 지시서 팔레트(빈티지 레드 `#C85A54` · 모스그린 `#718568` · 샴페인 골드 `#E8C58C` · 아이보리 `#FFF3E4` · 크림 베이지 `#EAD8C1` · 스노우 화이트 `#FFFAF5` · 딥레드 `#A83F42` · 웜 골드 `#FFD58A`),
+지붕에 쌓인 눈(`snowCap`), 캔디 케인 기둥(`candyCane`), 전구 가랜드(`garland`), 벽의 눈송이(`snowGlass`)와 휘날리는 눈(`snowFall`), 집게의 리본(`clawBow`), 선물상자 출구(`giftChute`).
+나이트 모드에서도 기계 안쪽은 따뜻한 아이보리로 밝게 유지하고, 인형마다 개별 타원 그림자는 그리지 않습니다(`noDollShadow`).
 
 ## 🏠 마이룸
 
@@ -207,7 +213,7 @@ skin: {
 - `palette`는 `--sk-*` CSS 변수로 내려가 간판·버튼·테두리 색을 바꿉니다(`css/app.css`의 `cabinet[data-skin]` 규칙).
 - `decor`는 장식 레이어 on/off — `sk-creamWave`·`sk-icing`·`sk-cakeSheet`·`sk-fruit`·`sk-sugarLights` 클래스로 붙습니다.
   꿈나라(`cloudWave`·`moonGlyph`·`starLights`·`constellation`·`cloudFloor`·`moonGlow`)와 마법학교(`goldTrim`·`archTrim`·`candleGlyph`·`gemStuds`·`archWindow`·`magicCircle`·`library`),
-  산타의 선물 공방(`snowCap`·`candyCane`·`garland`·`bellGlyph`·`snowGlass`·`snowFall`·`clawBow`)도 같은 규칙입니다.
+  산타의 선물 공방(`snowCap`·`candyCane`·`garland`·`bellGlyph`·`snowGlass`·`snowFall`·`clawBow`·`giftChute`·`noDollShadow`)도 같은 규칙입니다.
 - `scene`은 기계 안쪽(유리·바닥·배출구·집게)을 그리는 캔버스 색이고, `fx`는 획득 연출(설탕 별·시크릿 금빛)입니다. 물리·조작은 기계와 무관하게 그대로입니다.
 - 아이콘은 이모지 대신 `icon:'cake'` 같은 SVG 키(`game.js`의 `MACHINE_ICONS`)를 씁니다.
 - 테마 기계 인형은 `imgBoost`(기본 1.15)로 표시 배율만 올려 기본 인형과 체감 크기를 맞춥니다. 도감 id·물리·확률은 그대로입니다.
