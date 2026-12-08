@@ -1273,7 +1273,7 @@
      ========================================================= */
   var POT = {
     active:false, left:0, timer:null, kind:'normal', peeled:0, total:100,
-    strokes:[], pile:[], fx:[], specks:[], eyes:[],
+    paths:[], curPath:null, pile:[], fx:[], specks:[], eyes:[],
     x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
     dragging:false, lastX:0, lastY:0, msg:'', raf:null, lastT:0,
     px:-999, py:-999, ang:-0.5, hover:false, swish:0, t:0
@@ -1484,7 +1484,7 @@
     POT.kind = r < 0.12 ? 'rotten' : (r < 0.24 ? 'golden' : 'normal');
     POT.peeled = 0;
     POT.complete = false;
-    POT.strokes = [];
+    POT.paths = []; POT.curPath = null; POT.lastPoint = null;
     POT.pile = [];
     POT.fx = [];
     POT.swish = 0;
@@ -1535,21 +1535,35 @@
     c.restore();
   }
 
-  /* 껍질이 벗겨진 자리 — 삐죽삐죽한 단면이 남도록 도장처럼 찍는다 */
-  function stampStroke(c, st, color, grow, alpha){
-    var dx = st.x1 - st.x0, dy = st.y1 - st.y0;
-    var len = Math.hypot(dx, dy);
-    var n = Math.max(3, Math.min(48, Math.ceil(len / Math.max(1.6, st.w*0.16))));
-    var old = c.globalAlpha;
-    if(alpha !== undefined) c.globalAlpha = alpha;
-    c.fillStyle = color;
-    for(var i=0;i<=n;i++){
-      var t = i/n;
-      var x = st.x0 - POT.x + dx*t, y = st.y0 - POT.y + dy*t;
-      var r = st.w*0.5*grow*(0.95 + 0.09*Math.sin(i*1.9 + st.seed));
-      c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+  /* 껍질이 벗겨진 자리 — 필러가 지나간 길을 따라 이어진 띠 */
+  function drawPeelPath(c, pth, color, grow){
+    var pts = pth.pts;
+    if(!pts || !pts.length) return;
+    c.strokeStyle = color;
+    c.lineWidth = Math.max(1.5, pth.w + (grow || 0));
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    var x0 = pts[0].x - POT.x, y0 = pts[0].y - POT.y;
+    c.moveTo(x0, y0);
+    if(pts.length === 1){ c.lineTo(x0 + 0.4, y0 + 0.4); }
+    else {
+      for(var i=1;i<pts.length;i++){
+        var x = pts[i].x - POT.x, y = pts[i].y - POT.y;
+        c.lineTo(x, y);
+      }
     }
-    c.globalAlpha = old;
+    c.stroke();
+  }
+  function addPeelPoint(x, y, w){
+    if(!POT.curPath || POT.curPath.pts.length >= 46){
+      POT.curPath = { w: w, pts: [] };
+      POT.paths.push(POT.curPath);
+      if(POT.paths.length > 46) POT.paths.shift();
+      var prev = POT.lastPoint;
+      if(prev) POT.curPath.pts.push({ x: prev.x, y: prev.y });
+    }
+    POT.curPath.pts.push({ x: x, y: y });
+    POT.lastPoint = { x: x, y: y };
   }
 
   /* ---------- 필러 ---------- */
@@ -1681,14 +1695,14 @@
     /* 껍질 벗긴 자리 — 필러가 지나간 길 */
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
     c.lineCap = 'round'; c.lineJoin = 'round';
-    POT.strokes.forEach(function(st){
-      stampStroke(c, st, 'rgba(' + sk.edge + ',.55)', 1.16);
+    POT.paths.forEach(function(pth){
+      drawPeelPath(c, pth, 'rgba(' + sk.edge + ',.5)', 3.4);
     });
-    POT.strokes.forEach(function(st){
-      stampStroke(c, st, sk.flesh2, 1.0);
+    POT.paths.forEach(function(pth){
+      drawPeelPath(c, pth, sk.flesh2, 0);
     });
-    POT.strokes.forEach(function(st){
-      stampStroke(c, st, sk.flesh1, 0.58, 0.55);
+    POT.paths.forEach(function(pth){
+      drawPeelPath(c, pth, sk.flesh1, -pth.w*0.45);
     });
     c.restore();
 
@@ -1822,10 +1836,9 @@
     var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
     if(rx*rx + ry*ry > 1.02) return;
 
-    var w = Math.max(11, Math.min(26, 8 + dist*0.95));
+    var w = Math.max(12, Math.min(24, 9 + dist*0.9));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
-    if(POT.strokes.length > 120) POT.strokes.shift();
-    POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w, seed:Math.random()*6.28 });
+    addPeelPoint(x, y, w);
 
     var sk = potSkin(POT.kind);
     /* 껍질 리본 + 부스러기 */
@@ -1915,7 +1928,7 @@
     if(POT.kind !== 'rotten'){ return; }
     $('potatoMsg').textContent = '썩은 감자를 버렸어요';
     toast('썩은 감자를 버렸어요');
-    POT.strokes = []; POT.pile = []; POT.peeled = 0;
+    POT.paths = []; POT.curPath = null; POT.pile = []; POT.peeled = 0;
     newPotato();
   }
 
@@ -1985,6 +1998,8 @@
     try { potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId); } catch(err){}
     POT.dragging = true;
     POT.lastX = p.x; POT.lastY = p.y;
+    POT.curPath = null;
+    POT.lastPoint = null;
     peelAt(p.x, p.y, 4, p.x - 3, p.y + 2);
   });
   potCanvas.addEventListener('pointermove', function(e){
