@@ -1349,8 +1349,10 @@
      ========================================================= */
   var POT = {
     active:false, left:0, timer:null, kind:'normal', peeled:0, total:100,
-    paths:[], curPath:null, pile:[], fx:[], specks:[], eyes:[],
+    paths:[], curPath:null, pile:[], fx:[], specks:[], eyes:[], smudge:[],
+    cov:null, inBody:null, need:0, have:0, cw:0, ch:0,
     x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
+    GW:46, GH:36,
     dragging:false, lastX:0, lastY:0, msg:'', raf:null, lastT:0,
     px:-999, py:-999, ang:-0.5, hover:false, swish:0, t:0
   };
@@ -1363,6 +1365,7 @@
       potCanvas.width = Math.round(W*d); potCanvas.height = Math.round(H*d);
     }
     potCtx.setTransform(d,0,0,d,0,0);
+    POT.cw = W; POT.ch = H;
     return { W:W, H:H };
   }
 
@@ -1570,6 +1573,7 @@
     POT.y = sz.H*0.52;
     POT.rot = rnd(-0.22, 0.22);
     POT.total = 100;
+    buildCoverage(sz.W, sz.H);
     /* 흙 묻은 껍질 반점 — 감자마다 새로 */
     POT.specks = [];
     for(var i=0;i<48;i++){
@@ -1599,8 +1603,45 @@
     drawPotato(); updatePeelBar();
   }
 
+  /* ---------- 껍질이 벗겨진 면적(%) — 칠한 자리를 격자로 세어 본다 ---------- */
+  var COVER_DONE = 80;      /* 80% 이상 벗겨야 완성 */
+  function buildCoverage(W, H){
+    var GW = POT.GW, GH = POT.GH;
+    POT.cov = new Uint8Array(GW * GH);
+    POT.inBody = new Uint8Array(GW * GH);
+    POT.need = 0; POT.have = 0;
+    var cos = Math.cos(-POT.rot), sin = Math.sin(-POT.rot);
+    for(var gy=0; gy<GH; gy++){
+      for(var gx=0; gx<GW; gx++){
+        var cx = (gx + 0.5) / GW * W, cy = (gy + 0.5) / GH * H;
+        var dx = (cx - POT.x) / POT.rx, dy = (cy - POT.y) / POT.ry;
+        var lx = dx*cos - dy*sin, ly = dx*sin + dy*cos;
+        if(lx*lx + ly*ly <= 1){ POT.inBody[gy*GW + gx] = 1; POT.need++; }
+      }
+    }
+    POT.peeled = 0;
+  }
+  function markCoverage(x, y, w){
+    if(!POT.inBody || !POT.need) return;
+    var GW = POT.GW, GH = POT.GH, W = POT.cw, H = POT.ch;
+    var r = w * 0.55;
+    var gx0 = Math.max(0, Math.floor((x - r) / W * GW));
+    var gx1 = Math.min(GW - 1, Math.floor((x + r) / W * GW));
+    var gy0 = Math.max(0, Math.floor((y - r) / H * GH));
+    var gy1 = Math.min(GH - 1, Math.floor((y + r) / H * GH));
+    for(var gy=gy0; gy<=gy1; gy++){
+      for(var gx=gx0; gx<=gx1; gx++){
+        var i = gy*GW + gx;
+        if(!POT.inBody[i] || POT.cov[i]) continue;
+        var cx = (gx + 0.5) / GW * W, cy = (gy + 0.5) / GH * H;
+        if(Math.hypot(cx - x, cy - y) <= r){ POT.cov[i] = 1; POT.have++; }
+      }
+    }
+    POT.peeled = POT.have / POT.need * 100;
+  }
+
   function updatePeelBar(){
-    var pct = POT.kind === 'rotten' ? 0 : Math.min(100, POT.peeled / POT.total * 100);
+    var pct = POT.kind === 'rotten' ? 0 : Math.min(100, POT.peeled);
     $('peelBar').style.width = pct + '%';
   }
 
@@ -1652,7 +1693,7 @@
   function drawPeeler(c, x, y, ang){
     c.save();
     c.translate(x, y); c.rotate(ang);
-    c.scale(1.6, 1.6);
+    c.scale(2.0, 2.0);
     c.globalAlpha = .97;
     /* 그림자 */
     c.fillStyle = 'rgba(60,30,10,.18)';
@@ -1958,11 +1999,11 @@
       });
     }
 
-    POT.peeled += Math.min(30, dist) * 0.30 + 0.5;
     POT.swish = 180;
+    markCoverage(x, y, w);
     updatePeelBar();
     drawPotato();
-    if(POT.peeled >= POT.total) completePotato();
+    if(POT.peeled >= COVER_DONE) completePotato();
   }
 
   function completePotato(){
