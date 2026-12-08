@@ -922,6 +922,7 @@ html[data-theme="dark"] .cabinet[data-skin="christmas_workshop"] .marquee{
 /* 지붕에 쌓인 눈 — 기계 위면과 간판 상단 */
 .cabinet.sk-snowCap::before{
   content:""; position:absolute; left:3px; right:3px; top:2px; height:25px; pointer-events:none; z-index:3;
+  border-radius:29px 29px 0 0;
   background-image:
     radial-gradient(circle at 50% 100%, #FFFFFF 0 11.5px, rgba(255,255,255,0) 12px),
     linear-gradient(#FFFFFF, #FFFFFF);
