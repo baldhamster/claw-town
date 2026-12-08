@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>미리보기 (임시)</title>
+<style>
+  html,body{margin:0;background:#2a2433;font-family:system-ui,sans-serif;}
+  .wrap{display:flex;gap:14px;padding:10px;align-items:flex-start;}
+  .phone{position:relative;background:#000;border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+  iframe{border:0;display:block;border-radius:16px;background:#fff;}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="phone"><iframe id="f"></iframe></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+const theme = q.get('t') === 'dark' ? 'dark' : 'light';
+const screen = q.get('s') || 'town';
+const peel = q.get('peel') === '1';
+const w = +(q.get('w') || 390);
+const h = +(q.get('h') || 844);
+const f = document.getElementById('f');
+f.style.width = w + 'px';
+f.style.height = h + 'px';
+f.src = './index.html?preview=' + Date.now();
+
+function fire(cv, type, x, y) {
+  cv.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, clientX: x, clientY: y,
+    pointerId: 1, pointerType: 'touch', isPrimary: true
+  }));
+}
+
+f.addEventListener('load', () => {
+  const win = f.contentWindow, doc = f.contentDocument;
+  setTimeout(() => {
+    // 테마
+    if (doc.documentElement.dataset.theme !== theme) doc.getElementById('themeBtn').click();
+    const G = win.ClawTown.game;
+    if (screen !== 'town') G.showScreen(screen);
+    if (screen === 'diner' && peel) {
+      setTimeout(() => {
+        doc.getElementById('btnPotato').click();
+        setTimeout(() => {
+          const cv = doc.getElementById('potato');
+          const r = cv.getBoundingClientRect();
+          const P = G.potato;
+          const cx = r.left + P.x, cy = r.top + P.y;
+          const rx = P.rx * 0.72, ry = P.ry * 0.6;
+          // 위에서 아래로 껍질을 벗겨 나간다
+          let i = 0;
+          const steps = 26;
+          const tick = () => {
+            if (i >= steps) { doc.body.dataset.done = '1'; return; }
+            const t = i / steps;
+            const x = cx - rx + (t * 2 * rx);
+            const y = cy - ry * 0.55 + Math.sin(t * Math.PI * 2) * ry * 0.42;
+            fire(cv, 'pointerdown', x, y);
+            fire(cv, 'pointermove', x + 5, y + 3);
+            fire(cv, 'pointermove', x + 9, y + 6);
+            i++;
+            setTimeout(tick, 26);
+          };
+          tick();
+        }, 500);
+      }, 300);
+    }
+    document.title = 'ready';
+  }, 700);
+});
+</script>
+</body>
+</html>

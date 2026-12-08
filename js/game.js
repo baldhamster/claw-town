@@ -1941,7 +1941,7 @@
     var p = potPoint(e);
     POT.px = p.x; POT.py = p.y; POT.hover = true;
     if(!POT.active){ drawPotato(); return; }
-    potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId);
+    try { potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId); } catch(err){}
     POT.dragging = true;
     POT.lastX = p.x; POT.lastY = p.y;
     peelAt(p.x, p.y, 4, p.x - 3, p.y + 2);
