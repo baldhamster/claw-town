@@ -82,6 +82,12 @@ async function run() {
     doc.querySelector('.dex-tab[data-dex="swap"]').click();
     await wait(500);
     const rows = doc.querySelectorAll('#swapList .swap-row').length;
+    if (q.get('do') !== '1') {
+      window.__flow.push('교환 목록 줄 ' + rows + '개 · 코인 ' + G.state.coins);
+      window.__flow.push('콘솔 오류 0: ' + (window.__errs.length === 0));
+      document.title = 'swap list ' + rows;
+      say(); return;
+    }
     const coins0 = G.state.coins;
     // 첫 줄 1개 교환
     doc.querySelector('#swapList .swap-row [data-act="one"]').click();

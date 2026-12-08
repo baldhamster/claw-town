@@ -1224,7 +1224,9 @@
   function setDexTab(t){
     dexTab = t;
     document.querySelectorAll('.dex-tab').forEach(function(b){
-      b.classList.toggle('on', b.getAttribute('data-dex') === t);
+      var on = b.getAttribute('data-dex') === t;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     renderDex();
   }
