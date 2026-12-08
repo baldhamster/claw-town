@@ -1528,30 +1528,35 @@
     c.lineCap = 'round';
     c.strokeStyle = col; c.lineWidth = Math.max(1.8, r*0.46);
     c.beginPath(); c.arc(0, 0, r, Math.PI*0.12, Math.PI*1.35); c.stroke();
-    c.strokeStyle = hi; c.lineWidth = Math.max(0.9, r*0.16);
-    c.beginPath(); c.arc(0, 0, r*0.98, Math.PI*0.35, Math.PI*0.95); c.stroke();
+    c.globalAlpha = .55;
+    c.strokeStyle = hi; c.lineWidth = Math.max(0.8, r*0.14);
+    c.beginPath(); c.arc(0, 0, r*0.98, Math.PI*0.35, Math.PI*0.9); c.stroke();
+    c.globalAlpha = 1;
     c.restore();
   }
 
   /* 껍질이 벗겨진 자리 — 삐죽삐죽한 단면이 남도록 도장처럼 찍는다 */
-  function stampStroke(c, st, color, grow){
+  function stampStroke(c, st, color, grow, alpha){
     var dx = st.x1 - st.x0, dy = st.y1 - st.y0;
     var len = Math.hypot(dx, dy);
-    var n = Math.max(3, Math.min(26, Math.ceil(len / Math.max(2.2, st.w*0.22))));
+    var n = Math.max(3, Math.min(48, Math.ceil(len / Math.max(1.6, st.w*0.16))));
+    var old = c.globalAlpha;
+    if(alpha !== undefined) c.globalAlpha = alpha;
     c.fillStyle = color;
     for(var i=0;i<=n;i++){
       var t = i/n;
       var x = st.x0 - POT.x + dx*t, y = st.y0 - POT.y + dy*t;
-      var r = st.w*0.5*grow*(0.84 + 0.22*Math.sin(i*2.1 + st.seed));
+      var r = st.w*0.5*grow*(0.95 + 0.09*Math.sin(i*1.9 + st.seed));
       c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
     }
+    c.globalAlpha = old;
   }
 
   /* ---------- 필러 ---------- */
   function drawPeeler(c, x, y, ang){
     c.save();
     c.translate(x, y); c.rotate(ang);
-    c.scale(1.35, 1.35);
+    c.scale(1.6, 1.6);
     c.globalAlpha = .97;
     /* 그림자 */
     c.fillStyle = 'rgba(60,30,10,.18)';
@@ -1677,13 +1682,13 @@
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
     c.lineCap = 'round'; c.lineJoin = 'round';
     POT.strokes.forEach(function(st){
-      stampStroke(c, st, 'rgba(' + sk.edge + ',.6)', 1.32);
+      stampStroke(c, st, 'rgba(' + sk.edge + ',.55)', 1.16);
     });
     POT.strokes.forEach(function(st){
       stampStroke(c, st, sk.flesh2, 1.0);
     });
     POT.strokes.forEach(function(st){
-      stampStroke(c, st, sk.flesh1, 0.62);
+      stampStroke(c, st, sk.flesh1, 0.58, 0.55);
     });
     c.restore();
 
@@ -1819,7 +1824,7 @@
 
     var w = Math.max(11, Math.min(26, 8 + dist*0.95));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
-    if(POT.strokes.length > 160) POT.strokes.shift();
+    if(POT.strokes.length > 120) POT.strokes.shift();
     POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w, seed:Math.random()*6.28 });
 
     var sk = potSkin(POT.kind);
