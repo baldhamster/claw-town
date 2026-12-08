@@ -681,7 +681,7 @@ html[data-theme="dark"] .cabinet[data-skin] .marquee{
 /* 간판 아래 물결치는 생크림 테두리 */
 .cabinet.sk-creamWave .marquee::before{
   content:""; position:absolute; left:0; right:0; bottom:0; height:13px; z-index:2; pointer-events:none;
-  background:radial-gradient(circle at 50% 0, var(--sk-cream, #FFF3DC) 0 6.4px, transparent 7px) 0 0/17px 13px repeat-x;
+  background:radial-gradient(circle at 50% 0, var(--sk-cream, #FFF3DC) 0 8.4px, transparent 8.9px) 0 -1px/17px 15px repeat-x;
 }
 /* 설탕 사탕 포인트 조명 — 생크림 테두리를 따라 */
 .cabinet.sk-sugarLights .mq-bulbs{ left:30px; right:30px; top:auto; bottom:1px; justify-content:space-between; }
@@ -699,7 +699,7 @@ html[data-theme="dark"] .cabinet[data-skin] .marquee{
 .cabinet[data-skin] .glass{ margin-top:4px; }
 .cabinet.sk-icing .glass::before{
   content:""; position:absolute; left:0; right:0; top:0; height:22px; z-index:2; pointer-events:none;
-  background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--sk-main, #F5A9C4) 84%, #fff) 0 8.5px, transparent 9px) 0 0/25px 17px repeat-x;
+  background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--sk-main, #F5A9C4) 84%, #fff) 0 12.2px, transparent 12.7px) 0 -1px/25px 22px repeat-x;
   filter:drop-shadow(0 2px 2px rgba(180,70,100,.16));
 }
 /* 하단 케이크 시트 층 */
