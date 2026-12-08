@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 99종 · 기계 10대(상시3·테마3·시즌1) · 전광판
+   data.js — 클로 타운 오리지널 인형 111종 · 기계 7대(상시3·테마3·시즌1) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -618,11 +618,85 @@
       img:'assets/dolls/guardian_phoenix.png', imgScale:2.04,
       c:{body:'#fff0d8',top:'#ffffff',dark:'#f2d0a8',belly:'#fffaf0',accent:'#e8506e',accent2:'#dfc080',eye:'#5a3a2a',blush:'#f4a3b0'},
       desc:'황금빛과 코랄 핑크가 어우러진 화려한 날개와 꼬리를 가진 전설의 불사조 인형. 이마엔 분홍 보석이 박혀 있고, 긴 꼬리깃이 별처럼 흩날려요.',
-      tip:'날개와 꼬리가 아주 넓어 집게가 깃털 끝만 잡아요' }
+      tip:'날개와 꼬리가 아주 넓어 집게가 깃털 끝만 잡아요' },
+
+    /* ───────── 기계 8 · 산타의 선물 공방관 (12) · 12월 시즌 한정 ───────── */
+    { id:'xmas_santa_bear', name:'산타 곰돌이', grade:'hard', stars:3, weight:1.16, size:1.08, grip:0.58,
+      cog:{x:0.02,y:0.10},
+      img:'assets/dolls/xmas_santa_bear.png', imgScale:2.06,
+      c:{body:'#efd2b0',top:'#fbe7cc',dark:'#c9a37c',belly:'#fff6e8',accent:'#c8323c',accent2:'#d9a94a',eye:'#5a3a26',blush:'#f0a898'},
+      desc:'폭신한 흰 털 테를 두른 빨간 산타 모자를 눌러쓴 베이지색 아기 곰 인형. 빨간 코트의 목과 소매엔 눈처럼 하얀 털이 둘려 있고, 가슴엔 빨간 리본에 금색 방울이 달려 있어요. 앞발을 나란히 모으고 앉아 분홍 젤리 발바닥을 보여 주는 중이에요.',
+      tip:'모자 끝의 흰 방울이 무거워 고개가 자꾸 한쪽으로 기울어요' },
+    { id:'xmas_rudolph', name:'꼬마 루돌프', grade:'mid', stars:2, weight:1.02, size:1.04, grip:0.68,
+      cog:{x:0.00,y:-0.02},
+      img:'assets/dolls/xmas_rudolph.png', imgScale:2.06,
+      c:{body:'#c99a66',top:'#e8c193',dark:'#9a6b3e',belly:'#f7e2c4',accent:'#d83a3a',accent2:'#6b4226',eye:'#3a2418',blush:'#f0a890'},
+      desc:'머리 위로 가지가 갈라진 갈색 뿔이 쫑긋 선 아기 순록 인형. 연갈색 털에 크림색 볼과 배, 새빨간 코가 트레이드마크예요. 목엔 빨간 목걸이가 감기고 그 아래로 금색 방울이 달랑거리며, 진한 갈색 발굽을 모으고 앉아 있어요.',
+      tip:'뿔이 위로 길게 뻗어 있어 집게가 뿔만 집어요' },
+    { id:'xmas_snow_rabbit', name:'눈송이 토끼', grade:'mid', stars:2, weight:1.00, size:1.04, grip:0.66,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/xmas_snow_rabbit.png', imgScale:2.06,
+      c:{body:'#fffaf8',top:'#ffffff',dark:'#e8d4d0',belly:'#ffffff',accent:'#f2a0b8',accent2:'#e8506e',eye:'#5a3a3a',blush:'#f8b0be'},
+      desc:'눈처럼 새하얀 토끼 인형. 분홍 머리띠를 두르고 귀를 덮은 뽀글뽀글한 귀마개를 하고 있으며, 눈송이가 수놓인 분홍 머플러를 목에 두르고 있어요. 두 앞발을 나란히 모으고 앉아 분홍 젤리 발바닥을 내보여요.',
+      tip:'복슬복슬한 귀마개에 집게가 털만 잡혀요' },
+    { id:'xmas_scarf_penguin', name:'목도리 펭귄', grade:'easy', stars:1, weight:1.06, size:1.02, grip:0.74,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/xmas_scarf_penguin.png', imgScale:2.06,
+      c:{body:'#7a6b74',top:'#a2959c',dark:'#584a54',belly:'#fffaf6',accent:'#d83a3a',accent2:'#f2c14a',eye:'#2a2028',blush:'#f2a8a0'},
+      desc:'회색 몸에 하얀 배를 가진 아기 펭귄 인형. 눈을 꼭 눌러쓴 빨간 산타 모자 끝엔 흰 방울이 달려 있고, 목엔 빨간 체크무늬 목도리를 둘둘 감았어요. 노란 물갈퀴 발을 앞으로 쭉 뻗고 앉아 있어요.',
+      tip:'목도리 끝자락이 길게 늘어져 집게가 자꾸 흘려요' },
+    { id:'xmas_gingerbread', name:'진저브레드 쿠키', grade:'easy', stars:1, weight:0.88, size:1.00, grip:0.78,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/xmas_gingerbread.png', imgScale:2.06,
+      c:{body:'#d9a468',top:'#f0c48e',dark:'#b07a42',belly:'#f7dcb0',accent:'#d83a3a',accent2:'#5aa05a',eye:'#4a3020',blush:'#f0a08e'},
+      desc:'나무 오븐에서 갓 구운 듯 노릇노릇한 진저브레드 사람 인형. 가장자리를 따라 하얀 아이싱이 뱀처럼 감기고, 목엔 빨간 리본, 배엔 초록 단추 두 개가 달려 있어요. 머리 한쪽엔 빨간 열매를 단 홀리 잎이 콕 꽂혀 있어요.',
+      tip:'납작한 쿠키라 집게 끝이 자꾸 미끄러져요' },
+    { id:'xmas_tree_cat', name:'크리스마스 트리냥', grade:'hard', stars:3, weight:1.12, size:1.06, grip:0.58,
+      cog:{x:0.00,y:-0.04},
+      img:'assets/dolls/xmas_tree_cat.png', imgScale:2.06,
+      c:{body:'#f7e6dc',top:'#fff6ee',dark:'#e0c4b4',belly:'#fffaf4',accent:'#c8323c',accent2:'#3f7a4a',eye:'#6a4a3a',blush:'#f4a8b0'},
+      desc:'온몸을 크리스마스 트리처럼 초록 잎으로 감싼 분홍 고양이 인형. 머리 꼭대기엔 노란 별이 반짝이고, 잎 사이로 빨강·금색 방울과 흰 전구가 주렁주렁 달려 있어요. 목엔 커다란 빨간 리본과 금색 방울, 눈을 반달로 접고 웃고 있어요.',
+      tip:'별 장식이 꼭대기에 얹혀 머리가 자꾸 쏠려요' },
+    { id:'xmas_gift_hamster', name:'선물상자 햄스터', grade:'mid', stars:2, weight:1.00, size:1.02, grip:0.70,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/xmas_gift_hamster.png', imgScale:2.06,
+      c:{body:'#f7dfb8',top:'#fff0d4',dark:'#d9b884',belly:'#fffaf0',accent:'#c8323c',accent2:'#e8b84a',eye:'#3a2418',blush:'#f4a496'},
+      desc:'빨간 선물 상자 위로 얼굴을 빼꼼 내민 크림색 햄스터 인형. 상자엔 노란 별무늬가 콕콕 박혀 있고, 뚜껑엔 커다란 빨간 리본이 얹혀 있어요. 앞발을 상자 끝에 올리고 두 손으로 하트를 꼭 쥐고 있어요.',
+      tip:'상자가 넓고 각져서 집게가 모서리만 물어요' },
+    { id:'xmas_cocoa_otter', name:'핫초코 수달', grade:'mid', stars:2, weight:1.06, size:1.04, grip:0.68,
+      cog:{x:0.04,y:0.08},
+      img:'assets/dolls/xmas_cocoa_otter.png', imgScale:2.06,
+      c:{body:'#9a6b52',top:'#bb8a6a',dark:'#764c36',belly:'#f2dcc4',accent:'#d83a3a',accent2:'#fffaf4',eye:'#3a2418',blush:'#e89a84'},
+      desc:'빨간 머그컵에 몸을 담근 갈색 수달 인형. 컵에는 하얀 눈송이가 그려져 있고, 수달 머리 위엔 마시멜로가 폭신하게 얹혀 있으며 계피 막대가 비스듬히 꽂혀 있어요. 김을 모락모락 피우며 눈을 감고 있어요.',
+      tip:'컵 손잡이가 옆으로 튀어나와 집게가 자꾸 걸려요' },
+    { id:'xmas_nutcracker', name:'호두까기 병정', grade:'hard', stars:3, weight:1.16, size:1.04, grip:0.60,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/xmas_nutcracker.png', imgScale:2.06,
+      c:{body:'#fff6ee',top:'#ffffff',dark:'#e2cec4',belly:'#fffaf6',accent:'#c8323c',accent2:'#4a3226',eye:'#3a2418',blush:'#f2a89a'},
+      desc:'금색 장식이 달린 갈색 병정 모자에 빨간 제복을 차려입은 하얀 호두까기 병정 인형. 모자엔 루비 보석과 금빛 잎 장식, 어깨엔 금색 견장이 달려 있어요. 복슬복슬한 흰 수염과 눈을 반달로 접은 미소가 귀여워요.',
+      tip:'모자와 제복이 단단해 집게가 옷자락만 잡아요' },
+    { id:'xmas_snow_ballerina', name:'눈꽃 발레리나', grade:'hard', stars:3, weight:0.98, size:1.04, grip:0.62,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/xmas_snow_ballerina.png', imgScale:2.06,
+      c:{body:'#fffaf6',top:'#ffffff',dark:'#e6d8dc',belly:'#ffffff',accent:'#dce4f7',accent2:'#c4d0f0',eye:'#6a4a4a',blush:'#f4b0bc'},
+      desc:'머리에 눈꽃 모양 티아라를 얹은 새하얀 고양이 발레리나 인형. 연보랏빛 튀튀 스커트에 하늘색 리본을 달고, 두 앞발을 가슴 앞에 모은 채 눈을 지그시 감고 있어요. 가는 수염이 뽀족하게 뻗어 있어요.',
+      tip:'튀튀 스커트가 부풀어 무게가 아래로 퍼져요' },
+    { id:'xmas_fairy', name:'크리스마스 요정', grade:'secret', stars:4, weight:0.96, size:1.04, grip:0.52,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/xmas_fairy.png', imgScale:2.06,
+      c:{body:'#f7e2d0',top:'#fff0e2',dark:'#dfbca8',belly:'#fffaf2',accent:'#4f7f52',accent2:'#d83a3a',eye:'#7a5a4a',blush:'#f4a8b0'},
+      desc:'초록 벨벳 모자와 망토를 걸친 아기 요정 인형. 모자엔 하얀 털 테와 빨간 열매를 단 홀리 잎이 달려 있고, 등엔 반투명한 날개가 펼쳐져 있어요. 두 손으로 노란 별을 꼭 쥐고 눈을 반달로 접고 웃고 있어요.',
+      tip:'날개가 얇고 넓어 집게가 날개 끝만 물고 놓쳐요' },
+    { id:'xmas_angel', name:'성야의 천사', grade:'secret', stars:4, weight:1.00, size:1.06, grip:0.50,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/xmas_angel.png', imgScale:2.06,
+      c:{body:'#fff8f2',top:'#ffffff',dark:'#e8d8cc',belly:'#ffffff',accent:'#e8c46a',accent2:'#f7e0b0',eye:'#7a5a4a',blush:'#f4b0b8'},
+      desc:'머리 위에 금빛 후광을 두른 구름 같은 흰 털 천사 인형. 크림색 망토를 어깨에 두르고 등엔 하얀 날개가 달려 있어요. 두 손으로 노란 별 지팡이와 작은 별을 들고, 눈을 감은 채 잠든 표정이에요.',
+      tip:'후광이 머리 위에 떠 있어 집게가 후광만 집어요' }
   ];
 
   /* =========================================================
-     기계 배치 — 상시 3대 · 테마 3대(매일 2대 LIVE) · 시즌 1대
+     기계 배치 — 상시 3대 · 테마 3대(매일 2대 LIVE) · 시즌 1대(🎄 산타의 선물 공방)
      인형 id는 절대 바뀌지 않으므로 저장된 도감 진행도는 그대로 남는다.
      ========================================================= */
   var CATEGORIES = [
@@ -803,17 +877,52 @@
         { tag:'SECRET', icon:'wand', title:'고대의 크리스탈 드래곤', body:'수정이 반짝이면 시크릿이 깨어나요', tint:'#594080' }
       ] },
 
-    /* ───────── 시즌 · 12월 시즌관 (준비 중) ───────── */
-    { id:'s1', cat:'season', icon:'gift', emoji:'🎄', name:'12월 시즌관', short:'12월 시즌',
-      tint:'#e85a6e', roof:'#b83a4e', locked:true,
-      dolls:[],
-      blurb:'겨울 한정 친구들이 찾아올 자리예요',
-      seasonNote:'준비 중 · 겨울 친구들이 이사 오는 중이에요',
-      banners:[] }
+    /* ───────── 시즌 · 🎄 산타의 선물 공방 (12) · 12월 시즌 한정 ───────── */
+    { id:'s1', cat:'season', icon:'gift', emoji:'🎄', name:'산타의 선물 공방', short:'산타 공방',
+      key:'christmas_workshop',
+      tint:'#C8323C', roof:'#8E1F28',
+      dolls:['xmas_santa_bear','xmas_rudolph','xmas_snow_rabbit','xmas_scarf_penguin',
+             'xmas_gingerbread','xmas_tree_cat','xmas_gift_hamster','xmas_cocoa_otter',
+             'xmas_nutcracker','xmas_snow_ballerina','xmas_fairy','xmas_angel'],
+      blurb:'눈 내리는 선물 공방의 겨울 친구 12종',
+      skin:{
+        id:'christmas_workshop', name:'산타의 선물 공방',
+        palette:{ main:'#C8323C', sub:'#2F6B47', cream:'#FFF3E2', point:'#D9A94A',
+                  butter:'#FFE3A8', inner:'#FFF0E2', innerTop:'#7E1B25', text:'#6B2A22' },
+        decor:{ snowCap:true, candyCane:true, garland:true, bellGlyph:true,
+                snowGlass:true, snowFall:true, clawBow:true },
+        fx:{ win:'snow', secret:'northstar' },
+        scene:{
+          dark:{
+            sky:['#3a1016','#2a0a12','#180408'], glow1:'rgba(255,196,130,.24)', glow2:'rgba(120,190,140,.13)',
+            star:'#ffe9c0', floor1:'#4a1a22', floor2:'#24080e', floorLine:'rgba(255,190,140,.18)',
+            chute1:'#d8a05a', chute2:'#7a3a1a', chuteGloss:'rgba(255,240,220,.20)',
+            glass:'rgba(255,235,225,.09)', glassEdge:'rgba(255,210,160,.34)', glassTop:'rgba(255,246,230,.55)',
+            rail1:'#ffe9c0', rail2:'#a8603a', railShine:'rgba(255,255,255,.45)',
+            cord:'rgba(255,220,190,.50)', claw1:'#fff4e6', claw2:'#e8b06a', claw3:'#a05a2a',
+            text:'rgba(255,238,220,.78)', sub:'rgba(255,205,180,.55)', vignette:'rgba(20,2,6,.50)',
+            drop:'rgba(255,210,120,.72)'
+          },
+          light:{
+            sky:['#fff6ea','#ffe9dd','#fff8f0'], glow1:'rgba(232,90,80,.20)', glow2:'rgba(255,210,140,.42)',
+            star:'#e8a04a', floor1:'#f7d8cc', floor2:'#e8bcae', floorLine:'rgba(160,60,50,.22)',
+            chute1:'#e8a05a', chute2:'#a85a2a', chuteGloss:'rgba(255,255,255,.50)',
+            glass:'rgba(255,255,255,.44)', glassEdge:'rgba(180,80,60,.40)', glassTop:'rgba(255,255,255,.95)',
+            rail1:'#fffaf0', rail2:'#e0b070', rail3:'#c08a4a', railShine:'rgba(255,255,255,.90)',
+            cord:'rgba(140,80,60,.42)', claw1:'#fffaf6', claw2:'#f0c088', claw3:'#b07040',
+            text:'rgba(110,40,34,.90)', sub:'rgba(140,80,60,.62)', vignette:'rgba(200,80,60,.12)',
+            drop:'rgba(160,40,30,.70)'
+          }
+        }
+      },
+      banners:[
+        { tag:'NEW', icon:'gift', title:'산타의 선물 공방 오픈', body:'산타 곰돌이부터 성야의 천사까지 12종', tint:'#C8323C' },
+        { tag:'SECRET', emoji:'❄️', title:'크리스마스 요정 · 성야의 천사', body:'눈송이가 흩날리면 시크릿이 찾아와요', tint:'#2F6B47' }
+      ] }
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 · 마을 친구 99명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 · 마을 친구 111명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
   ];
 
@@ -841,7 +950,8 @@
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'테마 뽑기에서 새 테마 2종을 바로 체험해 보세요', tint:'#7a68c0' }
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'테마 뽑기에서 새 테마 2종을 바로 체험해 보세요', tint:'#7a68c0' },
+    { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈', body:'12월 한정 겨울 친구 12종이 시즌 뽑기에 찾아왔어요', tint:'#C8323C' }
   ];
 
   window.CLAW_DATA = {

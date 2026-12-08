@@ -463,7 +463,8 @@
                     innerBot:'--sk-innerBot', text:'--sk-text' };
   var SKIN_DECOR = ['creamWave','icing','cakeSheet','fruit','sugarLights','sprinkles','wafer','clawCherry',
                     'cloudWave','moonGlyph','starLights','constellation','cloudFloor','moonGlow',
-                    'goldTrim','archTrim','candleGlyph','gemStuds','archWindow','magicCircle','library'];
+                    'goldTrim','archTrim','candleGlyph','gemStuds','archWindow','magicCircle','library',
+                    'snowCap','candyCane','garland','bellGlyph','snowGlass','snowFall','clawBow'];
   /* 간판 양옆 장식 — 스킨의 decor.moonGlyph / decor.candleGlyph 로 켜고 끈다 */
   var MQ_GLYPHS = {
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -476,6 +477,13 @@
       '<rect x="8.6" y="10.4" width="6.8" height="10.6" rx="2.4" fill="#FFF6E2" stroke="#a08a60" stroke-width="1.3"/>' +
       '<path d="M9.4 12.4c1.2 1 3.2 1 4.4 0" fill="none" stroke="#DFC080" stroke-width="1.2"/>' +
       '<circle cx="10.6" cy="15.6" r=".8" fill="#8a6a3a"/><circle cx="13.4" cy="15.6" r=".8" fill="#8a6a3a"/>' +
+      '</svg>',
+    /* 크리스마스 — 잎과 금색 방울 */
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 3.2c3.6 0 6.4 2.9 6.4 6.5 0 2.7.6 4.4 1.5 5.6H4.1c.9-1.2 1.5-2.9 1.5-5.6 0-3.6 2.8-6.5 6.4-6.5z" fill="#E8C46A" stroke="#b8862e" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M10.2 17.4a1.9 1.9 0 0 0 3.6 0z" fill="#E8C46A" stroke="#b8862e" stroke-width="1.1"/>' +
+      '<path d="M12 3.2V1.8" stroke="#b8862e" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M8.4 5.6c1.6-1.4 4-1.9 6-1" fill="none" stroke="#FFF3E2" stroke-width="1.1" stroke-linecap="round"/>' +
       '</svg>'
   };
   function skinOf(m){ return (m && m.skin) || null; }
@@ -494,7 +502,7 @@
     var d = sk.decor || {};
     SKIN_DECOR.forEach(function(k){ if(d[k]) cab.classList.add('sk-' + k); });
     var gL = document.querySelector('.mq-glyph.l'), gR = document.querySelector('.mq-glyph.r');
-    var glyph = d.moonGlyph ? 'moon' : (d.candleGlyph ? 'candle' : '');
+    var glyph = d.moonGlyph ? 'moon' : (d.candleGlyph ? 'candle' : (d.bellGlyph ? 'bell' : ''));
     [gL, gR].forEach(function(node){
       if(!node) return;
       node.innerHTML = glyph ? MQ_GLYPHS[glyph] : '';
@@ -613,6 +621,7 @@
       badges += live ? '<span class="mc-live">LIVE</span>'
                      : '<span class="mc-wait">체험 가능</span>';
     }
+    if(m.cat === 'season' && !m.locked) badges += '<span class="mc-season">12월 한정</span>';
     if(m.locked) badges += '<span class="mc-soon">준비 중</span>';
 
     var thumbs = '';
@@ -1000,6 +1009,49 @@
       if(sk.fx.win === 'sugar') dessertWinFx(def, sk);
       else if(sk.fx.win === 'stardust') dreamlandWinFx(def, sk);
       else if(sk.fx.win === 'spark') magicWinFx(def, sk);
+      else if(sk.fx.win === 'snow') xmasWinFx(def, sk);
+    }
+  }
+
+  /* 산타의 선물 공방 획득 연출 — 눈송이·금빛 별, 시크릿은 북극성 폭발과 리본 조각 */
+  function xmasWinFx(def, sk){
+    var g = world.geo;
+    var cx = (g.chute.x0 + g.chute.x1)/2, cy = g.chute.yTop + 12;
+    var i, secret = def && def.grade === 'secret';
+    var north = !!(sk && sk.fx && sk.fx.secret === 'northstar' && secret);
+
+    /* 눈송이 — 모든 등급 */
+    var snowCols = ['#FFFFFF','#FFF3E2','#E8F0FF'];
+    for(i=0;i<(secret?22:13);i++){
+      particles.push({ shape:'snow', x:cx + rnd(-24,24), y:cy + rnd(-10,10),
+        vx:rnd(-95,95), vy:rnd(-215,-60), life:rnd(.9,1.8), max:1.8,
+        r:rnd(3,6), col:snowCols[i%snowCols.length], rot:rnd(0,6), spin:rnd(-5,5), g:0.30 });
+    }
+    /* 금빛·빨강 스파크 */
+    for(i=0;i<(secret?16:9);i++){
+      particles.push({ shape:'star', x:cx + rnd(-22,22), y:cy + rnd(-8,8),
+        vx:rnd(-110,110), vy:rnd(-240,-70), life:rnd(.7,1.5), max:1.5,
+        r:rnd(2,4.6), col:['#FFD86B','#E8505A','#FFF3E2'][i%3], rot:rnd(0,6), spin:rnd(-6,6), g:0.45 });
+    }
+    /* 레어 이상 — 금빛 고리 */
+    if(def && (secret || def.grade === 'hard')){
+      particles.push({ shape:'ring', x:cx, y:cy, vx:0, vy:0, life:1.1, max:1.1,
+        r:22, col:'#D9A94A', rot:0, spin:0, g:0 });
+    }
+    /* 시크릿 — 북극성처럼 크게 터지는 별과 리본 조각 */
+    if(north){
+      for(i=0;i<14;i++){
+        particles.push({ shape:'star', x:cx + rnd(-44,44), y:cy + rnd(-22,8),
+          vx:rnd(-150,150), vy:rnd(-260,-80), life:rnd(1.1,2.1), max:2.1,
+          r:rnd(3.4,6.4), col:['#FFE9A8','#FFFFFF','#FFD86B'][i%3], rot:rnd(0,6), spin:rnd(-4,4), g:0.34 });
+      }
+      for(i=0;i<10;i++){
+        particles.push({ shape:'ribbon', x:cx + rnd(-34,34), y:cy + rnd(-14,6),
+          vx:rnd(-120,120), vy:rnd(-220,-60), life:rnd(1.0,1.9), max:1.9,
+          r:rnd(4,7), col:i%2 ? '#C8323C' : '#2F6B47', rot:rnd(0,6), spin:rnd(-7,7), g:0.4 });
+      }
+      particles.push({ shape:'ring', x:cx, y:cy, vx:0, vy:0, life:1.6, max:1.6,
+        r:34, col:'#FFF3E2', rot:0, spin:0, g:0 });
     }
   }
 
@@ -1445,6 +1497,56 @@
       }
       ctx.restore();
     }
+    /* 크리스마스 — 안쪽 벽에 흐릿한 눈송이 */
+    if(d.snowGlass){
+      var lightS = currentTheme() === 'light';
+      var topS = g.railY + g.baseR*0.60, botS = g.floorY - g.baseR*1.30;
+      ctx.save();
+      ctx.lineCap = 'round';
+      for(var q=0;q<15;q++){
+        var fx2 = ((q*317 + 53) % 997)/997 * g.W;
+        var fy2 = topS + ((q*211 + 31) % 983)/983 * (botS - topS);
+        var fr = 3.4 + ((q*7) % 5)*0.9;
+        ctx.globalAlpha = (lightS ? 0.26 : 0.20) * (0.75 + 0.25*Math.sin(T*0.7 + q*1.3));
+        snowflakePath(ctx, fx2, fy2, fr);
+        ctx.strokeStyle = lightS ? '#E0A08C' : '#FFE9C0';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* 눈송이 한 송이 — 여섯 갈래와 짧은 가지 */
+  function snowflakePath(c, x, y, r){
+    c.beginPath();
+    for(var i=0;i<6;i++){
+      var a = i*Math.PI/3 + 0.26;
+      var dx = Math.cos(a), dy = Math.sin(a);
+      c.moveTo(x, y);
+      c.lineTo(x + dx*r, y + dy*r);
+      var bx = x + dx*r*0.62, by = y + dy*r*0.62;
+      var px = -dy, py = dx;
+      c.moveTo(bx - px*r*0.24, by - py*r*0.24);
+      c.lineTo(bx + px*r*0.24, by + py*r*0.24);
+    }
+  }
+
+  /* 크리스마스 — 공방 안을 천천히 흩날리는 눈 */
+  function drawSnowFall(th, g){
+    var top = g.railY + 4, bot = g.floorY + 6, span = bot - top;
+    ctx.save();
+    for(var i=0;i<26;i++){
+      var sp = 0.35 + ((i*37) % 11)/22;
+      var yy = top + ((T*sp*26 + i*67) % span);
+      var xx = (((i*149) % 1000)/1000*g.W + Math.sin(T*0.55 + i*1.7)*10) % g.W;
+      if(xx < 0) xx += g.W;
+      var rr = 1.2 + ((i*13) % 5)*0.42;
+      ctx.globalAlpha = 0.30 + 0.30*Math.sin(T*1.1 + i*0.9);
+      ctx.fillStyle = '#FFFDF6';
+      ctx.beginPath(); ctx.arc(xx, yy, rr, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
   }
 
   /* 바닥 — 테마별 결 */
@@ -1454,6 +1556,24 @@
     var d = sk.decor;
     var p = sk.palette || {};
     var fy = g.floorY, step = Math.max(9, g.baseR*0.62);
+
+    /* 크리스마스 — 바닥 아래쪽에 깔린 눈밭 */
+    if(d.snowCap){
+      ctx.save();
+      ctx.globalAlpha = (currentTheme() === 'light') ? 0.60 : 0.34;
+      ctx.fillStyle = '#FFFFFF';
+      var snowY = fy + (g.H - fy)*0.72;
+      var sr = Math.max(10, g.baseR*0.52);
+      ctx.fillRect(0, snowY, g.W, g.H - snowY);
+      for(var sx4 = -sr; sx4 < g.W + sr; sx4 += sr*1.35){
+        ctx.beginPath(); ctx.arc(sx4, snowY, sr, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha *= 0.55;
+      for(var sx5 = -sr; sx5 < g.W + sr; sx5 += sr*1.9){
+        ctx.beginPath(); ctx.arc(sx5 + sr*0.6, snowY + sr*1.1, sr*0.8, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     /* 꿈나라 — 발치에 깔린 뭉게구름 */
     if(d.cloudFloor){
@@ -1537,6 +1657,9 @@
 
     /* 기계 스킨 — 안쪽 벽의 은은한 패턴 */
     drawSkinBack(th, g);
+    /* 크리스마스 — 흩날리는 눈 */
+    var skSnow = currentSkin();
+    if(skSnow && skSnow.decor && skSnow.decor.snowFall) drawSnowFall(th, g);
 
     /* 유리 반사 */
     ctx.save(); ctx.globalAlpha = 0.10; ctx.strokeStyle = '#fff'; ctx.lineWidth = 10;
@@ -1662,6 +1785,16 @@
       ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot||0);
       if(pt.shape === 'star'){
         star(ctx, 0, 0, pt.r, pt.col, 0);
+      } else if(pt.shape === 'snow'){
+        ctx.strokeStyle = pt.col; ctx.lineWidth = Math.max(0.7, pt.r*0.16); ctx.lineCap = 'round';
+        snowflakePath(ctx, 0, 0, pt.r*1.6);
+        ctx.stroke();
+      } else if(pt.shape === 'ribbon'){
+        ctx.beginPath();
+        ctx.moveTo(-pt.r*0.9, -pt.r*0.24);
+        ctx.quadraticCurveTo(0, -pt.r*0.62, pt.r*0.9, -pt.r*0.24);
+        ctx.quadraticCurveTo(0, pt.r*0.18, -pt.r*0.9, -pt.r*0.24);
+        ctx.closePath(); ctx.fill();
       } else if(pt.shape === 'petal'){
         ctx.beginPath(); ctx.ellipse(0, 0, pt.r*1.05, pt.r*0.46, 0, 0, 6.2832); ctx.fill();
       } else if(pt.shape === 'sprinkle'){
@@ -1745,6 +1878,33 @@
       ctx.beginPath(); ctx.ellipse(-1.1, -1.2, 1.0, 0.7, -0.6, 0, 6.2832); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = '#6ba03f'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0.4, -3); ctx.quadraticCurveTo(2.2, -6.4, 4.6, -5.6); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 스킨 — 연결부 빨간 리본 장식 (크리스마스) */
+    if(skc && skc.decor && skc.decor.clawBow){
+      var br = Math.max(7, g.baseR*0.44);
+      ctx.save();
+      ctx.translate(cx, topY + 1);
+      /* 리본 날개 두 장 */
+      for(var sg=-1; sg<=1; sg+=2){
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(sg*br*0.85, -br*0.75, sg*br*1.30, -br*0.10);
+        ctx.quadraticCurveTo(sg*br*1.05, br*0.30, 0, br*0.06);
+        ctx.closePath();
+        var rg = ctx.createLinearGradient(0, -br*0.6, 0, br*0.3);
+        rg.addColorStop(0, '#E0505A'); rg.addColorStop(1, '#B02430');
+        ctx.fillStyle = rg; ctx.fill();
+        ctx.strokeStyle = 'rgba(217,169,74,.85)'; ctx.lineWidth = 0.9; ctx.stroke();
+      }
+      /* 가운데 매듭 + 작은 눈송이 */
+      ctx.beginPath(); ctx.ellipse(0, 0, br*0.24, br*0.30, 0, 0, 6.2832);
+      ctx.fillStyle = '#D93A46'; ctx.fill();
+      ctx.strokeStyle = 'rgba(217,169,74,.9)'; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.strokeStyle = '#FFF3E2'; ctx.lineWidth = 0.85; ctx.lineCap = 'round';
+      snowflakePath(ctx, 0, 0, br*0.16);
+      ctx.stroke();
       ctx.restore();
     }
 
