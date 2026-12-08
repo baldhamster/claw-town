@@ -95,6 +95,7 @@
     pickerSlot: null,      /* 선택한 슬롯 */
     pickerSel: null,       /* 미리보기 중인 아이템 */
     pickerFilter: 'all',
+    themePreview: null,    /* 테마 전체 미리보기 중인 테마 id */
     plushTab: 'manage',
     target: { display: null, index: -1 },
     busy: false
@@ -102,13 +103,18 @@
 
   /* 미리보기 레이아웃 (미적용 아이템 포함) */
   function previewLayout(){
-    if(!UI.pickerSlot || !UI.pickerSel) return S.layout;
-    var map = {};
-    for(var k in S.layout) map[k] = S.layout[k];
-    map[UI.pickerSlot] = UI.pickerSel;
+    var map = {}, k;
+    for(k in S.layout) map[k] = S.layout[k];
+    if(UI.themePreview){
+      D.ROOM_ITEMS.forEach(function(it){
+        if(it.theme === UI.themePreview) map[it.slot] = it.id;
+      });
+      return map;
+    }
+    if(UI.pickerSlot && UI.pickerSel) map[UI.pickerSlot] = UI.pickerSel;
     return map;
   }
-  function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; }
+  function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; UI.themePreview = null; }
 
   /* =========================================================
      무대(방) 그리기
@@ -147,8 +153,14 @@
     var fl = D.itemById(layout.floor);
     var wall = el('div', 'mr-wall');
     var floor = el('div', 'mr-floor');
-    if(bg) wall.style.backgroundImage = 'url("' + bg.img + '")';
-    if(fl) floor.style.backgroundImage = 'url("' + fl.img + '")';
+    if(bg){
+      wall.style.backgroundImage = 'url("' + bg.img + '")';
+      if(bg.nightTint) wall.setAttribute('data-night', bg.nightTint);
+    }
+    if(fl){
+      floor.style.backgroundImage = 'url("' + fl.img + '")';
+      if(fl.nightTint) floor.setAttribute('data-night', fl.nightTint);
+    }
     if(opt.highlight === 'background') wall.classList.add('sel');
     if(opt.highlight === 'floor') floor.classList.add('sel');
     host.appendChild(wall);
@@ -388,8 +400,29 @@
     if(!list.length) host.innerHTML = '<p class="mr-empty">이 종류의 자리가 아직 없어요</p>';
   }
 
+  function themeItems(themeId){
+    return D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
+  }
+  function missingCoins(themeId){
+    return themeItems(themeId).reduce(function(sum, it){
+      return sum + (S.owned[it.id] ? 0 : (it.price || 0));
+    }, 0);
+  }
+
   function renderThemes(host){
-    host.innerHTML = D.ROOM_THEMES.map(function(th){
+    var bar = '';
+    if(UI.themePreview){
+      var pth = D.themeById(UI.themePreview) || {};
+      bar = '<div class="mr-preview-bar">' +
+          '<span class="mr-preview-ico" aria-hidden="true">🔍</span>' +
+          '<b>' + esc((pth.emoji ? pth.emoji + ' ' : '') + (pth.name || '')) + ' 전체 미리보기</b>' +
+          '<button class="mr-preview-night" type="button" data-mr="theme-night">' +
+            (isNight() ? '☀️ 낮으로' : '🌙 밤으로') + '</button>' +
+          '<button class="mr-preview-close" type="button" data-mr="theme-preview-close" aria-label="미리보기 닫기">✕</button>' +
+        '</div>';
+    }
+
+    var cards = D.ROOM_THEMES.map(function(th){
       if(th.soon){
         return '<div class="mr-theme soon">' +
             '<span class="mr-theme-emoji">' + th.emoji + '</span>' +
@@ -398,23 +431,47 @@
             '<span class="mr-theme-soon">준비 중</span>' +
           '</div>';
       }
-      var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === th.id; });
+      var items = themeItems(th.id);
       var own = items.filter(function(it){ return S.owned[it.id]; }).length;
       var applied = items.filter(function(it){ return S.layout[it.slot] === it.id; }).length;
+      var miss = items.filter(function(it){ return !S.owned[it.id]; });
+      var missCoin = missingCoins(th.id);
       var full = own >= items.length && items.length > 0;
-      return '<div class="mr-theme" style="--tint:' + th.accent + '">' +
-          '<span class="mr-theme-emoji">' + th.emoji + '</span>' +
+      var previewing = UI.themePreview === th.id;
+
+      var cover = th.cover
+        ? '<img src="' + th.cover + '" alt="" draggable="false">'
+        : '<span class="mr-tc-emoji" aria-hidden="true">' + th.emoji + '</span>';
+
+      var actions = '' +
+        '<button class="mr-tc-btn ghost" type="button" data-mr="theme-preview" data-v="' + th.id + '"' +
+          (previewing ? ' disabled' : '') + '>' + (previewing ? '미리보기 중' : '전체 미리보기') + '</button>' +
+        '<button class="mr-tc-btn ghost" type="button" data-mr="theme-apply" data-v="' + th.id + '"' +
+          (own === 0 ? ' disabled' : '') + '>' + (own === 0 ? '보유분 적용' : '보유 ' + own + '종 적용') + '</button>' +
+        (miss.length
+          ? '<button class="mr-tc-btn gold" type="button" data-mr="theme-buy" data-v="' + th.id + '"' +
+              (coins() < missCoin ? ' disabled' : '') + '>미보유 ' + miss.length + '종 구매 · 🪙 ' + fmt(missCoin) + '</button>'
+          : '<button class="mr-tc-btn done" type="button" disabled>전체 보유 ✓</button>');
+
+      return '<div class="mr-theme-card' + (previewing ? ' on' : '') + '" style="--tint:' + (th.accent || '#f28cab') + '">' +
+          '<button class="mr-tc-cover" type="button" data-mr="theme-preview" data-v="' + th.id + '" aria-label="' + esc(th.name) + ' 전체 미리보기">' +
+            cover +
+            '<span class="mr-tc-shade"></span>' +
+            '<span class="mr-tc-tag">' + th.emoji + ' ' + esc(th.name) + '</span>' +
+            '<span class="mr-tc-count">보유 ' + own + ' / ' + items.length + '</span>' +
+          '</button>' +
           '<div class="mr-theme-body">' +
-            '<b>' + esc(th.name) + '</b>' +
             '<small>' + esc(th.sub) + '</small>' +
-            '<div class="mr-theme-bar"><i style="width:' + Math.round(own/items.length*100) + '%"></i></div>' +
-            '<span class="mr-theme-count">' + own + ' / ' + items.length + ' 보유' +
-              (applied === items.length ? ' · 전부 적용 중' : '') + '</span>' +
+            '<div class="mr-theme-bar"><i style="width:' + Math.round(own / items.length * 100) + '%"></i></div>' +
+            '<span class="mr-theme-count">' + (th.total ? '총 ' + fmt(th.total) + '코인 · ' : '') +
+              (miss.length ? '미보유 ' + miss.length + '종 · 🪙 ' + fmt(missCoin) : '전체 보유') +
+              (applied === items.length && items.length ? ' · 방 전체 적용 중' : applied ? ' · ' + applied + '종 적용 중' : '') + '</span>' +
+            '<div class="mr-tc-actions">' + actions + '</div>' +
           '</div>' +
-          '<button class="mr-theme-apply" type="button" data-mr="theme-apply" data-v="' + th.id + '"' +
-            (own === 0 ? ' disabled' : '') + '>' + (full ? '한 번에 적용' : '적용') + '</button>' +
         '</div>';
     }).join('');
+
+    host.innerHTML = bar + cards;
   }
 
   function itemState(it){
@@ -659,6 +716,36 @@
     toast('「' + (D.themeById(themeId)||{}).name + '」 ' + ownItems.length + '종을 한 번에 적용했어요');
   }
 
+  function buyTheme(themeId){
+    var items = themeItems(themeId);
+    var miss = items.filter(function(it){ return !S.owned[it.id]; });
+    var total = missingCoins(themeId);
+    if(!miss.length){ toast('이 테마는 이미 전부 가지고 있어요'); return; }
+    if(coins() < total){ toast('🪙 코인이 ' + fmt(total - coins()) + '개 부족해요'); return; }
+    if(!game().spendCoins(total)){ toast('코인이 부족해요'); return; }
+    miss.forEach(function(it){ S.owned[it.id] = true; });
+    items.forEach(function(it){
+      S.layout[it.slot] = it.id;
+      if(D.slotById(it.slot).plush) fitPlush(it.slot);
+    });
+    save();
+    game().sfx && game().sfx('win');
+    toast('「' + (D.themeById(themeId) || {}).name + '」 ' + miss.length + '종을 구매하고 전부 적용했어요');
+    resetPreview();
+    renderInterior();
+  }
+
+  function previewTheme(themeId){
+    if(UI.themePreview === themeId){
+      UI.themePreview = null;
+    } else {
+      UI.themePreview = themeId;
+      UI.pickerSlot = null;
+      UI.pickerSel = null;
+    }
+    renderInterior();
+  }
+
   function targetOrFirstEmpty(){
     var d = UI.target.display;
     if(!d || !capacityOf(d)){
@@ -755,6 +842,14 @@
       if(act === 'apply'){ applyItem(D.itemById(UI.pickerSel)); return; }
       if(act === 'buy'){ buyItem(D.itemById(UI.pickerSel)); return; }
       if(act === 'theme-apply'){ applyTheme(t.getAttribute('data-v')); return; }
+      if(act === 'theme-buy'){ buyTheme(t.getAttribute('data-v')); return; }
+      if(act === 'theme-preview'){ previewTheme(t.getAttribute('data-v')); return; }
+      if(act === 'theme-preview-close'){ UI.themePreview = null; renderInterior(); return; }
+      if(act === 'theme-night'){
+        if(game().setTheme) game().setTheme(isNight() ? 'light' : 'dark');
+        else { var tb = $('themeBtn'); if(tb) tb.click(); }
+        return;
+      }
       if(act === 'plush-tab'){ UI.plushTab = t.getAttribute('data-v'); renderPlush(); return; }
       if(act === 'display'){
         var d = t.getAttribute('data-v');

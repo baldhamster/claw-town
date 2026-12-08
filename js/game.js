@@ -3149,6 +3149,7 @@
     /* --- 마이룸 연동용 (읽기 + 코인 차감만) --- */
     coins: function(){ return S.coins; },
     theme: function(){ return currentTheme(); },
+    setTheme: function(mode){ applyTheme(mode === 'light' ? 'light' : 'dark'); },
     spendCoins: function(n){
       n = Math.max(0, Math.floor(n || 0));
       if(!n) return true;

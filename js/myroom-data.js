@@ -15,7 +15,7 @@
      layer: 그리기 순서 (1 배경 · 2 바닥 · 3 벽면 장식 · 4 후면 가구 · 5 러그 · 6 전면 가구·소품 · 7 진열 인형 · 8 야간 조명) */
   var ROOM_SLOTS = [
     { id:'wall_left',      no:'01', name:'좌측 벽 장식', cat:'wall',      group:'wall',   layer:3 },
-    { id:'main_display',   no:'02', name:'대형 진열장',  cat:'storage',   group:'storage',layer:4, plush:3 },
+    { id:'main_display',   no:'02', name:'대형 진열장',  cat:'storage',   group:'storage',layer:4, plush:6 },
     { id:'rest_area',      no:'03', name:'휴식 공간',    cat:'rest',      group:'rest',   layer:4 },
     { id:'wall_right',     no:'04', name:'우측 벽 장식', cat:'wall',      group:'wall',   layer:3 },
     { id:'decor_left',     no:'05', name:'좌측 소품',    cat:'prop',      group:'prop',   layer:6 },
@@ -41,7 +41,11 @@
   /* ---------- 테마 ---------- */
   var ROOM_THEMES = [
     { id:'starter_room', name:'나의 첫 자취방', emoji:'📦', sub:'이삿짐을 막 풀기 시작한 방',
-      note:'가구 10 · 벽지 · 바닥 · 무료 지급', accent:'#f2a05a' },
+      note:'가구 10 · 벽지 · 바닥 · 무료 지급', accent:'#f2a05a',
+      cover:'assets/myroom/starter_room_cover.jpg' },
+    { id:'strawberry_cottage', name:'딸기우유 코티지', emoji:'🍓', sub:'딸기우유처럼 분홍빛으로 달콤한 방',
+      note:'인테리어 컬렉션 01 · 12종 · 총 1,550코인', accent:'#f28cab', total:1550,
+      cover:'assets/myroom/strawberry_cottage_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -60,7 +64,7 @@
       img:'assets/myroom/starter_shelf.png', w:407, h:352,
       place:{ left:8, bottom:36, w:34 },
       /* 진열 자리 — 이미지 안 좌표(%): x 중심, y 아래에서부터, w 가로 */
-      plushSlots:[ { x:41, y:97, w:24 }, { x:24.6, y:85.2, w:26 }, { x:91, y:42, w:16 } ],
+      plushSlots:[ { x:40, y:77, w:42 }, { x:16, y:34, w:42 }, { x:87, y:40, w:30 } ],
       desc:'이삿짐을 쌓아 만든 진열장 · 인형 3명' },
 
     { id:'starter_bed', slot:'rest_area', theme:'starter_room', name:'낡은 매트리스', price:0,
@@ -110,10 +114,80 @@
 
     { id:'starter_display', slot:'special_display', theme:'starter_room', name:'나만의 보물 상자', price:0,
       img:'assets/myroom/starter_display.png', w:309, h:254,
-      place:{ left:78, bottom:0.5, w:13 },
-      plushSlots:[ { x:48.5, y:72.4, w:56 } ],
+      place:{ left:77, bottom:0.5, w:14 },
+      plushSlots:[ { x:47, y:60, w:86 } ],
       desc:'제일 아끼는 인형을 올려 두는 상자 · 인형 1명' }
   ];
+
+  /* =========================================================
+     인테리어 컬렉션 01 · 🍓 딸기우유 코티지 (12종 · 총 1,550코인)
+     ========================================================= */
+  ROOM_ITEMS.push(
+    { id:'strawberry_clock', slot:'wall_left', theme:'strawberry_cottage', name:'딸기잼 벽시계', price:70,
+      img:'assets/myroom/strawberry_clock.png', w:294, h:467,
+      place:{ left:0.5, bottom:79, w:9 },
+      desc:'달콤한 딸기잼처럼 행복한 순간들을 차곡차곡 담아주는 벽시계.' },
+
+    { id:'strawberry_shelf', slot:'main_display', theme:'strawberry_cottage', name:'딸기우유 찬장', price:280,
+      img:'assets/myroom/strawberry_shelf.png', w:396, h:532,
+      place:{ left:9, bottom:33, w:28 },
+      /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
+      plushSlots:[ { x:28.5, y:55, w:45 }, { x:71.5, y:55, w:45 },
+                   { x:28.5, y:38, w:45 }, { x:71.5, y:38, w:45 },
+                   { x:28.5, y:21, w:45 }, { x:71.5, y:21, w:45 } ],
+      desc:'소중한 인형들에게 선물하는 달콤하고 포근한 보금자리.' },
+
+    { id:'strawberry_bed', slot:'rest_area', theme:'strawberry_cottage', name:'딸기구름 침대', price:230,
+      img:'assets/myroom/strawberry_bed.png', w:525, h:472,
+      place:{ left:58, bottom:4, w:38 },
+      desc:'딸기우유빛 구름 위에 누운 듯 포근한 꿈을 선물하는 침대.' },
+
+    { id:'strawberry_window', slot:'wall_right', theme:'strawberry_cottage', name:'딸기밭 너머 창문', price:90,
+      img:'assets/myroom/strawberry_window.png', night:'assets/myroom/strawberry_window_night.png',
+      w:473, h:442,
+      place:{ left:38.5, bottom:52, w:29 },
+      desc:'창문을 열면 달콤한 딸기 향기가 바람을 타고 들어올 것만 같다.' },
+
+    { id:'strawberry_basket', slot:'decor_left', theme:'strawberry_cottage', name:'갓 따온 딸기 바구니', price:50,
+      img:'assets/myroom/strawberry_basket.png', w:430, h:436,
+      place:{ left:0.5, bottom:1.5, w:12 },
+      desc:'아침 햇살을 머금은 싱그러운 딸기를 한가득 담았다.' },
+
+    { id:'strawberry_table', slot:'table', theme:'strawberry_cottage', name:'딸기 티파티', price:120,
+      img:'assets/myroom/strawberry_table.png', w:553, h:432,
+      place:{ left:22, bottom:9, w:25 },
+      desc:'향긋한 차와 달콤한 케이크가 함께하는 행복한 오후.' },
+
+    { id:'strawberry_slippers', slot:'decor_center', theme:'strawberry_cottage', name:'폭신폭신 토끼 슬리퍼', price:50,
+      img:'assets/myroom/strawberry_slippers.png', w:498, h:320,
+      place:{ left:50, bottom:1, w:12 },
+      desc:'지친 하루를 마치고 집에 돌아왔을 때 가장 먼저 반겨주는 폭신한 토끼 슬리퍼.' },
+
+    { id:'strawberry_lamp', slot:'decor_right', theme:'strawberry_cottage', name:'딸기꽃 스탠드', price:70,
+      img:'assets/myroom/strawberry_lamp.png', w:321, h:527,
+      place:{ left:47.5, bottom:26, w:10 },
+      nightGlow:{ x:32, y:58, r:42 },
+      desc:'어두운 밤이면 작은 딸기꽃이 따뜻한 빛을 피워낸다.' },
+
+    { id:'strawberry_background', slot:'background', theme:'strawberry_cottage', name:'딸기빛 벽지', price:230,
+      img:'assets/myroom/strawberry_background.jpg', w:1280, h:768, kind:'bg', nightTint:'soft',
+      desc:'작은 딸기와 하얀 꽃들이 피어난 사랑스러운 분홍빛 벽지.' },
+
+    { id:'strawberry_floor', slot:'floor', theme:'strawberry_cottage', name:'크림버터 마룻바닥', price:120,
+      img:'assets/myroom/strawberry_floor.jpg', w:1600, h:640, kind:'bg', nightTint:'soft',
+      desc:'부드러운 버터크림을 닮은 따뜻한 원목 마룻바닥.' },
+
+    { id:'strawberry_rug', slot:'rug', theme:'strawberry_cottage', name:'딸기 한 조각', price:70,
+      img:'assets/myroom/strawberry_rug.png', w:549, h:383,
+      place:{ left:17, bottom:1, w:36 },
+      desc:'커다란 딸기 위에 올라선 듯 폭신하고 달콤한 러그.' },
+
+    { id:'strawberry_display', slot:'special_display', theme:'strawberry_cottage', name:'생크림 케이크 받침대', price:170,
+      img:'assets/myroom/strawberry_display.png', w:480, h:623,
+      place:{ left:82, bottom:0.5, w:14.5 },
+      plushSlots:[ { x:54, y:55, w:58 } ],
+      desc:'가장 소중한 인형을 세상에서 가장 달콤한 보물로 만들어주는 진열대.' }
+  );
 
   var ITEM_BY = {};
   ROOM_ITEMS.forEach(function(it){ ITEM_BY[it.id] = it; });
