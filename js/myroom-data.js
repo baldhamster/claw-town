@@ -46,6 +46,11 @@
     { id:'strawberry_cottage', name:'딸기우유 코티지', emoji:'🍓', sub:'딸기우유처럼 분홍빛으로 달콤한 방',
       note:'인테리어 컬렉션 01 · 12종 · 총 1,550코인', accent:'#f28cab', total:1550,
       cover:'assets/myroom/strawberry_cottage_cover.jpg' },
+    { id:'christmas_village', name:'크리스마스 마을', emoji:'🎄', sub:'눈 내리는 유럽풍 크리스마스 마켓',
+      note:'인테리어 컬렉션 02 · 시즌 한정 · 12종 · 총 3,580코인', accent:'#cd4459', total:3580,
+      season:{ start:'12-01', end:'12-31', label:'12월 시즌 한정' },
+      intro:'하얀 눈이 소복하게 쌓인 작은 마을에 크리스마스가 찾아왔어요. 따뜻한 코코아와 반짝이는 불빛, 소중한 인형들과 함께 잊지 못할 겨울을 만들어 보세요.',
+      cover:'assets/myroom/christmas_village_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -187,6 +192,90 @@
       place:{ left:82, bottom:0.5, w:14.5 },
       plushSlots:[ { x:54, y:55, w:58 } ],
       desc:'가장 소중한 인형을 세상에서 가장 달콤한 보물로 만들어주는 진열대.' }
+  );
+
+  /* =========================================================
+     인테리어 컬렉션 02 · 🎄 크리스마스 마을 (12종 · 총 3,580코인)
+     · 기존 12개 고정 슬롯 좌표 체계 그대로 사용 (야외 테마용 별도 배치 없음)
+     · 배경·바닥은 서로 독립 — 배경을 골라도 바닥은 그대로, 반대도 마찬가지
+     ========================================================= */
+  ROOM_ITEMS.push(
+    { id:'xmas_wreath', slot:'wall_left', theme:'christmas_village', name:'성탄절 리스', price:160,
+      img:'assets/myroom/xmas_wreath.png', w:475, h:439,
+      place:{ left:2, bottom:76, w:13 },
+      desc:'행복과 행운을 기원하는 작은 겨울 장식. 황금빛 방울이 크리스마스의 시작을 알려줘요.' },
+
+    { id:'xmas_shelf', slot:'main_display', theme:'christmas_village', name:'산타의 장난감 가게', price:630,
+      img:'assets/myroom/xmas_shelf.png', w:447, h:497,
+      place:{ left:3, bottom:27, w:30 },
+      /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
+      plushSlots:[ { x:33.5, y:45, w:30 }, { x:64, y:45, w:30 },
+                   { x:33.5, y:32, w:30 }, { x:64, y:32, w:30 },
+                   { x:33.5, y:15.5, w:30 }, { x:64, y:15.5, w:30 } ],
+      desc:'산타 할아버지가 소중한 선물들을 보관하던 작은 가게. 이제는 여러분의 인형들이 머무는 특별한 공간이에요.' },
+
+    { id:'xmas_sleigh', slot:'rest_area', theme:'christmas_village', name:'루돌프의 썰매', price:530,
+      img:'assets/myroom/xmas_sleigh.png', w:472, h:339,
+      place:{ left:49, bottom:6, w:26 },
+      desc:'선물 배달을 마친 루돌프가 잠시 쉬어가는 썰매. 폭신한 담요 속에서 따뜻한 겨울을 보내세요.' },
+
+    { id:'xmas_bell_tower', slot:'wall_right', theme:'christmas_village', name:'성탄의 종탑', price:210,
+      img:'assets/myroom/xmas_bell_tower.png', w:433, h:486,
+      place:{ left:83.5, bottom:25, w:12 },
+      nightGlows:[ { x:50, y:9, r:8 }, { x:50, y:45, r:13 } ],
+      nightAura:true,
+      desc:'크리스마스가 찾아오는 순간, 온 마을에 아름다운 종소리를 울려 퍼뜨리는 작은 종탑.' },
+
+    { id:'xmas_gifts', slot:'decor_left', theme:'christmas_village', name:'선물 꾸러미', price:130,
+      img:'assets/myroom/xmas_gifts.png', w:518, h:400,
+      place:{ left:0.5, bottom:2, w:11 },
+      nightGlows:[ { x:74, y:44, r:14 } ],
+      nightAura:true,
+      desc:'정성스럽게 묶은 리본마다 누군가를 향한 따뜻한 마음이 담겨 있어요.' },
+
+    { id:'xmas_cocoa_stall', slot:'table', theme:'christmas_village', name:'따뜻한 코코아 노점', price:270,
+      img:'assets/myroom/xmas_cocoa_stall.png', w:465, h:415,
+      place:{ left:19, bottom:2, w:24 },
+      nightGlows:[ { x:23, y:19, r:7 }, { x:44, y:17, r:7 }, { x:64, y:17, r:7 }, { x:82, y:20, r:7 } ],
+      nightAura:true,
+      desc:'달콤한 코코아와 마시멜로가 기다리는 작은 가게. 추운 겨울에도 마음만큼은 따뜻해진답니다.' },
+
+    { id:'xmas_snowman', slot:'decor_center', theme:'christmas_village', name:'꼬마 눈사람', price:130,
+      img:'assets/myroom/xmas_snowman.png', w:395, h:437,
+      place:{ left:44.5, bottom:1, w:9.5 },
+      desc:'첫눈이 내리던 날 태어난 작은 친구. 봄이 오지 않았으면 좋겠대요.' },
+
+    { id:'xmas_tree', slot:'decor_right', theme:'christmas_village', name:'별빛 크리스마스트리', price:190,
+      img:'assets/myroom/xmas_tree.png', w:423, h:466,
+      place:{ left:71, bottom:4, w:13.5 },
+      nightGlows:[ { x:46, y:30, r:11 }, { x:62, y:36, r:10 }, { x:40, y:42, r:11 },
+                   { x:64, y:52, r:10 }, { x:38, y:60, r:10 }, { x:56, y:66, r:10 } ],
+      nightAura:true,
+      desc:'반짝이는 별과 작은 소원들로 꾸며진 크리스마스트리. 어두운 겨울밤을 따뜻하게 밝혀줘요.' },
+
+    { id:'xmas_background', slot:'background', theme:'christmas_village', name:'눈 내리는 성탄 마을', price:530,
+      img:'assets/myroom/xmas_background_day.png', nightImg:'assets/myroom/xmas_background_night.png',
+      w:1671, h:941, kind:'bg', nightTint:'plain',
+      /* 배경 하단의 불규칙한 실루엣 아래로 흰 공백이 보이지 않도록 바닥 레이어를 위로 확장 */
+      cutout:true, floorTop:39,
+      desc:'하얀 눈과 따뜻한 불빛으로 가득한 동화 속 겨울 마을.' },
+
+    { id:'xmas_floor', slot:'floor', theme:'christmas_village', name:'첫눈 내린 광장', price:270,
+      img:'assets/myroom/xmas_floor.png', w:1672, h:941, kind:'bg', nightTint:'soft',
+      desc:'밤새 내린 눈이 소복하게 내려앉은 작은 돌길. 조용히 겨울의 설렘을 간직하고 있어요.' },
+
+    { id:'xmas_rug', slot:'rug', theme:'christmas_village', name:'성탄절의 온기', price:160,
+      img:'assets/myroom/xmas_rug.png', w:785, h:341,
+      place:{ left:24, bottom:0.5, w:33 },
+      desc:'따뜻한 마음을 한 땀 한 땀 엮어 만든 눈꽃무늬 러그.' },
+
+    { id:'xmas_snowglobe', slot:'special_display', theme:'christmas_village', name:'크리스마스 스노우볼', price:370,
+      img:'assets/myroom/xmas_snowglobe.png', w:456, h:476,
+      place:{ left:84, bottom:0.5, w:13 },
+      plushSlots:[ { x:50, y:33, w:50 } ],
+      /* 유리구슬 앞면 반사광 — 인형 앞에 얇게 덮어 구슬 속에 들어간 것처럼 */
+      glass:{ left:5.5, top:0.5, w:89, h:67 },
+      desc:'가장 소중한 인형과 함께 아름다운 겨울의 순간을 영원히 간직할 수 있는 마법의 유리구슬.' }
   );
 
   var ITEM_BY = {};

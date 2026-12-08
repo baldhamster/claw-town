@@ -117,9 +117,38 @@
   function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; UI.themePreview = null; }
 
   /* =========================================================
+     시즌 한정 판매
+     season: { start:'12-01', end:'12-31' } — 해를 넘기는 기간(예: 12-01~01-06)도 지원
+     시즌이 끝나도 이미 구매한 아이템의 적용·교체는 계속 허용한다.
+     ========================================================= */
+  function mdNum(s){
+    var m = String(s || '').split('-');
+    return (parseInt(m[0],10)||0) * 100 + (parseInt(m[1],10)||0);
+  }
+  function seasonState(theme){
+    if(!theme || !theme.season) return 'always';
+    var now = new Date();
+    var md = (now.getMonth()+1) * 100 + now.getDate();
+    var a = mdNum(theme.season.start), b = mdNum(theme.season.end);
+    var open = a <= b ? (md >= a && md <= b) : (md >= a || md <= b);
+    return open ? 'open' : 'closed';
+  }
+  function seasonClosedFor(it){
+    if(!it || S.owned[it.id]) return false;
+    return seasonState(D.themeById(it.theme)) === 'closed';
+  }
+
+  /* =========================================================
      무대(방) 그리기
      ========================================================= */
   function isNight(){ return game().theme() !== 'light'; }
+
+  /* 나이트 발광 자리 — nightGlow(1곳) 또는 nightGlows(여러 곳) */
+  function glowSpots(it){
+    if(it.nightGlows && it.nightGlows.length) return it.nightGlows;
+    if(it.nightGlow) return [ it.nightGlow ];
+    return [];
+  }
   function coins(){ return game().coins(); }
 
   function itemHeightPct(it){
@@ -146,20 +175,25 @@
     var plushMode = !!opt.plushMode;
 
     host.className = 'mr-stage' + (night ? ' night' : '') + (opt.cls ? ' ' + opt.cls : '');
+    host.removeAttribute('data-cutout');
     host.innerHTML = '';
 
-    /* 1·2 — 배경(벽지) · 바닥 */
+    /* 1·2 — 배경 · 바닥 (독립 레이어: 배경과 바닥은 서로를 바꾸지 않는다) */
     var bg = D.itemById(layout.background);
     var fl = D.itemById(layout.floor);
     var wall = el('div', 'mr-wall');
     var floor = el('div', 'mr-floor');
     if(bg){
-      wall.style.backgroundImage = 'url("' + bg.img + '")';
+      var bgPic = (night && bg.nightImg) ? bg.nightImg : bg.img;
+      wall.style.backgroundImage = 'url("' + bgPic + '")';
       if(bg.nightTint) wall.setAttribute('data-night', bg.nightTint);
+      /* 하단이 뚫린(야외) 배경 — 바닥 레이어를 위로 늘려 흰 공백을 가린다 */
+      if(bg.cutout) host.setAttribute('data-cutout', '1');
     }
     if(fl){
       floor.style.backgroundImage = 'url("' + fl.img + '")';
       if(fl.nightTint) floor.setAttribute('data-night', fl.nightTint);
+      if(bg && bg.floorTop != null) floor.style.top = bg.floorTop + '%';
     }
     if(opt.highlight === 'background') wall.classList.add('sel');
     if(opt.highlight === 'floor') floor.classList.add('sel');
@@ -194,13 +228,17 @@
       } else {
         node.innerHTML = '<img src="' + it.img + '" alt="' + esc(it.name) + '" draggable="false">';
       }
-      if(night && it.nightGlow){
-        var gl = el('div', 'mr-lampglow');
-        var gw = it.place.w * (it.nightGlow.r / 100) * 2;
-        gl.style.left = (50 - it.nightGlow.r) + '%';
-        gl.style.top = (it.nightGlow.y - it.nightGlow.r) + '%';
-        gl.style.width = (it.nightGlow.r * 2) + '%';
-        node.appendChild(gl);
+      if(night){
+        var spots = glowSpots(it);
+        spots.forEach(function(sp){
+          var gx0 = (sp.x == null ? 50 : sp.x);
+          var gl = el('div', 'mr-lampglow');
+          gl.style.left = (gx0 - sp.r) + '%';
+          gl.style.top = (sp.y - sp.r) + '%';
+          gl.style.width = (sp.r * 2) + '%';
+          node.appendChild(gl);
+        });
+        if(it.nightAura) node.classList.add('glowwarm');
       }
       if(opt.highlight && opt.highlight === sl.id) node.classList.add('sel');
       layers[sl.layer].appendChild(node);
@@ -250,7 +288,21 @@
       }
     });
 
-    /* 8 — 야간 조명 번짐 */
+    /* 8 — 유리 앞면(스노우볼 등) : 인형 위에 얇게 덮어 구슬 속에 들어간 것처럼 */
+    D.ROOM_SLOTS.forEach(function(sl){
+      var it = D.itemById(layout[sl.id]);
+      if(!it || !it.glass) return;
+      var g = it.glass, ih = itemHeightPct(it);
+      var gnode = el('div', 'mr-glass');
+      gnode.setAttribute('data-glass', it.id);
+      gnode.style.left = (it.place.left + it.place.w * (g.left / 100)) + '%';
+      gnode.style.width = (it.place.w * (g.w / 100)) + '%';
+      gnode.style.height = (ih * (g.h / 100)) + '%';
+      gnode.style.bottom = (it.place.bottom + ih * ((100 - g.top - g.h) / 100)) + '%';
+      host.appendChild(gnode);
+    });
+
+    /* 9 — 야간 조명 번짐 */
     if(night){
       var lampIt = D.itemById(layout.decor_right);
       if(lampIt && lampIt.nightGlow){
@@ -438,10 +490,16 @@
       var missCoin = missingCoins(th.id);
       var full = own >= items.length && items.length > 0;
       var previewing = UI.themePreview === th.id;
+      var closed = seasonState(th) === 'closed';
 
       var cover = th.cover
         ? '<img src="' + th.cover + '" alt="" draggable="false">'
         : '<span class="mr-tc-emoji" aria-hidden="true">' + th.emoji + '</span>';
+
+      var seasonTag = th.season
+        ? '<span class="mr-tc-season' + (closed ? ' off' : '') + '">' +
+            (closed ? '시즌 종료' : '❄ 시즌 한정') + '</span>'
+        : '';
 
       var actions = '' +
         '<button class="mr-tc-btn ghost" type="button" data-mr="theme-preview" data-v="' + th.id + '"' +
@@ -450,13 +508,15 @@
           (own === 0 ? ' disabled' : '') + '>' + (own === 0 ? '보유분 적용' : '보유 ' + own + '종 적용') + '</button>' +
         (miss.length
           ? '<button class="mr-tc-btn gold" type="button" data-mr="theme-buy" data-v="' + th.id + '"' +
-              (coins() < missCoin ? ' disabled' : '') + '>미보유 ' + miss.length + '종 구매 · 🪙 ' + fmt(missCoin) + '</button>'
+              (coins() < missCoin || closed ? ' disabled' : '') + '>' +
+              (closed ? '시즌 종료 · 신규 구매 불가' : '미보유 ' + miss.length + '종 구매 · 🪙 ' + fmt(missCoin)) + '</button>'
           : '<button class="mr-tc-btn done" type="button" disabled>전체 보유 ✓</button>');
 
       return '<div class="mr-theme-card' + (previewing ? ' on' : '') + '" style="--tint:' + (th.accent || '#f28cab') + '">' +
           '<button class="mr-tc-cover" type="button" data-mr="theme-preview" data-v="' + th.id + '" aria-label="' + esc(th.name) + ' 전체 미리보기">' +
             cover +
             '<span class="mr-tc-shade"></span>' +
+            seasonTag +
             '<span class="mr-tc-tag">' + th.emoji + ' ' + esc(th.name) + '</span>' +
             '<span class="mr-tc-count">보유 ' + own + ' / ' + items.length + '</span>' +
           '</button>' +
@@ -494,6 +554,7 @@
     var st = sel ? itemState(sel) : null;
     var owned = sel ? !!S.owned[sel.id] : false;
     var enough = sel ? coins() >= (sel.price || 0) : false;
+    var closed = sel ? seasonClosedFor(sel) : false;
 
     var filters = [
       { id:'all', name:'전체' }, { id:'owned', name:'보유' },
@@ -540,9 +601,11 @@
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : '<button class="mr-btn-buy" type="button" data-mr="buy"' +
-              (!sel || !enough ? ' disabled' : '') + '>' +
-              (sel ? '구매하기 · 🪙 ' + fmt(sel.price || 0) : '가구를 골라 주세요') + '</button>') +
-      '</div>';
+              (!sel || !enough || closed ? ' disabled' : '') + '>' +
+              (closed ? '시즌 한정 · 지금은 구매할 수 없어요'
+                      : (sel ? '구매하기 · 🪙 ' + fmt(sel.price || 0) : '가구를 골라 주세요')) + '</button>') +
+      '</div>'
+    ;
   }
 
   /* =========================================================
@@ -686,6 +749,10 @@
   function buyItem(it){
     if(!it || UI.busy) return;
     if(S.owned[it.id]){ applyItem(it); return; }
+    if(seasonClosedFor(it)){
+      toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 살 수 없어요');
+      return;
+    }
     var price = Math.max(0, it.price || 0);
     if(coins() < price){ toast('🪙 코인이 ' + fmt(price - coins()) + '개 부족해요'); return; }
     UI.busy = true;
@@ -721,6 +788,10 @@
     var miss = items.filter(function(it){ return !S.owned[it.id]; });
     var total = missingCoins(themeId);
     if(!miss.length){ toast('이 테마는 이미 전부 가지고 있어요'); return; }
+    if(seasonState(D.themeById(themeId)) === 'closed'){
+      toast('「' + ((D.themeById(themeId) || {}).name || '') + '」는 시즌 한정이에요 · 다음 시즌에 다시 만나요');
+      return;
+    }
     if(coins() < total){ toast('🪙 코인이 ' + fmt(total - coins()) + '개 부족해요'); return; }
     if(!game().spendCoins(total)){ toast('코인이 부족해요'); return; }
     miss.forEach(function(it){ S.owned[it.id] = true; });
