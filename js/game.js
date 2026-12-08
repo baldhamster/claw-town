@@ -410,7 +410,7 @@
     document.querySelector('.cabinet').style.setProperty('--tint', m.tint);
 
     if($('roomSub')){
-      $('roomSub').textContent = m.blurb + ' · ' + m.pool.length + '종';
+      $('roomSub').textContent = m.blurb;
     }
 
     var strip = $('poolStrip');
