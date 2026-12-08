@@ -27,7 +27,7 @@
   /* ---------- 저장 프로필 ---------- */
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
-    got: {}, machine: 'm1', theme: 'dark', buff: null, potatoTotal: 0,
+    got: {}, found: {}, machine: 'm1', theme: 'dark', buff: null, potatoTotal: 0,
     lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -35,6 +35,9 @@
     if(p && typeof p === 'object'){
       Object.keys(S).forEach(function(k){ if(p[k] !== undefined) S[k] = p[k]; });
       if(!S.got || typeof S.got !== 'object') S.got = {};
+      if(!S.found || typeof S.found !== 'object') S.found = {};
+      /* 예전 저장값에는 발견 기록이 따로 없으니 보유분으로 채운다 */
+      Object.keys(S.got).forEach(function(k){ if(S.got[k] > 0) S.found[k] = true; });
     }
     if(!S.lastCoin) S.lastCoin = Date.now();
     if(!MACHINE_BY[S.machine]) S.machine = 'm1';
@@ -177,7 +180,7 @@
   }
 
   function renderTown(){
-    var collected = DOLLS.filter(function(d){ return (S.got[d.id] || 0) > 0; }).length;
+    var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
     $('townCollected').textContent = collected + ' / ' + DOLLS.length;
     $('townPity').textContent = S.pity;
     $('townPotato').textContent = S.potatoTotal;
@@ -333,7 +336,7 @@
     grid.innerHTML = '';
     if($('lobbySub')) $('lobbySub').textContent = '기계 ' + MACHINES.length + '대 · 마을 친구 ' + DOLLS.length + '명';
     MACHINES.forEach(function(m){
-      var owned = m.pool.filter(function(d){ return (S.got[d.id] || 0) > 0; }).length;
+      var owned = m.pool.filter(function(d){ return foundOf(d.id); }).length;
       var rem = refillRemainFor(m.id);
       var card = el('button', 'machine-card' + (m.id === S.machine ? ' now' : ''));
       card.type = 'button';
@@ -660,16 +663,15 @@
     attemptWon = true;
     var had = S.got[def.id] || 0;
     S.got[def.id] = had + 1;
+    S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
     saveProfile(); savePit(); updateWallet();
     if(had === 0){
       confetti();
       openWinModal(def, source);
     } else {
-      var coin = DATA.COIN_VALUE[def.grade] || 3;
-      S.coins += coin;
       saveProfile(); updateWallet();
-      toast('🧸 ' + def.name + ' 또 뽑음! (보유 ' + (had+1) + '개 · 교환 +' + coin + '🪙)');
+      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)');
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
@@ -1184,15 +1186,16 @@
 
   function openDetail(def){
     var owned = S.got[def.id] || 0;
+    var found = foundOf(def.id);
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
     openModal(
       '<div class="dex-detail">' +
         '<div class="dd-art" id="ddArt"></div>' +
-        '<h2>' + (owned ? def.name : '???') + '</h2>' +
+        '<h2>' + (found ? def.name : '???') + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
-        (owned
+        (found
           ? '<p>' + def.desc + '</p><div class="dd-tip">💡 ' + (def.tip || '') + '</div>'
           : '<p>아직 만나지 못한 인형이에요. ' + machineNameOf(def.id) + '에서 만날 수 있어요.</p>') +
       '</div>'
@@ -1200,7 +1203,7 @@
     var art = $('ddArt');
     var cv = art.appendChild(document.createElement('canvas'));
     renderDollInto(cv, def.id, 190);
-    if(!owned) cv.style.filter = 'brightness(.35) grayscale(1)';
+    if(!found) cv.style.filter = 'brightness(.35) grayscale(1)';
   }
 
   function machineNameOf(id){
@@ -1214,7 +1217,94 @@
      도감
      ========================================================= */
   var dexFilter = 'all';
+  var dexTab = 'all';
+  function foundOf(id){ return !!(S.found && S.found[id]) || (S.got[id] || 0) > 0; }
+  function coinValueOf(d){ return DATA.COIN_VALUE[d.grade] || 3; }
+
+  function setDexTab(t){
+    dexTab = t;
+    document.querySelectorAll('.dex-tab').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-dex') === t);
+    });
+    renderDex();
+  }
+
+  /* 같은 인형을 코인으로 바꾼다 — 도감 발견 기록은 그대로 남는다 */
+  function exchangeDoll(id, n){
+    var d = DOLLS_BY[id];
+    if(!d) return;
+    var have = S.got[id] || 0;
+    var cnt = (n === 'all') ? have : Math.min(have, 1);
+    if(cnt <= 0){ toast('바꿀 인형이 없어요'); return; }
+    var gain = coinValueOf(d) * cnt;
+    S.got[id] = have - cnt;
+    S.found[id] = true;
+    S.coins += gain;
+    saveProfile(); updateWallet(); updateHud();
+    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인');
+    renderDex();
+  }
+  function exchangeAll(){
+    var total = 0, count = 0;
+    DOLLS.forEach(function(d){
+      var have = S.got[d.id] || 0;
+      if(have > 0){
+        total += coinValueOf(d) * have;
+        count += have;
+        S.got[d.id] = 0;
+        S.found[d.id] = true;
+      }
+    });
+    if(!count){ toast('바꿀 인형이 없어요'); return; }
+    S.coins += total;
+    saveProfile(); updateWallet(); updateHud();
+    toast('인형 ' + count + '개 교환 · +' + total + ' 코인');
+    renderDex();
+  }
+
+  function renderSwap(){
+    var list = $('swapList');
+    if(!list) return;
+    list.innerHTML = '';
+    var rows = DOLLS.filter(function(d){ return (S.got[d.id] || 0) > 0; });
+    var total = 0, count = 0;
+    rows.forEach(function(d){ total += coinValueOf(d) * S.got[d.id]; count += S.got[d.id]; });
+    if($('dexSummary')) $('dexSummary').textContent = count ? (count + '개 교환 가능') : '교환할 인형 없음';
+    if($('swapTotal')) $('swapTotal').textContent = total ? '+' + total + ' 코인' : '';
+    if($('btnSwapAll')) $('btnSwapAll').disabled = !count;
+
+    if(!rows.length){
+      list.innerHTML = '<p class="swap-empty">아직 바꿀 인형이 없어요.<br>뽑기방에서 같은 친구를 한 개 더 뽑으면 여기서 코인으로 바꿀 수 있어요.</p>';
+      return;
+    }
+    rows.forEach(function(d){
+      var have = S.got[d.id] || 0;
+      var value = coinValueOf(d);
+      var row = el('div', 'swap-row' + (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
+      row.innerHTML =
+        '<span class="sw-art"></span>' +
+        '<span class="sw-info"><b>' + d.name + '</b>' +
+          '<small>' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' · 보유 ' + have + '개</small></span>' +
+        '<span class="sw-worth">' + value + '<small>코인</small></span>' +
+        '<span class="sw-actions">' +
+          '<button class="sw-btn" type="button" data-act="one">1개</button>' +
+          '<button class="sw-btn all" type="button" data-act="all">모두</button>' +
+        '</span>';
+      row.querySelector('.sw-art').appendChild(makeThumb(d.id, 72));
+      row.querySelector('[data-act="one"]').addEventListener('click', function(){ exchangeDoll(d.id, 1); });
+      row.querySelector('[data-act="all"]').addEventListener('click', function(){ exchangeDoll(d.id, 'all'); });
+      list.appendChild(row);
+    });
+  }
+
   function renderDex(){
+    var isSwap = (dexTab === 'swap');
+    if($('dexFilters')) $('dexFilters').hidden = isSwap;
+    if($('dexGrid')) $('dexGrid').hidden = isSwap;
+    if($('swapWrap')) $('swapWrap').hidden = !isSwap;
+    if(isSwap){ renderSwap(); return; }
+    if($('dexSummary')) $('dexSummary').textContent = '';
+
     var filters = $('dexFilters');
     filters.innerHTML = '';
     var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(
@@ -1228,23 +1318,25 @@
 
     var list = DOLLS.filter(function(d){
       if(dexFilter === 'all') return true;
-      if(dexFilter === 'owned') return (S.got[d.id] || 0) > 0;
+      if(dexFilter === 'owned') return foundOf(d.id);
       var m = MACHINE_BY[dexFilter];
       return m && m.pool.indexOf(d) >= 0;
     });
-    var collected = DOLLS.filter(function(d){ return (S.got[d.id]||0) > 0; }).length;
+    var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
     $('dexSummary').textContent = collected + ' / ' + DOLLS.length + ' 모음';
 
     var grid = $('dexGrid');
     grid.innerHTML = '';
     list.forEach(function(d){
       var ownership = S.got[d.id] || 0;
-      var card = el('div', 'dex-card' + (ownership ? '' : ' locked') +
+      var found = foundOf(d.id);
+      var card = el('div', 'dex-card' + (found ? '' : ' locked') +
         (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
       card.innerHTML =
         '<div class="dc-art"></div>' +
-        (ownership ? '<span class="dc-own">×' + ownership + '</span>' : '<span class="dc-lock">🔒</span>') +
-        '<div class="dc-name">' + (ownership ? d.name : '???') + '</div>' +
+        (ownership ? '<span class="dc-own">×' + ownership + '</span>'
+                   : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
+        '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
         '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>';
       var art = card.querySelector('.dc-art');
       art.appendChild(makeThumb(d.id, 96));
@@ -2291,6 +2383,10 @@
     $('btnGrab').addEventListener('click', function(){ startDrop(); });
     $('btnTicket').addEventListener('click', useTicket);
     $('btnDex').addEventListener('click', function(){ showScreen('dex'); });
+    document.querySelectorAll('.dex-tab').forEach(function(b){
+      b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
+    });
+    if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
     $('btnPotato').addEventListener('click', startPotato);
     $('btnThrow').addEventListener('click', throwPotato);
 

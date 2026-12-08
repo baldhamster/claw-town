@@ -8,7 +8,7 @@
 <title>클로 타운 · 인형 뽑기 마을</title>
 <meta name="description" content="기계 6대의 인형 뽑기방과 마을 식당, 감자 깎기 알바가 있는 작은 마을 게임. 마을 친구 56명을 모아 보세요." />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=20261208L" />
+<link rel="stylesheet" href="css/app.css?v=20261208M" />
 </head>
 <body>
 <header class="topbar">
@@ -568,8 +568,20 @@
       <h2 class="screen-title">📖 인형 도감</h2>
       <span class="diner-sub" id="dexSummary">0 / 56</span>
     </div>
+    <div class="dex-tabs" role="tablist">
+      <button class="dex-tab on" type="button" data-dex="all" role="tab" aria-selected="true">전체 도감</button>
+      <button class="dex-tab" type="button" data-dex="swap" role="tab" aria-selected="false">인형 교환 <b id="swapTotal"></b></button>
+    </div>
     <div class="dex-filters" id="dexFilters"></div>
     <div class="dex-grid" id="dexGrid"></div>
+
+    <div class="swap-wrap" id="swapWrap" hidden>
+      <div class="swap-head">
+        <p class="swap-note">같은 친구를 코인으로 바꿔요 — 노멀 3 · 보통 5 · 레어 8 · 시크릿 15코인<br>도감에 발견한 기록은 그대로 남아요.</p>
+        <button class="btn primary" id="btnSwapAll" type="button">전부 교환</button>
+      </div>
+      <div class="swap-list" id="swapList"></div>
+    </div>
   </section>
 </main>
 
@@ -582,16 +594,16 @@
   </div>
 </div>
 
-<script src="js/storage.js?v=20261208L"></script>
-<script src="js/data.js?v=20261208L"></script>
-<script src="js/art-kit.js?v=20261208L"></script>
-<script src="js/art-cats.js?v=20261208L"></script>
-<script src="js/art-m2.js?v=20261208L"></script>
-<script src="js/art-m3.js?v=20261208L"></script>
-<script src="js/art-m4.js?v=20261208L"></script>
-<script src="js/art-m5.js?v=20261208L"></script>
-<script src="js/art-m6.js?v=20261208L"></script>
-<script src="js/physics.js?v=20261208L"></script>
-<script src="js/game.js?v=20261208L"></script>
+<script src="js/storage.js?v=20261208M"></script>
+<script src="js/data.js?v=20261208M"></script>
+<script src="js/art-kit.js?v=20261208M"></script>
+<script src="js/art-cats.js?v=20261208M"></script>
+<script src="js/art-m2.js?v=20261208M"></script>
+<script src="js/art-m3.js?v=20261208M"></script>
+<script src="js/art-m4.js?v=20261208M"></script>
+<script src="js/art-m5.js?v=20261208M"></script>
+<script src="js/art-m6.js?v=20261208M"></script>
+<script src="js/physics.js?v=20261208M"></script>
+<script src="js/game.js?v=20261208M"></script>
 </body>
 </html>
