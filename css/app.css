@@ -673,8 +673,12 @@ html[data-theme="dark"] .marquee{
 .ctl{
   border:0; cursor:pointer; border-radius:16px;
   transition:transform .12s ease, box-shadow .18s, filter .18s;
-  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  user-select:none; -webkit-user-select:none;
+  -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
 }
+.ctl.move{ touch-action:none; }
+.ctl.on{ transform:translateY(2px) scale(.985); filter:brightness(1.08); }
 .ctl:active{ transform:translateY(2px) scale(.985); }
 .ctl.move{
   width:64px; font-size:22px; color:#3a1a4a;

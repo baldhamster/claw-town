@@ -120,6 +120,40 @@ async function run() {
     return;
   }
 
+  if (q.get('hold') === '1') {
+    G.showScreen('room');
+    await wait(1000);
+    const btn = doc.getElementById('btnRight');
+    const fireBtn = t => btn.dispatchEvent(new PointerEvent(t, {
+      bubbles: true, cancelable: true, clientX: 10, clientY: 10,
+      pointerId: 7, pointerType: 'touch', isPrimary: true
+    }));
+    const samples = [];
+    fireBtn('pointerdown');
+    for (let i = 0; i < 8; i++) { await wait(90); samples.push(Math.round(G.claw.x)); }
+    fireBtn('pointerup');
+    await wait(250);
+    const stop1 = Math.round(G.claw.x);
+    await wait(250);
+    const stop2 = Math.round(G.claw.x);
+    window.__flow.push('hold samples: ' + samples.join(' → ') + ' | 멈춤: ' + stop1 + ' → ' + stop2);
+    document.title = 'hold ' + samples.join(',');
+    say();
+    return;
+  }
+  if (q.get('tap') === '1') {
+    G.showScreen('room');
+    await wait(900);
+    const b = doc.getElementById('btnLeft');
+    const x0 = Math.round(G.claw.x);
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, cancelable:true, pointerId:8, pointerType:'touch', isPrimary:true }));
+    b.dispatchEvent(new PointerEvent('pointerup', { bubbles:true, cancelable:true, pointerId:8, pointerType:'touch', isPrimary:true }));
+    await wait(600);
+    window.__flow.push('tap: ' + x0 + ' → ' + Math.round(G.claw.x));
+    document.title = 'tap ' + x0 + '->' + Math.round(G.claw.x);
+    say();
+    return;
+  }
   if (screen !== 'town') G.showScreen(screen);
   if (screen === 'work' && sweep) {
     await wait(300);

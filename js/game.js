@@ -2211,6 +2211,44 @@
   }
 
   /* =========================================================
+     좌우 이동 — 꾹 누르는 동안 프레임마다 이어서 움직인다
+     ========================================================= */
+  function bindHoldMove(btn, dir){
+    if(!btn) return;
+    var downAt = 0, held = false;
+    function press(e){
+      if(e && e.preventDefault) e.preventDefault();
+      if(held) return;
+      held = true; downAt = (window.performance && performance.now()) || Date.now();
+      try { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); } catch(err){}
+      if(dir < 0) keys.left = true; else keys.right = true;
+      btn.classList.add('on');
+    }
+    function release(e){
+      if(!held) return;
+      held = false;
+      if(dir < 0) keys.left = false; else keys.right = false;
+      btn.classList.remove('on');
+      var now = (window.performance && performance.now()) || Date.now();
+      /* 아주 짧게 톡 누른 경우에만 한 칸 이동 */
+      if(now - downAt < 170 && phase === 'idle'){
+        var base = (claw.tx === null || claw.tx === undefined) ? claw.x : claw.tx;
+        claw.tx = base + dir * world.geo.W * 0.12;
+      }
+      downAt = 0;
+    }
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    /* 포인터가 버튼 밖에서 떼어져도 확실히 멈춘다 */
+    window.addEventListener('pointerup', function(){ if(held) release(); });
+    window.addEventListener('pointercancel', function(){ if(held) release(); });
+    window.addEventListener('blur', function(){ if(held) release(); });
+  }
+
+  /* =========================================================
      이벤트 연결
      ========================================================= */
   function bind(){
@@ -2223,8 +2261,8 @@
       if(currentScreen === 'room') drawScene();
       if(currentScreen === 'diner') drawPotato();
     });
-    $('btnLeft').addEventListener('click', function(){ claw.tx = claw.x - world.geo.W*0.18; });
-    $('btnRight').addEventListener('click', function(){ claw.tx = claw.x + world.geo.W*0.18; });
+    bindHoldMove($('btnLeft'), -1);
+    bindHoldMove($('btnRight'), 1);
     $('btnGrab').addEventListener('click', function(){ startDrop(); });
     $('btnTicket').addEventListener('click', useTicket);
     $('btnDex').addEventListener('click', function(){ showScreen('dex'); });
