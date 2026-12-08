@@ -239,6 +239,9 @@
     } else if(name === 'diner'){
       renderMenu();
       drawPotato();
+      if(POT.active) startPotLoop();
+    } else if(name !== 'diner'){
+      stopPotLoop();
     }
   }
 
@@ -1222,13 +1225,13 @@
       b.innerHTML =
         '<span class="mc-top"><span class="mc-emoji">' + it.emoji + '</span><b>' + it.name + '</b></span>' +
         '<small>' + it.desc + '</small>' +
-        '<span class="price">' + it.price + ' 🪙' + (it.kind === 'buff' ? ' · ' + (it.plays||3) + '판' : '') + '</span>';
+        '<span class="price">' + it.price + ' 코인' + (it.kind === 'buff' ? ' · ' + (it.plays||3) + '판' : '') + '</span>';
       b.disabled = S.coins < it.price;
       b.addEventListener('click', function(){ buyMenu(it); });
       grid.appendChild(b);
     });
     if($('dinerStats')){
-      $('dinerStats').textContent = '지금까지 깎은 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins + '🪙';
+      $('dinerStats').textContent = '지금까지 깎은 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins + '개';
     }
     renderChef();
   }
@@ -1266,12 +1269,14 @@
   }
 
   /* =========================================================
-     감자 깎기 알바
+     감자 깎기 알바 — 도마 위에서 껍질을 벗긴다
      ========================================================= */
   var POT = {
     active:false, left:0, timer:null, kind:'normal', peeled:0, total:100,
-    patches:[], x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
-    dragging:false, lastX:0, lastY:0, msg:'', raf:null
+    strokes:[], pile:[], fx:[], specks:[], eyes:[],
+    x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
+    dragging:false, lastX:0, lastY:0, msg:'', raf:null, lastT:0,
+    px:-999, py:-999, ang:-0.5, hover:false, swish:0, t:0
   };
   function potSize(){
     var rect = potCanvas.getBoundingClientRect();
@@ -1289,15 +1294,182 @@
     c.save();
     c.translate(x, y); c.rotate(rot);
     c.beginPath();
-    var n = 24;
+    var n = 30;
     for(var i=0;i<=n;i++){
       var a = i/n*Math.PI*2;
-      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4);
+      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4) + 0.018*Math.sin(a*7 + 2.2);
       var px = Math.cos(a)*rx*wob, py = Math.sin(a)*ry*wob;
       if(i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
     c.closePath();
     c.restore();
+  }
+  function wobblePath(c, rx, ry){
+    c.beginPath();
+    var n = 30;
+    for(var i=0;i<=n;i++){
+      var a = i/n*Math.PI*2;
+      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4) + 0.018*Math.sin(a*7 + 2.2);
+      var px = Math.cos(a)*rx*wob, py = Math.sin(a)*ry*wob;
+      if(i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+  function rrect(c, x, y, w, h, r){
+    r = Math.min(r, w/2, h/2);
+    c.beginPath();
+    c.moveTo(x+r, y);
+    c.arcTo(x+w, y, x+w, y+h, r);
+    c.arcTo(x+w, y+h, x, y+h, r);
+    c.arcTo(x, y+h, x, y, r);
+    c.arcTo(x, y, x+w, y, r);
+    c.closePath();
+  }
+
+  /* 주방 팔레트 — 라이트(낮 주방) / 다크(밤 주방) */
+  function potPalette(){
+    var light = document.documentElement.getAttribute('data-theme') === 'light';
+    if(light){
+      return {
+        wall1:'#ffe9ca', wall2:'#ffd8ab', stripe:'rgba(255,255,255,.45)', tile:'rgba(206,148,96,.22)',
+        shelf:'#fff6e6', shelfLine:'#d9a970',
+        counter1:'#f8ddb4', counter2:'#e6b881', counterEdge:'#bd8750', counterGrain:'rgba(140,86,32,.16)',
+        board1:'#eec48b', board2:'#d29d5f', boardEdge:'#a97439', grain:'rgba(120,72,26,.26)',
+        shadow:'rgba(96,52,16,.22)', hole:'rgba(120,74,32,.55)'
+      };
+    }
+    return {
+      wall1:'#412959', wall2:'#2d1b42', stripe:'rgba(255,255,255,.045)', tile:'rgba(255,255,255,.06)',
+      shelf:'#553a67', shelfLine:'#241334',
+      counter1:'#6d4b55', counter2:'#4b3038', counterEdge:'#2a1820', counterGrain:'rgba(0,0,0,.22)',
+      board1:'#8a6147', board2:'#6a4632', boardEdge:'#2e1c16', grain:'rgba(22,8,12,.42)',
+      shadow:'rgba(0,0,0,.42)', hole:'rgba(10,4,8,.7)'
+    };
+  }
+
+  function drawJar(c, x, y, r, col, p){
+    c.save();
+    c.fillStyle = col; c.strokeStyle = 'rgba(70,40,20,.5)'; c.lineWidth = 1.4;
+    rrect(c, x-r, y-r*1.8, r*2, r*1.8, 3); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    rrect(c, x-r, y-r*2.1, r*2, r*0.42, 2); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  function drawKitchen(c, W, H, p){
+    /* 벽 */
+    var wg = c.createLinearGradient(0,0,0,H*0.52);
+    wg.addColorStop(0, p.wall1); wg.addColorStop(1, p.wall2);
+    c.fillStyle = wg; c.fillRect(0,0,W,H*0.52);
+    /* 벽지 세로 줄 */
+    c.fillStyle = p.stripe;
+    for(var x=8; x<W; x+=26) c.fillRect(x, 0, 11, H*0.52);
+    /* 벽 타일 */
+    c.strokeStyle = p.tile; c.lineWidth = 1.4;
+    for(var ty=H*0.17; ty<H*0.52; ty+=17){
+      c.beginPath(); c.moveTo(0,ty); c.lineTo(W,ty); c.stroke();
+    }
+    for(var tx=0; tx<W; tx+=34){
+      c.beginPath(); c.moveTo(tx,H*0.17); c.lineTo(tx,H*0.52); c.stroke();
+    }
+    /* 선반 */
+    c.fillStyle = p.shelf;
+    rrect(c, W*0.045, H*0.105, W*0.30, 5, 2.5); c.fill();
+    c.strokeStyle = p.shelfLine; c.lineWidth = 1.2; c.stroke();
+    drawJar(c, W*0.105, H*0.105, 7, '#e08a72', p);
+    drawJar(c, W*0.185, H*0.105, 6, '#8fc9a6', p);
+    drawJar(c, W*0.255, H*0.105, 5.2, '#ffcf8a', p);
+    /* 걸이 고리 + 행주 */
+    c.strokeStyle = p.shelfLine; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(W*0.44, H*0.02); c.lineTo(W*0.44, H*0.11); c.stroke();
+    c.fillStyle = '#ffd9e6'; c.strokeStyle = 'rgba(150,80,110,.5)'; c.lineWidth = 1.2;
+    rrect(c, W*0.415, H*0.11, W*0.05, H*0.10, 3); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(150,80,110,.35)';
+    for(var k=1;k<4;k++){
+      c.beginPath(); c.moveTo(W*0.418, H*(0.11+k*0.025)); c.lineTo(W*0.462, H*(0.11+k*0.025)); c.stroke();
+    }
+    /* 카운터 */
+    var cg = c.createLinearGradient(0, H*0.50, 0, H);
+    cg.addColorStop(0, p.counter1); cg.addColorStop(0.5, p.counter2); cg.addColorStop(1, p.counterEdge);
+    c.fillStyle = cg; c.fillRect(0, H*0.50, W, H*0.50);
+    c.save(); c.strokeStyle = p.counterGrain;
+    for(var i=0;i<5;i++){
+      var yy = H*0.56 + i*H*0.085;
+      c.lineWidth = i%2 ? 1.2 : 1.8; c.globalAlpha = .55;
+      c.beginPath(); c.moveTo(0,yy);
+      c.bezierCurveTo(W*0.3, yy-3.5, W*0.7, yy+4.5, W, yy-1.5);
+      c.stroke();
+    }
+    c.restore();
+    /* 카운터 앞턱 */
+    c.save(); c.fillStyle = 'rgba(0,0,0,.14)';
+    c.fillRect(0, H*0.885, W, H*0.115); c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(0, H*0.885); c.lineTo(W, H*0.885); c.stroke();
+  }
+
+  function drawBoard(c, W, H, p){
+    var bx = W*0.10, bw = W*0.80, by = H*0.285, bh = H*0.475, r = 16;
+    /* 그림자 */
+    c.save(); c.globalAlpha = .85; c.fillStyle = p.shadow;
+    c.beginPath(); c.ellipse(W/2, by+bh+7, bw*0.46, 9.5, 0, 0, 6.2832); c.fill(); c.restore();
+    /* 보드 몸 */
+    var g = c.createLinearGradient(0, by, 0, by+bh);
+    g.addColorStop(0, p.board1); g.addColorStop(.55, p.board2); g.addColorStop(1, p.boardEdge);
+    c.fillStyle = g; rrect(c, bx, by, bw, bh, r); c.fill();
+    c.strokeStyle = p.boardEdge; c.lineWidth = 2.4; c.stroke();
+
+    c.save();
+    rrect(c, bx+1, by+1, bw-2, bh-2, r-1); c.clip();
+    /* 나뭇결 */
+    c.strokeStyle = p.grain; c.lineCap = 'round';
+    for(var i=0;i<8;i++){
+      c.lineWidth = i%3 === 0 ? 2.1 : 1.2;
+      c.globalAlpha = .3 + (i%3)*0.12;
+      var yy = by + bh*(0.08 + i*0.108);
+      c.beginPath(); c.moveTo(bx-4, yy);
+      c.bezierCurveTo(bx+bw*0.28, yy+4, bx+bw*0.58, yy-5, bx+bw+4, yy+2.5);
+      c.stroke();
+    }
+    /* 옹이 */
+    c.globalAlpha = .3; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(bx+bw*0.74, by+bh*0.30, 10, 5.5, .25, 0, 6.2832); c.stroke();
+    c.beginPath(); c.ellipse(bx+bw*0.30, by+bh*0.78, 7, 4, -.2, 0, 6.2832); c.stroke();
+    /* 사용감 — 칼자국 */
+    c.globalAlpha = .25; c.strokeStyle = p.grain; c.lineWidth = 1.1;
+    for(var j=0;j<6;j++){
+      var sx = bx + bw*(0.18 + j*0.12), sy = by + bh*(0.62 + (j%3)*0.08);
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx+8, sy+2); c.stroke();
+    }
+    c.restore();
+
+    /* 테두리 하이라이트 */
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.8;
+    rrect(c, bx+3, by+3, bw-6, bh-6, r-4); c.stroke();
+    /* 손잡이 구멍 */
+    c.fillStyle = p.hole;
+    c.beginPath(); c.arc(bx+22, by+bh*0.5, 6.5, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(bx+22, by+bh*0.5-1, 6.5, 3.4, 6.0); c.stroke();
+    return { bx:bx, by:by, bw:bw, bh:bh };
+  }
+
+  function potSkin(kind){
+    if(kind === 'golden') return {
+      s1:'#ffe89a', s2:'#e9b83c', s3:'#a9741a',
+      speck:'120,80,10', speckA:.42, eye:'#8a5c10',
+      flesh1:'#fffbe0', flesh2:'#f4dd9c', edge:'120,80,10'
+    };
+    if(kind === 'rotten') return {
+      s1:'#aab26c', s2:'#7d8446', s3:'#4e5626',
+      speck:'40,48,16', speckA:.55, eye:'#333b16',
+      flesh1:'#e9eec4', flesh2:'#c9cf92', edge:'48,56,20'
+    };
+    return {
+      s1:'#e3b47a', s2:'#c1843f', s3:'#8a5222',
+      speck:'88,50,16', speckA:.5, eye:'#63390f',
+      flesh1:'#fff6cc', flesh2:'#f0dda0', edge:'110,64,20'
+    };
   }
 
   function newPotato(){
@@ -1306,16 +1478,34 @@
     POT.kind = r < 0.12 ? 'rotten' : (r < 0.24 ? 'golden' : 'normal');
     POT.peeled = 0;
     POT.complete = false;
-    POT.patches = [];
-    POT.rx = Math.min(sz.W*0.26, 96);
-    POT.ry = POT.rx*0.76;
-    POT.x = sz.W/2 + rnd(-sz.W*0.05, sz.W*0.05);
-    POT.y = sz.H*0.54;
-    POT.rot = rnd(-0.25, 0.25);
+    POT.strokes = [];
+    POT.pile = [];
+    POT.fx = [];
+    POT.swish = 0;
+    POT.rx = Math.min(sz.W*0.21, 92);
+    POT.ry = POT.rx*0.78;
+    POT.x = sz.W/2 + rnd(-sz.W*0.03, sz.W*0.03);
+    POT.y = sz.H*0.52;
+    POT.rot = rnd(-0.22, 0.22);
     POT.total = 100;
-    POT.msg = POT.kind === 'rotten' ? '🤢 썩은 감자예요 · 버리기로 치워 주세요'
-            : POT.kind === 'golden' ? '✨ 황금 감자! 끝까지 깎으면 +5 코인'
-            : '🥔 감자를 문질러 껍질을 벗겨 보세요';
+    /* 흙 묻은 껍질 반점 — 감자마다 새로 */
+    POT.specks = [];
+    for(var i=0;i<30;i++){
+      var a = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*0.9;
+      POT.specks.push({
+        x: Math.cos(a)*rr, y: Math.sin(a)*rr*0.84,
+        r: 0.015 + Math.random()*0.05, a: .18 + Math.random()*0.4
+      });
+    }
+    /* 감자 눈(싹 자국) */
+    POT.eyes = [];
+    var eyePos = [[-0.52,0.20],[-0.22,-0.46],[0.18,0.42],[0.48,0.02],[0.06,-0.16],[-0.36,0.52]];
+    eyePos.forEach(function(q){
+      POT.eyes.push({ x:q[0]*(1+Math.random()*0.05), y:q[1]*(1+Math.random()*0.05), s: .055+Math.random()*0.03 });
+    });
+    POT.msg = POT.kind === 'rotten' ? '썩은 감자예요 · 버리기로 치워 주세요'
+            : POT.kind === 'golden' ? '황금 감자! 끝까지 깎으면 +5 코인'
+            : '필러로 문질러 껍질을 벗겨 보세요';
     $('potatoMsg').textContent = POT.msg;
     $('btnThrow').disabled = POT.kind !== 'rotten';
     drawPotato(); updatePeelBar();
@@ -1326,98 +1516,305 @@
     $('peelBar').style.width = pct + '%';
   }
 
+  /* ---------- 껍질 조각(말린 리본) ---------- */
+  function drawCurl(c, x, y, r, rot, col, hi){
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.lineCap = 'round';
+    c.strokeStyle = col; c.lineWidth = Math.max(1.8, r*0.46);
+    c.beginPath(); c.arc(0, 0, r, Math.PI*0.12, Math.PI*1.35); c.stroke();
+    c.strokeStyle = hi; c.lineWidth = Math.max(0.9, r*0.16);
+    c.beginPath(); c.arc(0, 0, r*0.98, Math.PI*0.35, Math.PI*0.95); c.stroke();
+    c.restore();
+  }
+
+  /* ---------- 필러 ---------- */
+  function drawPeeler(c, x, y, ang){
+    c.save();
+    c.translate(x, y); c.rotate(ang);
+    c.globalAlpha = .95;
+    /* 그림자 */
+    c.fillStyle = 'rgba(60,30,10,.18)';
+    c.beginPath(); c.ellipse(8, 8, 20, 7, 0, 0, 6.2832); c.fill();
+    /* 손잡이 */
+    var hg = c.createLinearGradient(0,-5,0,6);
+    hg.addColorStop(0, '#a8ecd0'); hg.addColorStop(1, '#54b291');
+    c.fillStyle = hg; c.strokeStyle = '#2f7a62'; c.lineWidth = 1.6;
+    rrect(c, 8, -5.4, 20, 10.8, 5.4); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.2;
+    for(var i=0;i<2;i++){
+      c.beginPath(); c.moveTo(15+i*5, -3.4); c.lineTo(15+i*5, 3.4); c.stroke();
+    }
+    /* 목 */
+    c.fillStyle = '#cfd8de'; c.strokeStyle = '#5f6d78'; c.lineWidth = 1.5;
+    rrect(c, 3, -3.4, 7, 6.8, 2); c.fill(); c.stroke();
+    /* 날 머리 */
+    var bl = c.createLinearGradient(-12,-6,0,6);
+    bl.addColorStop(0, '#eef4f8'); bl.addColorStop(.55, '#c3d0d8'); bl.addColorStop(1, '#96a6b2');
+    c.fillStyle = bl; c.strokeStyle = '#5f6d78'; c.lineWidth = 1.7;
+    c.beginPath();
+    c.moveTo(1, -6.2); c.lineTo(-9, -6.2); c.quadraticCurveTo(-13.5, 0, -9, 6.2); c.lineTo(1, 6.2);
+    c.quadraticCurveTo(3.5, 0, 1, -6.2);
+    c.closePath(); c.fill(); c.stroke();
+    /* 날 구멍 */
+    c.fillStyle = '#5f6d78';
+    c.beginPath(); c.ellipse(-6.4, 0, 3.4, 2.3, 0, 0, 6.2832); c.fill();
+    /* 칼날 하이라이트 */
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(-1.6,-4.6); c.quadraticCurveTo(-3.2,0,-1.6,4.6); c.stroke();
+    c.restore();
+  }
+
+  /* ---------- 메인 드로잉 ---------- */
   function drawPotato(){
     var sz = potSize();
     var W = sz.W, H = sz.H, c = potCtx;
-    c.setTransform(Math.min(window.devicePixelRatio||1,2),0,0,Math.min(window.devicePixelRatio||1,2),0,0);
+    var d = Math.min(window.devicePixelRatio||1,2);
+    c.setTransform(d,0,0,d,0,0);
     c.clearRect(0,0,W,H);
 
-    /* 도마 */
-    var bg = c.createLinearGradient(0,0,0,H);
-    bg.addColorStop(0,'#c58a54'); bg.addColorStop(1,'#9a6435');
-    c.fillStyle = bg; c.fillRect(0,0,W,H);
-    c.save(); c.globalAlpha = 0.18; c.strokeStyle = '#5a3418'; c.lineWidth = 2;
-    for(var i=0;i<7;i++){
-      c.beginPath(); c.moveTo(0, 14 + i*H/7); c.bezierCurveTo(W*0.3, 6+i*H/7, W*0.7, 22+i*H/7, W, 12+i*H/7); c.stroke();
-    }
-    c.restore();
-    /* 접시 그림자 */
+    var p = potPalette();
+    drawKitchen(c, W, H, p);
+    var board = drawBoard(c, W, H, p);
+
     if(!POT.rx){
-      POT.rx = Math.min(W*0.26, 96); POT.ry = POT.rx*0.76;
-      POT.x = W/2; POT.y = H*0.54; POT.rot = -0.08;
+      POT.rx = Math.min(W*0.21, 92); POT.ry = POT.rx*0.78;
+      POT.x = W/2; POT.y = H*0.52; POT.rot = -0.06;
     }
-    c.save(); c.globalAlpha = 0.22; c.fillStyle = '#3a1c08';
-    c.beginPath(); c.ellipse(W/2, H*0.72, POT.rx*1.12, POT.ry*0.42, 0, 0, 6.2832); c.fill(); c.restore();
+
+    /* 도마 위 껍질 더미 (감자 뒤) */
+    var sk = potSkin(POT.kind);
+    POT.pile.forEach(function(q){
+      drawCurl(c, q.x, q.y, q.r, q.rot, q.col, q.hi);
+    });
+
+    /* 감자 그림자 */
+    c.save(); c.globalAlpha = .3; c.fillStyle = p.shadow;
+    c.beginPath(); c.ellipse(POT.x + POT.rx*0.06, POT.y + POT.ry*0.92, POT.rx*0.95, POT.ry*0.34, 0, 0, 6.2832); c.fill();
+    c.restore();
 
     var idle = (!POT.active && POT.peeled === 0 && !POT.complete);
-    var finishing = (!POT.active && POT.complete);
-    if(idle || finishing) c.globalAlpha = 0.78;
+    if(idle) c.globalAlpha = 0.9;
 
-    var skin1, skin2, skin3;
-    if(POT.kind === 'golden'){ skin1='#ffe08a'; skin2='#e8b83a'; skin3='#a86a10'; }
-    else if(POT.kind === 'rotten'){ skin1='#9aab56'; skin2='#77843a'; skin3='#4a561f'; }
-    else { skin1='#d9a86a'; skin2='#b8824a'; skin3='#8a5a2a'; }
-
-    /* 감자 몸 */
-    c.save();
-    potPath(c, POT.x, POT.y, POT.rx, POT.ry, POT.rot);
+    /* 몸통 + 껍질 */
     c.save();
     c.translate(POT.x, POT.y); c.rotate(POT.rot);
-    c.translate(-POT.x, -POT.y);
-    /* clip용 경로를 다시 만든다 */
-    c.restore();
-    potPath(c, POT.x, POT.y, POT.rx, POT.ry, POT.rot);
-    var g = c.createRadialGradient(POT.x - POT.rx*0.35, POT.y - POT.ry*0.4, 4, POT.x, POT.y, POT.rx*1.2);
-    g.addColorStop(0, skin1); g.addColorStop(0.6, skin2); g.addColorStop(1, skin3);
+    wobblePath(c, POT.rx, POT.ry);
+    var g = c.createRadialGradient(-POT.rx*0.34, -POT.ry*0.42, 3, 0, 0, POT.rx*1.25);
+    g.addColorStop(0, sk.s1); g.addColorStop(.55, sk.s2); g.addColorStop(1, sk.s3);
     c.fillStyle = g; c.fill();
-    c.save(); c.clip();
 
-    /* 껍질 벗긴 자리 */
-    POT.patches.forEach(function(p){
-      var fg = c.createRadialGradient(p.x - p.r*0.3, p.y - p.r*0.3, 1, p.x, p.y, p.r);
-      fg.addColorStop(0, POT.kind === 'golden' ? '#fff6c8' : '#f7e6b8');
-      fg.addColorStop(1, POT.kind === 'golden' ? '#e8c470' : '#e0c08a');
-      c.fillStyle = fg;
-      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+    c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
+
+    /* 흙 반점 */
+    POT.specks.forEach(function(s){
+      c.globalAlpha = s.a * sk.speckA;
+      c.fillStyle = 'rgb(' + sk.speck + ')';
+      c.beginPath();
+      c.ellipse(s.x*POT.rx, s.y*POT.ry, s.r*POT.rx, s.r*POT.ry*0.8, s.x*2, 0, 6.2832);
+      c.fill();
     });
-    /* 감자 눈 */
-    if(POT.kind !== 'golden'){
-      c.globalAlpha = 0.45; c.fillStyle = skin3;
-      [[-0.4,0.1],[-0.1,-0.35],[0.3,0.25],[0.45,-0.15],[0.05,0.4]].forEach(function(q){
-        c.beginPath(); c.ellipse(POT.x + q[0]*POT.rx, POT.y + q[1]*POT.ry, POT.rx*0.045, POT.ry*0.03, 0.4, 0, 6.2832); c.fill();
-      });
+    c.globalAlpha = 1;
+
+    /* 감자 눈 — 껍질에 패인 자국 */
+    POT.eyes.forEach(function(e){
+      var ex = e.x*POT.rx, ey = e.y*POT.ry, er = e.s*POT.rx;
+      c.globalAlpha = .55; c.fillStyle = 'rgb(' + sk.speck + ')';
+      c.beginPath(); c.ellipse(ex, ey, er*1.25, er*0.72, .5, 0, 6.2832); c.fill();
+      c.globalAlpha = .8;
+      c.beginPath(); c.ellipse(ex - er*0.4, ey - er*0.12, er*0.34, er*0.24, .5, 0, 6.2832); c.fill();
+      c.beginPath(); c.ellipse(ex + er*0.35, ey + er*0.2, er*0.28, er*0.2, .5, 0, 6.2832); c.fill();
       c.globalAlpha = 1;
-    }
-    /* 썩은 반점 */
-    if(POT.kind === 'rotten'){
-      c.globalAlpha = 0.55; c.fillStyle = '#3a4418';
-      [[-0.3,-0.1],[0.25,0.15],[0.05,-0.35]].forEach(function(q){
-        c.beginPath(); c.arc(POT.x + q[0]*POT.rx, POT.y + q[1]*POT.ry, POT.rx*0.10, 0, 6.2832); c.fill();
-      });
-      c.globalAlpha = 1;
-    }
+    });
+
+    /* 아래쪽 그늘 + 위쪽 하이라이트 */
+    var sh = c.createRadialGradient(POT.rx*0.35, POT.ry*0.55, POT.rx*0.1, POT.rx*0.2, POT.ry*0.5, POT.rx*1.15);
+    sh.addColorStop(0, 'rgba(60,26,6,.30)'); sh.addColorStop(1, 'rgba(60,26,6,0)');
+    c.fillStyle = sh; c.fillRect(-POT.rx*1.3, -POT.ry*1.3, POT.rx*2.6, POT.ry*2.6);
+    var hi = c.createRadialGradient(-POT.rx*0.35, -POT.ry*0.45, 2, -POT.rx*0.3, -POT.ry*0.4, POT.rx*0.95);
+    hi.addColorStop(0, 'rgba(255,255,255,.32)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = hi; c.fillRect(-POT.rx*1.3, -POT.ry*1.3, POT.rx*2.6, POT.ry*2.6);
     c.restore();
 
-    if(POT.complete){
-      c.save(); c.globalAlpha = 0.9;
-      sparkle(c, POT.x - POT.rx*0.7, POT.y - POT.ry*0.7, 9, '#fff8c0');
-      sparkle(c, POT.x + POT.rx*0.8, POT.y - POT.ry*0.2, 7, '#ffffff');
-      sparkle(c, POT.x - POT.rx*0.2, POT.y + POT.ry*0.7, 6, '#fff0a0');
+    /* 껍질 벗긴 자리 — 필러가 지나간 길 */
+    c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    POT.strokes.forEach(function(s){
+      c.strokeStyle = 'rgba(' + sk.edge + ',.45)';
+      c.lineWidth = s.w + 2.6;
+      c.beginPath(); c.moveTo(s.x0 - POT.x, s.y0 - POT.y); c.lineTo(s.x1 - POT.x, s.y1 - POT.y); c.stroke();
+    });
+    POT.strokes.forEach(function(s){
+      var fg = c.createLinearGradient(s.x0 - POT.x, s.y0 - POT.y, s.x1 - POT.x, s.y1 - POT.y);
+      fg.addColorStop(0, sk.flesh1); fg.addColorStop(1, sk.flesh2);
+      c.strokeStyle = fg; c.lineWidth = s.w;
+      c.beginPath(); c.moveTo(s.x0 - POT.x, s.y0 - POT.y); c.lineTo(s.x1 - POT.x, s.y1 - POT.y); c.stroke();
+    });
+    c.restore();
+
+    /* 표정 */
+    drawPotatoFace(c, POT.kind, POT.rx, POT.ry);
+    c.restore();
+
+    /* 썩은 감자 냄새 */
+    if(POT.kind === 'rotten'){
+      c.save();
+      c.strokeStyle = 'rgba(140,180,110,.55)'; c.lineWidth = 2; c.lineCap = 'round';
+      for(var s2=0;s2<2;s2++){
+        var ph = (POT.t/700 + s2*0.9) % 1;
+        var sx0 = POT.x + (s2 ? POT.rx*0.55 : -POT.rx*0.6);
+        c.globalAlpha = 0.6*(1-ph);
+        c.beginPath();
+        for(var k=0;k<14;k++){
+          var ky = POT.y - POT.ry*0.9 - ph*POT.ry*0.9 - k*2.2;
+          var kx = sx0 + Math.sin(k*0.8 + POT.t/260)*4;
+          if(k===0) c.moveTo(kx, ky); else c.lineTo(kx, ky);
+        }
+        c.stroke();
+      }
+      /* 파리 한 마리 */
+      var fa = POT.t/420;
+      var fx = POT.x + Math.cos(fa)*POT.rx*1.35;
+      var fy = POT.y - POT.ry*0.75 + Math.sin(fa*1.6)*7;
+      c.globalAlpha = .85;
+      c.fillStyle = '#2c2c34';
+      c.beginPath(); c.ellipse(fx, fy, 2.6, 2, 0, 0, 6.2832); c.fill();
+      c.strokeStyle = 'rgba(230,240,255,.7)'; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(fx-1, fy-1.6); c.lineTo(fx-3, fy-4); c.moveTo(fx+1, fy-1.6); c.lineTo(fx+3, fy-4); c.stroke();
       c.restore();
+    }
+
+    /* 떨어지는 껍질 조각 */
+    POT.fx.forEach(function(f2){
+      var a = Math.min(1, f2.life/220);
+      c.save(); c.globalAlpha = a;
+      drawCurl(c, f2.x, f2.y, f2.r, f2.rot, f2.col, f2.hi);
+      c.restore();
+    });
+
+    /* 완성 반짝임 */
+    if(POT.complete){
+      c.save(); c.globalAlpha = .9;
+      sparkle(c, POT.x - POT.rx*0.7, POT.y - POT.ry*0.8, 9, '#fff8c0');
+      sparkle(c, POT.x + POT.rx*0.8, POT.y - POT.ry*0.3, 7, '#ffffff');
+      sparkle(c, POT.x - POT.rx*0.2, POT.y + POT.ry*0.8, 6, '#fff0a0');
+      c.restore();
+    }
+
+    /* 필러 — 손가락을 따라온다 */
+    if(POT.hover && !POT.complete && POT.kind !== 'rotten'){
+      drawPeeler(c, POT.px, POT.py, POT.ang);
     }
     c.globalAlpha = 1;
   }
 
-  function peelAt(x, y, dist){
+  /* 감자 몸통 좌표계(중심 0,0) 안에서 얼굴을 그린다 */
+  function drawPotatoFace(c, kind, rx, ry){
+    var ex = rx*0.32, ey = -ry*0.06, er = Math.max(2.4, rx*0.072);
+    c.save();
+    /* 볼터치 */
+    c.fillStyle = kind === 'rotten' ? 'rgba(150,120,160,.35)' : 'rgba(255,120,110,.30)';
+    c.beginPath(); c.ellipse(-rx*0.58, ry*0.16, rx*0.15, ry*0.10, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(rx*0.58, ry*0.16, rx*0.15, ry*0.10, 0, 0, 6.2832); c.fill();
+
+    if(kind === 'rotten'){
+      c.strokeStyle = '#2f3614'; c.lineWidth = Math.max(1.8, rx*0.045); c.lineCap = 'round';
+      [-1,1].forEach(function(sgn){
+        var cx = sgn*ex;
+        c.beginPath();
+        c.moveTo(cx-er*0.9, ey-er*0.9); c.lineTo(cx+er*0.9, ey+er*0.9);
+        c.moveTo(cx+er*0.9, ey-er*0.9); c.lineTo(cx-er*0.9, ey+er*0.9);
+        c.stroke();
+      });
+      /* 시큼한 입 */
+      c.beginPath();
+      c.moveTo(-rx*0.20, ry*0.30);
+      c.quadraticCurveTo(-rx*0.08, ry*0.18, 0, ry*0.30);
+      c.quadraticCurveTo(rx*0.08, ry*0.42, rx*0.20, ry*0.30);
+      c.stroke();
+      /* 멍 */
+      c.fillStyle = 'rgba(120,80,150,.35)';
+      c.beginPath(); c.ellipse(-rx*0.45, ry*0.52, rx*0.16, ry*0.10, .3, 0, 6.2832); c.fill();
+      c.beginPath(); c.ellipse(rx*0.5, -ry*0.3, rx*0.12, ry*0.08, -.4, 0, 6.2832); c.fill();
+    } else if(kind === 'golden'){
+      /* 반짝이는 별 눈 */
+      [-1,1].forEach(function(sgn){
+        var cx = sgn*ex;
+        c.fillStyle = '#fffbe0'; c.strokeStyle = '#a9741a'; c.lineWidth = 1.2;
+        c.beginPath();
+        for(var i=0;i<10;i++){
+          var a = -Math.PI/2 + i*Math.PI/5;
+          var rr = i%2 ? er*0.52 : er*1.25;
+          var px = cx + Math.cos(a)*rr, py = ey + Math.sin(a)*rr;
+          if(i===0) c.moveTo(px,py); else c.lineTo(px,py);
+        }
+        c.closePath(); c.fill(); c.stroke();
+      });
+      c.strokeStyle = '#7a4a0c'; c.lineWidth = Math.max(1.8, rx*0.042); c.lineCap = 'round';
+      c.beginPath(); c.arc(0, ry*0.14, rx*0.20, 0.25*Math.PI, 0.75*Math.PI); c.stroke();
+      /* 반짝이 */
+      c.fillStyle = 'rgba(255,252,220,.9)';
+      [[-0.75,-0.5,3.2],[0.8,-0.62,2.4],[0.62,0.6,2.8],[-0.62,0.62,2.2]].forEach(function(q){
+        c.beginPath(); c.arc(q[0]*rx, q[1]*ry, q[2], 0, 6.2832); c.fill();
+      });
+    } else {
+      /* 초롱초롱 눈 */
+      [-1,1].forEach(function(sgn){
+        var cx = sgn*ex;
+        c.fillStyle = '#40260f';
+        c.beginPath(); c.ellipse(cx, ey, er, er*1.12, 0, 0, 6.2832); c.fill();
+        c.fillStyle = '#fffdf4';
+        c.beginPath(); c.arc(cx - er*0.3, ey - er*0.38, er*0.34, 0, 6.2832); c.fill();
+        c.beginPath(); c.arc(cx + er*0.32, ey + er*0.35, er*0.16, 0, 6.2832); c.fill();
+      });
+      /* 입 */
+      c.strokeStyle = '#40260f'; c.lineWidth = Math.max(1.7, rx*0.04); c.lineCap = 'round';
+      c.beginPath(); c.arc(0, ry*0.14, rx*0.17, 0.18*Math.PI, 0.82*Math.PI); c.stroke();
+    }
+    c.restore();
+  }
+
+  function peelAt(x, y, dist, px, py){
     if(!POT.active || POT.complete || POT.kind === 'rotten') return;
     var dx = (x - POT.x) / POT.rx, dy = (y - POT.y) / POT.ry;
     /* 회전 보정 */
     var cos = Math.cos(-POT.rot), sin = Math.sin(-POT.rot);
     var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
     if(rx*rx + ry*ry > 1.02) return;
-    if(POT.patches.length > 90) POT.patches.shift();
-    POT.patches.push({ x:x, y:y, r:POT.rx*0.20 });
+
+    var w = Math.max(7, Math.min(20, 6 + dist*0.55));
+    if(px === undefined || px === null){ px = x - 2; py = y - 2; }
+    if(POT.strokes.length > 160) POT.strokes.shift();
+    POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w });
+
+    var sk = potSkin(POT.kind);
+    /* 껍질 리본 + 부스러기 */
+    if(Math.random() < 0.7){
+      var ang = Math.atan2(y - py, x - px);
+      POT.fx.push({
+        x: x, y: y,
+        vx: Math.cos(ang + 1.2) * (0.4 + Math.random()*0.7),
+        vy: -0.5 - Math.random()*0.7,
+        r: 3 + Math.random()*3.4,
+        rot: Math.random()*6.28, vr: (Math.random()-0.5)*0.004,
+        life: 520 + Math.random()*260,
+        col: POT.kind === 'golden' ? '#c99a22' : '#a8703a',
+        hi: 'rgba(255,255,255,.35)'
+      });
+    }
+    if(Math.random() < 0.8){
+      POT.fx.push({
+        x: x + (Math.random()-0.5)*10, y: y + (Math.random()-0.5)*8,
+        vx: (Math.random()-0.5)*0.5, vy: -0.2 - Math.random()*0.4,
+        r: 1.2 + Math.random()*1.6, rot: 0, vr: 0,
+        life: 320 + Math.random()*200,
+        crumb: true,
+        col: POT.kind === 'golden' ? '#d8ab34' : '#b07a42',
+        hi: 'rgba(255,255,255,.3)'
+      });
+    }
+
     POT.peeled += Math.min(30, dist) * 0.30 + 0.5;
+    POT.swish = 180;
     updatePeelBar();
     drawPotato();
     if(POT.peeled >= POT.total) completePotato();
@@ -1430,10 +1827,10 @@
     S.potatoTotal++;
     POT.earned += gain;
     saveProfile(); updateWallet(); renderMenu();
-    $('potatoMsg').textContent = POT.kind === 'golden' ? '✨ 황금 감자 완성! +5 코인' : '✅ 감자 완성! +1 코인';
+    $('potatoMsg').textContent = POT.kind === 'golden' ? '황금 감자 완성! +5 코인' : '감자 완성! +1 코인';
     $('peelBar').style.width = '100%';
     drawPotato();
-    toast((POT.kind === 'golden' ? '✨ 황금 감자' : '🥔 감자') + ' 완성 · +' + gain + ' 코인');
+    toast((POT.kind === 'golden' ? '황금 감자' : '감자') + ' 완성 · +' + gain + ' 코인');
     setTimeout(function(){
       if(POT.active) newPotato();
     }, 850);
@@ -1445,9 +1842,11 @@
       return;
     }
     POT.active = true; POT.left = 45; POT.earned = 0; POT.complete = false;
-    $('btnPotato').textContent = '⏹ 그만두기';
+    $('btnPotatoLabel').textContent = '그만두기';
+    $('btnPotato').classList.add('running');
     $('potatoShift').textContent = '영업 중 · 0:45';
     newPotato();
+    startPotLoop();
     clearInterval(POT.timer);
     POT.timer = setInterval(function(){
       POT.left -= 1;
@@ -1459,23 +1858,77 @@
     if(!POT.active) return;
     POT.active = false;
     clearInterval(POT.timer); POT.timer = null;
-    $('btnPotato').textContent = '🥔 알바 시작';
+    stopPotLoop();
+    $('btnPotatoLabel').textContent = '알바 시작';
+    $('btnPotato').classList.remove('running');
     $('potatoShift').textContent = '대기 중';
     $('btnThrow').disabled = true;
-    $('potatoMsg').textContent = POT.earned > 0 ? '이번 알바 수입 +' + POT.earned + ' 🪙' : '알바를 마쳤어요';
+    $('potatoMsg').textContent = POT.earned > 0 ? '이번 알바 수입 +' + POT.earned + ' 코인' : '알바를 마쳤어요';
     drawPotato();
-    if(POT.earned > 0) toast('🥔 알바 수입 +' + POT.earned + ' 코인!');
-    POT.active = false;
+    if(POT.earned > 0) toast('감자 알바 수입 +' + POT.earned + ' 코인!');
     POT.complete = true;
   }
 
   function throwPotato(){
     if(!POT.active) return;
     if(POT.kind !== 'rotten'){ return; }
-    $('potatoMsg').textContent = '🗑️ 썩은 감자를 버렸어요';
-    toast('🗑️ 썩은 감자를 버렸어요');
-    POT.patches = []; POT.peeled = 0;
+    $('potatoMsg').textContent = '썩은 감자를 버렸어요';
+    toast('썩은 감자를 버렸어요');
+    POT.strokes = []; POT.pile = []; POT.peeled = 0;
     newPotato();
+  }
+
+  /* ---------- 애니메이션 루프 (껍질 조각 · 필러) ---------- */
+  function potLoop(t){
+    if(!POT.active){ POT.raf = null; POT.lastT = 0; return; }
+    var dt = POT.lastT ? Math.min(50, t - POT.lastT) : 16;
+    POT.lastT = t; POT.t = t;
+    POT.swish = Math.max(0, POT.swish - dt);
+    updateFx(dt);
+    drawPotato();
+    POT.raf = requestAnimationFrame(potLoop);
+  }
+  function startPotLoop(){
+    if(POT.raf) return;
+    POT.lastT = 0;
+    POT.raf = requestAnimationFrame(potLoop);
+  }
+  function stopPotLoop(){
+    if(POT.raf){ cancelAnimationFrame(POT.raf); POT.raf = null; }
+    POT.lastT = 0;
+  }
+  function updateFx(dt){
+    var boardY = potCanvas.getBoundingClientRect().height * 0.735;
+    for(var i=POT.fx.length-1; i>=0; i--){
+      var f = POT.fx[i];
+      f.life -= dt;
+      f.vy += 0.0016*dt;
+      f.x += f.vx*dt*0.06;
+      f.y += f.vy*dt*0.06;
+      f.rot += f.vr*dt;
+      if(f.y > boardY){
+        f.y = boardY;
+        f.vy *= -0.12;
+        f.vx *= 0.4;
+        if(!f.crumb && POT.pile.length < 60){
+          POT.pile.push({
+            x: f.x + (Math.random()-0.5)*6, y: f.y + Math.random()*4,
+            r: f.r*0.9, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.3)'
+          });
+          POT.fx.splice(i,1);
+          continue;
+        }
+      }
+      if(f.life <= 0){
+        if(!f.crumb && POT.pile.length < 60){
+          POT.pile.push({
+            x: f.x, y: Math.min(f.y, boardY + 4),
+            r: f.r*0.9, rot: f.rot, col: f.col, hi: 'rgba(255,255,255,.3)'
+          });
+        }
+        POT.fx.splice(i,1);
+      }
+    }
   }
 
   /* 포인터 */
@@ -1485,20 +1938,36 @@
     return { x:(t.clientX - r.left), y:(t.clientY - r.top) };
   }
   potCanvas.addEventListener('pointerdown', function(e){
-    if(!POT.active) return;
+    var p = potPoint(e);
+    POT.px = p.x; POT.py = p.y; POT.hover = true;
+    if(!POT.active){ drawPotato(); return; }
     potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId);
     POT.dragging = true;
-    var p = potPoint(e); POT.lastX = p.x; POT.lastY = p.y;
-    peelAt(p.x, p.y, 4);
+    POT.lastX = p.x; POT.lastY = p.y;
+    peelAt(p.x, p.y, 4, p.x - 3, p.y + 2);
   });
   potCanvas.addEventListener('pointermove', function(e){
-    if(!POT.dragging || !POT.active) return;
     var p = potPoint(e);
+    if(POT.px > -900){
+      var dx = p.x - POT.px, dy = p.y - POT.py;
+      if(Math.abs(dx) + Math.abs(dy) > 0.8) POT.ang = Math.atan2(dy, dx) + Math.PI;
+    }
+    POT.px = p.x; POT.py = p.y; POT.hover = true;
+    if(!POT.active){ return; }
+    if(!POT.dragging){ drawPotato(); return; }
     var dist = Math.hypot(p.x - POT.lastX, p.y - POT.lastY);
+    var lx = POT.lastX, ly = POT.lastY;
     POT.lastX = p.x; POT.lastY = p.y;
-    if(dist > 1) peelAt(p.x, p.y, dist);
+    if(dist > 1) peelAt(p.x, p.y, dist, lx, ly);
+    else drawPotato();
+    POT.swish = 180;
+  });
+  potCanvas.addEventListener('pointerleave', function(){
+    POT.hover = false;
+    if(POT.active) drawPotato();
   });
   window.addEventListener('pointerup', function(){ POT.dragging = false; });
+
 
   /* =========================================================
      테마
@@ -1564,6 +2033,7 @@
     $('themeBtn').addEventListener('click', function(){
       applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
       if(currentScreen === 'room') drawScene();
+      if(currentScreen === 'diner') drawPotato();
     });
     $('btnLeft').addEventListener('click', function(){ claw.tx = claw.x - world.geo.W*0.18; });
     $('btnRight').addEventListener('click', function(){ claw.tx = claw.x + world.geo.W*0.18; });

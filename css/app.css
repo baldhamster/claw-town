@@ -681,23 +681,36 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
 .menu-note{ margin-top:10px; font-size:11px; color:var(--dim); line-height:1.5; }
 
 .potato-stage{
-  position:relative; border-radius:16px; overflow:hidden; background:var(--panel2);
-  border:1px solid var(--line);
+  position:relative; border-radius:18px; overflow:hidden; background:var(--panel2);
+  border:1.5px solid var(--line);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 6px 16px rgba(60,30,20,.12);
 }
-.potato-stage canvas{ display:block; width:100%; height:auto; aspect-ratio:16/11; touch-action:none; }
+.potato-stage canvas{ display:block; width:100%; height:auto; aspect-ratio:16/11; touch-action:none; cursor:grab; }
+.potato-stage canvas:active{ cursor:grabbing; }
 .potato-msg{
   position:absolute; left:10px; right:10px; bottom:10px; text-align:center;
   font-size:11.5px; font-weight:700; color:#fff8e8;
-  background:rgba(60,30,10,.62); border-radius:999px; padding:6px 10px;
-  backdrop-filter:blur(4px);
+  background:rgba(60,30,10,.58); border-radius:999px; padding:6px 10px;
+  backdrop-filter:blur(4px); border:1px solid rgba(255,235,200,.18);
+  box-shadow:0 4px 12px rgba(0,0,0,.18);
 }
-.potato-bar{ height:8px; border-radius:99px; background:rgba(255,255,255,.1); margin:10px 0; overflow:hidden; }
-.potato-bar i{ display:block; height:100%; width:0; background:linear-gradient(90deg,#f2c14a,#ff8a45); transition:width .12s; }
+.potato-bar{ height:10px; border-radius:99px; background:color-mix(in srgb, var(--line) 55%, transparent);
+  margin:11px 0 10px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,.16); }
+.potato-bar i{ display:block; height:100%; width:0; border-radius:99px;
+  background:linear-gradient(90deg,#ffd968,#f2a63a 65%,#ff8a45);
+  box-shadow:0 0 10px rgba(242,166,58,.55); transition:width .12s; }
 .potato-actions{ display:flex; gap:8px; }
 .btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
   border:0; border-radius:12px; padding:11px 16px; font-weight:800; font-size:13px; cursor:pointer;
   transition:transform .14s, filter .18s;
 }
+.btn-ico{ width:19px; height:19px; flex:0 0 auto; display:grid; place-items:center; }
+.btn-ico svg{ width:100%; height:100%; display:block; }
+.btn-ico svg + svg{ display:none; }
+#btnPotato.running .btn-ico .ico-start{ display:none; }
+#btnPotato.running .btn-ico .ico-stop{ display:block; }
+#btnPotato.running{ background:linear-gradient(180deg,#ffb9a4,#f2705a); color:#4a1408; box-shadow:0 5px 0 #b04a30, 0 10px 22px rgba(242,112,90,.3); }
 .btn:active{ transform:translateY(1px); }
 .btn.primary{ flex:1; color:#3a1a10; background:linear-gradient(180deg,#ffd88a,#f2a63a); box-shadow:0 5px 0 #b8781a, 0 10px 22px rgba(242,166,58,.3); }
 .btn.ghost{ background:var(--panel2); border:1px solid var(--line); color:var(--ink); }
