@@ -22,6 +22,7 @@ const theme = q.get('t') === 'dark' ? 'dark' : 'light';
 const screen = q.get('s') || 'town';
 const peel = q.get('peel') === '1';
 const flowMode = q.get('flow') === '1';
+const sweep = q.get('sweep') === '1';
 const stepsN = +(q.get('n') || 0);
 const w = +(q.get('w') || 390);
 const h = +(q.get('h') || 844);
@@ -109,6 +110,32 @@ async function run() {
   }
 
   if (screen !== 'town') G.showScreen(screen);
+  if (screen === 'work' && sweep) {
+    await wait(300);
+    doc.getElementById('btnPotato').click();
+    await wait(600);
+    const cv0 = doc.getElementById('potato');
+    const r0 = cv0.getBoundingClientRect(), P0 = G.potato;
+    const rows = 11;
+    for (let ry = 0; ry < rows; ry++) {
+      const yy = r0.top + P0.y - P0.ry * 0.92 + (ry / (rows - 1)) * P0.ry * 1.84;
+      const dir = ry % 2 ? -1 : 1;
+      const x0 = r0.left + P0.x - dir * P0.rx * 0.95;
+      const x1 = r0.left + P0.x + dir * P0.rx * 0.95;
+      const seg = 14;
+      for (let k = 0; k <= seg; k++) {
+        const x = x0 + (x1 - x0) * (k / seg);
+        fire(cv0, 'pointerdown', x, yy);
+        fire(cv0, 'pointermove', x + dir * 4, yy + 2);
+        fire(cv0, 'pointermove', x + dir * 8, yy + 4);
+        await wait(16);
+      }
+    }
+    await wait(700);
+    document.title = 'sweep ' + Math.round(P0.peeled) + '%';
+    say();
+    return;
+  }
   if (screen === 'work' && stepsN > 0) {
     await wait(300);
     doc.getElementById('btnPotato').click();
