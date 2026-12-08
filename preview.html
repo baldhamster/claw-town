@@ -120,6 +120,18 @@ async function run() {
     return;
   }
 
+  const shapeParam = q.get('shape');
+  if (shapeParam !== null) {
+    G.showScreen('work');
+    await wait(600);
+    G.potato.shapeSeq = +shapeParam;
+    doc.getElementById('btnPotato').click();
+    await wait(800);
+    window.__flow.push('shape=' + G.potato.shapeCfg.i + ' rx=' + Math.round(G.potato.rx) + ' ry=' + Math.round(G.potato.ry) + ' need=' + G.potato.need);
+    document.title = 'shape ' + G.potato.shapeCfg.i;
+    say();
+    return;
+  }
   if (q.get('hold') === '1') {
     G.showScreen('room');
     await wait(1000);

@@ -1369,14 +1369,32 @@
     return { W:W, H:H };
   }
 
+  /* ---------- 감자 모양 3종 (알감자 · 길쭉이 · 못난이) ---------- */
+  function makeShape(i){
+    var p1 = Math.random()*6.283, p2 = Math.random()*6.283, p3 = Math.random()*6.283;
+    if(i === 0) return { i:0, w1:0.022, w2:0.014, w3:0.008, p1:p1, p2:p2, p3:p3, ax:1.00, ay:0.94 };
+    if(i === 1) return { i:1, w1:0.032, w2:0.020, w3:0.010, p1:p1, p2:p2, p3:p3, ax:1.15, ay:0.70 };
+    return { i:2, w1:0.088, w2:0.062, w3:0.034, p1:p1, p2:p2, p3:p3, ax:0.98, ay:0.88 };
+  }
+  function shapeMul(a){
+    var c = POT.shapeCfg;
+    if(!c) return 1;
+    return 1 + c.w1*Math.sin(3*a + c.p1) + c.w2*Math.cos(5*a + c.p2) + c.w3*Math.sin(7*a + c.p3);
+  }
+  function insideShape(lx, ly){
+    var d = Math.hypot(lx, ly);
+    if(d > 1.4) return false;
+    return d <= shapeMul(Math.atan2(ly, lx)) + 0.015;
+  }
+
   function potPath(c, x, y, rx, ry, rot){
     c.save();
     c.translate(x, y); c.rotate(rot);
     c.beginPath();
-    var n = 30;
+    var n = 40;
     for(var i=0;i<=n;i++){
       var a = i/n*Math.PI*2;
-      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4) + 0.018*Math.sin(a*7 + 2.2);
+      var wob = shapeMul(a);
       var px = Math.cos(a)*rx*wob, py = Math.sin(a)*ry*wob;
       if(i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
@@ -1385,10 +1403,10 @@
   }
   function wobblePath(c, rx, ry){
     c.beginPath();
-    var n = 30;
+    var n = 40;
     for(var i=0;i<=n;i++){
       var a = i/n*Math.PI*2;
-      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4) + 0.018*Math.sin(a*7 + 2.2);
+      var wob = shapeMul(a);
       var px = Math.cos(a)*rx*wob, py = Math.sin(a)*ry*wob;
       if(i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
@@ -1567,11 +1585,16 @@
     POT.pile = [];
     POT.fx = [];
     POT.swish = 0;
-    POT.rx = Math.min(sz.W*0.21, 92);
-    POT.ry = POT.rx*0.78;
+    /* 모양은 0 → 1 → 2 순서로 돌아가며 나온다 (시작은 랜덤) */
+    if(typeof POT.shapeSeq !== 'number') POT.shapeSeq = Math.floor(Math.random()*3);
+    POT.shapeCfg = makeShape(POT.shapeSeq % 3);
+    POT.shapeSeq = (POT.shapeSeq + 1) % 3;
+    var base = Math.min(sz.W*0.21, 92);
+    POT.rx = base * POT.shapeCfg.ax;
+    POT.ry = base * POT.shapeCfg.ay;
     POT.x = sz.W/2 + rnd(-sz.W*0.03, sz.W*0.03);
     POT.y = sz.H*0.52;
-    POT.rot = rnd(-0.22, 0.22);
+    POT.rot = rnd(-0.18, 0.18);
     POT.total = 100;
     buildCoverage(sz.W, sz.H);
     /* 흙 묻은 껍질 반점 — 감자마다 새로 */
@@ -1616,7 +1639,7 @@
         var cx = (gx + 0.5) / GW * W, cy = (gy + 0.5) / GH * H;
         var dx = (cx - POT.x) / POT.rx, dy = (cy - POT.y) / POT.ry;
         var lx = dx*cos - dy*sin, ly = dx*sin + dy*cos;
-        if(lx*lx + ly*ly <= 1){ POT.inBody[gy*GW + gx] = 1; POT.need++; }
+        if(insideShape(lx, ly)){ POT.inBody[gy*GW + gx] = 1; POT.need++; }
       }
     }
     POT.peeled = 0;
@@ -1755,7 +1778,9 @@
     c.drawImage(POT.bg, 0, 0, W, H);
 
     if(!POT.rx){
-      POT.rx = Math.min(W*0.21, 92); POT.ry = POT.rx*0.78;
+      if(!POT.shapeCfg) POT.shapeCfg = makeShape(0);
+      var base0 = Math.min(W*0.21, 92);
+      POT.rx = base0*POT.shapeCfg.ax; POT.ry = base0*POT.shapeCfg.ay;
       POT.x = W/2; POT.y = H*0.52; POT.rot = -0.06;
     }
 
@@ -1966,7 +1991,7 @@
     /* 회전 보정 */
     var cos = Math.cos(-POT.rot), sin = Math.sin(-POT.rot);
     var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
-    if(rx*rx + ry*ry > 1.02) return;
+    if(!insideShape(rx, ry)) return;
 
     var w = Math.max(13, Math.min(26, 10 + dist*0.9));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
