@@ -427,9 +427,9 @@
         body.appendChild(meta);
         cell2.appendChild(body);
         cell2.appendChild(el('span', 'ts-arrow', '›'));
-        cell2.addEventListener('click', function(){ openDetail(d2); });
+        cell2.addEventListener('click', function(){ openDetail(d2, true); });
         cell2.addEventListener('keydown', function(e){
-          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDetail(d2); }
+          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDetail(d2, true); }
         });
         sg.appendChild(cell2);
       });
@@ -2100,14 +2100,14 @@
     $('winDex').addEventListener('click', function(){ closeModal(); showScreen('dex'); });
   }
 
-  function openDetail(def){
+  function openDetail(def, revealName){
     var owned = S.got[def.id] || 0;
     var found = foundOf(def.id);
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
     openModal(
       '<div class="dex-detail">' +
         '<div class="dd-art" id="ddArt"></div>' +
-        '<h2>' + (found ? def.name : '???') + '</h2>' +
+        '<h2>' + ((found || revealName) ? def.name : '???') + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
@@ -2119,7 +2119,7 @@
     var art = $('ddArt');
     var cv = art.appendChild(document.createElement('canvas'));
     renderDollInto(cv, def.id, 190);
-    if(!found) cv.style.filter = 'brightness(.35) grayscale(1)';
+    if(!found && !revealName) cv.style.filter = 'brightness(.35) grayscale(1)';
   }
 
   function machineNameOf(id){
