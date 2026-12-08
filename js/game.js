@@ -98,6 +98,65 @@
   }
 
   /* ---------- 인형 그리기 ---------- */
+  /* PNG 인형 이미지 — 처음 그릴 때 비동기로 불러오고,
+     도착하면 그 전에 그려 둔 캔버스(도감·수집 썸네일)를 다시 그린다. */
+  var IMG_CACHE = {}, IMG_WAIT = [], SIL_CACHE = {};
+
+  function dollImage(src){
+    if(!src) return null;
+    var im = IMG_CACHE[src];
+    if(im === null) return null;                       /* 불러오기 실패 → 벡터 아트로 대체 */
+    if(!im){
+      im = new Image();
+      IMG_CACHE[src] = im;
+      im.onload = function(){ flushImgWait(src); };
+      im.onerror = function(){ IMG_CACHE[src] = null; };
+      im.src = src;
+    }
+    return (im.complete && im.naturalWidth > 0) ? im : null;
+  }
+  function flushImgWait(){
+    var list = IMG_WAIT; IMG_WAIT = [];
+    list.forEach(function(job){
+      if(job.cv && job.cv.isConnected !== false) renderDollInto(job.cv, job.id, job.size, job.opts);
+    });
+  }
+  /* 이미지가 차지할 단위 크기(그리기 좌표계 = 반지름 1) */
+  function dollBox(def, im){
+    var h = def.imgScale || 2.06;
+    var ar = (im && im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1;
+    return { w: h * ar, h: h, y: def.imgY || 0 };
+  }
+  /* 실루엣용 오프스크린 캔버스 — 이미지를 단색으로 채운 형태 */
+  function dollSilCanvas(src, im){
+    var hit = SIL_CACHE[src];
+    if(hit) return hit;
+    var ar = im.naturalWidth / im.naturalHeight;
+    var L = 256;
+    var cw = ar >= 1 ? L : Math.max(1, Math.round(L * ar));
+    var ch = ar >= 1 ? Math.max(1, Math.round(L / ar)) : L;
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    var c2 = cv.getContext('2d');
+    c2.drawImage(im, 0, 0, cw, ch);
+    c2.globalCompositeOperation = 'source-in';
+    var g = c2.createLinearGradient(0, 0, 0, ch);
+    g.addColorStop(0, SIL.top); g.addColorStop(1, SIL.dark);
+    c2.fillStyle = g;
+    c2.fillRect(0, 0, cw, ch);
+    SIL_CACHE[src] = cv;
+    return cv;
+  }
+  /* 단위 좌표계에 이미지 인형을 그린다. 그렸으면 true */
+  function drawDollUnit(c, def, opts){
+    var im = dollImage(def.img);
+    if(!im) return false;
+    var b = dollBox(def, im);
+    var art = opts.sil ? dollSilCanvas(def.img, im) : im;
+    if(!art) return false;
+    c.drawImage(art, -b.w / 2, -b.h / 2 + b.y, b.w, b.h);
+    return true;
+  }
   function drawDollAt(c, def, x, y, r, rot, opts){
     opts = opts || {};
     c.save();
@@ -110,8 +169,10 @@
     c.rotate(rot || 0);
     c.scale(r, r * (opts.squash || 1));
     try {
-      var fn = ART[def.id] || ART.mochi_bear;
-      fn(c, opts.sil ? SIL : def.c);
+      if(!(def.img && drawDollUnit(c, def, opts))){
+        var fn = ART[def.id] || ART.mochi_bear;
+        fn(c, opts.sil ? SIL : def.c);
+      }
     } catch(e){ /* 한 종의 오류가 화면 전체를 막지 않게 */ }
     c.restore();
   }
@@ -127,7 +188,8 @@
     c.setTransform(1,0,0,1,0,0);
     c.clearRect(0,0,px,px);
     c.setTransform(d,0,0,d,0,0);
-    drawDollAt(c, def, size/2, size*0.56, size*0.31, 0, { shadow:false });
+    drawDollAt(c, def, size/2, size*0.56, size*0.31, 0, { shadow:false, sil: !!opts.sil });
+    if(def.img && !dollImage(def.img)) IMG_WAIT.push({ cv:cv, id:id, size:size, opts:opts });
   }
   function makeThumb(id, size){
     var cv = document.createElement('canvas');
@@ -2423,6 +2485,7 @@
      ========================================================= */
   function init(){
     applyTheme(S.theme);
+    DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
     startBillboard();
     renderTown();
@@ -2439,7 +2502,7 @@
     /* 도감·방문 기록 */
     if(!Store.get('firstVisit', 0)){
       Store.set('firstVisit', Date.now());
-      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 56종을 모아 보세요'); }, 700);
+      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 61종을 모아 보세요'); }, 700);
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
