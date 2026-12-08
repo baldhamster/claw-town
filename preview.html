@@ -17,6 +17,7 @@ const q = new URLSearchParams(location.search);
 const theme = q.get('t') === 'dark' ? 'dark' : 'light';
 const screen = q.get('s') || 'town';
 const peel = q.get('peel') === '1';
+const stepsN = +(q.get('n') || 26);
 const w = +(q.get('w') || 390);
 const h = +(q.get('h') || 844);
 const f = document.getElementById('f');
@@ -49,7 +50,7 @@ f.addEventListener('load', () => {
           const rx = P.rx * 0.72, ry = P.ry * 0.6;
           // 위에서 아래로 껍질을 벗겨 나간다
           let i = 0;
-          const steps = 26;
+          const steps = stepsN;
           const tick = () => {
             if (i >= steps) { doc.body.dataset.done = '1'; return; }
             const t = i / steps;

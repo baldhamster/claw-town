@@ -1331,19 +1331,19 @@
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     if(light){
       return {
-        wall1:'#ffe9ca', wall2:'#ffd8ab', stripe:'rgba(255,255,255,.45)', tile:'rgba(206,148,96,.22)',
+        wall1:'#ffeacb', wall2:'#ffdcb2', stripe:'rgba(255,255,255,.28)', tile:'rgba(206,148,96,.18)',
         shelf:'#fff6e6', shelfLine:'#d9a970',
-        counter1:'#f8ddb4', counter2:'#e6b881', counterEdge:'#bd8750', counterGrain:'rgba(140,86,32,.16)',
-        board1:'#eec48b', board2:'#d29d5f', boardEdge:'#a97439', grain:'rgba(120,72,26,.26)',
-        shadow:'rgba(96,52,16,.22)', hole:'rgba(120,74,32,.55)'
+        counter1:'#fff4e4', counter2:'#f4dfc8', counterEdge:'#d8b693', counterGrain:'rgba(178,138,104,.30)',
+        board1:'#e6b273', board2:'#c48843', boardEdge:'#8a5a22', grain:'rgba(88,48,12,.30)',
+        shadow:'rgba(96,52,16,.20)', hole:'rgba(120,74,32,.5)'
       };
     }
     return {
-      wall1:'#412959', wall2:'#2d1b42', stripe:'rgba(255,255,255,.045)', tile:'rgba(255,255,255,.06)',
-      shelf:'#553a67', shelfLine:'#241334',
-      counter1:'#6d4b55', counter2:'#4b3038', counterEdge:'#2a1820', counterGrain:'rgba(0,0,0,.22)',
-      board1:'#8a6147', board2:'#6a4632', boardEdge:'#2e1c16', grain:'rgba(22,8,12,.42)',
-      shadow:'rgba(0,0,0,.42)', hole:'rgba(10,4,8,.7)'
+      wall1:'#3b2450', wall2:'#291737', stripe:'rgba(255,255,255,.04)', tile:'rgba(255,255,255,.055)',
+      shelf:'#573a68', shelfLine:'#241334',
+      counter1:'#63424c', counter2:'#432a33', counterEdge:'#24141c', counterGrain:'rgba(0,0,0,.26)',
+      board1:'#9c6e4e', board2:'#744c34', boardEdge:'#2a1a14', grain:'rgba(20,8,10,.45)',
+      shadow:'rgba(0,0,0,.45)', hole:'rgba(8,3,6,.7)'
     };
   }
 
@@ -1392,13 +1392,19 @@
     var cg = c.createLinearGradient(0, H*0.50, 0, H);
     cg.addColorStop(0, p.counter1); cg.addColorStop(0.5, p.counter2); cg.addColorStop(1, p.counterEdge);
     c.fillStyle = cg; c.fillRect(0, H*0.50, W, H*0.50);
-    c.save(); c.strokeStyle = p.counterGrain;
-    for(var i=0;i<5;i++){
-      var yy = H*0.56 + i*H*0.085;
-      c.lineWidth = i%2 ? 1.2 : 1.8; c.globalAlpha = .55;
-      c.beginPath(); c.moveTo(0,yy);
-      c.bezierCurveTo(W*0.3, yy-3.5, W*0.7, yy+4.5, W, yy-1.5);
+    /* 대리석 결 */
+    c.save(); c.strokeStyle = p.counterGrain; c.lineCap = 'round';
+    for(var i=0;i<3;i++){
+      var yy = H*0.575 + i*H*0.105;
+      c.lineWidth = i%2 ? 1.1 : 1.9; c.globalAlpha = .45;
+      c.beginPath(); c.moveTo(-6, yy);
+      c.bezierCurveTo(W*0.25, yy-5, W*0.55, yy+6, W, yy-2);
       c.stroke();
+    }
+    c.globalAlpha = .3; c.fillStyle = p.counterGrain;
+    for(var v=0; v<26; v++){
+      var vx = (v*97 % W), vy = H*0.54 + (v*53 % Math.round(H*0.3));
+      c.beginPath(); c.arc(vx, vy, 0.9 + (v%3)*0.4, 0, 6.2832); c.fill();
     }
     c.restore();
     /* 카운터 앞턱 */
@@ -1458,12 +1464,12 @@
     if(kind === 'golden') return {
       s1:'#ffe89a', s2:'#e9b83c', s3:'#a9741a',
       speck:'120,80,10', speckA:.42, eye:'#8a5c10',
-      flesh1:'#fffbe0', flesh2:'#f4dd9c', edge:'120,80,10'
+      flesh1:'#fffbe0', flesh2:'#f4dd9c', edge:'120,80,10', outline:'rgba(120,80,10,.5)'
     };
     if(kind === 'rotten') return {
       s1:'#aab26c', s2:'#7d8446', s3:'#4e5626',
       speck:'40,48,16', speckA:.55, eye:'#333b16',
-      flesh1:'#e9eec4', flesh2:'#c9cf92', edge:'48,56,20'
+      flesh1:'#e9eec4', flesh2:'#c9cf92', edge:'48,56,20', outline:'rgba(38,46,14,.55)'
     };
     return {
       s1:'#e3b47a', s2:'#c1843f', s3:'#8a5222',
@@ -1527,6 +1533,20 @@
     c.restore();
   }
 
+  /* 껍질이 벗겨진 자리 — 삐죽삐죽한 단면이 남도록 도장처럼 찍는다 */
+  function stampStroke(c, st, color, grow){
+    var dx = st.x1 - st.x0, dy = st.y1 - st.y0;
+    var len = Math.hypot(dx, dy);
+    var n = Math.max(2, Math.min(14, Math.ceil(len / Math.max(3, st.w*0.45))));
+    c.fillStyle = color;
+    for(var i=0;i<=n;i++){
+      var t = i/n;
+      var x = st.x0 - POT.x + dx*t, y = st.y0 - POT.y + dy*t;
+      var r = st.w*0.5*grow*(0.84 + 0.22*Math.sin(i*2.1 + st.seed));
+      c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+    }
+  }
+
   /* ---------- 필러 ---------- */
   function drawPeeler(c, x, y, ang){
     c.save();
@@ -1564,6 +1584,20 @@
     c.restore();
   }
 
+  function ensureBg(W, H, d){
+    var light = document.documentElement.getAttribute('data-theme') === 'light';
+    var key = W + 'x' + H + (light ? 'L' : 'D');
+    if(POT.bg && POT.bgKey === key) return;
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(W*d); cv.height = Math.round(H*d);
+    var cx = cv.getContext('2d');
+    cx.setTransform(d,0,0,d,0,0);
+    var p = potPalette();
+    drawKitchen(cx, W, H, p);
+    drawBoard(cx, W, H, p);
+    POT.bg = cv; POT.bgKey = key;
+  }
+
   /* ---------- 메인 드로잉 ---------- */
   function drawPotato(){
     var sz = potSize();
@@ -1572,9 +1606,10 @@
     c.setTransform(d,0,0,d,0,0);
     c.clearRect(0,0,W,H);
 
+    /* 배경(주방 + 도마)은 한 번만 그려 두고 매 프레임 복사한다 */
     var p = potPalette();
-    drawKitchen(c, W, H, p);
-    var board = drawBoard(c, W, H, p);
+    ensureBg(W, H, d);
+    c.drawImage(POT.bg, 0, 0, W, H);
 
     if(!POT.rx){
       POT.rx = Math.min(W*0.21, 92); POT.ry = POT.rx*0.78;
@@ -1602,6 +1637,8 @@
     var g = c.createRadialGradient(-POT.rx*0.34, -POT.ry*0.42, 3, 0, 0, POT.rx*1.25);
     g.addColorStop(0, sk.s1); g.addColorStop(.55, sk.s2); g.addColorStop(1, sk.s3);
     c.fillStyle = g; c.fill();
+    /* 윤곽 — 도마 위에서 또렷하게 */
+    c.strokeStyle = sk.outline; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
 
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
 
@@ -1638,16 +1675,14 @@
     /* 껍질 벗긴 자리 — 필러가 지나간 길 */
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
     c.lineCap = 'round'; c.lineJoin = 'round';
-    POT.strokes.forEach(function(s){
-      c.strokeStyle = 'rgba(' + sk.edge + ',.45)';
-      c.lineWidth = s.w + 2.6;
-      c.beginPath(); c.moveTo(s.x0 - POT.x, s.y0 - POT.y); c.lineTo(s.x1 - POT.x, s.y1 - POT.y); c.stroke();
+    POT.strokes.forEach(function(st){
+      stampStroke(c, st, 'rgba(' + sk.edge + ',.55)', 1.45);
     });
-    POT.strokes.forEach(function(s){
-      var fg = c.createLinearGradient(s.x0 - POT.x, s.y0 - POT.y, s.x1 - POT.x, s.y1 - POT.y);
-      fg.addColorStop(0, sk.flesh1); fg.addColorStop(1, sk.flesh2);
-      c.strokeStyle = fg; c.lineWidth = s.w;
-      c.beginPath(); c.moveTo(s.x0 - POT.x, s.y0 - POT.y); c.lineTo(s.x1 - POT.x, s.y1 - POT.y); c.stroke();
+    POT.strokes.forEach(function(st){
+      stampStroke(c, st, sk.flesh2, 1.0);
+    });
+    POT.strokes.forEach(function(st){
+      stampStroke(c, st, sk.flesh1, 0.62);
     });
     c.restore();
 
@@ -1784,7 +1819,7 @@
     var w = Math.max(7, Math.min(20, 6 + dist*0.55));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
     if(POT.strokes.length > 160) POT.strokes.shift();
-    POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w });
+    POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w, seed:Math.random()*6.28 });
 
     var sk = potSkin(POT.kind);
     /* 껍질 리본 + 부스러기 */
