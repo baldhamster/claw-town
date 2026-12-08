@@ -1256,6 +1256,15 @@
   /* =========================================================
      식당
      ========================================================= */
+
+  /* 식당 메뉴 아이콘 — OS 이모지 대신 쓰는 자체 SVG */
+  var MENU_ICONS = {
+    water: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3 4 5.4 6.6 5.4 9.4a5.4 5.4 0 0 1-10.8 0c0-2.8 2.4-5.4 5.4-9.4z" fill="#bfe9ff" stroke="#4f8aa8" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 13.4a2.6 2.6 0 0 0 2.6 3" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    ramen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 11.6h16.8a8.4 7 0 0 1-8.4 7 8.4 7 0 0 1-8.4-7z" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.6 11h18.8" stroke="#8a4f56" stroke-width="1.9" stroke-linecap="round"/><path d="M8 9.4c0-2 1.6-2 1.6-4M12.4 9.4c0-2 1.6-2 1.6-4" fill="none" stroke="#f5477b" stroke-width="1.6" stroke-linecap="round"/><path d="M16.6 5.4l3.4-2.2" stroke="#b98a63" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    cutlet: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.4" rx="9" ry="4.6" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.6"/><path d="M6.6 13.6c0-3.4 2.4-6 5.4-6s5.4 2.6 5.4 6z" fill="#f0a94a" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10.6c1-.8 2-1.2 3-1.2" stroke="#ffe0a8" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M4.6 9.6l1.8 1.4M19.4 9.6l-1.8 1.4" stroke="#8a4f56" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    ticket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.4h16.8a1.6 1.6 0 0 1 1.6 1.6v1.1a1.9 1.9 0 0 0 0 3.6V15a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 15v-1.3a1.9 1.9 0 0 0 0-3.6V9a1.6 1.6 0 0 1 1.6-1.6z" fill="#fff3d6" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.4 8v8" stroke="#e0a52b" stroke-width="1.4" stroke-dasharray="1.8 1.8"/><circle cx="8.4" cy="12" r="1.8" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.1"/></svg>'
+  };
+
   function renderMenu(){
     var grid = $('menuGrid');
     grid.innerHTML = '';
@@ -1264,7 +1273,7 @@
       b.style.setProperty('--tint', it.id === 'ticket' ? '#ffd23f' :
         (it.id === 'ramen' ? '#ff9a4d' : it.id === 'cutlet' ? '#e08a2b' : '#3fe6ff'));
       b.innerHTML =
-        '<span class="mc-top"><span class="mc-emoji">' + it.emoji + '</span><b>' + it.name + '</b></span>' +
+        '<span class="mc-top"><span class="mc-ico">' + (MENU_ICONS[it.id] || '') + '</span><b>' + it.name + '</b></span>' +
         '<small>' + it.desc + '</small>' +
         '<span class="price">' + it.price + ' 코인' + (it.kind === 'buff' ? ' · ' + (it.plays||3) + '판' : '') + '</span>';
       b.disabled = S.coins < it.price;

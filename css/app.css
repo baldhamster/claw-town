@@ -506,8 +506,8 @@ html[data-theme="dark"] .stars g{ animation:twinkle 5.5s ease-in-out infinite; }
 .hud-cell b{ display:block; font-size:14px; line-height:1.15; font-variant-numeric:tabular-nums; letter-spacing:-0.01em; }
 .hud-cell small{ display:block; font-size:9.5px; font-weight:700; color:var(--dim); white-space:nowrap; }
 .diner-stats{ margin-top:6px; font-size:11px; color:var(--dim); }
-.chef-note{ display:flex; align-items:center; gap:16px; margin-top:16px; }
-.chef-art{ width:92px; height:92px; flex:0 0 auto; border-radius:16px; background:var(--panel2); border:1px solid var(--line); }
+.chef-note{ display:flex; align-items:center; gap:14px; margin-top:14px; }
+.chef-art{ width:76px; height:76px; flex:0 0 auto; border-radius:16px; background:var(--panel2); border:1.5px solid var(--line); }
 .chef-art canvas{ width:100%; height:100%; }
 .chef-text b{ font-size:14px; }
 .chef-text p{ font-size:12.5px; color:var(--dim); margin-top:6px; line-height:1.5; }
@@ -530,6 +530,7 @@ html[data-theme="dark"] .stars g{ animation:twinkle 5.5s ease-in-out infinite; }
 
 /* ---------- 뽑기방 로비 ---------- */
 .room-sub{ font-size:12px; color:var(--dim); margin-right:auto; font-weight:700; }
+.room-head > .back.ghost{ margin-left:auto; }
 .lobby-lead{ margin:2px 2px 12px; }
 .lobby-lead b{ font-size:15px; letter-spacing:-0.02em; }
 .lobby-lead small{ display:block; font-size:11.5px; color:var(--dim); margin-top:3px; }
@@ -749,8 +750,9 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
 .menu-card:hover{ transform:translateY(-3px); box-shadow:0 16px 34px rgba(0,0,0,.32); }
 .menu-card:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
 .menu-card .mc-top{ display:flex; align-items:center; gap:8px; }
-.menu-card .mc-emoji{ font-size:26px; }
-.menu-card b{ font-size:14px; }
+.menu-card .mc-ico{ width:26px; height:26px; flex:0 0 auto; display:block; }
+.menu-card .mc-ico svg{ width:100%; height:100%; display:block; }
+.menu-card b{ font-size:13.5px; word-break:keep-all; line-height:1.25; }
 .menu-card small{ color:var(--dim); font-size:11px; line-height:1.45; }
 .menu-card .price{ margin-top:auto; font-size:12px; font-weight:800; color:var(--yellow); }
 .menu-note{ margin-top:10px; font-size:11px; color:var(--dim); line-height:1.5; }
@@ -923,6 +925,8 @@ html[data-theme="light"] .toast{ background:rgba(40,24,60,.94); }
   .machine-tabs{ order:3; flex:1 0 100%; width:100%;
     -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
     mask-image:linear-gradient(90deg,#000 86%,transparent); }
+  .room-sub{ display:none; }
+  .diner-sub{ font-size:11.5px; }
   .room-head .screen-title{ font-size:17px; }
   .cabinet{ border-radius:20px; padding:8px; }
   .ctl.move{ width:56px; }
