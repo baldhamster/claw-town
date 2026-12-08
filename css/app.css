@@ -731,6 +731,183 @@ html[data-theme="dark"] .cabinet[data-skin] .marquee{
 .cabinet[data-skin] .cab-hint{ color:color-mix(in srgb, var(--sk-text, #795044) 82%, transparent); }
 html[data-theme="dark"] .cabinet[data-skin] .cab-hint{ color:rgba(255,232,238,.66); }
 
+/* ---------- 간판 양옆 장식 (테마별) ---------- */
+.mq-glyph{ display:none; position:absolute; top:50%; transform:translateY(-50%);
+  width:20px; height:20px; z-index:2; pointer-events:none; }
+.mq-glyph svg{ width:100%; height:100%; display:block; }
+.mq-glyph.l{ left:8px; }
+.mq-glyph.r{ right:8px; }
+
+/* =========================================================
+   🌙 꿈나라 친구들 스킨
+   ========================================================= */
+.cabinet[data-skin="dreamland"]{
+  background:
+    radial-gradient(120% 68% at 50% -16%, rgba(255,229,160,.45) 0%, rgba(255,229,160,0) 62%),
+    linear-gradient(168deg, #d3c7f5 0%, #efeaff 44%, #c3b1ec 100%);
+  box-shadow:
+    0 0 0 2px rgba(133,149,199,.40),
+    0 26px 60px rgba(40,28,86,.48),
+    inset 0 2px 0 rgba(255,255,255,.92),
+    inset 0 -14px 30px rgba(133,149,199,.26);
+}
+html[data-theme="dark"] .cabinet[data-skin="dreamland"]{
+  background:
+    radial-gradient(120% 68% at 50% -16%, rgba(255,229,160,.22) 0%, transparent 62%),
+    linear-gradient(168deg, #3a3160 0%, #2a2450 52%, #352a5c 100%);
+  box-shadow:
+    0 0 0 2px rgba(184,165,232,.45),
+    0 26px 64px rgba(0,0,0,.6),
+    inset 0 2px 0 rgba(255,255,255,.16),
+    inset 0 -14px 30px rgba(0,0,0,.34);
+}
+/* 뭉게구름 모서리 */
+.cabinet.sk-cloudWave::before{
+  content:""; position:absolute; inset:3px; border-radius:30px; pointer-events:none; z-index:1;
+  background:
+    radial-gradient(circle at 4px 4px, #FFF8EF 0 22px, rgba(255,248,239,0) 23px),
+    radial-gradient(circle at calc(100% - 4px) 4px, #FFF8EF 0 22px, rgba(255,248,239,0) 23px),
+    radial-gradient(circle at 4px calc(100% - 4px), #FFF8EF 0 22px, rgba(255,248,239,0) 23px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #FFF8EF 0 22px, rgba(255,248,239,0) 23px);
+  opacity:.42;
+}
+html[data-theme="dark"] .cabinet.sk-cloudWave::before{ opacity:.16; }
+/* 간판 아래 구름 테두리 */
+.cabinet.sk-cloudWave .marquee::before{
+  content:""; position:absolute; left:0; right:0; bottom:-1px; height:9px; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 50% 0, #FFF8EF 0 5.8px, transparent 6.4px) 0 -1px/14px 11px repeat-x;
+  opacity:.85;
+}
+.cabinet[data-skin="dreamland"] .marquee{
+  background:linear-gradient(180deg, #f6f1ff, #dcd4f5 62%, #c4b8ea);
+  border-bottom:1px solid rgba(133,149,199,.5);
+  color:#55416F;
+  box-shadow:inset 0 -8px 16px rgba(184,165,232,.32);
+}
+html[data-theme="dark"] .cabinet[data-skin="dreamland"] .marquee{
+  background:linear-gradient(180deg,#4a4076,#332a5a);
+  color:#FFF8EF;
+  border-bottom:1px solid rgba(255,229,160,.35);
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,.35);
+}
+/* 달빛 별 조명 */
+.cabinet.sk-starLights .mq-bulbs{ left:30px; right:30px; top:auto; bottom:1px; justify-content:space-between; }
+.cabinet.sk-starLights .mq-bulbs i{
+  width:6px; height:6px; background:#FFE5A0;
+  box-shadow:0 0 10px rgba(255,229,160,.95), 0 0 3px rgba(255,255,255,.9);
+}
+/* 뽑기 = 달빛 옐로우 · 좌우 = 밀키 블루 */
+.cabinet[data-skin="dreamland"] .ctl.grab{
+  background:linear-gradient(180deg,#fffbe4,#FFE5A0 50%,#f2c96e);
+  color:#55416F; text-shadow:0 1px 0 rgba(255,255,255,.7);
+  box-shadow:0 5px 0 #d8b45c, 0 12px 26px rgba(255,205,100,.36), inset 0 1px 0 rgba(255,255,255,.8);
+}
+.cabinet[data-skin="dreamland"] .ctl.move{
+  background:linear-gradient(180deg,#ffffff,#eaf1ff 55%,#C4D9F5);
+  color:#463a72;
+  box-shadow:0 5px 0 #9db2d6, 0 10px 20px rgba(120,140,190,.24);
+}
+.cabinet[data-skin="dreamland"] .cab-hint{ color:rgba(85,65,111,.86); }
+html[data-theme="dark"] .cabinet[data-skin="dreamland"] .cab-hint{ color:rgba(240,236,255,.7); }
+
+/* =========================================================
+   🪄 마법학교 스킨
+   ========================================================= */
+.cabinet[data-skin="magic_academy"]{
+  background:
+    radial-gradient(120% 66% at 50% -18%, rgba(223,192,128,.34) 0%, rgba(223,192,128,0) 60%),
+    linear-gradient(168deg, #6d5290 0%, #4a3a6a 46%, #362a52 100%);
+  box-shadow:
+    0 0 0 2px rgba(223,192,128,.52),
+    0 26px 62px rgba(12,6,24,.6),
+    inset 0 2px 0 rgba(255,240,204,.28),
+    inset 0 -14px 30px rgba(0,0,0,.36);
+}
+html[data-theme="dark"] .cabinet[data-skin="magic_academy"]{
+  background:
+    radial-gradient(120% 66% at 50% -18%, rgba(223,192,128,.20) 0%, transparent 60%),
+    linear-gradient(168deg, #4a3a6a 0%, #2f2450 50%, #241a3a 100%);
+  box-shadow:
+    0 0 0 2px rgba(223,192,128,.48),
+    0 26px 64px rgba(0,0,0,.66),
+    inset 0 2px 0 rgba(255,240,204,.18),
+    inset 0 -14px 30px rgba(0,0,0,.4);
+}
+/* 금빛 테두리 프레임 */
+.cabinet.sk-goldTrim::after{
+  content:""; position:absolute; inset:6px; border-radius:27px; pointer-events:none; z-index:1;
+  border:1.5px solid rgba(223,192,128,.58);
+  box-shadow:inset 0 0 0 2px rgba(89,64,128,.45), 0 0 14px rgba(223,192,128,.14);
+}
+/* 자수정·에메랄드 보석 장식 */
+.cabinet.sk-gemStuds::before{
+  content:""; position:absolute; inset:6px; border-radius:27px; pointer-events:none; z-index:2;
+  background:
+    radial-gradient(circle at 12px 12px, #65C9A5 0 3.6px, rgba(101,201,165,0) 4.2px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #A58AD8 0 3.6px, rgba(165,138,216,0) 4.2px),
+    radial-gradient(circle at 12px calc(100% - 12px), #A58AD8 0 3.6px, rgba(165,138,216,0) 4.2px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #65C9A5 0 3.6px, rgba(101,201,165,0) 4.2px);
+  filter:drop-shadow(0 0 4px rgba(223,192,128,.7));
+}
+.cabinet[data-skin="magic_academy"] .marquee{
+  background:linear-gradient(180deg,#5a4380,#302440);
+  border-bottom:1px solid rgba(223,192,128,.6);
+  color:#FFF0CC;
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,240,204,.14);
+}
+html[data-theme="dark"] .cabinet[data-skin="magic_academy"] .marquee{
+  background:linear-gradient(180deg,#4a3670,#221830);
+  color:#FFF0CC;
+}
+/* 양초 조명 */
+.cabinet.sk-candleGlyph .mq-bulbs{ left:32px; right:32px; top:auto; bottom:2px; justify-content:space-between; }
+.cabinet.sk-candleGlyph .mq-bulbs i{
+  width:5px; height:5px; background:#FFE0A0;
+  box-shadow:0 0 9px rgba(255,190,120,.95), 0 0 3px rgba(255,255,255,.8);
+}
+/* 뽑기 = 에메랄드(금빛 테두리) · 좌우 = 짙은 보라(금빛 화살표) */
+.cabinet[data-skin="magic_academy"] .ctl.grab{
+  background:linear-gradient(180deg,#a8f2dc,#65C9A5 48%,#2f8f70);
+  color:#0f362a; text-shadow:0 1px 0 rgba(255,255,255,.55);
+  border:1.5px solid #DFC080;
+  box-shadow:0 5px 0 #246a55, 0 12px 26px rgba(47,143,112,.38), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.cabinet[data-skin="magic_academy"] .ctl.move{
+  background:linear-gradient(180deg,#4a3670,#2b2044);
+  color:#DFC080; border:1px solid rgba(223,192,128,.5);
+  box-shadow:0 5px 0 #1b1330, 0 10px 20px rgba(0,0,0,.38);
+}
+.cabinet[data-skin="magic_academy"] .cab-hint{ color:rgba(255,240,204,.72); }
+html[data-theme="dark"] .cabinet[data-skin="magic_academy"] .cab-hint{ color:rgba(255,240,204,.62); }
+
+
+/* =========================================================
+   로비 3분류 — 상시 / 테마 / 시즌
+   ========================================================= */
+.lobby-sections{ display:flex; flex-direction:column; gap:18px; }
+.lsec-head{ display:flex; align-items:center; gap:8px; margin:0 2px 9px; }
+.lsec-head b{ font-size:14.5px; letter-spacing:-0.03em; }
+.lsec-head small{ font-size:11px; color:var(--dim); }
+.lsec-line{ flex:1; height:1px; background:var(--line); }
+.sec-season .lobby-grid{ grid-template-columns:minmax(0,1fr); }
+.sec-season .machine-card{ max-width:560px; }
+.sec-theme .machine-card{ background:linear-gradient(168deg, color-mix(in srgb, var(--tint) 34%, var(--panel)) 0%, var(--panel) 62%); }
+.mc-badges{ display:flex; gap:4px; margin:0 0 1px; }
+.mc-live{ font-size:9px; font-weight:900; letter-spacing:.08em; color:#fff;
+  background:linear-gradient(90deg,#ff4f8b,#ff9a4f); padding:2.5px 7px; border-radius:999px;
+  box-shadow:0 3px 10px rgba(255,80,140,.42); }
+.mc-wait{ font-size:9px; font-weight:800; letter-spacing:-0.01em; color:var(--dim);
+  border:1px solid var(--line); padding:2px 7px; border-radius:999px; }
+.mc-soon{ font-size:9px; font-weight:800; color:var(--ink);
+  background:color-mix(in srgb, var(--tint) 30%, var(--panel2)); border:1px solid var(--line);
+  padding:2px 7px; border-radius:999px; }
+.machine-card.is-locked{ opacity:.8; cursor:default; }
+.machine-card.is-locked:hover{ transform:none; box-shadow:var(--shadow); }
+.machine-card.is-locked .mc-head small{ min-height:0; }
+.mc-thumb.blank{ color:var(--dim); font-weight:900; font-size:15px; opacity:.45; }
+.machine-card.is-locked .mc-head small{ min-height:0; }
+.machine-card.is-locked .mc-foot{ margin-top:6px; }
+
 .mq-emoji{ display:grid; place-items:center; }
 .mq-emoji svg{ width:22px; height:22px; display:block; }
 .machine-banner .b-emoji svg{ width:26px; height:26px; display:block; }
@@ -768,7 +945,7 @@ html[data-theme="dark"] .marquee{
 @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
 
 .glass{ position:relative; margin:8px 4px 0; border-radius:14px; overflow:hidden; background:#120a22; }
-.glass canvas{ display:block; width:100%; height:auto; aspect-ratio:4/4.45; touch-action:none; }
+.glass canvas{ display:block; width:100%; height:auto; aspect-ratio:4/4.15; touch-action:none; }
 .refill-badge{
   position:absolute; left:10px; top:10px; z-index:3;
   font-size:11px; font-weight:700; padding:5px 9px; border-radius:999px;
@@ -845,6 +1022,9 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
   cursor:pointer; overflow:hidden; transition:transform .16s;
 }
 .pool-cell:hover{ transform:translateY(-3px); }
+.pool-cell.locked{ background:color-mix(in srgb, var(--panel2) 70%, #000); }
+html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--panel2) 82%, #6a6076); }
+.pool-cell.locked canvas{ opacity:.92; }
 .pool-cell canvas{ width:100% !important; height:100% !important; }
 .pool-cell .pc-star{ position:absolute; right:3px; bottom:2px; font-size:8px; color:var(--yellow); letter-spacing:-1px; }
 .tips ul{ font-size:11.5px; color:var(--dim); line-height:1.65; padding-left:1.05em; }

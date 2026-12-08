@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 73종 · 기계 7대 · 전광판
+   data.js — 클로 타운 오리지널 인형 99종 · 기계 10대(상시3·테마3·시즌1) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -458,74 +458,238 @@
       img:'assets/dolls/strawberry_parfait_princess.png', imgScale:2.06,
       c:{body:'#fff0f5',top:'#ffffff',dark:'#f0d0dc',belly:'#ffffff',accent:'#e8506e',accent2:'#f2c14a',eye:'#7a4a5a',blush:'#f6b0c0'},
       desc:'딸기와 생크림으로 이루어진 화려한 파르페 드레스에 작은 금빛 왕관을 쓴 분홍 고양이. 디저트 왕국의 공주님. 잔 아래엔 큰 분홍 리본이 달려 있고, 드레스 곳곳에 딸기와 생크림 장식이 반짝여요.',
-      tip:'왕관이 반짝일 때를 노려 왕관 아래를 정확히 물어야 해요' }
+      tip:'왕관이 반짝일 때를 노려 왕관 아래를 정확히 물어야 해요' },
+
+    /* ───────── 테마 · 꿈나라 친구들 (13) ───────── */
+    { id:'blanket_hamster', name:'이불 햄스터', grade:'easy', stars:1, weight:1.00, size:1.04, grip:0.72,
+      cog:{x:0.00,y:0.03},
+      img:'assets/dolls/blanket_hamster.png', imgScale:2.04,
+      c:{body:'#dcc7ad',top:'#f2e3cd',dark:'#b9a084',belly:'#fff7ec',accent:'#f2a8b8',accent2:'#b9a5e8',eye:'#3a2a34',blush:'#f0a8b0'},
+      desc:'보라색 체크무늬 이불을 턱까지 덮고 세상모르게 잠든 햄스터 인형. 크림빛 볼이 이불 밖으로 몽글하게 나와 있고, 이불 끝엔 노란 별 한 개가 콕 박혀 있어요. 숨소리까지 들릴 것처럼 포근한 표정이에요.',
+      tip:'이불이 넓게 퍼져 있어 집게가 이불자락만 물어요' },
+    { id:'pillow_rabbit', name:'베개 토끼', grade:'easy', stars:1, weight:0.94, size:1.02, grip:0.74,
+      cog:{x:0.00,y:0.05},
+      img:'assets/dolls/pillow_rabbit.png', imgScale:2.04,
+      c:{body:'#fdf4f6',top:'#fffdfe',dark:'#e6d2da',belly:'#ffffff',accent:'#f2b8cc',accent2:'#c4d9f5',eye:'#7a5a68',blush:'#f6b8c8'},
+      desc:'별무늬 하늘색 베개를 꼭 끌어안고 잠든 토끼 인형. 길게 늘어진 분홍 귀가 베개 위로 흘러내리고, 베개 한가운데엔 노란 별이 하나 수놓여 있어요.',
+      tip:'귀가 길어 집게가 귀 끝만 집고 자꾸 놓쳐요' },
+    { id:'sleepy_penguin', name:'꾸벅꾸벅 펭귄', grade:'mid', stars:2, weight:1.02, size:1.02, grip:0.70,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/sleepy_penguin.png', imgScale:2.04,
+      c:{body:'#6a6a96',top:'#8f8fb8',dark:'#4a4a72',belly:'#fdf6ea',accent:'#ffd86b',accent2:'#b9a5e8',eye:'#3a3550',blush:'#f6b0c0'},
+      desc:'별이 수놓아진 긴 수면모자를 푹 눌러쓰고 꾸벅꾸벅 조는 펭귄 인형. 모자 끝 방울이 옆으로 축 처져 있고, 크림색 배 위에 노란 물갈퀴 발을 나란히 모으고 앉아 있어요.',
+      tip:'모자가 푹신해서 집게가 모자만 잡아요' },
+    { id:'star_candy_bear', name:'별사탕 아기곰', grade:'mid', stars:2, weight:1.08, size:1.03, grip:0.68,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/star_candy_bear.png', imgScale:2.04,
+      c:{body:'#c9b6e8',top:'#e2d6f7',dark:'#a692cc',belly:'#f7f1ff',accent:'#f2a0b8',accent2:'#ffe5a0',eye:'#4a3550',blush:'#f2a9bf'},
+      desc:'커다란 노란 별사탕을 소중하게 끌어안은 연보라색 아기곰 인형. 별이 얼굴만큼 커서 두 팔로 감싸 안았고, 발바닥엔 분홍 젤리 콩이 콕 박혀 있어요.',
+      tip:'별이 몸 앞으로 튀어나와 무게가 앞쪽으로 쏠려요' },
+    { id:'pajama_otter', name:'잠옷 수달', grade:'mid', stars:2, weight:1.06, size:1.04, grip:0.68,
+      cog:{x:0.06,y:0.02},
+      img:'assets/dolls/pajama_otter.png', imgScale:2.04,
+      c:{body:'#c9b79c',top:'#e6d8c2',dark:'#a48d70',belly:'#fff5e6',accent:'#f2a8b8',accent2:'#c4d9f5',eye:'#4a3a2c',blush:'#f0a89a'},
+      desc:'하늘색 줄무늬 잠옷과 방울 달린 수면모자를 갖춰 입고 편안하게 누운 수달 인형. 한쪽 다리를 살짝 접고 노란 별을 꼭 쥔 채 새근새근 자고 있어요.',
+      tip:'옆으로 누워 있어 집게 중심이 한쪽으로 밀려요' },
+    { id:'dream_cloud_sheep', name:'구름 양', grade:'mid', stars:2, weight:0.92, size:1.06, grip:0.74,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/dream_cloud_sheep.png', imgScale:2.04,
+      c:{body:'#eef4ff',top:'#ffffff',dark:'#c8d9f2',belly:'#ffffff',accent:'#f0d8a8',accent2:'#c4d9f5',eye:'#5a5a78',blush:'#f4c0cc'},
+      desc:'뭉게구름처럼 폭신한 하늘색 털과 크림색 나선 뿔을 가진 양 인형. 털이 몸보다 커서 얼굴이 구름 속에 파묻힌 듯 보여요.',
+      tip:'구름 털이 공기처럼 가벼워 집게가 겉털만 잡아요' },
+    { id:'dream_eater_tapir', name:'꿈먹는 맥', grade:'mid', stars:2, weight:1.04, size:1.02, grip:0.70,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/dream_eater_tapir.png', imgScale:2.04,
+      c:{body:'#b9a0e0',top:'#d6c6f5',dark:'#9680c0',belly:'#f0e8ff',accent:'#f0e0f8',accent2:'#ffe5a0',eye:'#4a3a66',blush:'#f0b0c8'},
+      desc:'별무늬가 수놓아진 보랏빛 몸통과 통통한 코를 가진 아기 맥 인형. 등에 작은 날개가 달려 있고 코끝은 크림색으로 몽글해요. 잠든 사이 나쁜 꿈을 먹어 주는 친구예요.',
+      tip:'납작하게 엎드려 있어 집게가 등을 못 물어요' },
+    { id:'crescent_fox', name:'초승달 여우', grade:'hard', stars:3, weight:1.10, size:1.06, grip:0.60,
+      cog:{x:-0.10,y:0.00},
+      img:'assets/dolls/crescent_fox.png', imgScale:2.04,
+      c:{body:'#f2c187',top:'#ffdcaa',dark:'#d69a5a',belly:'#fff4e0',accent:'#fff0d8',accent2:'#ffe5a0',eye:'#6a4a32',blush:'#f4b49c'},
+      desc:'황금빛 초승달에 몸을 기대고 풍성한 꼬리로 자신을 감싼 여우 인형. 초승달 끝엔 작은 별이 반짝이고, 여우는 눈을 감은 채 달빛을 베고 자요.',
+      tip:'초승달이 넓게 뻗어 있어 무게가 달 쪽으로 쏠려요' },
+    { id:'lullaby_musicbox_cat', name:'자장가 오르골 고양이', grade:'hard', stars:3, weight:1.12, size:1.05, grip:0.60,
+      cog:{x:0.04,y:0.10},
+      img:'assets/dolls/lullaby_musicbox_cat.png', imgScale:2.02,
+      c:{body:'#f6eefb',top:'#ffffff',dark:'#dccce8',belly:'#fff8ff',accent:'#f2b8cc',accent2:'#b9a5e8',eye:'#5a4a6a',blush:'#f6b0c8'},
+      desc:'달과 별로 장식된 보라색 오르골 위에서 자장가를 부르는 고양이 인형. 오르골 옆엔 금빛 태엽 열쇠가 달려 있고, 노래가 흘러나오듯 음표가 둥실 떠 있어요.',
+      tip:'오르골이 묵직해 집게가 고양이 대신 상자만 물어요' },
+    { id:'dream_butterfly_cat', name:'꿈나비 고양이', grade:'hard', stars:3, weight:1.04, size:1.06, grip:0.60,
+      cog:{x:0.02,y:0.04},
+      img:'assets/dolls/dream_butterfly_cat.png', imgScale:2.02,
+      c:{body:'#e6d8f7',top:'#f7f1ff',dark:'#c2b0dc',belly:'#fffaff',accent:'#f2b8cc',accent2:'#b9a5e8',eye:'#5a4a72',blush:'#f4b4cc'},
+      desc:'달과 별이 새겨진 커다란 보랏빛 나비 날개를 가진 고양이 인형. 날개가 몸보다 넓게 펼쳐져 있고, 앞발로 노란 별을 꼭 쥔 채 잠들어 있어요.',
+      tip:'날개가 넓게 펼쳐져 집게가 날개만 스쳐요' },
+    { id:'sleeping_baby_dragon', name:'잠든 아기 용', grade:'hard', stars:3, weight:1.10, size:1.06, grip:0.60,
+      cog:{x:0.02,y:0.02},
+      img:'assets/dolls/sleeping_baby_dragon.png', imgScale:2.04,
+      c:{body:'#a8c0ea',top:'#cfe0fa',dark:'#8098c8',belly:'#f2f7ff',accent:'#f2b8d8',accent2:'#ffe5a0',eye:'#3a4a6a',blush:'#f0b0c8'},
+      desc:'폭신한 구름 위에서 커다란 꼬리를 둥글게 말고 잠든 하늘색 아기 용 인형. 등에 분홍 날개가 살짝 접혀 있고, 뿔과 꼬리 끝에 노란 별이 붙어 있어요.',
+      tip:'구름째로 무거워 들면 자꾸 미끄러져요' },
+    { id:'milkyway_dream_fairy', name:'은하수 꿈의 요정', grade:'secret', stars:4, weight:1.08, size:1.08, grip:0.52,
+      cog:{x:0.02,y:0.00},
+      img:'assets/dolls/milkyway_dream_fairy.png', imgScale:2.02,
+      c:{body:'#f0d8f7',top:'#fdf3ff',dark:'#d0a8e8',belly:'#ffffff',accent:'#f2a0c8',accent2:'#b9a5e8',eye:'#6a4a7a',blush:'#f6b0d0'},
+      desc:'분홍빛과 보랏빛이 어우러진 풍성한 갈기, 신비로운 뿔과 작은 날개를 가진 환상 동물 인형. 갈기 사이로 별이 흩날리고, 눈을 감은 채 은하수 꿈을 꾸고 있어요.',
+      tip:'갈기가 사방으로 흘러내려 집게가 털에 묻혀요' },
+    { id:'dreamcatcher_owl', name:'드림캐쳐 부엉이', grade:'secret', stars:4, weight:1.02, size:1.02, grip:0.54,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/dreamcatcher_owl.png', imgScale:1.92,
+      c:{body:'#d6c6f0',top:'#efe6ff',dark:'#b0a0d0',belly:'#fff8ff',accent:'#f2b8d8',accent2:'#ffe5a0',eye:'#5a4a70',blush:'#f4b4cc'},
+      desc:'은빛 실이 엮인 둥근 고리와 파스텔색 깃털로 이루어진 신비로운 부엉이 인형. 고리 가운데엔 작은 달이 매달려 있고, 아래로 분홍·하늘 깃털이 흘러내려요.',
+      tip:'고리가 크게 비어 있어 집게가 실만 건드려요' },
+
+    /* ───────── 테마 · 마법학교 (13) ───────── */
+    { id:'apprentice_wizard_cat', name:'견습 마법사 고양이', grade:'easy', stars:1, weight:1.02, size:1.02, grip:0.72,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/apprentice_wizard_cat.png', imgScale:2.04,
+      c:{body:'#3a3040',top:'#5a4c62',dark:'#241c2a',belly:'#6a5a72',accent:'#f2a0c0',accent2:'#dfc080',eye:'#a8d86a',blush:'#e8a0b0'},
+      desc:'커다란 보라색 마법사 모자와 별 지팡이를 든 검은 고양이 인형. 별이 수놓인 망토를 두르고 분홍 리본을 매었으며, 발밑엔 별가루가 톡톡 떨어져 있어요.',
+      tip:'모자와 지팡이가 옆으로 벌어져 무게가 한쪽으로 쏠려요' },
+    { id:'magic_candle_ghost', name:'마법 양초 유령', grade:'easy', stars:1, weight:0.90, size:1.02, grip:0.76,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/magic_candle_ghost.png', imgScale:2.04,
+      c:{body:'#fdf6ea',top:'#ffffff',dark:'#e6d8c4',belly:'#fffaf0',accent:'#a273e0',accent2:'#ffe5a0',eye:'#4a3a44',blush:'#f4b4b4'},
+      desc:'머리 위에 신비로운 보랏빛 불꽃을 피운 말랑한 양초 유령 인형. 크림색 왁스가 봉긋하게 녹아내린 몸에, 한쪽 눈을 찡긋 감고 웃고 있어요.',
+      tip:'왁스가 말랑해서 집게가 자꾸 흘려요' },
+    { id:'potion_slime', name:'마법약 슬라임', grade:'mid', stars:2, weight:1.06, size:1.03, grip:0.70,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/potion_slime.png', imgScale:2.04,
+      c:{body:'#8fdfc8',top:'#c4f5e6',dark:'#5ab8a0',belly:'#e6fff8',accent:'#c9a2e8',accent2:'#dfc080',eye:'#2a4a44',blush:'#8fe0b4'},
+      desc:'신비로운 청록색 마법약이 담긴 둥근 유리병 속에 사는 슬라임 인형. 코르크 마개와 별이 그려진 금빛 이름표가 달려 있고, 병 안엔 기포가 보글보글 올라와요.',
+      tip:'유리가 매끈해 집게가 병만 미끄러져요' },
+    { id:'broomstick_hamster', name:'빗자루 햄스터', grade:'mid', stars:2, weight:1.04, size:1.04, grip:0.68,
+      cog:{x:-0.06,y:0.04},
+      img:'assets/dolls/broomstick_hamster.png', imgScale:2.00,
+      c:{body:'#f0d8b8',top:'#fff0d8',dark:'#d0b492',belly:'#fffaf0',accent:'#e8a0b0',accent2:'#dfc080',eye:'#3a2a24',blush:'#f4b0a4'},
+      desc:'보라색 마법사 모자를 쓰고 커다란 빗자루에 올라탄 햄스터 인형. 빗자루 꼬리에 금빛 별이 달려 있고, 두 앞발로 자루를 꼭 붙잡고 있어요.',
+      tip:'가로로 길어 집게 중심을 빗자루 자루에 맞춰야 해요' },
+    { id:'spellbook_owl', name:'마법책 부엉이', grade:'mid', stars:2, weight:1.08, size:1.03, grip:0.68,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/spellbook_owl.png', imgScale:2.02,
+      c:{body:'#b09070',top:'#d8bc9c',dark:'#8a6a4e',belly:'#f7ead8',accent:'#dfc080',accent2:'#5a4080',eye:'#3a2a1c',blush:'#e8a898'},
+      desc:'동그란 금빛 안경을 쓰고 두꺼운 마법책을 펼쳐 든 부엉이 인형. 책갈피엔 달과 별이 금박으로 찍혀 있고, 부엉이 날개가 책장을 감싸고 있어요.',
+      tip:'펼친 책이 넓고 무거워 집게가 책장만 물어요' },
+    { id:'baby_mandragora', name:'아기 만드라고라', grade:'mid', stars:2, weight:1.02, size:1.00, grip:0.72,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/baby_mandragora.png', imgScale:1.94,
+      c:{body:'#f7e6cc',top:'#fff6e6',dark:'#dcc4a4',belly:'#fffaf0',accent:'#7fc46a',accent2:'#c08a5a',eye:'#4a3a2c',blush:'#f4b4a4'},
+      desc:'머리 위에 싱그러운 초록 잎이 자라난 화분 속 뿌리 요정 인형. 새끼손가락 같은 뿌리 팔을 모으고 웃고 있고, 화분엔 초승달 무늬가 새겨져 있어요.',
+      tip:'화분이 아래로 묵직해 들면 자꾸 기울어요' },
+    { id:'flame_baby_dragon', name:'불꽃 아기 드래곤', grade:'mid', stars:2, weight:1.04, size:1.04, grip:0.68,
+      cog:{x:0.06,y:0.04},
+      img:'assets/dolls/flame_baby_dragon.png', imgScale:2.04,
+      c:{body:'#e88070',top:'#f8a894',dark:'#c26050',belly:'#fbe4c8',accent:'#ffd86b',accent2:'#f2a04a',eye:'#7a3a2a',blush:'#f4a088'},
+      desc:'산호빛 붉은 몸통과 황금색 뿔, 꼬리 끝에 작은 불꽃을 가진 아기 드래곤 인형. 비늘 대신 보들보들한 털이 나 있고, 눈을 반달로 접고 웃고 있어요.',
+      tip:'꼬리 불꽃이 톡 튀어나와 집게가 자꾸 헛물어요' },
+    { id:'crystal_ball_rabbit', name:'수정구슬 토끼', grade:'hard', stars:3, weight:1.06, size:1.05, grip:0.60,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/crystal_ball_rabbit.png', imgScale:2.02,
+      c:{body:'#fbf6ff',top:'#ffffff',dark:'#e0d4ea',belly:'#ffffff',accent:'#f2b8d8',accent2:'#dfc080',eye:'#5a4a6a',blush:'#f4bcd4'},
+      desc:'금빛 별이 수놓아진 긴 귀와 보라색 망토를 두른 하얀 토끼 인형. 두 앞발로 오팔빛 수정구슬을 감싸 안고 미래를 들여다보고 있어요.',
+      tip:'수정구슬이 둥글고 매끈해 집게가 미끄러져요' },
+    { id:'magic_key_ferret', name:'마법 열쇠 페럿', grade:'hard', stars:3, weight:1.08, size:1.04, grip:0.60,
+      cog:{x:-0.08,y:0.04},
+      img:'assets/dolls/magic_key_ferret.png', imgScale:2.00,
+      c:{body:'#f7ead8',top:'#fffaf0',dark:'#dcc8b0',belly:'#ffffff',accent:'#dfc080',accent2:'#a58ad8',eye:'#3a2a24',blush:'#f4b4b4'},
+      desc:'커다란 황금빛 열쇠를 소중하게 끌어안은 크림색 페럿 인형. 보랏빛 리본을 매었고, 열쇠고리엔 하트 모양이 뚫려 있어요.',
+      tip:'열쇠가 가로로 길어 무게가 열쇠 쪽으로 쏠려요' },
+    { id:'rose_witch_bear', name:'장미 마녀 곰', grade:'hard', stars:3, weight:1.10, size:1.06, grip:0.60,
+      cog:{x:0.02,y:0.06},
+      img:'assets/dolls/rose_witch_bear.png', imgScale:2.02,
+      c:{body:'#f7c0d0',top:'#ffdde8',dark:'#dc9cb0',belly:'#fff5f9',accent:'#e8506e',accent2:'#a58ad8',eye:'#5a3a44',blush:'#f4a3b7'},
+      desc:'장미꽃으로 장식된 마녀 모자와 우아한 보라색 망토를 입은 분홍색 곰 인형. 장미가 달린 지팡이를 들고 있고, 망토 끝엔 금빛 별이 수놓여 있어요.',
+      tip:'망토 자락이 넓게 퍼져 집게가 옷감만 잡아요' },
+    { id:'cauldron_octopus', name:'마법 가마솥 문어', grade:'hard', stars:3, weight:1.14, size:1.05, grip:0.58,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/cauldron_octopus.png', imgScale:2.02,
+      c:{body:'#b9a0e0',top:'#d6c6f5',dark:'#9480c0',belly:'#f0e8ff',accent:'#8fd86a',accent2:'#3a2c50',eye:'#4a3a5a',blush:'#e8a8c8'},
+      desc:'초록빛 마법약이 끓어오르는 검보라색 가마솥에 들어간 문어 인형. 마법사 모자를 비스듬히 쓰고, 여덟 다리를 가마솥 가장자리에 둘둘 걸쳤어요.',
+      tip:'가마솥이 무겁고 둥글어 들면 자꾸 돌아가요' },
+    { id:'ancient_crystal_dragon', name:'고대의 크리스탈 드래곤', grade:'secret', stars:4, weight:1.12, size:1.08, grip:0.52,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/ancient_crystal_dragon.png', imgScale:2.02,
+      c:{body:'#a888d8',top:'#c9b0ee',dark:'#7f62b0',belly:'#e8dcfa',accent:'#d8bcff',accent2:'#8fe0d0',eye:'#4a2c6a',blush:'#d8a0d0'},
+      desc:'보랏빛 몸통과 커다란 날개, 온몸에 수정 결정이 자라난 고대 드래곤 인형. 등줄기를 따라 자수정 결정이 솟았고, 눈을 감은 채 오래된 잠에 빠져 있어요.',
+      tip:'수정 결정이 여기저기 튀어나와 집게가 결정만 물어요' },
+    { id:'guardian_phoenix', name:'마법학교의 수호 피닉스', grade:'secret', stars:4, weight:1.06, size:1.08, grip:0.50,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/guardian_phoenix.png', imgScale:2.04,
+      c:{body:'#fff0d8',top:'#ffffff',dark:'#f2d0a8',belly:'#fffaf0',accent:'#e8506e',accent2:'#dfc080',eye:'#5a3a2a',blush:'#f4a3b0'},
+      desc:'황금빛과 코랄 핑크가 어우러진 화려한 날개와 꼬리를 가진 전설의 불사조 인형. 이마엔 분홍 보석이 박혀 있고, 긴 꼬리깃이 별처럼 흩날려요.',
+      tip:'날개와 꼬리가 아주 넓어 집게가 깃털 끝만 잡아요' }
   ];
 
-  /* 기계 배치 */
+  /* =========================================================
+     기계 배치 — 상시 3대 · 테마 3대(매일 2대 LIVE) · 시즌 1대
+     인형 id는 절대 바뀌지 않으므로 저장된 도감 진행도는 그대로 남는다.
+     ========================================================= */
+  var CATEGORIES = [
+    { id:'always', emoji:'🎪', name:'상시 뽑기', sub:'언제나 열려 있어요 · 3대' },
+    { id:'theme',  emoji:'🎭', name:'테마 뽑기', sub:'매일 두 대가 LIVE · 나머지도 바로 체험' },
+    { id:'season', emoji:'🎄', name:'시즌 뽑기', sub:'그때만 열리는 한정 기계' }
+  ];
+
   var M = [
-    { id:'m1', emoji:'🐱', name:'고양이·햄스터관', short:'고양이·햄스터', tint:'#ff8ac4', roof:'#e8378a',
+    /* ───────── 상시 1 · 동물 친구관 (34) ───────── */
+    { id:'a1', cat:'always', icon:'paw', emoji:'🐾', name:'동물 친구관', short:'동물 친구', target:14,
+      tint:'#ffa8cf', roof:'#e0608f',
       dolls:['mainecoon','ragdoll','abyssinian','siamese','tuxedo','cheesetabby','calico_orig',
-             'tabby_bell_cat','ribbon_cat',
-             'roborovski','golden_sepia_banded','golden_black_dominant','dwarf_djungarian','dwarf_pudding'],
-      blurb:'말랑한 고양이와 햄스터 14종',
+             'tabby_bell_cat','ribbon_cat','roborovski','golden_sepia_banded','golden_black_dominant',
+             'dwarf_djungarian','dwarf_pudding',
+             'capybara_yuzu','otter_baby','bichon','redpanda','alpaca_baby','quokka','fennec',
+             'baby_seal','fluffy_fox',
+             'mushroom_hedgehog','clover_rabbit','tulip_duck','acorn_squirrel','striped_squirrel',
+             'fluffy_squirrel','pinecone_owl','cherry_deer','moss_frog',
+             'apron_dog','honeybee_corgi'],
+      blurb:'고양이·햄스터부터 숲속 친구까지 34종',
       banners:[
-        { tag:'NEW', emoji:'🐱', title:'고양이·햄스터관', body:'새로 온 삼색고양이 ‘모냥’을 만나 보세요', tint:'#ff6fae' },
-        { tag:'TIP', emoji:'🧶', title:'털 많은 아이는 무게중심!', body:'집게 중심을 털 한가운데에 맞추면 잘 잡혀요', tint:'#3fa9dc' }
+        { tag:'NEW', icon:'paw', title:'동물 친구관', body:'고양이·햄스터·숲속 친구를 한 기계에 모았어요', tint:'#ff6fae' },
+        { tag:'TIP', emoji:'🧶', title:'한 판에 14마리', body:'새로고침마다 34종 중 14마리가 랜덤으로 채워져요', tint:'#3fa9dc' }
       ] },
-    { id:'m2', emoji:'🐾', name:'아기 동물원관', short:'아기 동물원', tint:'#ffd08a', roof:'#e0a02b',
-      dolls:['capybara_yuzu','otter_baby','bichon','redpanda','alpaca_baby','quokka','fennec','baby_seal','fluffy_fox'],
-      blurb:'카피바라부터 아기 물범까지 9종',
+
+    /* ───────── 상시 2 · 먹거리·마을관 (15) ───────── */
+    { id:'a2', cat:'always', icon:'rice', emoji:'🍙', name:'먹거리·마을관', short:'먹거리·마을',
+      tint:'#ffc49a', roof:'#e07a3a',
+      dolls:['choux_fish','redbean_fish','kimbap_chick','cake_bear','tteokbokki','melon_frog',
+             'eggroll_puppy','takoyaki_octo',
+             'golden_potato_fairy','claw_raccoon_boss','king_potato','billboard_robot','coin_fairy',
+             'strawberry_cat','mochi_bear'],
+      blurb:'분식·디저트와 마을 친구 15종',
       banners:[
-        { tag:'NEW', emoji:'🦦', title:'아기 동물원관 오픈', body:'조개 안은 아기 수달이 인기 1위', tint:'#e08a3c' },
-        { tag:'TIP', emoji:'🐣', title:'납작한 친구들', body:'누워 있는 인형은 위에서 턱을 노려 보세요', tint:'#c96a8a' }
+        { tag:'EAT', emoji:'🍡', title:'먹거리·마을관', body:'떡꼬치 인형과 집게 너구리 사장님이 한자리에', tint:'#e0663a' },
+        { tag:'TIP', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형이에요', tint:'#a273ff' }
       ] },
-    { id:'m3', emoji:'🍙', name:'분식·디저트 요정관', short:'분식·디저트', tint:'#ffc6a0', roof:'#e07a3a',
-      dolls:['choux_fish','redbean_fish','kimbap_chick','cake_bear','tteokbokki','melon_frog','eggroll_puppy','takoyaki_octo'],
-      blurb:'붕어빵부터 타코야끼까지 8종',
+
+    /* ───────── 상시 3 · 자연·판타지관 (12) ───────── */
+    { id:'a3', cat:'always', icon:'sparkle', emoji:'✨', name:'자연·판타지관', short:'자연·판타지',
+      tint:'#a8c8ff', roof:'#5a7fd0',
+      dolls:['cloud_sheep','star_ghost','crescent_cat','thunder_dragon','rainbow_jelly','aurora_fox',
+             'snow_bunny','sun_lion','cactus_bear',
+             'starlight_unicorn','moon_rabbit','rainbow_alpaca'],
+      blurb:'날씨·밤하늘과 판타지 친구 12종',
       banners:[
-        { tag:'EAT', emoji:'🍡', title:'출출할 땐 분식관', body:'떡꼬치·붕어빵 인형이 갓 나왔어요', tint:'#e0663a' },
-        { tag:'NEW', emoji:'🍓', title:'케이크 곰 등장', body:'딸기생크림 케이크 곰은 레어예요', tint:'#d84a6a' }
-      ] },
-    { id:'m4', emoji:'☁️', name:'날씨·밤하늘관', short:'날씨·밤하늘', tint:'#a8c8ff', roof:'#5a7fd0',
-      dolls:['cloud_sheep','star_ghost','crescent_cat','thunder_dragon','rainbow_jelly','aurora_fox','snow_bunny','sun_lion'],
-      blurb:'구름양·오로라 여우 8종',
-      banners:[
-        { tag:'NIGHT', emoji:'🌙', title:'밤하늘관의 비밀', body:'오로라 여우는 아주 낮은 확률로 나타나요', tint:'#5a7fd0' },
+        { tag:'NIGHT', icon:'moon', title:'자연·판타지관의 비밀', body:'오로라 여우는 아주 낮은 확률로 나타나요', tint:'#5a7fd0' },
         { tag:'TIP', emoji:'✨', title:'시크릿을 노린다면', body:'28번 놓치면 다음 뽑기는 확정이에요', tint:'#8a5ad0' }
       ] },
-    { id:'m5', emoji:'🪴', name:'화분·숲속관', short:'화분·숲속', tint:'#a8e8b0', roof:'#3f9a5a',
-      dolls:['cactus_bear','mushroom_hedgehog','clover_rabbit','tulip_duck','acorn_squirrel','striped_squirrel','fluffy_squirrel','pinecone_owl','moss_frog','cherry_deer'],
-      blurb:'선인장 곰·벚꽃 사슴 10종',
-      banners:[
-        { tag:'GREEN', emoji:'🪴', title:'숲속관에 새싹이', body:'이끼 개구리가 새싹을 키우는 중', tint:'#3f9a5a' },
-        { tag:'NEW', emoji:'🌸', title:'벚꽃 사슴', body:'봄이 오면 꽃뿔이 더 활짝 펴져요', tint:'#d86a9a' }
-      ] },
-    { id:'m6', emoji:'🌟', name:'마을 시크릿·오리지널관', short:'마을 시크릿', tint:'#c9a6ff', roof:'#7a4ad0',
-      dolls:['golden_potato_fairy','claw_raccoon_boss','king_potato','billboard_robot','apron_dog','coin_fairy',
-             'starlight_unicorn','moon_rabbit','mochi_bear','strawberry_cat','honeybee_corgi','rainbow_alpaca'],
-      blurb:'마을 친구들·시크릿 12종',
-      banners:[
-        { tag:'SECRET', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형', tint:'#a273ff' },
-        { tag:'AD', emoji:'🦝', title:'집게 너구리 사장님', body:'“오늘도 한 판 어때요?”', tint:'#7a4ad0' }
-      ] },
-    /* 기계 7 · 디저트 왕국 — 기계별 테마 스킨 구조.
-       skin 데이터(팔레트·장식·연출·캔버스 장면)만 바꾸면 다른 테마 기계도 같은 방식으로 입힌다. */
-    { id:'m7', name:'디저트 왕국', short:'디저트 왕국', icon:'cake', tint:'#F5A9C4', roof:'#E86A85',
+
+    /* ───────── 테마 1 · 디저트 왕국 (12) ───────── */
+    /* 기계별 테마 스킨 구조 — skin 데이터(팔레트·장식·연출·캔버스 장면)만 바꾸면
+       다른 테마 기계도 같은 방식으로 입힌다. */
+    { id:'t1', cat:'theme', icon:'cake', name:'디저트 왕국', short:'디저트 왕국',
+      tint:'#F5A9C4', roof:'#E86A85',
       dolls:['strawberry_mochi_rabbit','custard_pudding_duck','choco_cornet_hedgehog','blueberry_macaron_cat',
              'melonpan_turtle','cotton_candy_sheep','donut_panda','peach_tart_fox',
              'strawberry_crepe_otter','creamsoda_seal','choco_cake_bear','strawberry_parfait_princess'],
       blurb:'딸기 디저트 친구 12종',
       skin:{
         id:'dessert', name:'디저트 왕국',
-        /* 색상 팔레트 — CSS 변수로도, 캔버스 장면으로도 그대로 쓰인다 */
         palette:{ main:'#F5A9C4', cream:'#FFF3DC', point:'#E86A85', butter:'#FFE2A1',
                   inner:'#FFF0E8', text:'#795044' },
-        /* 장식 조각 — 켜고 끄면 스킨 레이어가 따라 바뀐다 */
         decor:{ creamWave:true, icing:true, cakeSheet:true, fruit:true, sugarLights:true,
                 sprinkles:true, wafer:true },
-        /* 획득 연출 */
         fx:{ win:'sugar', secret:'royal' },
-        /* 기계 내부 장면 — 어두운/밝은 테마 벌 */
         scene:{
           dark:{
             sky:['#3b2130','#2a1524','#190c16'], glow1:'rgba(245,169,196,.26)', glow2:'rgba(255,226,161,.16)',
@@ -552,11 +716,104 @@
       banners:[
         { tag:'NEW', icon:'cake', title:'디저트 왕국 오픈', body:'딸기모찌 토끼부터 파르페 공주까지 12종', tint:'#E86A85' },
         { tag:'SECRET', icon:'strawberry', title:'딸기 파르페 공주', body:'금빛 왕관이 반짝이면 시크릿이 나타나요', tint:'#c25a7a' }
-      ] }
+      ] },
+
+    /* ───────── 테마 2 · 꿈나라 친구들 (13) ───────── */
+    { id:'t2', cat:'theme', icon:'moon', emoji:'🌙', name:'꿈나라 친구들', short:'꿈나라 친구들',
+      tint:'#B8A5E8', roof:'#7a68c0',
+      dolls:['blanket_hamster','pillow_rabbit','sleepy_penguin','star_candy_bear','pajama_otter',
+             'dream_cloud_sheep','dream_eater_tapir','crescent_fox','lullaby_musicbox_cat',
+             'dream_butterfly_cat','sleeping_baby_dragon','milkyway_dream_fairy','dreamcatcher_owl'],
+      blurb:'달빛 아래 잠든 친구 13종',
+      skin:{
+        id:'dreamland', name:'꿈나라 친구들',
+        palette:{ main:'#B8A5E8', sub:'#C4D9F5', point:'#FFE5A0', butter:'#FFF8EF',
+                  inner:'#DCD4F5', innerTop:'#8595C7', text:'#55416F' },
+        decor:{ cloudWave:true, moonGlyph:true, starLights:true, constellation:true,
+                cloudFloor:true, moonGlow:true },
+        fx:{ win:'stardust', secret:'galaxy' },
+        scene:{
+          dark:{
+            sky:['#2b2550','#1d1840','#0f0b24'], glow1:'rgba(184,165,232,.30)', glow2:'rgba(196,217,245,.16)',
+            star:'#f4ecff', floor1:'#3b3468', floor2:'#1c1740', floorLine:'rgba(200,190,255,.18)',
+            chute1:'#9d8fd0', chute2:'#40356e', chuteGloss:'rgba(255,255,255,.16)',
+            glass:'rgba(230,225,255,.10)', glassEdge:'rgba(215,200,255,.32)', glassTop:'rgba(248,244,255,.55)',
+            rail1:'#efe9ff', rail2:'#7a6bb0', railShine:'rgba(255,255,255,.45)',
+            cord:'rgba(225,225,255,.5)', claw1:'#fbf7ff', claw2:'#c9b8ef', claw3:'#8d78bd',
+            text:'rgba(245,240,255,.75)', sub:'rgba(205,195,245,.55)', vignette:'rgba(8,4,26,.5)',
+            drop:'rgba(255,229,160,.72)'
+          },
+          light:{
+            sky:['#f6f2ff','#eaefff','#fbf7ff'], glow1:'rgba(184,165,232,.42)', glow2:'rgba(196,217,245,.5)',
+            star:'#c4b2ee', floor1:'#e2dcf7', floor2:'#cdc4ee', floorLine:'rgba(133,149,199,.28)',
+            chute1:'#b8a5e8', chute2:'#7d6ab0', chuteGloss:'rgba(255,255,255,.55)',
+            glass:'rgba(255,255,255,.45)', glassEdge:'rgba(150,135,200,.5)', glassTop:'rgba(255,255,255,.95)',
+            rail1:'#ffffff', rail2:'#d8cff5', rail3:'#b8a5e8', railShine:'rgba(255,255,255,.9)',
+            cord:'rgba(120,105,170,.45)', claw1:'#ffffff', claw2:'#dcd0f8', claw3:'#a08fd0',
+            text:'rgba(85,65,111,.9)', sub:'rgba(110,95,145,.6)', vignette:'rgba(184,165,232,.12)',
+            drop:'rgba(170,110,40,.7)'
+          }
+        }
+      },
+      banners:[
+        { tag:'NEW', icon:'moon', title:'꿈나라 친구들 오픈', body:'이불 햄스터부터 드림캐쳐 부엉이까지 13종', tint:'#B8A5E8' },
+        { tag:'SECRET', icon:'moon', title:'은하수 꿈의 요정', body:'별빛이 쏟아지면 시크릿이 찾아와요', tint:'#7a68c0' }
+      ] },
+
+    /* ───────── 테마 3 · 마법학교 (13) ───────── */
+    { id:'t3', cat:'theme', icon:'wand', emoji:'🪄', name:'마법학교', short:'마법학교',
+      tint:'#8f7ac0', roof:'#4a3670',
+      dolls:['apprentice_wizard_cat','magic_candle_ghost','potion_slime','broomstick_hamster',
+             'spellbook_owl','baby_mandragora','flame_baby_dragon','crystal_ball_rabbit',
+             'magic_key_ferret','rose_witch_bear','cauldron_octopus','ancient_crystal_dragon',
+             'guardian_phoenix'],
+      blurb:'수정과 마법이 가득한 교실 13종',
+      skin:{
+        id:'magic_academy', name:'마법학교',
+        palette:{ main:'#594080', sub:'#46558F', point:'#DFC080', butter:'#65C9A5',
+                  inner:'#776391', innerTop:'#302440', text:'#FFF0CC' },
+        decor:{ goldTrim:true, archTrim:true, candleGlyph:true, gemStuds:true,
+                archWindow:true, magicCircle:true, library:true },
+        fx:{ win:'spark', secret:'arcana' },
+        scene:{
+          dark:{
+            sky:['#2b2044','#1b1430','#0a0716'], glow1:'rgba(101,201,165,.22)', glow2:'rgba(165,138,216,.22)',
+            star:'#ffe9b8', floor1:'#3a2d55', floor2:'#181026', floorLine:'rgba(223,192,128,.18)',
+            chute1:'#7a5aae', chute2:'#2f7a68', chuteGloss:'rgba(255,245,220,.16)',
+            glass:'rgba(230,225,255,.09)', glassEdge:'rgba(223,192,128,.34)', glassTop:'rgba(255,246,225,.5)',
+            rail1:'#f2dfae', rail2:'#6a4f8e', railShine:'rgba(255,255,255,.45)',
+            cord:'rgba(240,225,190,.45)', claw1:'#fff3d6', claw2:'#c9a6e0', claw3:'#7d5aa0',
+            text:'rgba(255,240,204,.78)', sub:'rgba(200,180,230,.55)', vignette:'rgba(5,2,12,.55)',
+            drop:'rgba(101,201,165,.75)'
+          },
+          light:{
+            sky:['#f6f0ff','#eef1fb','#fbf5e9'], glow1:'rgba(165,138,216,.36)', glow2:'rgba(101,201,165,.28)',
+            star:'#c9a44a', floor1:'#e6dcf2', floor2:'#cfc2e0', floorLine:'rgba(89,64,128,.24)',
+            chute1:'#8a68b8', chute2:'#3f937c', chuteGloss:'rgba(255,255,255,.5)',
+            glass:'rgba(255,255,255,.46)', glassEdge:'rgba(89,64,128,.46)', glassTop:'rgba(255,255,255,.95)',
+            rail1:'#fffaf0', rail2:'#dfc080', rail3:'#b89050', railShine:'rgba(255,255,255,.9)',
+            cord:'rgba(120,90,60,.45)', claw1:'#fffdf6', claw2:'#dcc8a0', claw3:'#a88a54',
+            text:'rgba(60,40,80,.9)', sub:'rgba(90,70,120,.62)', vignette:'rgba(89,64,128,.12)',
+            drop:'rgba(46,120,98,.75)'
+          }
+        }
+      },
+      banners:[
+        { tag:'NEW', icon:'wand', title:'마법학교 개강', body:'견습 마법사 고양이부터 수호 피닉스까지 13종', tint:'#8f7ac0' },
+        { tag:'SECRET', icon:'wand', title:'고대의 크리스탈 드래곤', body:'수정이 반짝이면 시크릿이 깨어나요', tint:'#594080' }
+      ] },
+
+    /* ───────── 시즌 · 12월 시즌관 (준비 중) ───────── */
+    { id:'s1', cat:'season', icon:'gift', emoji:'🎄', name:'12월 시즌관', short:'12월 시즌',
+      tint:'#e85a6e', roof:'#b83a4e', locked:true,
+      dolls:[],
+      blurb:'겨울 한정 친구들이 찾아올 자리예요',
+      seasonNote:'준비 중 · 겨울 친구들이 이사 오는 중이에요',
+      banners:[] }
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'기계 7대 · 마을 친구 73명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 · 마을 친구 99명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
   ];
 
@@ -580,14 +837,16 @@
   /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
   var BILLBOARD_SLIDES = [
     { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
-    { id:'refill', tag:'TIP', icon:'claw', title:'기계 7대 · 10분마다 새 인형', body:'초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
+    { id:'refill', tag:'TIP', icon:'claw', title:'기계 3대 · 10분마다 새 인형', body:'상시 뽑기는 한 판에 12~14마리가 랜덤으로 채워져요', tint:'#2f8fd8' },
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
-    { id:'secret', tag:'SECRET', icon:'star', title:'마을 시크릿관', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' }
+    { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'테마 뽑기에서 새 테마 2종을 바로 체험해 보세요', tint:'#7a68c0' }
   ];
 
   window.CLAW_DATA = {
-    DOLLS: D, MACHINES: M, TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU,
+    DOLLS: D, MACHINES: M, CATEGORIES: CATEGORIES,
+    TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU,
     BUFFS: BUFFS, BILLBOARD_SLIDES: BILLBOARD_SLIDES,
     ROTATION: { rotateIntervalMs: 30000 },
     MACHINE_REFILL_MS: 10*60*1000,

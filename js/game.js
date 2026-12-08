@@ -19,6 +19,19 @@
     m.pool = (m.dolls || []).map(function(id){ return DOLLS_BY[id]; }).filter(Boolean);
     MACHINE_BY[m.id] = m;
   });
+  /* 테마 기계(디저트·꿈나라·마법학교) 인형은 그림 여백이 커서 작아 보인다.
+     도감 id·물리·확률은 그대로 두고 표시 배율만 올려 기본 인형과 체감 크기를 맞춘다.
+     날개·깃털이 넓은 종은 과하게 겹치지 않게 상한을 낮춘다. */
+  var THEME_IMG_BOOST = 1.15;
+  var THEME_IMG_BOOST_CAP = {
+    guardian_phoenix:1.07, ancient_crystal_dragon:1.08, dreamcatcher_owl:1.02,
+    baby_mandragora:1.03, strawberry_parfait_princess:1.06,
+    sleeping_baby_dragon:1.10, lullaby_musicbox_cat:1.10, star_candy_bear:1.10
+  };
+  MACHINES.forEach(function(m){
+    if(m.cat !== 'theme') return;
+    m.pool.forEach(function(d){ d.imgBoost = THEME_IMG_BOOST_CAP[d.id] || THEME_IMG_BOOST; });
+  });
   var ROT_MS = DATA.ROTATION.rotateIntervalMs;
   var REFILL_MS = DATA.MACHINE_REFILL_MS;
   var PITY_MAX = DATA.PITY_MAX;
@@ -35,6 +48,39 @@
       '<path d="M9.4 5.2c0-1.6 1.2-2.7 2.6-2.7s2.6 1.1 2.6 2.7c0 1.4-1.2 2.3-2.6 2.3S9.4 6.6 9.4 5.2z" fill="#e8506e" stroke="#b8324e" stroke-width="1.1"/>' +
       '<path d="M12 2.6c-.5-1-1.6-1.2-2.3-.7.4.9 1.3 1.3 2.3 1.3.9 0 1.8-.5 2.2-1.4-.8-.5-1.8-.2-2.2.8z" fill="#79b45a"/>' +
       '</svg>',
+    paw: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<ellipse cx="12" cy="15.8" rx="5.3" ry="4.5" fill="#ffb8d8" stroke="#a05478" stroke-width="1.4"/>' +
+      '<ellipse cx="5.9" cy="10.2" rx="2.2" ry="2.5" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>' +
+      '<ellipse cx="9.9" cy="6.9" rx="2.1" ry="2.5" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>' +
+      '<ellipse cx="14.4" cy="6.9" rx="2.1" ry="2.5" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>' +
+      '<ellipse cx="18.2" cy="10.4" rx="2.1" ry="2.4" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>' +
+      '</svg>',
+    rice: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 3.4c1 0 1.7.6 2.6 2.2l4.4 7.6c.9 1.6 1.3 2.4 1.3 3.3 0 1.9-1.5 3.3-3.4 3.3H7.1c-1.9 0-3.4-1.4-3.4-3.3 0-.9.4-1.7 1.3-3.3l4.4-7.6C10.3 4 11 3.4 12 3.4z" fill="#fffaf0" stroke="#8a5a3a" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M8.6 20h6.8v-3.6c0-.6-.5-1.1-1.1-1.1H9.7c-.6 0-1.1.5-1.1 1.1z" fill="#33403a"/>' +
+      '<circle cx="10.2" cy="11.6" r=".85" fill="#3a2a24"/><circle cx="13.8" cy="11.6" r=".85" fill="#3a2a24"/>' +
+      '</svg>',
+    sparkle: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 2.4l2.1 6.2 6.2 2.1-6.2 2.1L12 19l-2.1-6.2L3.7 10.7l6.2-2.1z" fill="#ffe9a8" stroke="#d8a52b" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M18.6 15.2l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z" fill="#c4d9f5" stroke="#7a90c0" stroke-width="1"/>' +
+      '</svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M15.8 3.2a8.4 8.4 0 1 0 4.8 14.2A9.2 9.2 0 0 1 15.8 3.2z" fill="#ffe9a8" stroke="#d8b04a" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M6.4 4.6l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z" fill="#f2e9ff" stroke="#b8a5e8" stroke-width="1"/>' +
+      '<circle cx="4.6" cy="16.4" r=".9" fill="#ffe9a8"/><circle cx="8.2" cy="19" r=".7" fill="#c4d9f5"/>' +
+      '</svg>',
+    wand: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4.6 19.4 15 9" stroke="#6b4a8e" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M4.6 19.4 15 9" stroke="#dfc080" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<path d="M16.6 3.4l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5L11.6 8.4l3.5-1.5z" fill="#ffe9a8" stroke="#c9a44a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<circle cx="8.6" cy="7.4" r="1" fill="#a58ad8"/><circle cx="5.4" cy="12.4" r=".8" fill="#65c9a5"/>' +
+      '</svg>',
+    gift: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="3.6" y="10" width="16.8" height="10.4" rx="2" fill="#e85a6e" stroke="#9a3040" stroke-width="1.5"/>' +
+      '<rect x="3.6" y="6.4" width="16.8" height="3.6" rx="1.4" fill="#f2808f" stroke="#9a3040" stroke-width="1.4"/>' +
+      '<path d="M12 6.4v14" stroke="#fff0cc" stroke-width="2"/>' +
+      '<path d="M12 6.2c-1.4-2.6-5.4-2.4-5.4.2 0 1.6 2.6 1.8 5.4-.2 2.8 2 5.4 1.8 5.4.2 0-2.6-4-2.8-5.4-.2z" fill="#fff0cc" stroke="#9a3040" stroke-width="1.2"/>' +
+      '</svg>',
     strawberry: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
       '<path d="M12 21.6c-4.4-2.4-6.8-6.1-6.8-9.6 0-2 1.6-3.4 3.6-3.4 1.3 0 2.4.6 3.2 1.6.8-1 1.9-1.6 3.2-1.6 2 0 3.6 1.4 3.6 3.4 0 3.5-2.4 7.2-6.8 9.6z" fill="#e8506e" stroke="#b8324e" stroke-width="1.1" stroke-linejoin="round"/>' +
       '<circle cx="9.6" cy="12.2" r=".7" fill="#ffe2a1"/><circle cx="12.6" cy="14.4" r=".7" fill="#ffe2a1"/><circle cx="14.6" cy="11.4" r=".7" fill="#ffe2a1"/><circle cx="10.4" cy="16.4" r=".7" fill="#ffe2a1"/><circle cx="13.4" cy="18.2" r=".6" fill="#ffe2a1"/>' +
@@ -48,8 +94,8 @@
   /* ---------- 저장 프로필 ---------- */
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
-    got: {}, found: {}, machine: 'm1', theme: 'dark', buff: null, potatoTotal: 0,
-    lastCoin: 0, version: 1
+    got: {}, found: {}, machine: 'a1', theme: 'dark', buff: null, potatoTotal: 0,
+    mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
     var p = Store.get('profile', null);
@@ -61,11 +107,68 @@
       Object.keys(S.got).forEach(function(k){ if(S.got[k] > 0) S.found[k] = true; });
     }
     if(!S.lastCoin) S.lastCoin = Date.now();
-    if(!MACHINE_BY[S.machine]) S.machine = 'm1';
+    if(!MACHINE_BY[S.machine] || MACHINE_BY[S.machine].locked) S.machine = 'a1';
     if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'dark';
   })();
   function saveProfile(){
     try { Store.set('profile', S); } catch(e){}
+  }
+
+  /* ---------- 소리 — WebAudio로 만드는 짧은 효과음 (외부 파일 없음) ---------- */
+  var SND = {
+    ctx: null, enabled: S.mute !== true,
+    ensure: function(){
+      if(this.ctx) return this.ctx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      try { this.ctx = new AC(); } catch(e){ return null; }
+      return this.ctx;
+    },
+    tone: function(freq, dur, type, gain, when){
+      if(!this.enabled) return;
+      var c = this.ensure();
+      if(!c) return;
+      if(c.state === 'suspended'){ try { c.resume(); } catch(e){} }
+      var t0 = c.currentTime + (when || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain || 0.06, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    },
+    play: function(name){
+      if(!this.enabled) return;
+      if(name === 'drop'){ this.tone(520, .12, 'triangle', .05); this.tone(300, .20, 'sine', .04, .05); }
+      else if(name === 'win'){ [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ SND.tone(f, .26, 'sine', .055, i*.09); }); }
+      else if(name === 'slip'){ this.tone(190, .22, 'sawtooth', .03); }
+      else if(name === 'ticket'){ this.tone(700, .09, 'square', .03); this.tone(950, .12, 'square', .026, .07); }
+      else if(name === 'tap'){ this.tone(880, .05, 'sine', .028); }
+    },
+    setEnabled: function(v){
+      this.enabled = !!v;
+      if(!v){ if(this.ctx && this.ctx.state === 'running'){ try { this.ctx.suspend(); } catch(e){} } }
+      else {
+        var c = this.ensure();
+        if(c && c.state === 'suspended'){ try { c.resume(); } catch(e){} }
+        this.play('tap');
+      }
+    }
+  };
+  function renderSoundBtn(){
+    var b = $('btnSound');
+    if(!b) return;
+    b.textContent = SND.enabled ? '🔇 소리 끄기' : '🔊 소리 켜기';
+    b.setAttribute('aria-pressed', SND.enabled ? 'true' : 'false');
+    b.classList.toggle('off', !SND.enabled);
+  }
+  function toggleSound(){
+    S.mute = SND.enabled;      /* 켜져 있으면 끄고, 꺼져 있으면 켠다 */
+    SND.setEnabled(!SND.enabled);
+    saveProfile();
+    renderSoundBtn();
   }
 
   /* 음식 버프 — 한 판 시작할 때마다 1판씩 소모 */
@@ -142,9 +245,10 @@
       if(job.cv && job.cv.isConnected !== false) renderDollInto(job.cv, job.id, job.size, job.opts);
     });
   }
-  /* 이미지가 차지할 단위 크기(그리기 좌표계 = 반지름 1) */
+  /* 이미지가 차지할 단위 크기(그리기 좌표계 = 반지름 1)
+     imgBoost — 테마 기계(디저트·꿈나라·마법학교) 인형을 기본 인형과 같은 체감 크기로 올린다. */
   function dollBox(def, im){
-    var h = def.imgScale || 2.06;
+    var h = (def.imgScale || 2.06) * (def.imgBoost || 1);
     var ar = (im && im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1;
     return { w: h * ar, h: h, y: def.imgY || 0 };
   }
@@ -183,9 +287,17 @@
     c.save();
     c.translate(x, y);
     if(opts.shadow !== false){
-      c.save(); c.globalAlpha = 0.16;
-      c.beginPath(); c.ellipse(0, r*0.96, r*0.84, r*0.14, 0, 0, 6.2832);
-      c.fillStyle = '#130a20'; c.fill(); c.restore();
+      /* 접촉 그림자 — 바닥에 닿은 인형만 아주 옅고 부드럽게 */
+      c.save();
+      c.translate(0, r*(opts.shadowY === undefined ? 0.97 : opts.shadowY));
+      c.scale(1, 0.20);
+      var sg = c.createRadialGradient(0, 0, 0, 0, 0, r*0.86);
+      sg.addColorStop(0, 'rgba(14,6,24,.26)');
+      sg.addColorStop(0.55, 'rgba(14,6,24,.12)');
+      sg.addColorStop(1, 'rgba(14,6,24,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(0, 0, r*0.86, 0, 6.2832); c.fill();
+      c.restore();
     }
     c.rotate(rot || 0);
     c.scale(r, r * (opts.squash || 1));
@@ -212,9 +324,9 @@
     drawDollAt(c, def, size/2, size*0.56, size*0.31, 0, { shadow:false, sil: !!opts.sil });
     if(def.img && !dollImage(def.img)) IMG_WAIT.push({ cv:cv, id:id, size:size, opts:opts });
   }
-  function makeThumb(id, size){
+  function makeThumb(id, size, opts){
     var cv = document.createElement('canvas');
-    renderDollInto(cv, id, size);
+    renderDollInto(cv, id, size, opts);
     return cv;
   }
 
@@ -344,9 +456,26 @@
      기계 스킨 — 기계 데이터의 skin(팔레트·장식·연출·장면)만으로
      테마 기계를 입힌다. 다른 테마도 skin 데이터를 넣으면 그대로 동작.
      ========================================================= */
-  var SKIN_VARS = { main:'--sk-main', cream:'--sk-cream', point:'--sk-point',
-                    butter:'--sk-butter', inner:'--sk-inner', text:'--sk-text' };
-  var SKIN_DECOR = ['creamWave','icing','cakeSheet','fruit','sugarLights','sprinkles','wafer','clawCherry'];
+  var SKIN_VARS = { main:'--sk-main', sub:'--sk-sub', cream:'--sk-cream', point:'--sk-point',
+                    butter:'--sk-butter', inner:'--sk-inner', innerTop:'--sk-innerTop',
+                    innerBot:'--sk-innerBot', text:'--sk-text' };
+  var SKIN_DECOR = ['creamWave','icing','cakeSheet','fruit','sugarLights','sprinkles','wafer','clawCherry',
+                    'cloudWave','moonGlyph','starLights','constellation','cloudFloor','moonGlow',
+                    'goldTrim','archTrim','candleGlyph','gemStuds','archWindow','magicCircle','library'];
+  /* 간판 양옆 장식 — 스킨의 decor.moonGlyph / decor.candleGlyph 로 켜고 끈다 */
+  var MQ_GLYPHS = {
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M15.6 3.4a8.2 8.2 0 1 0 5 13.6A9 9 0 0 1 15.6 3.4z" fill="#FFE5A0" stroke="#c9a44a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M6.6 5.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" fill="#FFF8EF" stroke="#B8A5E8" stroke-width=".9"/>' +
+      '<circle cx="5.4" cy="16.6" r=".9" fill="#C4D9F5"/><circle cx="8.6" cy="19" r=".7" fill="#FFE5A0"/>' +
+      '</svg>',
+    candle: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 2.6c1.9 2.2 3 3.8 3 5.3a3 3 0 0 1-6 0c0-1.5 1.1-3.1 3-5.3z" fill="#b98ae8" stroke="#6b4a9e" stroke-width="1.1"/>' +
+      '<rect x="8.6" y="10.4" width="6.8" height="10.6" rx="2.4" fill="#FFF6E2" stroke="#a08a60" stroke-width="1.3"/>' +
+      '<path d="M9.4 12.4c1.2 1 3.2 1 4.4 0" fill="none" stroke="#DFC080" stroke-width="1.2"/>' +
+      '<circle cx="10.6" cy="15.6" r=".8" fill="#8a6a3a"/><circle cx="13.4" cy="15.6" r=".8" fill="#8a6a3a"/>' +
+      '</svg>'
+  };
   function skinOf(m){ return (m && m.skin) || null; }
   function currentSkin(){ return skinOf(machineById(S.machine)); }
   function applyMachineSkin(m){
@@ -362,6 +491,13 @@
     });
     var d = sk.decor || {};
     SKIN_DECOR.forEach(function(k){ if(d[k]) cab.classList.add('sk-' + k); });
+    var gL = document.querySelector('.mq-glyph.l'), gR = document.querySelector('.mq-glyph.r');
+    var glyph = d.moonGlyph ? 'moon' : (d.candleGlyph ? 'candle' : '');
+    [gL, gR].forEach(function(node){
+      if(!node) return;
+      node.innerHTML = glyph ? MQ_GLYPHS[glyph] : '';
+      node.style.display = glyph ? 'block' : 'none';
+    });
   }
 
   function pickTypeForMachine(h){
@@ -380,7 +516,8 @@
   }
 
   function fillPit(){
-    world.makePit(pickTypeForMachine, DATA.MACHINE_TARGET);
+    var m = machineById(S.machine);
+    world.makePit(pickTypeForMachine, m.target || DATA.MACHINE_TARGET);
     Store.set('pit:' + S.machine, world.serialize());
     Store.set('refill:' + S.machine, Date.now());
   }
@@ -426,6 +563,8 @@
 
   /* 로비에서 기계를 골라 들어간다 */
   function enterMachine(mid){
+    var target = MACHINE_BY[mid];
+    if(target && target.locked){ toast('🎄 ' + target.name + '은 아직 준비 중이에요'); return; }
     if(mid && mid !== S.machine){
       if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
       try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
@@ -435,39 +574,98 @@
   }
 
   /* =========================================================
-     뽑기방 로비 — 기계 6대
+     뽑기방 로비 — 상시 3대 · 테마 3대 · 시즌 1대
      ========================================================= */
-  function renderLobby(){
-    var grid = $('lobbyGrid');
-    if(!grid) return;
-    grid.innerHTML = '';
-    if($('lobbySub')) $('lobbySub').textContent = '기계 ' + MACHINES.length + '대 · 마을 친구 ' + DOLLS.length + '명';
-    MACHINES.forEach(function(m){
-      var owned = m.pool.filter(function(d){ return foundOf(d.id); }).length;
-      var rem = refillRemainFor(m.id);
-      var card = el('button', 'machine-card' + (m.id === S.machine ? ' now' : ''));
-      card.type = 'button';
-      card.style.setProperty('--tint', m.tint);
-      card.setAttribute('aria-label', m.name + ' 뽑기 화면으로');
-      var thumbs = '';
-      m.pool.slice(0, 3).forEach(function(){ thumbs += '<span class="mc-thumb"></span>'; });
-      card.innerHTML =
-        '<span class="mc-head">' +
-          (m.icon ? '<span class="mc-ico" aria-hidden="true">' + MACHINE_ICONS[m.icon] + '</span>' : '') +
-          '<span class="mc-name"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
-        '</span>' +
-        '<span class="mc-strip">' + thumbs + '</span>' +
-        '<span class="mc-foot">' +
-          '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + m.pool.length + '</span>' +
-          '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
-            (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>' +
-        '</span>';
-      card.addEventListener('click', function(){ enterMachine(m.id); });
-      grid.appendChild(card);
+  /* 테마 뽑기 — 날짜가 바뀌면 LIVE 2대가 자연스럽게 바뀐다.
+     나머지 1대도 눌러서 바로 체험할 수 있게 두어 새 테마를 못 찾는 일이 없다. */
+  function themeLiveIds(){
+    var themes = MACHINES.filter(function(m){ return m.cat === 'theme' && !m.locked; });
+    var out = {};
+    if(themes.length < 2) return out;
+    var d = new Date();
+    var seed = d.getFullYear()*400 + (d.getMonth()+1)*32 + d.getDate();
+    var i = seed % themes.length;
+    out[themes[i].id] = true;
+    out[themes[(i+1) % themes.length].id] = true;
+    return out;
+  }
+
+  /* 카드 미리보기 — 희귀한 친구부터 보여 줘서 어떤 기계인지 한눈에 */
+  function lobbyThumbs(m){
+    return m.pool.slice().sort(function(a, b){
+      return (b.stars || 0) - (a.stars || 0);
+    }).slice(0, 3);
+  }
+
+  function machineCard(m, live){
+    var owned = m.pool.filter(function(d){ return foundOf(d.id); }).length;
+    var rem = refillRemainFor(m.id);
+    var card = el('button', 'machine-card' + (m.id === S.machine ? ' now' : '') +
+      (m.locked ? ' is-locked' : '') + (m.cat === 'theme' ? ' is-theme' : ''));
+    card.type = 'button';
+    card.style.setProperty('--tint', m.tint);
+    card.setAttribute('aria-label', m.name + (m.locked ? ' · 준비 중' : ' 뽑기 화면으로'));
+
+    var badges = '';
+    if(m.cat === 'theme'){
+      badges += live ? '<span class="mc-live">LIVE</span>'
+                     : '<span class="mc-wait">체험 가능</span>';
+    }
+    if(m.locked) badges += '<span class="mc-soon">준비 중</span>';
+
+    var thumbs = '';
+    if(m.locked){
+      /* 준비 중 카드는 빈 칸을 늘어놓지 않고 한 줄로 짧게 */
+    } else {
+      lobbyThumbs(m).forEach(function(){ thumbs += '<span class="mc-thumb"></span>'; });
+    }
+
+    card.innerHTML =
+      (badges ? '<span class="mc-badges">' + badges + '</span>' : '') +
+      '<span class="mc-head">' +
+        ((machineIconHTML(m) || m.emoji) ? '<span class="mc-ico" aria-hidden="true">' + (machineIconHTML(m) || m.emoji) + '</span>' : '') +
+        '<span class="mc-name"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+      '</span>' +
+      (thumbs ? '<span class="mc-strip">' + thumbs + '</span>' : '') +
+      '<span class="mc-foot">' +
+        (m.locked
+          ? '<span class="mc-count">' + (m.seasonNote || '곧 열려요') + '</span>'
+          : '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + m.pool.length + '</span>' +
+            '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
+              (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>') +
+      '</span>';
+
+    card.addEventListener('click', function(){ enterMachine(m.id); });
+    if(!m.locked){
       var slots = card.querySelectorAll('.mc-thumb');
-      m.pool.slice(0, 3).forEach(function(d, i){
+      lobbyThumbs(m).forEach(function(d, i){
         if(slots[i]) slots[i].appendChild(makeThumb(d.id, 76));
       });
+    }
+    return card;
+  }
+
+  function renderLobby(){
+    var host = $('lobbyGrid');
+    if(!host) return;
+    host.innerHTML = '';
+    if($('lobbySub')) $('lobbySub').textContent =
+      '상시 3 · 테마 3 · 시즌 · 마을 친구 ' + DOLLS.length + '명';
+
+    var live = themeLiveIds();
+    (DATA.CATEGORIES || []).forEach(function(cat){
+      var machines = MACHINES.filter(function(m){ return m.cat === cat.id; });
+      if(!machines.length) return;
+      var sec = el('section', 'lobby-sec sec-' + cat.id);
+      var head = el('div', 'lsec-head');
+      head.innerHTML = '<b>' + cat.emoji + ' ' + cat.name + '</b>' +
+        '<small>' + cat.sub + '</small>' +
+        '<span class="lsec-line" aria-hidden="true"></span>';
+      sec.appendChild(head);
+      var grid = el('div', 'lobby-grid');
+      machines.forEach(function(m){ grid.appendChild(machineCard(m, !!live[m.id])); });
+      sec.appendChild(grid);
+      host.appendChild(sec);
     });
   }
   function updateLobbyClocks(){
@@ -498,11 +696,14 @@
     $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
     var rem = refillRemain();
     $('hudRefill').textContent = fmtClock(rem);
-    $('refillBadge').textContent = '새 인형까지 ' + fmtClock(rem);
-    $('refillBadge').classList.remove('ready');
-    if(world.pit.length === 0){
-      $('refillBadge').textContent = '인형이 다 떨어졌어요 · 🎟️로 새 판';
-      $('refillBadge').classList.add('ready');
+    var rb = $('refillBadge');
+    if(rb){
+      rb.textContent = '새 인형까지 ' + fmtClock(rem);
+      rb.classList.remove('ready');
+      if(world.pit.length === 0){
+        rb.textContent = '인형이 다 떨어졌어요 · 🎟️로 새 판';
+        rb.classList.add('ready');
+      }
     }
     renderBuff();
   }
@@ -532,8 +733,10 @@
     $('poolCount').textContent = m.pool.length + '종';
     m.pool.forEach(function(d){
       var cell = el('div', 'pool-cell');
+      var owned = foundOf(d.id);
       cell.title = d.name + ' · ' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '');
-      cell.appendChild(makeThumb(d.id, 56));
+      cell.appendChild(makeThumb(d.id, 56, { sil: !owned }));
+      if(!owned) cell.classList.add('locked');
       var st = el('span', 'pc-star', '★' + d.stars);
       cell.appendChild(st);
       cell.addEventListener('click', function(){ openDetail(d); });
@@ -608,6 +811,7 @@
     if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
     if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
     S.coins--; S.tries++; S.streak++;
+    SND.play('drop');
     consumeBuff();
     saveProfile(); updateWallet();
 
@@ -758,11 +962,12 @@
     opt = opt || {};
     phase = 'idle';
     claw.open = 1;
-    document.getElementById('cabHint').innerHTML = '← → 로 집게를 옮기고 <b>뽑기</b> · 끌고 갈 때 한 번 더 누르면 그 자리에 서요 (2번)';
+    document.getElementById('cabHint').innerHTML = '← → 이동 · <b>뽑기</b> · 복귀 중 2번 탭하면 정지';
     if(!win){
       if(attemptWon){ updateHud(); return; }
       S.pity = Math.min(PITY_MAX, S.pity + 1);
       saveProfile(); updateHud();
+      SND.play('slip');
       if(!opt.silent){
         toast(S.pity >= PITY_MAX ? '앗, 놓쳤어요 — 다음 뽑기는 확정! 🎯' : '앗, 놓쳤어요… 다시 노려볼까요?');
       }
@@ -773,6 +978,7 @@
     var def = b.def || DOLLS_BY[b.id];
     if(!def) return;
     attemptWon = true;
+    SND.play(def.grade === 'hard' || def.grade === 'secret' ? 'win' : 'tap');
     var had = S.got[def.id] || 0;
     S.got[def.id] = had + 1;
     S.found[def.id] = true;
@@ -788,7 +994,103 @@
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
     var sk = currentSkin();
-    if(sk && sk.fx && sk.fx.win === 'sugar') dessertWinFx(def, sk);
+    if(sk && sk.fx){
+      if(sk.fx.win === 'sugar') dessertWinFx(def, sk);
+      else if(sk.fx.win === 'stardust') dreamlandWinFx(def, sk);
+      else if(sk.fx.win === 'spark') magicWinFx(def, sk);
+    }
+  }
+
+  /* 꿈나라 획득 연출 — 일반은 작은 별빛, 레어는 초승달+별가루,
+     은하수 꿈의 요정은 보라·분홍 별빛 은하수, 드림캐쳐 부엉이는 파스텔 깃털+금빛 별가루 */
+  function dreamlandWinFx(def, sk){
+    var g = world.geo;
+    var cx = (g.chute.x0 + g.chute.x1)/2, cy = g.chute.yTop + 12;
+    var i, secret = def && def.grade === 'secret';
+    var owl = def && def.id === 'dreamcatcher_owl';
+    var fairy = def && def.id === 'milkyway_dream_fairy';
+
+    var starCols = ['#FFF8EF','#FFE5A0','#DCD4F5','#F4ECFF'];
+    for(i=0;i<(secret?26:14);i++){
+      particles.push({ shape:'star', x:cx + rnd(-24,24), y:cy + rnd(-10,10),
+        vx:rnd(-80,80), vy:rnd(-200,-60), life:rnd(.8,1.6), max:1.6,
+        r:rnd(2.2,5), col:starCols[i%starCols.length], rot:rnd(0,6), spin:rnd(-4,4), g:0.32 });
+    }
+    /* 레어 이상 — 초승달 조각 */
+    if(def && (secret || def.grade === 'hard')){
+      for(i=0;i<(secret?10:5);i++){
+        particles.push({ shape:'moon', x:cx + rnd(-30,30), y:cy + rnd(-14,6),
+          vx:rnd(-70,70), vy:rnd(-190,-50), life:rnd(1.0,1.8), max:1.8,
+          r:rnd(4,7), col:i%3 ? '#FFE5A0' : '#C4D9F5', rot:rnd(0,6), spin:rnd(-3,3), g:0.24 });
+      }
+    }
+    if(fairy){
+      var gal = ['#B8A5E8','#F2A0C8','#C4D9F5','#FFF0FA','#FFE5A0'];
+      for(i=0;i<30;i++){
+        var a = rnd(0,6.2832), sp = rnd(30,120);
+        particles.push({ shape:'star', x:cx + Math.cos(a)*10, y:cy + Math.sin(a)*8,
+          vx:Math.cos(a)*sp, vy:Math.sin(a)*sp*0.7 - 110, life:rnd(1.2,2.2), max:2.2,
+          r:rnd(1.8,4.4), col:gal[i%gal.length], rot:rnd(0,6), spin:rnd(-2,2), g:0.12 });
+      }
+    }
+    if(owl){
+      var feath = ['#F2B8D8','#C4D9F5','#DCD4F5','#FFE5A0','#FFF8EF'];
+      for(i=0;i<18;i++){
+        particles.push({ shape:'feather', x:cx + rnd(-34,34), y:cy + rnd(-12,6),
+          vx:rnd(-60,60), vy:rnd(-160,-40), life:rnd(1.2,2.1), max:2.1,
+          r:rnd(4,7), col:feath[i%feath.length], rot:rnd(0,6), spin:rnd(-2.5,2.5), g:0.18 });
+      }
+    }
+  }
+
+  /* 마법학교 획득 연출 — 노멀·보통은 금빛·보랏빛 입자, 레어는 회전 마법진+보석,
+     크리스탈 드래곤은 수정 결정+자수정 마법진+보랏빛 오로라, 피닉스는 황금·코랄 불꽃 날개 */
+  function magicWinFx(def, sk){
+    var g = world.geo;
+    var cx = (g.chute.x0 + g.chute.x1)/2, cy = g.chute.yTop + 12;
+    var i, secret = def && def.grade === 'secret';
+    var dragon = def && def.id === 'ancient_crystal_dragon';
+    var phoenix = def && def.id === 'guardian_phoenix';
+
+    var cols = ['#DFC080','#A58AD8','#FFF0CC','#65C9A5'];
+    for(i=0;i<(secret?24:13);i++){
+      particles.push({ shape:'star', x:cx + rnd(-22,22), y:cy + rnd(-10,10),
+        vx:rnd(-90,90), vy:rnd(-210,-60), life:rnd(.7,1.5), max:1.5,
+        r:rnd(2.2,5), col:cols[i%cols.length], rot:rnd(0,6), spin:rnd(-5,5), g:0.4 });
+    }
+    /* 레어 이상 — 금빛 마법진이 퍼져 나간다 */
+    if(def && (secret || def.grade === 'hard')){
+      particles.push({ shape:'ring', x:cx, y:cy, vx:0, vy:0, life:1.1, max:1.1,
+        r:26, col:'#DFC080', rot:0, spin:0, g:0 });
+      particles.push({ shape:'ring', x:cx, y:cy, vx:0, vy:0, life:1.5, max:1.5,
+        r:16, col:'#A58AD8', rot:0, spin:0, g:0 });
+      for(i=0;i<8;i++){
+        particles.push({ shape:'crystal', x:cx + rnd(-26,26), y:cy + rnd(-8,8),
+          vx:rnd(-100,100), vy:rnd(-190,-60), life:rnd(.9,1.6), max:1.6,
+          r:rnd(3,5.6), col:i%2 ? '#D8BCFF' : '#8FE0D0', rot:rnd(0,6), spin:rnd(-6,6), g:0.5 });
+      }
+    }
+    if(dragon){
+      for(i=0;i<16;i++){
+        particles.push({ shape:'crystal', x:cx + rnd(-40,40), y:cy + rnd(-16,8),
+          vx:rnd(-130,130), vy:rnd(-240,-80), life:rnd(1.1,2.0), max:2.0,
+          r:rnd(3.4,6.4), col:['#D8BCFF','#A58AD8','#8FE0D0','#F0E8FF'][i%4],
+          rot:rnd(0,6), spin:rnd(-8,8), g:0.42 });
+      }
+      for(i=0;i<3;i++){
+        particles.push({ shape:'ring', x:cx, y:cy, vx:0, vy:0, life:1.4 + i*0.25, max:1.4 + i*0.25,
+          r:20 + i*10, col:i ? '#A58AD8' : '#DFC080', rot:0, spin:0, g:0 });
+      }
+    }
+    if(phoenix){
+      for(i=0;i<26;i++){
+        var dir = i%2 ? 1 : -1;
+        particles.push({ shape:'feather', x:cx + rnd(-30,30), y:cy + rnd(-10,8),
+          vx:dir*rnd(30,150), vy:rnd(-230,-70), life:rnd(1.2,2.1), max:2.1,
+          r:rnd(4,7.5), col:['#FFD86B','#FFE9A8','#F08A9A','#FFF0CC'][i%4],
+          rot:rnd(0,6), spin:dir*rnd(2,5), g:0.26 });
+      }
+    }
   }
 
   /* 디저트 왕국 획득 연출 — 설탕 별·스프링클, 시크릿은 금빛 반짝임+딸기 꽃잎 */
@@ -952,7 +1254,7 @@
         phase = 'carry';
         carryTapCount = 0; carryTapAt = 0;
         if(claw.hold){ claw.hold.carryFrom = claw.x; claw.hold.carryProg = 0; }
-        document.getElementById('cabHint').innerHTML = '출구로 이동 중 · <b>한 번 더</b> 누르면 그 자리에 서요';
+        document.getElementById('cabHint').innerHTML = '출구로 이동 중 · <b>한 번 더</b> 탭하면 정지';
       }
     } else if(phase === 'carry'){
       var cx = (g.chute.x0 + g.chute.x1)/2 + g.baseR*0.15;
@@ -1052,54 +1354,159 @@
     return (sk && sk.scene && sk.scene[t]) || SCENE[t];
   }
 
-  /* 안쪽 벽의 은은한 스프링클·별 패턴 — 인형보다 채도를 낮게 */
+  /* 안쪽 벽의 은은한 장식 — 인형보다 채도를 낮게, 테마별로 다른 결을 그린다 */
   function drawSkinBack(th, g){
     var sk = currentSkin();
-    if(!sk || !sk.decor || !sk.decor.sprinkles) return;
+    if(!sk || !sk.decor) return;
+    var d = sk.decor;
     var p = sk.palette || {};
-    var top = g.railY + g.baseR*0.4, bot = g.floorY - g.baseR*1.2;
-    var cols = [p.point || '#E86A85', p.butter || '#FFE2A1', p.cream || '#FFF3DC'];
-    ctx.save();
-    for(var i=0;i<30;i++){
-      var sx = ((i*137 + 41) % 991) / 991 * g.W;
-      var sy = top + ((i*233 + 17) % 977) / 977 * (bot - top);
-      ctx.globalAlpha = 0.10 + 0.05*Math.sin(T*0.9 + i*1.7);
-      var col = cols[i % cols.length];
-      ctx.fillStyle = col;
-      if(i % 5 === 0){
-        star(ctx, sx, sy, 3.2, col, (i*0.4) % 3.14);
-      } else {
-        ctx.save(); ctx.translate(sx, sy); ctx.rotate((i * 0.7) % 3.14);
-        ctx.fillRect(-2.4, -0.9, 4.8, 1.8);
-        ctx.restore();
-      }
+
+    /* 꿈나라 — 은은한 초승달과 별자리 */
+    if(d.moonGlow){
+      var mx = g.W*0.80, my = g.railY + (g.floorY - g.railY)*0.20, mr = Math.min(g.W, g.H)*0.11;
+      ctx.save();
+      ctx.globalAlpha = (currentTheme() === 'light') ? 0.20 : 0.34;
+      ctx.fillStyle = p.point || '#FFE5A0';
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, Math.PI*0.42, Math.PI*1.58, false);
+      ctx.arc(mx + mr*0.34, my - mr*0.06, mr*1.02, Math.PI*1.58, Math.PI*0.42, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.10;
+      ctx.strokeStyle = p.sub || '#C4D9F5'; ctx.lineWidth = 1;
+      var sx = g.W*0.16, sy = g.railY + (g.floorY - g.railY)*0.42;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx+18, sy-12); ctx.lineTo(sx+36, sy-4); ctx.lineTo(sx+54, sy-18); ctx.stroke();
+      [0,18,36,54].forEach(function(o, i){
+        ctx.beginPath(); ctx.arc(sx+o, sy+[0,-12,-4,-18][i], 1.6, 0, 6.2832); ctx.fillStyle = p.point || '#FFE5A0'; ctx.fill();
+      });
+      ctx.restore();
     }
-    ctx.restore();
+    /* 마법학교 — 아치형 창문 */
+    if(d.archWindow){
+      ctx.save();
+      ctx.globalAlpha = 0.15;
+      var ah = (g.floorY - g.railY)*0.44, aw = Math.max(22, g.W*0.15);
+      for(var a=0;a<3;a++){
+        var ax = g.W*(0.18 + a*0.32) - aw*0.0, ay = g.railY + (g.floorY - g.railY)*0.12;
+        ctx.beginPath();
+        ctx.moveTo(ax - aw/2, ay + ah);
+        ctx.lineTo(ax - aw/2, ay + ah*0.42);
+        ctx.quadraticCurveTo(ax, ay - ah*0.14, ax + aw/2, ay + ah*0.42);
+        ctx.lineTo(ax + aw/2, ay + ah);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,240,204,.10)'; ctx.fill();
+        ctx.strokeStyle = p.point || '#DFC080'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* 마법학교 — 흐릿한 도서관 실루엣 (넓은 책 묶음 몇 개만, 아주 옅게) */
+    if(d.library){
+      ctx.save();
+      var light = currentTheme() === 'light';
+      var top2 = g.railY + (g.floorY - g.railY)*0.34, bot2 = g.floorY - g.baseR*1.5;
+      var shelfH = Math.max(28, (bot2 - top2) / 2);
+      for(var s=0;s<2;s++){
+        var y2 = top2 + s*shelfH + shelfH*0.62;
+        ctx.globalAlpha = light ? 0.032 : 0.06;
+        ctx.fillStyle = light ? '#594080' : '#0e0818';
+        var bx2 = g.W*0.02;
+        while(bx2 < g.W*0.98){
+          var bw = 40 + ((bx2*5) % 52);
+          ctx.fillRect(bx2, y2 - shelfH*0.40, bw, shelfH*0.36);
+          bx2 += bw + 22 + ((bx2*3) % 40);
+        }
+        ctx.globalAlpha = light ? 0.035 : 0.06;
+        ctx.fillRect(0, y2, g.W, 2);
+      }
+      ctx.restore();
+    }
+    /* 디저트 — 안쪽 벽 스프링클 */
+    if(d.sprinkles){
+      var top = g.railY + g.baseR*0.4, bot = g.floorY - g.baseR*1.2;
+      var cols = [p.point || '#E86A85', p.butter || '#FFE2A1', p.cream || '#FFF3DC'];
+      ctx.save();
+      for(var i=0;i<30;i++){
+        var sx2 = ((i*137 + 41) % 991) / 991 * g.W;
+        var sy2 = top + ((i*233 + 17) % 977) / 977 * (bot - top);
+        ctx.globalAlpha = 0.10 + 0.05*Math.sin(T*0.9 + i*1.7);
+        var col = cols[i % cols.length];
+        ctx.fillStyle = col;
+        if(i % 5 === 0){
+          star(ctx, sx2, sy2, 3.2, col, (i*0.4) % 3.14);
+        } else {
+          ctx.save(); ctx.translate(sx2, sy2); ctx.rotate((i * 0.7) % 3.14);
+          ctx.fillRect(-2.4, -0.9, 4.8, 1.8);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
   }
 
-  /* 바닥 — 딸기 웨이퍼 결 */
+  /* 바닥 — 테마별 결 */
   function drawSkinFloor(th, g){
     var sk = currentSkin();
-    if(!sk || !sk.decor || !sk.decor.wafer) return;
+    if(!sk || !sk.decor) return;
+    var d = sk.decor;
     var p = sk.palette || {};
     var fy = g.floorY, step = Math.max(9, g.baseR*0.62);
-    ctx.save();
-    ctx.globalAlpha = 0.13;
-    ctx.strokeStyle = p.point || '#E86A85';
-    ctx.lineWidth = 1.2;
-    for(var x=0; x<g.W+step; x+=step){
-      ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x + step*0.42, g.H); ctx.stroke();
+
+    /* 꿈나라 — 발치에 깔린 뭉게구름 */
+    if(d.cloudFloor){
+      ctx.save();
+      ctx.globalAlpha = (currentTheme() === 'light') ? 0.42 : 0.20;
+      ctx.fillStyle = p.cream || '#FFF8EF';
+      var rr = Math.max(9, g.baseR*0.42);
+      for(var i=0;i<Math.ceil(g.W/(rr*1.5))+1;i++){
+        var cx2 = i*rr*1.5 - rr*0.4, cy2 = fy + rr*0.55 + Math.sin(i*1.7)*2;
+        ctx.beginPath(); ctx.arc(cx2, cy2, rr, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx2 + rr*0.7, cy2 + rr*0.25, rr*0.72, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
     }
-    for(var y=fy + step*0.5; y<g.H; y+=step*0.55){
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.W, y); ctx.stroke();
+    /* 마법학교 — 은은한 금빛 마법진 */
+    if(d.magicCircle){
+      ctx.save();
+      var ccx = g.W*0.5, ccy = g.floorY + (g.H - g.floorY)*0.42;
+      var cr = Math.min(g.W*0.30, (g.H - g.floorY)*1.25);
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = p.point || '#DFC080';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(ccx, ccy, cr, cr*0.34, 0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = 0.13;
+      ctx.beginPath(); ctx.ellipse(ccx, ccy, cr*0.66, cr*0.22, 0, 0, 6.2832); ctx.stroke();
+      for(var k=0;k<8;k++){
+        var a2 = k/8*6.2832 + T*0.05;
+        ctx.globalAlpha = 0.20;
+        ctx.beginPath();
+        ctx.moveTo(ccx + Math.cos(a2)*cr, ccy + Math.sin(a2)*cr*0.34);
+        ctx.lineTo(ccx + Math.cos(a2+3.1416)*cr, ccy + Math.sin(a2+3.1416)*cr*0.34);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.globalAlpha = 0.20;
-    for(var i=0;i<10;i++){
-      var sx = (i*173 % 97)/97*g.W, sy = fy + 10 + (i*67 % 89)/89*(g.H - fy - 12);
-      ctx.fillStyle = p.butter || '#FFE2A1';
-      ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 6.2832); ctx.fill();
+    /* 디저트 — 딸기 웨이퍼 결 */
+    if(d.wafer){
+      ctx.save();
+      ctx.globalAlpha = 0.13;
+      ctx.strokeStyle = p.point || '#E86A85';
+      ctx.lineWidth = 1.2;
+      for(var x=0; x<g.W+step; x+=step){
+        ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x + step*0.42, g.H); ctx.stroke();
+      }
+      for(var y=fy + step*0.5; y<g.H; y+=step*0.55){
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.W, y); ctx.stroke();
+      }
+      ctx.globalAlpha = 0.20;
+      for(var i2=0;i2<10;i2++){
+        var sx3 = (i2*173 % 97)/97*g.W, sy3 = fy + 10 + (i2*67 % 89)/89*(g.H - fy - 12);
+        ctx.fillStyle = p.butter || '#FFE2A1';
+        ctx.beginPath(); ctx.arc(sx3, sy3, 1.6, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   function drawScene(){
@@ -1184,11 +1591,11 @@
         ch.x1-ch.x0 - 4.4, ch.yBot-ch.yTop - 4.4, 8); ctx.stroke();
       ctx.restore();
     }
-    /* DROP 표시 */
+    /* 출구 표시 */
     ctx.save();
-    ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(8, g.baseR*0.34) + 'px system-ui, sans-serif';
+    ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(9, g.baseR*0.38) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('DROP', (ch.x0+ch.x1)/2, ch.yTop + 16);
+    ctx.fillText('출구', (ch.x0+ch.x1)/2, ch.yTop + 17);
     ctx.restore();
 
     /* 출구통 칸막이(턱) — wallTop부터 바닥까지 단단한 유리벽 */
@@ -1223,16 +1630,26 @@
     /* 집게 그리기 */
     drawCrane(th);
 
+    /* 무대 조명 — 어두운 테마에서 인형이 배경에 묻히지 않도록 아주 옅게 깔아 준다 */
+    if(currentTheme() === 'dark'){
+      var stg = ctx.createRadialGradient(W*0.55, g.floorY - g.baseR*1.7, g.baseR*0.5,
+                                         W*0.55, g.floorY - g.baseR*1.2, W*0.92);
+      stg.addColorStop(0, 'rgba(255,255,255,.11)');
+      stg.addColorStop(0.5, 'rgba(255,255,255,.045)');
+      stg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save(); ctx.fillStyle = stg; ctx.fillRect(0, g.railY, W, fy - g.railY); ctx.restore();
+    }
+
     /* 인형들 */
     var list = world.pit.slice().sort(function(a,b){ return a.y - b.y; });    for(var d=0; d<list.length; d++){
       var b = list[d];
       if(b.held) continue;
-      drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang, {});
+      drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang, { shadow: (b.y + b.r*0.72) >= g.floorY });
     }
     /* 떨어지는 인형 */
     for(var k=0;k<world.dropping.length;k++){
       var dp = world.dropping[k];
-      drawDollAt(ctx, DOLLS_BY[dp.id], dp.x, dp.y, g.baseR * (DOLLS_BY[dp.id].size||1), dp.rot, {});
+      drawDollAt(ctx, DOLLS_BY[dp.id], dp.x, dp.y, g.baseR * (DOLLS_BY[dp.id].size||1), dp.rot, { shadow:false });
     }
 
     /* 파티클 */
@@ -1247,6 +1664,22 @@
         ctx.beginPath(); ctx.ellipse(0, 0, pt.r*1.05, pt.r*0.46, 0, 0, 6.2832); ctx.fill();
       } else if(pt.shape === 'sprinkle'){
         ctx.fillRect(-pt.r*0.5, -pt.r*0.16, pt.r, pt.r*0.32);
+      } else if(pt.shape === 'moon'){
+        ctx.beginPath(); ctx.arc(0, 0, pt.r, 0, 6.2832); ctx.fill();
+        ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath(); ctx.arc(pt.r*0.42, -pt.r*0.22, pt.r*0.92, 0, 6.2832); ctx.fill(); ctx.restore();
+      } else if(pt.shape === 'crystal'){
+        ctx.beginPath(); ctx.moveTo(0, -pt.r); ctx.lineTo(pt.r*0.62, 0);
+        ctx.lineTo(0, pt.r); ctx.lineTo(-pt.r*0.62, 0); ctx.closePath(); ctx.fill();
+      } else if(pt.shape === 'feather'){
+        ctx.beginPath(); ctx.ellipse(0, 0, pt.r*1.5, pt.r*0.55, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(-pt.r*1.2, 0); ctx.lineTo(pt.r*1.2, 0); ctx.stroke();
+      } else if(pt.shape === 'ring'){
+        var k2 = 1 - pt.life/pt.max;
+        ctx.globalAlpha = Math.max(0, pt.life/pt.max) * 0.9;
+        ctx.strokeStyle = pt.col; ctx.lineWidth = 1.8 + k2*1.6;
+        ctx.beginPath(); ctx.ellipse(0, pt.r*0.30, pt.r*(0.6 + k2*1.9), pt.r*(0.20 + k2*0.62), 0, 0, 6.2832); ctx.stroke();
       } else {
         ctx.fillRect(-pt.r/2, -pt.r/2, pt.r, pt.r);
       }
@@ -1552,7 +1985,9 @@
     var filters = $('dexFilters');
     filters.innerHTML = '';
     var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(
-      MACHINES.map(function(m){ return { id:m.id, label:(m.emoji ? m.emoji + ' ' : '') + m.short }; })
+      MACHINES.filter(function(m){ return !m.locked && m.pool.length; }).map(function(m){
+        return { id:m.id, label:(m.emoji ? m.emoji + ' ' : '') + m.short };
+      })
     );
     opts.forEach(function(o){
       var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
@@ -2558,6 +2993,7 @@
   }
 
   function useTicket(){
+    SND.play('ticket');
     if(S.tickets <= 0){
       toast('🎟️ 티켓이 없어요 · 식당에서 35코인으로 살 수 있어요');
       return;
@@ -2626,7 +3062,8 @@
     bindHoldMove($('btnRight'), 1);
     $('btnGrab').addEventListener('click', function(){ startDrop(); });
     $('btnTicket').addEventListener('click', useTicket);
-    $('btnDex').addEventListener('click', function(){ showScreen('dex'); });
+    $('btnSound').addEventListener('click', toggleSound);
+    renderSoundBtn();
     document.querySelectorAll('.dex-tab').forEach(function(b){
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
@@ -2682,7 +3119,7 @@
     /* 도감·방문 기록 */
     if(!Store.get('firstVisit', 0)){
       Store.set('firstVisit', Date.now());
-      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 73종을 모아 보세요'); }, 700);
+      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 ' + DOLLS.length + '종을 모아 보세요'); }, 700);
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
