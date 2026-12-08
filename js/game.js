@@ -397,7 +397,8 @@
         return MACHINES.filter(function(m){ return m.cat === cat; }).length;
       };
       clawSub.innerHTML = '<span class="sub-part">상시 ' + cntCat('always') + ' · 테마 ' + cntCat('theme') +
-        ' · 시즌 ' + cntCat('season') + '</span> <span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
+        ' · 시즌 ' + cntCat('season') + '</span><i class="sub-dot"> · </i>' +
+        '<span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
     }
 
     /* 마을 친구들 — 도감에서 매번 랜덤 6명을 뽑아 3×2로 */
