@@ -360,7 +360,7 @@
     { id:'ramen',  emoji:'🍜', name:'따끈한 라면',      price:40, kind:'buff', plays:3,
       desc:'다음 3판 행운 · 집게 힘 UP (성공률 +15%)' },
     { id:'cutlet', emoji:'🍛', name:'바삭한 돈까스',    price:80, kind:'buff', plays:3,
-      desc:'다음 3판 특식 · 성공률 UP + 레어/시크릿 보정' },
+      desc:'다음 3판 특식 · 성공률 UP + 레어·시크릿 잡기 확률 UP' },
     { id:'ticket', emoji:'🎟️', name:'기계 초기화 티켓', price:35, kind:'ticket',
       desc:'뽑기방 10분 쿨타임을 기다리지 않고 바로 새 판으로' }
   ];
@@ -368,14 +368,14 @@
   var BUFFS = {
     water:  { id:'water',  emoji:'💧', name:'조준 안정' },
     ramen:  { id:'ramen',  emoji:'🍜', name:'집게 힘 UP' },
-    cutlet: { id:'cutlet', emoji:'🍛', name:'특식' }
+    cutlet: { id:'cutlet', emoji:'🍛', name:'레어·시크릿 잡기 확률 UP' }
   };
 
   /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
   var BILLBOARD_SLIDES = [
     { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
     { id:'refill', tag:'TIP', icon:'claw', title:'기계 6대 · 10분마다 새 인형', body:'초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
-    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'특식으로 레어 친구에 도전하고, 알바로 코인을 모아요', tint:'#e08a2b' },
+    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'마을 시크릿관', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' }
   ];
