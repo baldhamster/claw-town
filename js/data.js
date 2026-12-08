@@ -932,8 +932,9 @@
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 · 마을 친구 111명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
-    { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 1 · 마을 친구 111명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
+    { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
 
   var DINER_MENU = [

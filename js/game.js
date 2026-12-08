@@ -390,22 +390,52 @@
       if(sub && p.sub) sub.textContent = p.sub;
     });
 
-    /* 마을 친구들 — 대표 인형 8종 미리보기 */
-    var showcaseIds = ['mainecoon','otter_baby','cake_bear','aurora_fox','cherry_deer','golden_potato_fairy','starlight_unicorn','fennec'];
+    /* 뽑기방 현황판 — 기계 대수와 도감 수를 실제 데이터로 */
+    var clawSub = document.querySelector('[data-place="clawroom"] .shop-sub');
+    if(clawSub){
+      var cntCat = function(cat){
+        return MACHINES.filter(function(m){ return m.cat === cat; }).length;
+      };
+      clawSub.innerHTML = '<span class="sub-part">상시 ' + cntCat('always') + ' · 테마 ' + cntCat('theme') +
+        ' · 시즌 ' + cntCat('season') + '</span> <span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
+    }
+
+    /* 마을 친구들 — 도감에서 매번 랜덤 6명을 뽑아 3×2로 */
     var sg = $('townShowGrid');
     if(sg){
       sg.innerHTML = '';
-      showcaseIds.forEach(function(id){
-        var d2 = DOLLS_BY[id];
-        if(!d2) return;
+      var pool = DOLLS.slice();
+      for(var pi = pool.length - 1; pi > 0; pi--){
+        var rj = Math.floor(Math.random() * (pi + 1));
+        var tmp = pool[pi]; pool[pi] = pool[rj]; pool[rj] = tmp;
+      }
+      pool.slice(0, 6).forEach(function(d2){
         var cell2 = el('div', 'ts-cell');
-        cell2.appendChild(makeThumb(id, 128));
-        var nm = el('b', '', d2.name);
-        cell2.appendChild(nm);
-        cell2.appendChild(el('small', '', stars5(d2.stars)));
+        cell2.setAttribute('role', 'button');
+        cell2.tabIndex = 0;
+        cell2.setAttribute('aria-label', d2.name + ' 도감에서 보기');
+        var thumb = el('div', 'ts-thumb');
+        thumb.appendChild(makeThumb(d2.id, 160));
+        cell2.appendChild(thumb);
+        var body = el('div', 'ts-body');
+        body.appendChild(el('b', '', d2.name));
+        var meta = el('span', 'ts-meta');
+        meta.appendChild(el('small', '', stars5(d2.stars)));
+        var gr = DATA.GRADE[d2.grade] || DATA.GRADE.mid;
+        meta.appendChild(el('i', 'ts-grade', gr.label));
+        body.appendChild(meta);
+        cell2.appendChild(body);
+        cell2.appendChild(el('span', 'ts-arrow', '›'));
         cell2.addEventListener('click', function(){ openDetail(d2); });
+        cell2.addEventListener('keydown', function(e){
+          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDetail(d2); }
+        });
         sg.appendChild(cell2);
       });
+      var totalEl = $('townShowTotal');
+      if(totalEl) totalEl.textContent = DOLLS.length + '종';
+      var hintEl = $('townShowHint');
+      if(hintEl) hintEl.textContent = '랜덤 6명';
     }
   }
 
@@ -2059,8 +2089,8 @@
         '<p>' + def.desc + '</p>' +
         '<div class="win-tip">💡 ' + (def.tip || '') + '</div>' +
         '<div class="win-actions">' +
-          '<button class="btn primary" id="winAgain">한 번 더</button>' +
           '<button class="btn ghost" id="winDex">도감 보기</button>' +
+          '<button class="btn primary" id="winAgain">한 번 더</button>' +
         '</div>' +
       '</div>'
     );
