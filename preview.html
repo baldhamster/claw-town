@@ -53,7 +53,9 @@ function fire(cv, type, x, y) {
 fetch('./index.html?bust=' + Date.now())
   .then(r => r.text())
   .then(html => {
-    const hook = '<script>window.onerror=function(m,s,l,c,e){try{parent.__errs.push(String(m)+" @"+l+":"+c)}catch(_){}};'
+    const hook = '<script>var _st=document.createElement("style");_st.textContent="::-webkit-scrollbar{display:none!important}html{scrollbar-width:none}";'
+      + '(document.head||document.documentElement).appendChild(_st);'
+      + 'window.onerror=function(m,s,l,c,e){try{parent.__errs.push(String(m)+" @"+l+":"+c)}catch(_){}};'
       + 'window.addEventListener("unhandledrejection",function(ev){try{parent.__errs.push("rejection: "+ev.reason)}catch(_){}});<\/script>';
     f.srcdoc = html.replace('<head>', '<head>' + hook);
     f.addEventListener('load', run);
