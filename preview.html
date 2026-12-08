@@ -27,7 +27,16 @@ const stepsN = +(q.get('n') || 0);
 const w = +(q.get('w') || 390);
 const h = +(q.get('h') || 844);
 const scrollY = +(q.get('scroll') || 0);
+const raw = q.get('raw') === '1';
 const dbg = document.getElementById('dbg');
+if (raw) {
+  document.body.style.background = '#fff';
+  document.querySelector('.wrap').style.padding = '0';
+  const ph = document.querySelector('.phone');
+  ph.style.padding = '0'; ph.style.borderRadius = '0'; ph.style.boxShadow = 'none'; ph.style.background = 'transparent';
+  dbg.style.display = 'none';
+  const fr = document.getElementById('f'); fr.style.borderRadius = '0';
+}
 const f = document.getElementById('f');
 f.style.width = w + 'px';
 f.style.height = h + 'px';
