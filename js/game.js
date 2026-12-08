@@ -1512,7 +1512,7 @@
   }
 
   function drawBoard(c, W, H, p){
-    var bx = W*0.10, bw = W*0.80, by = H*0.285, bh = H*0.475, r = 16;
+    var bx = W*0.09, bw = W*0.82, by = H*0.225, bh = H*0.60, r = 18;
     /* 그림자 */
     c.save(); c.globalAlpha = .85; c.fillStyle = p.shadow;
     c.beginPath(); c.ellipse(W/2, by+bh+7, bw*0.46, 9.5, 0, 0, 6.2832); c.fill(); c.restore();
@@ -1589,7 +1589,7 @@
     if(typeof POT.shapeSeq !== 'number') POT.shapeSeq = Math.floor(Math.random()*3);
     POT.shapeCfg = makeShape(POT.shapeSeq % 3);
     POT.shapeSeq = (POT.shapeSeq + 1) % 3;
-    var base = Math.min(sz.W*0.21, 92);
+    var base = Math.min(sz.W*0.195, 86);
     POT.rx = base * POT.shapeCfg.ax;
     POT.ry = base * POT.shapeCfg.ay;
     POT.x = sz.W/2 + rnd(-sz.W*0.03, sz.W*0.03);
@@ -1779,7 +1779,7 @@
 
     if(!POT.rx){
       if(!POT.shapeCfg) POT.shapeCfg = makeShape(0);
-      var base0 = Math.min(W*0.21, 92);
+      var base0 = Math.min(W*0.195, 86);
       POT.rx = base0*POT.shapeCfg.ax; POT.ry = base0*POT.shapeCfg.ay;
       POT.x = W/2; POT.y = H*0.52; POT.rot = -0.06;
     }
