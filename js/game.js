@@ -24,6 +24,27 @@
   var PITY_MAX = DATA.PITY_MAX;
   var SECRET_COUNT = DOLLS.filter(function(d){ return d.grade === 'secret'; }).length;
 
+  /* ---------- 기계 아이콘 (이모지 대신 쓰는 자체 SVG) ---------- */
+  var MACHINE_ICONS = {
+    cake: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<ellipse cx="12" cy="21.2" rx="9.4" ry="1.8" fill="#ffd9e4"/>' +
+      '<path d="M4.6 13.2h14.8v5.6c0 1.4-1.1 2.4-2.4 2.4H7c-1.3 0-2.4-1-2.4-2.4z" fill="#f7c9a0" stroke="#a4693f" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M4.6 15.2c1.5 1.1 3 .1 4.5.8 1.3.6 2.2 1.4 3.6.8 1.4-.6 2.3-1.3 3.7-.7 1.1.5 2 .8 3 .2" fill="none" stroke="#fff6ea" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M4.6 10.4c0-1.7 1.2-2.8 2.9-2.8h9c1.7 0 2.9 1.1 2.9 2.8v2.8H4.6z" fill="#fff3dc" stroke="#a4693f" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M7.6 7.8c.9 0 1 1 .6 1.9-.3.7-.3 1.2 0 1.5M12 7.8c.9 0 1 1 .6 1.9-.3.7-.3 1.2 0 1.5M16.4 7.8c.9 0 1 1 .6 1.9-.3.7-.3 1.2 0 1.5" fill="none" stroke="#f5a9c4" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M9.4 5.2c0-1.6 1.2-2.7 2.6-2.7s2.6 1.1 2.6 2.7c0 1.4-1.2 2.3-2.6 2.3S9.4 6.6 9.4 5.2z" fill="#e8506e" stroke="#b8324e" stroke-width="1.1"/>' +
+      '<path d="M12 2.6c-.5-1-1.6-1.2-2.3-.7.4.9 1.3 1.3 2.3 1.3.9 0 1.8-.5 2.2-1.4-.8-.5-1.8-.2-2.2.8z" fill="#79b45a"/>' +
+      '</svg>',
+    strawberry: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 21.6c-4.4-2.4-6.8-6.1-6.8-9.6 0-2 1.6-3.4 3.6-3.4 1.3 0 2.4.6 3.2 1.6.8-1 1.9-1.6 3.2-1.6 2 0 3.6 1.4 3.6 3.4 0 3.5-2.4 7.2-6.8 9.6z" fill="#e8506e" stroke="#b8324e" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<circle cx="9.6" cy="12.2" r=".7" fill="#ffe2a1"/><circle cx="12.6" cy="14.4" r=".7" fill="#ffe2a1"/><circle cx="14.6" cy="11.4" r=".7" fill="#ffe2a1"/><circle cx="10.4" cy="16.4" r=".7" fill="#ffe2a1"/><circle cx="13.4" cy="18.2" r=".6" fill="#ffe2a1"/>' +
+      '<path d="M12 8.4c-.3-2-2.2-3.3-4.4-2.8.4 1.5 1.6 2.5 3.1 2.7-.7.4-1.9.4-2.6.1.3 1.1 1.4 1.7 2.4 1.5.9 1.1 2.4 1.4 3.5.7-.7-.2-1.4-.6-1.9-1.2 1.5-.2 2.7-1.2 3.1-2.7-2.2-.5-4.1.8-4.4 2.8z" fill="#79b45a"/>' +
+      '</svg>'
+  };
+  function machineIconHTML(m){
+    return (m && m.icon && MACHINE_ICONS[m.icon]) ? MACHINE_ICONS[m.icon] : '';
+  }
+
   /* ---------- 저장 프로필 ---------- */
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
@@ -319,6 +340,30 @@
      ========================================================= */
   function machineById(id){ return MACHINE_BY[id] || MACHINES[0]; }
 
+  /* =========================================================
+     기계 스킨 — 기계 데이터의 skin(팔레트·장식·연출·장면)만으로
+     테마 기계를 입힌다. 다른 테마도 skin 데이터를 넣으면 그대로 동작.
+     ========================================================= */
+  var SKIN_VARS = { main:'--sk-main', cream:'--sk-cream', point:'--sk-point',
+                    butter:'--sk-butter', inner:'--sk-inner', text:'--sk-text' };
+  var SKIN_DECOR = ['creamWave','icing','cakeSheet','fruit','sugarLights','sprinkles','wafer','clawCherry'];
+  function skinOf(m){ return (m && m.skin) || null; }
+  function currentSkin(){ return skinOf(machineById(S.machine)); }
+  function applyMachineSkin(m){
+    var cab = document.querySelector('.cabinet');
+    if(!cab) return;
+    SKIN_DECOR.forEach(function(k){ cab.classList.remove('sk-' + k); });
+    var sk = skinOf(m);
+    if(!sk){ cab.removeAttribute('data-skin'); return; }
+    cab.setAttribute('data-skin', sk.id);
+    var p = sk.palette || {};
+    Object.keys(SKIN_VARS).forEach(function(k){
+      if(p[k]) cab.style.setProperty(SKIN_VARS[k], p[k]);
+    });
+    var d = sk.decor || {};
+    SKIN_DECOR.forEach(function(k){ if(d[k]) cab.classList.add('sk-' + k); });
+  }
+
   function pickTypeForMachine(h){
     var pool = machineById(S.machine).pool;
     var r = Math.random()*100, g;
@@ -407,7 +452,10 @@
       var thumbs = '';
       m.pool.slice(0, 3).forEach(function(){ thumbs += '<span class="mc-thumb"></span>'; });
       card.innerHTML =
-        '<span class="mc-head"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+        '<span class="mc-head">' +
+          (m.icon ? '<span class="mc-ico" aria-hidden="true">' + MACHINE_ICONS[m.icon] + '</span>' : '') +
+          '<span class="mc-name"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+        '</span>' +
         '<span class="mc-strip">' + thumbs + '</span>' +
         '<span class="mc-foot">' +
           '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + m.pool.length + '</span>' +
@@ -470,9 +518,10 @@
 
   function renderRoomChrome(){
     var m = machineById(S.machine);
-    $('marqueeEmoji').textContent = m.emoji;
+    $('marqueeEmoji').innerHTML = machineIconHTML(m) || m.emoji;
     $('marqueeName').textContent = m.name;
     document.querySelector('.cabinet').style.setProperty('--tint', m.tint);
+    applyMachineSkin(m);
 
     if($('roomSub')){
       $('roomSub').textContent = m.blurb;
@@ -506,9 +555,10 @@
     box.style.display = '';
     var s = list[bannerIndex % list.length];
     box.style.setProperty('--banner', s.tint);
+    var ico = (s.icon && MACHINE_ICONS[s.icon]) ? MACHINE_ICONS[s.icon] : (s.emoji || '');
     box.innerHTML =
       '<span class="b-tag">' + s.tag + '</span>' +
-      '<span class="b-emoji">' + s.emoji + '</span>' +
+      '<span class="b-emoji">' + ico + '</span>' +
       '<span class="b-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
     if(!force){
       box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
@@ -737,6 +787,41 @@
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
+    var sk = currentSkin();
+    if(sk && sk.fx && sk.fx.win === 'sugar') dessertWinFx(def, sk);
+  }
+
+  /* 디저트 왕국 획득 연출 — 설탕 별·스프링클, 시크릿은 금빛 반짝임+딸기 꽃잎 */
+  function dessertWinFx(def, sk){
+    var g = world.geo;
+    var cx = (g.chute.x0 + g.chute.x1)/2, cy = g.chute.yTop + 12;
+    var p = (sk && sk.palette) || {};
+    var royal = !!(sk.fx && sk.fx.secret === 'royal' && def && def.grade === 'secret');
+    var i;
+    var starCols = royal ? ['#FFE9A8','#FFD86B','#FFF6D8'] : ['#FFF3DC','#FFFFFF','#FFE2A1'];
+    for(i=0;i<(royal?24:14);i++){
+      particles.push({ shape:'star', x:cx + rnd(-22,22), y:cy + rnd(-10,10),
+        vx:rnd(-100,100), vy:rnd(-240,-70), life:rnd(.6,1.3), max:1.3,
+        r:rnd(2.6,6), col:starCols[i%starCols.length], rot:rnd(0,6), spin:rnd(-5,5), g:0.55 });
+    }
+    var spCols = [p.main||'#F5A9C4', p.point||'#E86A85', p.butter||'#FFE2A1', '#BFF0D0', '#CBB8F5'];
+    for(i=0;i<(royal?16:10);i++){
+      particles.push({ shape:'sprinkle', x:cx + rnd(-26,26), y:cy + rnd(-8,8),
+        vx:rnd(-130,130), vy:rnd(-260,-90), life:rnd(.7,1.4), max:1.4,
+        r:rnd(4,7), col:spCols[i%spCols.length], rot:rnd(0,6), spin:rnd(-9,9), g:0.8 });
+    }
+    if(royal){
+      for(i=0;i<14;i++){
+        particles.push({ shape:'petal', x:cx + rnd(-40,40), y:cy + rnd(-20,6),
+          vx:rnd(-150,150), vy:rnd(-220,-60), life:rnd(1.0,1.9), max:1.9,
+          r:rnd(3.4,6.2), col:i%3 ? '#F7A7BE' : '#E8506E', rot:rnd(0,6), spin:rnd(-6,6), g:0.4 });
+      }
+      for(i=0;i<10;i++){
+        particles.push({ shape:'star', x:cx + rnd(-50,50), y:cy + rnd(-30,10),
+          vx:rnd(-60,60), vy:rnd(-140,-30), life:rnd(1.2,2.0), max:2.0,
+          r:rnd(2,4), col:'#FFE9A8', rot:rnd(0,6), spin:rnd(-3,3), g:0.25 });
+      }
+    }
   }
 
   /* ---------- 파티클 ---------- */
@@ -915,7 +1000,7 @@
     for(var p=particles.length-1;p>=0;p--){
       var pt = particles[p];
       pt.life -= dt;
-      pt.vy += 420*dt;
+      pt.vy += 420*dt*(pt.g === undefined ? 1 : pt.g);
       pt.x += pt.vx*dt; pt.y += pt.vy*dt;
       pt.rot += (pt.spin||0)*dt;
       if(pt.life <= 0) particles.splice(p,1);
@@ -960,9 +1045,66 @@
 
   function currentTheme(){ return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
 
+  /* 기계 스킨이 있으면 그 스킨의 장면을, 없으면 기본 장면을 쓴다 */
+  function sceneOf(m){
+    var sk = skinOf(m || machineById(S.machine));
+    var t = currentTheme();
+    return (sk && sk.scene && sk.scene[t]) || SCENE[t];
+  }
+
+  /* 안쪽 벽의 은은한 스프링클·별 패턴 — 인형보다 채도를 낮게 */
+  function drawSkinBack(th, g){
+    var sk = currentSkin();
+    if(!sk || !sk.decor || !sk.decor.sprinkles) return;
+    var p = sk.palette || {};
+    var top = g.railY + g.baseR*0.4, bot = g.floorY - g.baseR*1.2;
+    var cols = [p.point || '#E86A85', p.butter || '#FFE2A1', p.cream || '#FFF3DC'];
+    ctx.save();
+    for(var i=0;i<30;i++){
+      var sx = ((i*137 + 41) % 991) / 991 * g.W;
+      var sy = top + ((i*233 + 17) % 977) / 977 * (bot - top);
+      ctx.globalAlpha = 0.10 + 0.05*Math.sin(T*0.9 + i*1.7);
+      var col = cols[i % cols.length];
+      ctx.fillStyle = col;
+      if(i % 5 === 0){
+        star(ctx, sx, sy, 3.2, col, (i*0.4) % 3.14);
+      } else {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate((i * 0.7) % 3.14);
+        ctx.fillRect(-2.4, -0.9, 4.8, 1.8);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* 바닥 — 딸기 웨이퍼 결 */
+  function drawSkinFloor(th, g){
+    var sk = currentSkin();
+    if(!sk || !sk.decor || !sk.decor.wafer) return;
+    var p = sk.palette || {};
+    var fy = g.floorY, step = Math.max(9, g.baseR*0.62);
+    ctx.save();
+    ctx.globalAlpha = 0.13;
+    ctx.strokeStyle = p.point || '#E86A85';
+    ctx.lineWidth = 1.2;
+    for(var x=0; x<g.W+step; x+=step){
+      ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x + step*0.42, g.H); ctx.stroke();
+    }
+    for(var y=fy + step*0.5; y<g.H; y+=step*0.55){
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.W, y); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.20;
+    for(var i=0;i<10;i++){
+      var sx = (i*173 % 97)/97*g.W, sy = fy + 10 + (i*67 % 89)/89*(g.H - fy - 12);
+      ctx.fillStyle = p.butter || '#FFE2A1';
+      ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawScene(){
     var g = world.geo, W = g.W, H = g.H;
-    var th = SCENE[currentTheme()];
+    var th = sceneOf();
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,W,H);
 
@@ -983,6 +1125,9 @@
       ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.s, 0, 6.2832); ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    /* 기계 스킨 — 안쪽 벽의 은은한 패턴 */
+    drawSkinBack(th, g);
 
     /* 유리 반사 */
     ctx.save(); ctx.globalAlpha = 0.10; ctx.strokeStyle = '#fff'; ctx.lineWidth = 10;
@@ -1008,6 +1153,9 @@
     }
     ctx.restore();
 
+    /* 기계 스킨 — 딸기 웨이퍼 바닥 */
+    drawSkinFloor(th, g);
+
     /* 출구통 */
     var ch = g.chute;
     ctx.save();
@@ -1021,11 +1169,21 @@
     ctx.beginPath(); ctx.ellipse(ch.x0 + 6, ch.yTop + 18, 10, 24, 0.3, 0, 6.2832); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.restore();
-    /* 통 입구 테두리 */
+    /* 통 입구 배지 테두리 — 스킨이 있으면 바닐라 크림 테두리 한 줄 */
     ctx.save();
     ctx.strokeStyle = th.glassEdge; ctx.lineWidth = 2;
     ctx.beginPath(); roundRectPath(ctx, ch.x0, ch.yTop, ch.x1-ch.x0, ch.yBot-ch.yTop, 10); ctx.stroke();
     ctx.restore();
+    var skn = currentSkin();
+    if(skn && skn.decor && skn.decor.cakeSheet){
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = (skn.palette && skn.palette.cream) || '#FFF3DC';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); roundRectPath(ctx, ch.x0 + 2.2, ch.yTop + 2.2,
+        ch.x1-ch.x0 - 4.4, ch.yBot-ch.yTop - 4.4, 8); ctx.stroke();
+      ctx.restore();
+    }
     /* DROP 표시 */
     ctx.save();
     ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(8, g.baseR*0.34) + 'px system-ui, sans-serif';
@@ -1083,7 +1241,15 @@
       ctx.save(); ctx.globalAlpha = Math.max(0, pt.life/pt.max);
       ctx.fillStyle = pt.col;
       ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot||0);
-      ctx.fillRect(-pt.r/2, -pt.r/2, pt.r, pt.r);
+      if(pt.shape === 'star'){
+        star(ctx, 0, 0, pt.r, pt.col, 0);
+      } else if(pt.shape === 'petal'){
+        ctx.beginPath(); ctx.ellipse(0, 0, pt.r*1.05, pt.r*0.46, 0, 0, 6.2832); ctx.fill();
+      } else if(pt.shape === 'sprinkle'){
+        ctx.fillRect(-pt.r*0.5, -pt.r*0.16, pt.r, pt.r*0.32);
+      } else {
+        ctx.fillRect(-pt.r/2, -pt.r/2, pt.r, pt.r);
+      }
       ctx.restore();
     }
 
@@ -1132,6 +1298,20 @@
     ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';
     ctx.fillRect(-12, -6, 20, 2.5);
     ctx.restore();
+
+    /* 스킨 — 연결부 작은 체리 장식 */
+    var skc = currentSkin();
+    if(skc && skc.decor && skc.decor.clawCherry){
+      ctx.save();
+      ctx.translate(cx, topY + 3);
+      ctx.fillStyle = '#d8324e';
+      ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.55; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(-1.1, -1.2, 1.0, 0.7, -0.6, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#6ba03f'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0.4, -3); ctx.quadraticCurveTo(2.2, -6.4, 4.6, -5.6); ctx.stroke();
+      ctx.restore();
+    }
 
     /* 줄 */
     ctx.save();
@@ -1372,7 +1552,7 @@
     var filters = $('dexFilters');
     filters.innerHTML = '';
     var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(
-      MACHINES.map(function(m){ return { id:m.id, label:m.emoji + ' ' + m.short }; })
+      MACHINES.map(function(m){ return { id:m.id, label:(m.emoji ? m.emoji + ' ' : '') + m.short }; })
     );
     opts.forEach(function(o){
       var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
@@ -2502,7 +2682,7 @@
     /* 도감·방문 기록 */
     if(!Store.get('firstVisit', 0)){
       Store.set('firstVisit', Date.now());
-      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 61종을 모아 보세요'); }, 700);
+      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 73종을 모아 보세요'); }, 700);
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);

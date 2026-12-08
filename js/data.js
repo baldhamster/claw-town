@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 61종 · 기계 6대 · 전광판
+   data.js — 클로 타운 오리지널 인형 73종 · 기계 7대 · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -384,7 +384,81 @@
       img:'assets/dolls/rainbow_alpaca.png', imgScale:2.06,
       c:{body:'#fff6ee',top:'#ffffff',dark:'#e8d8c8',belly:'#fffdf8',accent:'#f2a0b0',accent2:'#a273ff',eye:'#4a3a4a',blush:'#f0b0c0'},
       desc:'머리부터 발끝까지 무지개 털이 흘러내리는 알파카 인형. 하얀 몸에 분홍·노랑·민트·보라 털 다발이 층층이 얹혀 있어요. 눈은 별 모양으로 반짝이고 목엔 구름 목걸이가 있어요.',
-      tip:'무지개 털이 층층이라 집게가 자꾸 미끄러져요' }
+      tip:'무지개 털이 층층이라 집게가 자꾸 미끄러져요' },
+
+    /* ───────── 기계 7 · 디저트 왕국관 (12) ───────── */
+    { id:'strawberry_mochi_rabbit', name:'딸기모찌 토끼', grade:'easy', stars:1, weight:0.92, size:0.99, grip:0.78,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/strawberry_mochi_rabbit.png', imgScale:2.06,
+      c:{body:'#f9c6d6',top:'#ffe3ec',dark:'#e6a5b8',belly:'#fff6f9',accent:'#e8506e',accent2:'#fff0f4',eye:'#5a3a44',blush:'#f4a3b7'},
+      desc:'딸기와 생크림처럼 말랑한 몸통에 축 늘어진 분홍색 귀를 가진 토끼 인형. 머리엔 딸기 한 알과 하얀 꽃이 나란히 얹혀 있고, 짧은 앞발을 모으고 엎드려 있어요. 볼은 발그레하고 코는 분홍 젤리 같아요.',
+      tip:'귀가 길게 늘어져 있어 집게가 귀만 집어요' },
+    { id:'custard_pudding_duck', name:'커스터드 푸딩 오리', grade:'easy', stars:1, weight:0.96, size:1.00, grip:0.76,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/custard_pudding_duck.png', imgScale:2.06,
+      c:{body:'#f7d98a',top:'#fff0c0',dark:'#d9b55c',belly:'#fff8dc',accent:'#a8703a',accent2:'#f28a4a',eye:'#4a3520',blush:'#f2a58e'},
+      desc:'달콤한 캐러멜 소스와 체리를 머리에 얹은 통통한 푸딩 오리 인형. 노란 커스터드 몸에 갈색 캐러멜이 흘러내리고, 작은 날개와 주황 물갈퀴 발이 콕 박혀 있어요.',
+      tip:'푸딩처럼 출렁여서 집게가 자꾸 흘려요' },
+    { id:'choco_cornet_hedgehog', name:'초코 소라빵 고슴도치', grade:'mid', stars:2, weight:1.06, size:1.04, grip:0.70,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/choco_cornet_hedgehog.png', imgScale:2.06,
+      c:{body:'#c79a68',top:'#e8c49a',dark:'#96683c',belly:'#f7e4cc',accent:'#5a3a22',accent2:'#8a5a34',eye:'#3a2418',blush:'#e89684'},
+      desc:'가시 대신 초콜릿이 뿌려진 돌돌 말린 소라빵을 등에 얹은 고슴도치 인형. 빵 사이로 보들보들한 크림색 얼굴이 쏙 내밀고 있고, 앞발을 모아 얌전히 앉아 있어요.',
+      tip:'등의 빵이 넓고 무거워 뒤로 자꾸 기울어요' },
+    { id:'blueberry_macaron_cat', name:'블루베리 마카롱 고양이', grade:'mid', stars:2, weight:1.00, size:1.02, grip:0.72,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/blueberry_macaron_cat.png', imgScale:2.06,
+      c:{body:'#c9b0e8',top:'#e8dcfa',dark:'#a488cc',belly:'#fffaff',accent:'#6a4a9a',accent2:'#8fb04a',eye:'#4a3a6a',blush:'#f0b0c8'},
+      desc:'보랏빛 마카롱 사이에서 생크림처럼 폭신한 얼굴과 발을 내민 고양이 인형. 머리엔 블루베리 세 알과 잎사귀가 얹혀 있고, 눈을 반달로 접고 웃고 있어요.',
+      tip:'마카롱 껍질이 두꺼워 집게가 껍질만 물어요' },
+    { id:'melonpan_turtle', name:'메론빵 거북이', grade:'mid', stars:2, weight:1.08, size:1.04, grip:0.70,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/melonpan_turtle.png', imgScale:2.06,
+      c:{body:'#b8d878',top:'#dff0a8',dark:'#8fb04a',belly:'#f0f7d0',accent:'#e8c46a',accent2:'#a88a3a',eye:'#3a4a22',blush:'#f0b0a0'},
+      desc:'바사삭한 격자무늬 메론빵을 등껍질로 삼은 느긋한 연두색 거북이 인형. 눈을 지그시 감고 미소 짓고 있으며, 동그란 앞발과 꼬리가 살짝 나와 있어요.',
+      tip:'둥근 껍질이 미끌미끌해 잘 굴러가요' },
+    { id:'cotton_candy_sheep', name:'솜사탕 양', grade:'mid', stars:2, weight:0.94, size:1.02, grip:0.74,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/cotton_candy_sheep.png', imgScale:2.06,
+      c:{body:'#f7d4ea',top:'#fff0fa',dark:'#d8a8d0',belly:'#fffafd',accent:'#f2a0c0',accent2:'#b8a8f0',eye:'#5a3a52',blush:'#f6b0c8'},
+      desc:'분홍색, 하늘색, 연보라색 솜사탕처럼 몽글몽글한 털을 가진 양 인형. 뺨 양옆엔 돌돌 만 뿔이 말려 있고, 목엔 분홍 리본을 달았어요.',
+      tip:'솜털이 공기처럼 가벼워 집게가 겉털만 잡아요' },
+    { id:'donut_panda', name:'도넛 판다', grade:'mid', stars:2, weight:1.02, size:1.03, grip:0.72,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/donut_panda.png', imgScale:2.06,
+      c:{body:'#fbd0e0',top:'#fff0f6',dark:'#e8a8c0',belly:'#fffaf6',accent:'#3a2a30',accent2:'#f2c14a',eye:'#2a1c22',blush:'#f4a3b7'},
+      desc:'알록달록한 스프링클이 뿌려진 딸기 도넛에 쏙 들어간 아기 판다 인형. 도넛 글레이즈가 반질반질 빛나고, 판다는 앞발을 도넛 위에 올리고 둥글게 앉아 있어요.',
+      tip:'도넛 구멍에 집게가 걸려 잘 미끄러져요' },
+    { id:'peach_tart_fox', name:'복숭아 타르트 여우', grade:'hard', stars:3, weight:1.04, size:1.05, grip:0.62,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/peach_tart_fox.png', imgScale:2.06,
+      c:{body:'#f2c9a0',top:'#ffe4c4',dark:'#d9a070',belly:'#fff6ec',accent:'#f08a9a',accent2:'#8fb04a',eye:'#4a3020',blush:'#f4b0a8'},
+      desc:'달콤한 복숭아와 생크림이 가득한 타르트 속에서 꼬리를 감싸고 잠든 여우 인형. 파사삭한 타르트 케이스에 복숭아 두 알과 초록 잎이 얹혀 있고, 여우는 눈을 감고 새근새근 자고 있어요.',
+      tip:'잠든 채 꼬리를 감고 있어 무게가 한쪽으로 쏠려요' },
+    { id:'strawberry_crepe_otter', name:'딸기 크레페 수달', grade:'hard', stars:3, weight:1.02, size:1.05, grip:0.62,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/strawberry_crepe_otter.png', imgScale:2.06,
+      c:{body:'#d9b08c',top:'#f2d2b4',dark:'#b8865f',belly:'#fff2e2',accent:'#e85a6e',accent2:'#f2c14a',eye:'#3a2a1a',blush:'#f0a090'},
+      desc:'딸기와 생크림이 가득한 크레페에 포근하게 싸여 행복하게 웃는 수달 인형. 노란 크레페가 수달을 감싸고 아래엔 분홍 리본이 달려 있어요. 딸기 조각이 여기저기 톡톡 박혀 있어요.',
+      tip:'크레페 자락이 하늘거려 집게가 종이만 집어요' },
+    { id:'creamsoda_seal', name:'크림소다 물범', grade:'hard', stars:3, weight:1.06, size:1.05, grip:0.62,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/creamsoda_seal.png', imgScale:2.06,
+      c:{body:'#f4f8fb',top:'#ffffff',dark:'#d0dce6',belly:'#ffffff',accent:'#8ad48e',accent2:'#f2c14a',eye:'#2a323c',blush:'#f4b8c0'},
+      desc:'청량한 메론소다 잔에 바닐라 아이스크림처럼 동그란 얼굴을 내민 하얀 물범 인형. 초록 소다에 얼음과 레몬이 둥둥 떠 있고, 잔엔 체리와 빨대가 꿓혀 있어요.',
+      tip:'투명한 잔이 미끈해 집게가 유리만 미끄러져요' },
+    { id:'choco_cake_bear', name:'초코케이크 곰', grade:'hard', stars:3, weight:1.12, size:1.06, grip:0.60,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/choco_cake_bear.png', imgScale:2.06,
+      c:{body:'#a8734c',top:'#c99a70',dark:'#7a4a2c',belly:'#fff6ea',accent:'#e8506e',accent2:'#4a2c18',eye:'#2a1a12',blush:'#e8957a'},
+      desc:'초콜릿 시트와 생크림이 층층이 쌓인 몸통에 딸기와 초콜릿 장식을 얹은 곰 인형. 머리엔 생크림과 딸기, 초콜릿 조각이 올라가 있고, 발바닥엔 분홍 젤리가 콕 박혀 있어요.',
+      tip:'층층이 쌓인 몸통이 묵직해 들면 자꾸 처져요' },
+    { id:'strawberry_parfait_princess', name:'딸기 파르페 공주', grade:'secret', stars:4, weight:1.06, size:1.08, grip:0.54,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/strawberry_parfait_princess.png', imgScale:2.06,
+      c:{body:'#fff0f5',top:'#ffffff',dark:'#f0d0dc',belly:'#ffffff',accent:'#e8506e',accent2:'#f2c14a',eye:'#7a4a5a',blush:'#f6b0c0'},
+      desc:'딸기와 생크림으로 이루어진 화려한 파르페 드레스에 작은 금빛 왕관을 쓴 분홍 고양이. 디저트 왕국의 공주님. 잔 아래엔 큰 분홍 리본이 달려 있고, 드레스 곳곳에 딸기와 생크림 장식이 반짝여요.',
+      tip:'왕관이 반짝일 때를 노려 왕관 아래를 정확히 물어야 해요' }
   ];
 
   /* 기계 배치 */
@@ -433,11 +507,56 @@
       banners:[
         { tag:'SECRET', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형', tint:'#a273ff' },
         { tag:'AD', emoji:'🦝', title:'집게 너구리 사장님', body:'“오늘도 한 판 어때요?”', tint:'#7a4ad0' }
+      ] },
+    /* 기계 7 · 디저트 왕국 — 기계별 테마 스킨 구조.
+       skin 데이터(팔레트·장식·연출·캔버스 장면)만 바꾸면 다른 테마 기계도 같은 방식으로 입힌다. */
+    { id:'m7', name:'디저트 왕국', short:'디저트 왕국', icon:'cake', tint:'#F5A9C4', roof:'#E86A85',
+      dolls:['strawberry_mochi_rabbit','custard_pudding_duck','choco_cornet_hedgehog','blueberry_macaron_cat',
+             'melonpan_turtle','cotton_candy_sheep','donut_panda','peach_tart_fox',
+             'strawberry_crepe_otter','creamsoda_seal','choco_cake_bear','strawberry_parfait_princess'],
+      blurb:'딸기 디저트 친구 12종',
+      skin:{
+        id:'dessert', name:'디저트 왕국',
+        /* 색상 팔레트 — CSS 변수로도, 캔버스 장면으로도 그대로 쓰인다 */
+        palette:{ main:'#F5A9C4', cream:'#FFF3DC', point:'#E86A85', butter:'#FFE2A1',
+                  inner:'#FFF0E8', text:'#795044' },
+        /* 장식 조각 — 켜고 끄면 스킨 레이어가 따라 바뀐다 */
+        decor:{ creamWave:true, icing:true, cakeSheet:true, fruit:true, sugarLights:true,
+                sprinkles:true, wafer:true },
+        /* 획득 연출 */
+        fx:{ win:'sugar', secret:'royal' },
+        /* 기계 내부 장면 — 어두운/밝은 테마 벌 */
+        scene:{
+          dark:{
+            sky:['#3b2130','#2a1524','#190c16'], glow1:'rgba(245,169,196,.26)', glow2:'rgba(255,226,161,.16)',
+            star:'#ffe6f0', floor1:'#4a2a3a', floor2:'#241019', floorLine:'rgba(255,180,205,.18)',
+            chute1:'#e87890', chute2:'#8c2c44', chuteGloss:'rgba(255,240,240,.18)',
+            glass:'rgba(255,235,240,.10)', glassEdge:'rgba(255,230,225,.34)', glassTop:'rgba(255,248,235,.6)',
+            rail1:'#ffe9c9', rail2:'#c98f6a', railShine:'rgba(255,255,255,.5)',
+            cord:'rgba(255,220,210,.55)', claw1:'#fff2f2', claw2:'#e8a9b8', claw3:'#b87a84',
+            text:'rgba(255,232,238,.75)', sub:'rgba(255,205,215,.55)', vignette:'rgba(30,6,14,.5)',
+            drop:'rgba(255,226,161,.7)'
+          },
+          light:{
+            sky:['#fff1f6','#ffe8ee','#fff6ee'], glow1:'rgba(245,169,196,.5)', glow2:'rgba(255,226,161,.4)',
+            star:'#f293ae', floor1:'#ffd4e2', floor2:'#f0b4c8', floorLine:'rgba(200,90,120,.26)',
+            chute1:'#f08a9e', chute2:'#c0506a', chuteGloss:'rgba(255,255,255,.5)',
+            glass:'rgba(255,255,255,.42)', glassEdge:'rgba(232,106,133,.5)', glassTop:'rgba(255,255,255,.95)',
+            rail1:'#fffdf6', rail2:'#ffe2a1', rail3:'#e8c07a', railShine:'rgba(255,255,255,.9)',
+            cord:'rgba(160,90,100,.45)', claw1:'#fffafb', claw2:'#f2b8c6', claw3:'#c98a95',
+            text:'rgba(121,80,68,.9)', sub:'rgba(150,100,90,.65)', vignette:'rgba(245,169,196,.14)',
+            drop:'rgba(200,60,90,.75)'
+          }
+        }
+      },
+      banners:[
+        { tag:'NEW', icon:'cake', title:'디저트 왕국 오픈', body:'딸기모찌 토끼부터 파르페 공주까지 12종', tint:'#E86A85' },
+        { tag:'SECRET', icon:'strawberry', title:'딸기 파르페 공주', body:'금빛 왕관이 반짝이면 시크릿이 나타나요', tint:'#c25a7a' }
       ] }
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'기계 6대 · 마을 친구 61명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'기계 7대 · 마을 친구 73명', go:'room', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' }
   ];
 
@@ -461,7 +580,7 @@
   /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
   var BILLBOARD_SLIDES = [
     { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
-    { id:'refill', tag:'TIP', icon:'claw', title:'기계 6대 · 10분마다 새 인형', body:'초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
+    { id:'refill', tag:'TIP', icon:'claw', title:'기계 7대 · 10분마다 새 인형', body:'초기화 티켓이면 기다리지 않고 바로 새 판', tint:'#2f8fd8' },
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'마을 시크릿관', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' }

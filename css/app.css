@@ -348,13 +348,13 @@ html[data-theme="dark"] .sunmoon::after{
 }
 html[data-theme="dark"] .sunmoon::before{ width:24%; height:24%; left:22%; top:30%; }
 html[data-theme="dark"] .sunmoon::after{ width:16%; height:16%; right:26%; bottom:26%; }
-.stars{
+svg.stars{
   position:absolute; left:0; right:0; top:0; height:66%; width:100%; z-index:1;
   opacity:0; transition:opacity .5s ease;
 }
-html[data-theme="dark"] .stars{ opacity:1; }
+html[data-theme="dark"] svg.stars{ opacity:1; }
 @keyframes twinkle{ 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
-html[data-theme="dark"] .stars g{ animation:twinkle 5.5s ease-in-out infinite; }
+html[data-theme="dark"] svg.stars g{ animation:twinkle 5.5s ease-in-out infinite; }
 
 .cloud{ position:absolute; z-index:1; height:clamp(12px,2.2vw,20px); background:var(--cloud);
   border-radius:999px; opacity:var(--cloud-o); }
@@ -630,6 +630,114 @@ html[data-theme="dark"] .cabinet{
   box-shadow:0 0 0 1px rgba(255,120,190,.28), 0 24px 60px rgba(0,0,0,.6),
              inset 0 1px 0 rgba(255,255,255,.16), inset 0 -10px 26px rgba(0,0,0,.35);
 }
+
+/* =========================================================
+   기계 테마 스킨 — cabinet[data-skin] + 팔레트 CSS 변수
+   새 테마도 기계 데이터의 skin 값(팔레트·decor)만 바꾸면 같은 규칙을 탄다.
+   ========================================================= */
+.cabinet[data-skin]{
+  position:relative; border-radius:32px; padding:12px;
+  background:
+    radial-gradient(130% 74% at 50% -20%, var(--sk-cream, #FFF3DC) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(168deg,
+      color-mix(in srgb, var(--sk-main, #F5A9C4) 84%, #fff) 0%,
+      var(--sk-cream, #FFF3DC) 46%,
+      color-mix(in srgb, var(--sk-main, #F5A9C4) 66%, #fff) 100%);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--sk-point, #E86A85) 32%, transparent),
+    0 26px 60px rgba(90,36,56,.46),
+    inset 0 2px 0 rgba(255,255,255,.92),
+    inset 0 -14px 30px color-mix(in srgb, var(--sk-point, #E86A85) 18%, transparent);
+}
+html[data-theme="dark"] .cabinet[data-skin]{
+  background:
+    radial-gradient(130% 74% at 50% -20%, color-mix(in srgb, var(--sk-cream, #FFF3DC) 26%, transparent) 0%, transparent 62%),
+    linear-gradient(168deg,
+      color-mix(in srgb, var(--sk-main, #F5A9C4) 28%, #2b1622) 0%,
+      color-mix(in srgb, var(--sk-main, #F5A9C4) 18%, #20101a) 52%,
+      color-mix(in srgb, var(--sk-main, #F5A9C4) 32%, #2b1622) 100%);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--sk-point, #E86A85) 40%, transparent),
+    0 26px 64px rgba(0,0,0,.62),
+    inset 0 2px 0 rgba(255,255,255,.18),
+    inset 0 -14px 30px rgba(0,0,0,.34);
+}
+.cabinet[data-skin] .marquee{
+  border-radius:18px 18px 12px 12px;
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--sk-cream, #FFF3DC) 64%, #fff),
+    color-mix(in srgb, var(--sk-main, #F5A9C4) 46%, #fff));
+  border-bottom:1px solid color-mix(in srgb, var(--sk-point, #E86A85) 30%, transparent);
+  color:var(--sk-text, #795044);
+  box-shadow:inset 0 -8px 16px color-mix(in srgb, var(--sk-main, #F5A9C4) 26%, transparent);
+}
+html[data-theme="dark"] .cabinet[data-skin] .marquee{
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--sk-main, #F5A9C4) 34%, #2a1520),
+    color-mix(in srgb, var(--sk-main, #F5A9C4) 20%, #1c0e16));
+  color:color-mix(in srgb, var(--sk-cream, #FFF3DC) 88%, #fff);
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,.32);
+}
+/* 간판 아래 물결치는 생크림 테두리 */
+.cabinet.sk-creamWave .marquee::before{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:13px; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 50% 0, var(--sk-cream, #FFF3DC) 0 6.4px, transparent 7px) 0 0/17px 13px repeat-x;
+}
+/* 설탕 사탕 포인트 조명 — 생크림 테두리를 따라 */
+.cabinet.sk-sugarLights .mq-bulbs{ left:30px; right:30px; top:auto; bottom:1px; justify-content:space-between; }
+.cabinet.sk-sugarLights .mq-bulbs i{
+  width:6px; height:6px; background:var(--sk-butter, #FFE2A1);
+  box-shadow:0 0 9px color-mix(in srgb, var(--sk-butter, #FFE2A1) 92%, #fff), 0 0 3px rgba(255,255,255,.9);
+}
+/* 양쪽 작은 딸기·체리 장식 */
+.mq-fruit{ display:none; position:absolute; top:50%; transform:translateY(-50%); width:20px; height:20px; z-index:2; pointer-events:none; }
+.mq-fruit svg{ width:100%; height:100%; display:block; }
+.mq-fruit.l{ left:7px; }
+.mq-fruit.r{ right:7px; }
+.cabinet.sk-fruit .mq-fruit{ display:block; }
+/* 상단 딸기 아이싱 흘러내림 */
+.cabinet[data-skin] .glass{ margin-top:4px; }
+.cabinet.sk-icing .glass::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:22px; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--sk-main, #F5A9C4) 84%, #fff) 0 8.5px, transparent 9px) 0 0/25px 17px repeat-x;
+  filter:drop-shadow(0 2px 2px rgba(180,70,100,.16));
+}
+/* 하단 케이크 시트 층 */
+.cabinet.sk-cakeSheet .controls{ position:relative; }
+.cabinet.sk-cakeSheet .controls::before{
+  content:""; position:absolute; left:-3px; right:-3px; top:-8px; height:9px; border-radius:6px;
+  background:repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--sk-cream, #FFF3DC) 90%, #fff) 0 14px,
+    color-mix(in srgb, var(--sk-butter, #FFE2A1) 76%, #fff) 14px 28px);
+  box-shadow:0 1px 0 color-mix(in srgb, var(--sk-point, #E86A85) 22%, transparent), inset 0 1px 0 #fff;
+  pointer-events:none;
+}
+/* 버튼 — 딸기잼 그라데이션 / 바닐라 크림 + 초콜릿 화살표 */
+.cabinet[data-skin] .ctl.grab{
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--sk-point, #E86A85) 86%, #fff),
+    var(--sk-point, #E86A85) 46%,
+    color-mix(in srgb, var(--sk-point, #E86A85) 68%, #6b1024));
+  box-shadow:0 5px 0 color-mix(in srgb, var(--sk-point, #E86A85) 40%, #56101f),
+             0 12px 26px color-mix(in srgb, var(--sk-point, #E86A85) 34%, transparent),
+             inset 0 1px 0 rgba(255,255,255,.6);
+  text-shadow:0 1px 0 rgba(96,10,32,.35);
+}
+.cabinet[data-skin] .ctl.move{
+  color:var(--sk-text, #795044); font-weight:900;
+  background:linear-gradient(180deg, #fffdf7, var(--sk-cream, #FFF3DC) 58%, var(--sk-butter, #FFE2A1));
+  box-shadow:0 5px 0 color-mix(in srgb, var(--sk-text, #795044) 28%, transparent), 0 10px 20px rgba(120,60,40,.2);
+}
+.cabinet[data-skin] .cab-hint{ color:color-mix(in srgb, var(--sk-text, #795044) 82%, transparent); }
+html[data-theme="dark"] .cabinet[data-skin] .cab-hint{ color:rgba(255,232,238,.66); }
+
+.mq-emoji{ display:grid; place-items:center; }
+.mq-emoji svg{ width:22px; height:22px; display:block; }
+.machine-banner .b-emoji svg{ width:26px; height:26px; display:block; }
+.mc-head{ display:flex; align-items:flex-start; gap:8px; }
+.mc-head .mc-name{ min-width:0; flex:1; }
+.mc-ico{ width:26px; height:26px; flex:0 0 auto; display:block; margin-top:1px; }
+.mc-ico svg{ width:100%; height:100%; display:block; }
 .marquee{
   position:relative; display:flex; align-items:center; justify-content:center; gap:10px;
   padding:11px 14px; border-radius:16px 16px 10px 10px;
@@ -896,6 +1004,7 @@ html[data-theme="light"] .toast{ background:rgba(40,24,60,.94); }
 .modal-close{
   position:absolute; right:12px; top:12px; width:32px; height:32px; border-radius:50%;
   border:1px solid var(--line); background:var(--panel); cursor:pointer; font-size:13px;
+  z-index:3;
 }
 .win-card{ text-align:center; }
 .win-card .win-art{ width:170px; height:170px; margin:2px auto 4px; }
@@ -912,6 +1021,12 @@ html[data-theme="light"] .toast{ background:rgba(40,24,60,.94); }
 .dex-detail .dd-art{ width:190px; height:190px; margin:0 auto; }
 .dex-detail .dd-art canvas{ width:100%; height:100%; }
 .dex-detail h2{ font-size:22px; margin-top:4px; }
+/* 별점 줄 — 상단에 깔리는 svg 하늘 별 규칙이 모달 별점을 덮지 않게 */
+.dex-detail .stars, .win-card .stars{
+  position:static; height:auto; width:auto; opacity:1; z-index:auto;
+  color:var(--yellow); letter-spacing:2px; font-size:15px; line-height:1.2;
+}
+html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
 .dex-detail .dd-meta{ font-size:11.5px; color:var(--dim); margin-top:6px; }
 .dex-detail p{ text-align:left; font-size:12.5px; line-height:1.7; color:var(--ink); margin-top:12px; }
 .dex-detail .dd-tip{ font-size:11.5px; color:var(--cyan); }
