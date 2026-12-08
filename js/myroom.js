@@ -1,0 +1,814 @@
+/* =========================================================
+   myroom.js — 🏠 마이룸 (메인 · 인테리어 · 인형 배치)
+   · 기존 뽑기 물리/확률/코인 경제/저장 데이터는 건드리지 않는다.
+   · 마이룸 저장은 storage 네임스페이스의 'myroom' 키 하나만 쓴다.
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var D = window.MyRoomData;
+  var Store = window.ClawTown.storage;
+  var KEY = 'myroom';
+  var AR = D.STAGE_AR;
+  var WELCOME = '드디어 나만의 공간이 생겼어요! 아직은 조금 허름하지만 괜찮아요. 소중한 인형들과 함께 천천히 채워 나가요. ♡';
+
+  function game(){ return window.ClawTown.game; }
+  function $(id){ return document.getElementById(id); }
+  function el(tag, cls, html){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /* =========================================================
+     저장 상태
+     ========================================================= */
+  var S = {
+    v: 1,
+    layout: {},        /* slotId -> itemId */
+    owned: {},         /* itemId -> true */
+    plush: {},         /* displaySlotId -> [dollId|null, ...] */
+    granted: false,    /* starter_room 최초 지급 완료 */
+    welcome: false     /* 최초 안내 닫음 */
+  };
+
+  function defaultLayout(){
+    var map = {};
+    D.ROOM_ITEMS.forEach(function(it){
+      if(it.theme === 'starter_room' && !(it.slot in map)) map[it.slot] = it.id;
+    });
+    return map;
+  }
+  function capacityOf(slotId){
+    var it = D.itemById(S.layout[slotId]);
+    return (it && it.plushSlots) ? it.plushSlots.length : 0;
+  }
+  /* 진열 칸 수가 줄면 넘치는 인형은 지우지 않고 자동 해제 */
+  function fitPlush(slotId){
+    var cap = capacityOf(slotId);
+    var arr = S.plush[slotId] || [];
+    if(cap === 0 && !arr.length){ delete S.plush[slotId]; return; }
+    if(arr.length > cap) arr = arr.slice(0, cap);   /* 넘치는 인형은 지우지 않고 해제 */
+    while(arr.length < cap) arr.push(null);
+    S.plush[slotId] = arr;
+  }
+
+  function load(){
+    var p = null;
+    try { p = Store.get(KEY, null); } catch(e){}
+    if(p && typeof p === 'object'){
+      if(p.layout && typeof p.layout === 'object') S.layout = p.layout;
+      if(p.owned && typeof p.owned === 'object') S.owned = p.owned;
+      if(p.plush && typeof p.plush === 'object') S.plush = p.plush;
+      S.granted = !!p.granted;
+      S.welcome = !!p.welcome;
+    }
+  }
+  function save(){
+    try { Store.set(KEY, S); } catch(e){}
+  }
+
+  /* 최초 입장 — starter_room 12종 무료 지급 + 12슬롯 자동 적용 */
+  function grantStarter(){
+    var changed = false;
+    D.ROOM_ITEMS.forEach(function(it){
+      if(it.theme !== 'starter_room') return;
+      if(!S.owned[it.id]){ S.owned[it.id] = true; changed = true; }
+      if(!S.layout[it.slot]){ S.layout[it.slot] = it.id; changed = true; }
+    });
+    D.ROOM_SLOTS.forEach(function(sl){ fitPlush(sl.id); });
+    if(!S.granted){ S.granted = true; changed = true; }
+    if(changed) save();
+    return changed;
+  }
+
+  /* =========================================================
+     화면 상태(임시) — 저장하지 않는다
+     ========================================================= */
+  var UI = {
+    interiorTab: 'kind',
+    group: 'all',
+    pickerSlot: null,      /* 선택한 슬롯 */
+    pickerSel: null,       /* 미리보기 중인 아이템 */
+    pickerFilter: 'all',
+    plushTab: 'manage',
+    target: { display: null, index: -1 },
+    busy: false
+  };
+
+  /* 미리보기 레이아웃 (미적용 아이템 포함) */
+  function previewLayout(){
+    if(!UI.pickerSlot || !UI.pickerSel) return S.layout;
+    var map = {};
+    for(var k in S.layout) map[k] = S.layout[k];
+    map[UI.pickerSlot] = UI.pickerSel;
+    return map;
+  }
+  function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; }
+
+  /* =========================================================
+     무대(방) 그리기
+     ========================================================= */
+  function isNight(){ return game().theme() !== 'light'; }
+  function coins(){ return game().coins(); }
+
+  function itemHeightPct(it){
+    var w = it.w || 1, h = it.h || 1;
+    return it.place.w * (h / w) * AR;   /* 무대 세로 % */
+  }
+
+  /* 진열 자리 위치 — 아이템 상자 기준 % → 무대 기준 % */
+  function plushRect(it, slot){
+    var hStage = itemHeightPct(it);
+    return {
+      left: it.place.left + it.place.w * (slot.x / 100) - it.place.w * (slot.w / 100) / 2,
+      bottom: it.place.bottom + hStage * (slot.y / 100),
+      width: it.place.w * (slot.w / 100)
+    };
+  }
+
+  function renderStage(host, opt){
+    if(!host) return;
+    opt = opt || {};
+    var layout = opt.layout || S.layout;
+    var plush = opt.plush || S.plush;
+    var night = isNight();
+    var plushMode = !!opt.plushMode;
+
+    host.className = 'mr-stage' + (night ? ' night' : '') + (opt.cls ? ' ' + opt.cls : '');
+    host.innerHTML = '';
+
+    /* 1·2 — 배경(벽지) · 바닥 */
+    var bg = D.itemById(layout.background);
+    var fl = D.itemById(layout.floor);
+    var wall = el('div', 'mr-wall');
+    var floor = el('div', 'mr-floor');
+    if(bg) wall.style.backgroundImage = 'url("' + bg.img + '")';
+    if(fl) floor.style.backgroundImage = 'url("' + fl.img + '")';
+    if(opt.highlight === 'background') wall.classList.add('sel');
+    if(opt.highlight === 'floor') floor.classList.add('sel');
+    host.appendChild(wall);
+    host.appendChild(floor);
+    var shade = el('div', 'mr-shade');
+    host.appendChild(shade);
+
+    /* 3~6 — 벽면 장식 · 후면 가구 · 러그 · 전면 가구·소품 */
+    var layers = {};
+    D.ROOM_SLOTS.forEach(function(sl){
+      if(sl.layer < 3) return;
+      var it = D.itemById(layout[sl.id]);
+      if(!it) return;
+      if(!layers[sl.layer]){
+        layers[sl.layer] = el('div', 'mr-layer');
+        layers[sl.layer].style.zIndex = sl.layer;
+        host.appendChild(layers[sl.layer]);
+      }
+      var node = el('div', 'mr-item mr-' + sl.id.replace(/_/g,'-'));
+      node.setAttribute('data-item', it.id);
+      node.setAttribute('data-slot', sl.id);
+      node.style.left = it.place.left + '%';
+      node.style.width = it.place.w + '%';
+      node.style.bottom = it.place.bottom + '%';
+      if(it.kind === 'bg') return;
+
+      if(sl.id === 'wall_right'){
+        var pic = (night && it.night) ? it.night : it.img;
+        node.classList.add('mr-window');
+        node.innerHTML = '<img src="' + pic + '" alt="' + esc(it.name) + '" draggable="false">';
+      } else {
+        node.innerHTML = '<img src="' + it.img + '" alt="' + esc(it.name) + '" draggable="false">';
+      }
+      if(night && it.nightGlow){
+        var gl = el('div', 'mr-lampglow');
+        var gw = it.place.w * (it.nightGlow.r / 100) * 2;
+        gl.style.left = (50 - it.nightGlow.r) + '%';
+        gl.style.top = (it.nightGlow.y - it.nightGlow.r) + '%';
+        gl.style.width = (it.nightGlow.r * 2) + '%';
+        node.appendChild(gl);
+      }
+      if(opt.highlight && opt.highlight === sl.id) node.classList.add('sel');
+      layers[sl.layer].appendChild(node);
+    });
+
+    /* 7 — 진열된 인형 */
+    var plushLayer = el('div', 'mr-layer mr-plush-layer');
+    plushLayer.style.zIndex = 7;
+    host.appendChild(plushLayer);
+    D.ROOM_SLOTS.forEach(function(sl){
+      if(!sl.plush) return;
+      var it = D.itemById(layout[sl.id]);
+      if(!it || !it.plushSlots) return;
+      var arr = plush[sl.id] || [];
+      it.plushSlots.forEach(function(ps, idx){
+        var doll = arr[idx];
+        if(!doll) return;
+        var r = plushRect(it, ps);
+        var node = el('div', 'mr-plush');
+        node.setAttribute('data-plush', sl.id + ':' + idx);
+        node.style.left = r.left + '%';
+        node.style.bottom = r.bottom + '%';
+        node.style.width = r.width + '%';
+        if(plushMode){
+          node.classList.add('live');
+          node.setAttribute('role', 'button');
+          node.setAttribute('tabindex', '0');
+          node.title = '눌러서 회수';
+        }
+        var cv = game().makeThumb(doll, 132);
+        node.appendChild(cv);
+        plushLayer.appendChild(node);
+      });
+      /* 빈 자리 표시 (인형 배치 화면에서만) */
+      if(plushMode && opt.showEmpty){
+        it.plushSlots.forEach(function(ps, idx){
+          if(arr[idx]) return;
+          var r = plushRect(it, ps);
+          var e2 = el('div', 'mr-plush-empty');
+          e2.setAttribute('data-plush-empty', sl.id + ':' + idx);
+          e2.style.left = (r.left + r.width * 0.19) + '%';
+          e2.style.bottom = r.bottom + '%';
+          e2.style.width = (r.width * 0.62) + '%';
+          e2.innerHTML = '<span>+</span>';
+          plushLayer.appendChild(e2);
+        });
+      }
+    });
+
+    /* 8 — 야간 조명 번짐 */
+    if(night){
+      var lampIt = D.itemById(layout.decor_right);
+      if(lampIt && lampIt.nightGlow){
+        var glow = el('div', 'mr-nightglow');
+        var gx = lampIt.place.left + lampIt.place.w * (lampIt.nightGlow.x / 100);
+        var gh = itemHeightPct(lampIt);
+        var gyTop = 100 - lampIt.place.bottom - gh;
+        var gy = gyTop + gh * (lampIt.nightGlow.y / 100);
+        var gr = lampIt.place.w * 2.4;
+        glow.style.left = (gx - gr / 2) + '%';
+        glow.style.top = (gy - gr / 2) + '%';
+        glow.style.width = gr + '%';
+        host.appendChild(glow);
+      }
+    }
+  }
+
+  /* ---------- 화면 헤더 ---------- */
+  var ICON_GRID = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">' +
+    '<rect x="1.6" y="1.6" width="5.4" height="5.4" rx="1.6"/><rect x="9" y="1.6" width="5.4" height="5.4" rx="1.6"/>' +
+    '<rect x="1.6" y="9" width="5.4" height="5.4" rx="1.6"/><rect x="9" y="9" width="5.4" height="5.4" rx="1.6"/></svg>';
+  var ICON_THEME = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">' +
+    '<path d="M8 1.8 14 5 8 8.2 2 5z"/><path d="M2.8 8.2 8 10.9 13.2 8.2"/><path d="M2.8 11.2 8 13.9 13.2 11.2"/></svg>';
+
+  /* =========================================================
+     헤더 · 코인
+     ========================================================= */
+  function headHTML(title, backGo, backLabel){
+    return '' +
+      '<button class="back mr-back" type="button" data-go="' + backGo + '" aria-label="' + esc(backLabel) + '">←</button>' +
+      '<h2 class="mr-title"><i class="mr-title-ico">🏠</i><span>' + esc(title) + '</span></h2>' +
+      '<span class="mr-coin"><i aria-hidden="true">🪙</i><b>' + fmt(coins()) + '</b></span>';
+  }
+
+  function syncCoins(){
+    var list = document.querySelectorAll('.mr-coin b');
+    for(var i=0;i<list.length;i++) list[i].textContent = fmt(coins());
+  }
+
+  /* =========================================================
+     메인 화면
+     ========================================================= */
+  function renderMain(){
+    var head = $('mrHeadMain');
+    if(head) head.innerHTML = headHTML('마이룸', 'town', '마을로');
+
+    renderStage($('mrStageMain'), { cls:'mr-stage-main' });
+
+    var w = $('mrWelcome');
+    if(w){
+      var show = !S.welcome;
+      w.hidden = !show;
+      w.innerHTML = show
+        ? '<div class="mr-welcome-cat" aria-hidden="true"></div>' +
+          '<p class="mr-welcome-txt">' + esc(WELCOME) + '</p>' +
+          '<button class="mr-welcome-close" type="button" data-mr="welcome-close" aria-label="안내 닫기">✕</button>'
+        : '';
+    }
+    var names = $('mrMainDolls');
+    if(names){
+      var n = 0;
+      for(var k in S.plush){ (S.plush[k]||[]).forEach(function(d){ if(d) n++; }); }
+      names.textContent = n > 0 ? '진열한 인형 ' + n + '명' : '진열장이 비어 있어요';
+    }
+    syncCoins();
+  }
+
+  /* =========================================================
+     인테리어 화면
+     ========================================================= */
+  function renderInterior(){
+    var head = $('mrHeadInt');
+    if(head) head.innerHTML = headHTML('인테리어', 'myroom', '마이룸으로');
+
+    var tabs = $('mrIntTabs');
+    if(tabs){
+      tabs.innerHTML =
+        '<button class="mr-tab' + (UI.interiorTab==='kind'?' on':'') + '" type="button" data-mr="int-tab" data-v="kind">' +
+          ICON_GRID + '종류별</button>' +
+        '<button class="mr-tab' + (UI.interiorTab==='theme'?' on':'') + '" type="button" data-mr="int-tab" data-v="theme">' +
+          ICON_THEME + '테마별</button>';
+    }
+
+    renderStage($('mrStageInt'), {
+      layout: previewLayout(),
+      highlight: UI.pickerSlot,
+      cls: 'mr-stage-int'
+    });
+
+    var badge = $('mrAppliedBadge');
+    if(badge){
+      var cur = D.itemById(UI.pickerSlot ? (S.layout[UI.pickerSlot]) : null);
+      if(UI.pickerSlot){
+        var sl = D.slotById(UI.pickerSlot);
+        badge.innerHTML = '<span class="mr-badge-ico">✔</span> 현재 적용 중 · <b>' +
+          esc(cur ? cur.name : '없음') + '</b>';
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+
+    var cats = $('mrCats');
+    var slots = $('mrSlots');
+    var themes = $('mrThemes');
+    var picker = $('mrPicker');
+    if(UI.interiorTab === 'theme'){
+      if(cats) cats.hidden = true;
+      if(slots) slots.hidden = true;
+      if(picker) picker.hidden = true;
+      if(themes){ themes.hidden = false; renderThemes(themes); }
+    } else if(UI.pickerSlot){
+      if(cats) cats.hidden = true;
+      if(slots) slots.hidden = true;
+      if(themes) themes.hidden = true;
+      if(picker){ picker.hidden = false; renderPicker(picker); }
+    } else {
+      if(cats){ cats.hidden = false; renderCats(cats); }
+      if(slots){ slots.hidden = false; renderSlotGrid(slots); }
+      if(themes) themes.hidden = true;
+      if(picker) picker.hidden = true;
+    }
+    syncCoins();
+  }
+
+  function renderCats(host){
+    host.innerHTML = D.ROOM_GROUPS.map(function(g){
+      return '<button class="mr-cat' + (UI.group===g.id?' on':'') + '" type="button" data-mr="group" data-v="' + g.id + '">' +
+        esc(g.name) + '</button>';
+    }).join('');
+  }
+
+  function renderSlotGrid(host){
+    var list = D.ROOM_SLOTS.filter(function(sl){
+      return UI.group === 'all' || sl.group === UI.group;
+    });
+    host.innerHTML = list.map(function(sl){
+      var it = D.itemById(S.layout[sl.id]);
+      var thumb = it ? '<img src="' + it.img + '" alt="" draggable="false">' : '<span class="mr-slot-none">＋</span>';
+      return '<button class="mr-slot" type="button" data-mr="slot" data-v="' + sl.id + '">' +
+          '<span class="mr-slot-art">' + thumb + '</span>' +
+          '<span class="mr-slot-no">' + sl.no + '</span>' +
+          '<span class="mr-slot-name">' + esc(sl.name) + '</span>' +
+          (it ? '<span class="mr-slot-badge">적용 중</span>' : '') +
+        '</button>';
+    }).join('');
+    if(!list.length) host.innerHTML = '<p class="mr-empty">이 종류의 자리가 아직 없어요</p>';
+  }
+
+  function renderThemes(host){
+    host.innerHTML = D.ROOM_THEMES.map(function(th){
+      if(th.soon){
+        return '<div class="mr-theme soon">' +
+            '<span class="mr-theme-emoji">' + th.emoji + '</span>' +
+            '<div class="mr-theme-body"><b>' + esc(th.name) + '</b>' +
+              '<small>' + esc(th.sub) + '</small></div>' +
+            '<span class="mr-theme-soon">준비 중</span>' +
+          '</div>';
+      }
+      var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === th.id; });
+      var own = items.filter(function(it){ return S.owned[it.id]; }).length;
+      var applied = items.filter(function(it){ return S.layout[it.slot] === it.id; }).length;
+      var full = own >= items.length && items.length > 0;
+      return '<div class="mr-theme" style="--tint:' + th.accent + '">' +
+          '<span class="mr-theme-emoji">' + th.emoji + '</span>' +
+          '<div class="mr-theme-body">' +
+            '<b>' + esc(th.name) + '</b>' +
+            '<small>' + esc(th.sub) + '</small>' +
+            '<div class="mr-theme-bar"><i style="width:' + Math.round(own/items.length*100) + '%"></i></div>' +
+            '<span class="mr-theme-count">' + own + ' / ' + items.length + ' 보유' +
+              (applied === items.length ? ' · 전부 적용 중' : '') + '</span>' +
+          '</div>' +
+          '<button class="mr-theme-apply" type="button" data-mr="theme-apply" data-v="' + th.id + '"' +
+            (own === 0 ? ' disabled' : '') + '>' + (full ? '한 번에 적용' : '적용') + '</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function itemState(it){
+    if(!S.owned[it.id]) return 'new';
+    if(S.layout[it.slot] === it.id) return 'applied';
+    return 'owned';
+  }
+
+  function renderPicker(host){
+    var sl = D.slotById(UI.pickerSlot);
+    var items = D.itemsForSlot(UI.pickerSlot);
+    var filtered = items.filter(function(it){
+      var st = itemState(it);
+      if(UI.pickerFilter === 'owned') return st !== 'new';
+      if(UI.pickerFilter === 'new') return st === 'new';
+      if(UI.pickerFilter === 'limited') return !!it.limited;
+      return true;
+    });
+    var sel = D.itemById(UI.pickerSel);
+    var st = sel ? itemState(sel) : null;
+    var owned = sel ? !!S.owned[sel.id] : false;
+    var enough = sel ? coins() >= (sel.price || 0) : false;
+
+    var filters = [
+      { id:'all', name:'전체' }, { id:'owned', name:'보유' },
+      { id:'new', name:'미보유' }, { id:'limited', name:'한정' }
+    ];
+
+    var cards = filtered.map(function(it){
+      var s2 = itemState(it);
+      var badge = s2 === 'applied' ? '<span class="mr-item-badge on">적용 중</span>'
+                : s2 === 'owned' ? '<span class="mr-item-badge">보유</span>'
+                : '<span class="mr-item-badge lock">미보유</span>';
+      return '<button class="mr-item-card' + (UI.pickerSel === it.id ? ' sel' : '') + '" type="button" ' +
+          'data-mr="pick" data-v="' + it.id + '">' +
+          '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
+          badge +
+          '<span class="mr-item-name">' + esc(it.name) + '</span>' +
+          '<span class="mr-item-price">' + (it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+        '</button>';
+    }).join('');
+
+    /* 다음 컬렉션 자리 — 상점이 허전하지 않게, 가격은 정하지 않는다 */
+    var soonCard = '';
+    for(var si=0; si<2; si++){
+      soonCard += '<div class="mr-item-card soon">' +
+          '<span class="mr-item-art"><span class="mr-item-lock">🔒</span></span>' +
+          '<span class="mr-item-name">다음 컬렉션</span>' +
+          '<span class="mr-item-price">준비 중</span></div>';
+    }
+
+    host.innerHTML =
+      '<div class="mr-pick-head">' +
+        '<button class="mr-pick-back" type="button" data-mr="pick-back">←</button>' +
+        '<div class="mr-pick-title"><b>' + sl.no + ' ' + esc(sl.name) + '</b>' +
+          '<small>' + (sel ? esc(sel.desc || '') : '바꿀 가구를 골라 보세요') + '</small></div>' +
+      '</div>' +
+      '<div class="mr-filters">' + filters.map(function(f){
+        return '<button class="mr-filter' + (UI.pickerFilter===f.id?' on':'') + '" type="button" ' +
+          'data-mr="pick-filter" data-v="' + f.id + '">' + f.name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="mr-item-list">' + (cards || '<p class="mr-empty">조건에 맞는 가구가 없어요</p>') + soonCard + '</div>' +
+      '<div class="mr-pick-actions">' +
+        (owned
+          ? '<button class="mr-btn-primary" type="button" data-mr="apply"' +
+              (st === 'applied' ? ' disabled' : '') + '>' +
+              (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
+          : '<button class="mr-btn-buy" type="button" data-mr="buy"' +
+              (!sel || !enough ? ' disabled' : '') + '>' +
+              (sel ? '구매하기 · 🪙 ' + fmt(sel.price || 0) : '가구를 골라 주세요') + '</button>') +
+      '</div>';
+  }
+
+  /* =========================================================
+     인형 배치 화면
+     ========================================================= */
+  var DISPLAYS = [
+    { id:'main_display', label:'대형 진열장', ico:'📦' },
+    { id:'special_display', label:'특별 진열대', ico:'🎁' }
+  ];
+
+  function renderPlush(){
+    var head = $('mrHeadPlush');
+    if(head) head.innerHTML = headHTML('인형 배치', 'myroom', '마이룸으로');
+
+    var tabs = $('mrPlushTabs');
+    if(tabs){
+      tabs.innerHTML =
+        '<button class="mr-tab' + (UI.plushTab==='manage'?' on':'') + '" type="button" data-mr="plush-tab" data-v="manage">진열 관리</button>' +
+        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" data-mr="plush-tab" data-v="owned">보유 인형</button>';
+    }
+
+    if(!D.itemById(S.layout[UI.target.display])){
+      var first = DISPLAYS.filter(function(d){ return capacityOf(d.id) > 0; })[0];
+      UI.target.display = first ? first.id : null;
+      UI.target.index = -1;
+    }
+
+    renderStage($('mrStagePlush'), {
+      plushMode: true,
+      showEmpty: true,
+      highlight: UI.target.display,
+      cls: 'mr-stage-plush'
+    });
+
+    var bar = $('mrPlushBar');
+    if(bar){
+      var rows = DISPLAYS.map(function(d){
+        var cap = capacityOf(d.id);
+        var arr = S.plush[d.id] || [];
+        var n = arr.filter(Boolean).length + (arr.indexOf(null) === -1 && arr.length===cap ? 0 : 0);
+        n = arr.filter(function(x){ return !!x; }).length;
+        var on = UI.target.display === d.id;
+        var chips = '';
+        for(var i=0;i<cap;i++){
+          chips += '<button class="mr-pslot' + (on && UI.target.index===i ? ' on' : '') +
+            '" type="button" data-mr="pslot" data-d="' + d.id + '" data-i="' + i + '">' +
+            (arr[i] ? '●' : (i+1)) + '</button>';
+        }
+        return '<div class="mr-disp' + (on ? ' on' : '') + (cap ? '' : ' off') + '">' +
+            '<button class="mr-disp-head" type="button" data-mr="display" data-v="' + d.id + '">' +
+              '<span class="mr-disp-ico">' + d.ico + '</span>' +
+              '<span class="mr-disp-name">' + d.label + '</span>' +
+              '<span class="mr-disp-count">' + n + ' / ' + cap + '</span>' +
+            '</button>' +
+            '<div class="mr-pslots">' + (cap ? chips : '<span class="mr-disp-none">진열할 수 있는 가구가 없어요</span>') + '</div>' +
+          '</div>';
+      }).join('');
+      bar.innerHTML = '<p class="mr-bar-note">인형을 배치할 진열 위치를 선택해주세요</p>' + rows;
+    }
+
+    var list = $('mrPlushList');
+    if(list){
+      if(UI.plushTab === 'owned'){ list.className = 'mr-plush-list mr-doll-grid'; renderOwnedDolls(list); }
+      else { list.className = 'mr-plush-list'; renderManaged(list); }
+    }
+    syncCoins();
+  }
+
+  function renderManaged(host){
+    var rows = [];
+    DISPLAYS.forEach(function(d){
+      var cap = capacityOf(d.id);
+      if(!cap) return;
+      var arr = S.plush[d.id] || [];
+      arr.forEach(function(doll, idx){
+        var on = UI.target.display === d.id && UI.target.index === idx;
+        var dd = doll ? game().dollById(doll) : null;
+        rows.push('<div class="mr-manage-row' + (on ? ' on' : '') + '" data-mr="pslot" data-d="' + d.id + '" data-i="' + idx + '">' +
+            '<span class="mr-mr-slotno">' + (idx+1) + '</span>' +
+            '<span class="mr-manage-art" data-thumb="' + (doll || '') + '"></span>' +
+            '<span class="mr-manage-body"><b>' + (dd ? esc(dd.name) : '비어 있음') + '</b>' +
+              '<small>' + d.label + ' ' + (idx+1) + '번 칸</small></span>' +
+            (doll ? '<button class="mr-manage-out" type="button" data-mr="remove" data-d="' + d.id + '" data-i="' + idx + '">회수</button>' : '') +
+          '</div>');
+      });
+    });
+    host.innerHTML = rows.join('') || '<p class="mr-empty">진열할 수 있는 가구가 없어요</p>';
+    /* 썸네일 */
+    host.querySelectorAll('[data-thumb]').forEach(function(box){
+      var id = box.getAttribute('data-thumb');
+      if(!id) return;
+      box.appendChild(game().makeThumb(id, 84));
+    });
+  }
+
+  function renderOwnedDolls(host){
+    var owned = game().ownedDolls();
+    if(!owned.length){
+      host.innerHTML = '<p class="mr-empty">아직 보유한 인형이 없어요.<br>뽑기방에서 인형을 뽑아 오면 여기에 모여요!</p>';
+      return;
+    }
+    var placed = {};
+    for(var k in S.plush) (S.plush[k]||[]).forEach(function(id){ if(id) placed[id] = (placed[id]||0)+1; });
+    host.innerHTML = owned.map(function(d){
+      var left = d.count - (placed[d.id] || 0);
+      return '<button class="mr-doll' + (left<=0 ? ' full' : '') + '" type="button" data-mr="place" data-v="' + d.id + '">' +
+          '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
+          '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
+          '<span class="mr-doll-count">보유 ' + d.count + ' · 진열 가능 ' + Math.max(0, left) + '</span>' +
+        '</button>';
+    }).join('');
+    host.querySelectorAll('[data-thumb]').forEach(function(box){
+      box.appendChild(game().makeThumb(box.getAttribute('data-thumb'), 96));
+    });
+  }
+
+  /* =========================================================
+     동작
+     ========================================================= */
+  function toast(msg){ game().toast(msg); }
+
+  function openSlot(slotId){
+    UI.pickerSlot = slotId;
+    UI.pickerFilter = 'all';
+    UI.pickerSel = S.layout[slotId] || (D.itemsForSlot(slotId)[0] || {}).id || null;
+    renderInterior();
+  }
+
+  function applyItem(it){
+    if(!it) return;
+    if(!S.owned[it.id]){ toast('아직 보유하지 않은 가구예요'); return; }
+    S.layout[it.slot] = it.id;
+    if(D.slotById(it.slot).plush) fitPlush(it.slot);
+    save();
+    game().sfx && game().sfx('tap');
+    toast('「' + it.name + '」 적용했어요');
+    resetPreview();
+    renderInterior();
+  }
+
+  function buyItem(it){
+    if(!it || UI.busy) return;
+    if(S.owned[it.id]){ applyItem(it); return; }
+    var price = Math.max(0, it.price || 0);
+    if(coins() < price){ toast('🪙 코인이 ' + fmt(price - coins()) + '개 부족해요'); return; }
+    UI.busy = true;
+    var ok = game().spendCoins(price);
+    UI.busy = false;
+    if(!ok){ toast('코인이 부족해요'); return; }
+    S.owned[it.id] = true;
+    S.layout[it.slot] = it.id;
+    if(D.slotById(it.slot).plush) fitPlush(it.slot);
+    save();
+    game().sfx && game().sfx('win');
+    toast('「' + it.name + '」 구매하고 적용했어요');
+    resetPreview();
+    renderInterior();
+  }
+
+  function applyTheme(themeId){
+    var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
+    var ownItems = items.filter(function(it){ return S.owned[it.id]; });
+    if(!ownItems.length){ toast('이 테마의 가구를 아직 가지고 있지 않아요'); return; }
+    ownItems.forEach(function(it){
+      S.layout[it.slot] = it.id;
+      if(D.slotById(it.slot).plush) fitPlush(it.slot);
+    });
+    save();
+    resetPreview();
+    renderInterior();
+    toast('「' + (D.themeById(themeId)||{}).name + '」 ' + ownItems.length + '종을 한 번에 적용했어요');
+  }
+
+  function targetOrFirstEmpty(){
+    var d = UI.target.display;
+    if(!d || !capacityOf(d)){
+      var first = DISPLAYS.filter(function(x){ return capacityOf(x.id) > 0; })[0];
+      d = first ? first.id : null;
+    }
+    if(!d) return null;
+    var arr = S.plush[d] || [];
+    var idx = UI.target.index;
+    if(idx < 0 || idx >= arr.length || arr[idx] !== null) idx = arr.indexOf(null);
+    if(idx < 0) return { display:d, index:-1 };
+    return { display:d, index:idx };
+  }
+
+  function placeDoll(dollId){
+    var owned = game().ownedDolls().filter(function(d){ return d.id === dollId; })[0];
+    if(!owned){ toast('보유하지 않은 인형이에요'); return; }
+    var placed = {};
+    for(var k in S.plush) (S.plush[k]||[]).forEach(function(id){ if(id) placed[id] = (placed[id]||0)+1; });
+    if((placed[dollId]||0) >= owned.count){
+      toast('「' + owned.name + '」은(는) 이미 다 진열했어요');
+      return;
+    }
+    var t = targetOrFirstEmpty();
+    if(!t){ toast('진열할 수 있는 가구가 없어요'); return; }
+    if(t.index < 0){ toast('빈 자리가 없어요 · 하나를 회수해 주세요'); return; }
+    S.plush[t.display][t.index] = dollId;
+    save();
+    game().sfx && game().sfx('drop');
+    UI.target.display = t.display;
+    UI.target.index = t.index;
+    renderPlush();
+  }
+
+  function removeDoll(display, index){
+    var arr = S.plush[display];
+    if(!arr || !arr[index]) return;
+    var name = arr[index];
+    arr[index] = null;
+    save();
+    toast('인형을 회수했어요 · 보유 수량은 그대로예요');
+    renderPlush();
+  }
+
+  /* =========================================================
+     화면 전환 훅
+     ========================================================= */
+  var MY = { myroom:1, 'myroom-interior':1, 'myroom-plush':1 };
+
+  function onScreen(name){
+    if(!MY[name]){ resetPreview(); return; }
+    grantStarter();
+    if(name === 'myroom'){
+      resetPreview();
+      renderMain();
+    } else if(name === 'myroom-interior'){
+      renderInterior();
+    } else if(name === 'myroom-plush'){
+      renderPlush();
+    }
+  }
+
+  function onTheme(){
+    if(!MY[currentScreen()]) return;
+    var n = currentScreen();
+    if(n === 'myroom') renderMain();
+    else if(n === 'myroom-interior') renderInterior();
+    else if(n === 'myroom-plush') renderPlush();
+  }
+  function currentScreen(){
+    var sec = document.querySelector('.screen.active');
+    return sec ? sec.id.replace(/^screen-/, '') : '';
+  }
+
+  /* =========================================================
+     이벤트
+     ========================================================= */
+  function bind(){
+    document.addEventListener('click', function(e){
+      var t = e.target.closest('[data-mr]');
+      if(!t) return;
+      var act = t.getAttribute('data-mr');
+      if(act === 'welcome-close'){
+        S.welcome = true; save();
+        var w = $('mrWelcome'); if(w){ w.hidden = true; w.innerHTML = ''; }
+        return;
+      }
+      if(act === 'int-tab'){ UI.interiorTab = t.getAttribute('data-v'); resetPreview(); renderInterior(); return; }
+      if(act === 'group'){ UI.group = t.getAttribute('data-v'); renderInterior(); return; }
+      if(act === 'slot'){ openSlot(t.getAttribute('data-v')); return; }
+      if(act === 'pick-back'){ resetPreview(); renderInterior(); return; }
+      if(act === 'pick-filter'){ UI.pickerFilter = t.getAttribute('data-v'); renderInterior(); return; }
+      if(act === 'pick'){ UI.pickerSel = t.getAttribute('data-v'); renderInterior(); return; }
+      if(act === 'apply'){ applyItem(D.itemById(UI.pickerSel)); return; }
+      if(act === 'buy'){ buyItem(D.itemById(UI.pickerSel)); return; }
+      if(act === 'theme-apply'){ applyTheme(t.getAttribute('data-v')); return; }
+      if(act === 'plush-tab'){ UI.plushTab = t.getAttribute('data-v'); renderPlush(); return; }
+      if(act === 'display'){
+        var d = t.getAttribute('data-v');
+        UI.target.display = d;
+        var arr = S.plush[d] || [];
+        UI.target.index = arr.indexOf(null);
+        renderPlush();
+        return;
+      }
+      if(act === 'pslot'){
+        UI.target.display = t.getAttribute('data-d');
+        UI.target.index = parseInt(t.getAttribute('data-i'), 10) || 0;
+        renderPlush();
+        return;
+      }
+      if(act === 'place'){ placeDoll(t.getAttribute('data-v')); return; }
+      if(act === 'remove'){ removeDoll(t.getAttribute('data-d'), parseInt(t.getAttribute('data-i'),10)); return; }
+    });
+
+    /* 진열된 인형을 눌러 회수 */
+    document.addEventListener('click', function(e){
+      var p = e.target.closest('[data-plush]');
+      if(!p) return;
+      if(currentScreen() !== 'myroom-plush') return;
+      var pair = p.getAttribute('data-plush').split(':');
+      removeDoll(pair[0], parseInt(pair[1],10));
+    });
+
+    /* 코인 표시 동기화 (10분 충전 등) */
+    setInterval(function(){
+      if(MY[currentScreen()]) syncCoins();
+    }, 1000);
+  }
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  load();
+  document.addEventListener('claw:screen', function(e){
+    if(e && e.detail) onScreen(e.detail.name);
+  });
+  document.addEventListener('claw:theme', onTheme);
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ grantStarter(); bind(); });
+  } else {
+    grantStarter();
+    bind();
+  }
+
+  window.MyRoom = {
+    state: S,
+    ui: UI,
+    syncCoins: syncCoins,
+    render: function(name){ onScreen(name); },
+    _renderStage: renderStage
+  };
+})();

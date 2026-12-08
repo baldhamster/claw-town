@@ -9,6 +9,7 @@
 <meta name="description" content="상시 3대·테마 3대·시즌으로 나뉜 인형 뽑기방과 마을 식당, 감자 깎기 알바가 있는 작은 마을 게임. 마을 친구 99명을 모아 보세요." />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261209C" />
+<link rel="stylesheet" href="css/myroom.css?v=20261209A" />
 </head>
 <body>
 <header class="topbar">
@@ -49,6 +50,9 @@
       <b id="ticketNum">0</b>
     </span>
   </div>
+  <button id="btnMyRoom" class="myroom-nav" type="button" data-go="myroom" aria-label="마이룸 열기" title="마이룸">
+    <span aria-hidden="true">🏠</span><b>마이룸</b>
+  </button>
   <button id="themeBtn" class="iconbtn" aria-label="다크/라이트 테마 전환" title="테마 전환">
     <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="4.6" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.6"/>
@@ -590,6 +594,50 @@
       <div class="swap-list" id="swapList"></div>
     </div>
   </section>
+
+  <!-- ================= 🏠 마이룸 ================= -->
+  <section id="screen-myroom" class="screen mr-screen">
+    <div class="mr-head" id="mrHeadMain"></div>
+    <div class="mr-stage-wrap">
+      <div class="mr-stage" id="mrStageMain"></div>
+    </div>
+    <div class="mr-welcome" id="mrWelcome" hidden></div>
+    <div class="mr-main-actions">
+      <button class="mr-act" type="button" data-go="myroom-plush">
+        <span class="mr-act-ico" aria-hidden="true">🐾</span>
+        <span class="mr-act-body"><b>인형 배치</b><small id="mrMainDolls">진열장이 비어 있어요</small></span>
+      </button>
+      <button class="mr-act primary" type="button" data-go="myroom-interior">
+        <span class="mr-act-ico" aria-hidden="true">🛋</span>
+        <span class="mr-act-body"><b>인테리어</b><small>가구 바꾸고 꾸미기</small></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= 🏠 마이룸 · 인테리어 ================= -->
+  <section id="screen-myroom-interior" class="screen mr-screen">
+    <div class="mr-head" id="mrHeadInt"></div>
+    <div class="mr-tabs" id="mrIntTabs" role="tablist"></div>
+    <div class="mr-stage-wrap">
+      <div class="mr-stage" id="mrStageInt"></div>
+    </div>
+    <div class="mr-applied" id="mrAppliedBadge" hidden></div>
+    <div class="mr-cats" id="mrCats"></div>
+    <div class="mr-slots" id="mrSlots"></div>
+    <div class="mr-themes" id="mrThemes" hidden></div>
+    <div class="mr-picker" id="mrPicker" hidden></div>
+  </section>
+
+  <!-- ================= 🏠 마이룸 · 인형 배치 ================= -->
+  <section id="screen-myroom-plush" class="screen mr-screen">
+    <div class="mr-head" id="mrHeadPlush"></div>
+    <div class="mr-tabs" id="mrPlushTabs" role="tablist"></div>
+    <div class="mr-stage-wrap">
+      <div class="mr-stage" id="mrStagePlush"></div>
+    </div>
+    <div class="mr-plush-bar" id="mrPlushBar"></div>
+    <div class="mr-plush-list" id="mrPlushList"></div>
+  </section>
 </main>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -612,5 +660,7 @@
 <script src="js/art-m6.js?v=20261208N"></script>
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/game.js?v=20261209C"></script>
+<script src="js/myroom-data.js?v=20261209A"></script>
+<script src="js/myroom.js?v=20261209A"></script>
 </body>
 </html>

@@ -445,6 +445,8 @@
       if(POT.active) startPotLoop();
     }
     if(name !== 'work') stopPotLoop();
+    /* 마이룸 등 바깥 모듈이 화면 전환을 알 수 있게 */
+    try { document.dispatchEvent(new CustomEvent('claw:screen', { detail:{ name:name } })); } catch(e){}
   }
 
   /* =========================================================
@@ -2961,6 +2963,7 @@
     $('themeBtn').classList.toggle('is-light', mode === 'light');
     var meta = document.querySelector('meta[name="theme-color"]');
     if(meta) meta.setAttribute('content', mode === 'light' ? '#fff8ee' : '#120b22');
+    try { document.dispatchEvent(new CustomEvent('claw:theme', { detail:{ mode:mode } })); } catch(err){}
   }
 
   /* =========================================================
@@ -3142,6 +3145,24 @@
     buyMenu: buyMenu,
     potato: POT,
     get phase(){ return phase; },
-    get claw(){ return claw; }
+    get claw(){ return claw; },
+    /* --- 마이룸 연동용 (읽기 + 코인 차감만) --- */
+    coins: function(){ return S.coins; },
+    theme: function(){ return currentTheme(); },
+    spendCoins: function(n){
+      n = Math.max(0, Math.floor(n || 0));
+      if(!n) return true;
+      if(S.coins < n) return false;
+      S.coins -= n; saveProfile(); updateWallet(); return true;
+    },
+    makeThumb: function(id, size){ return makeThumb(id, size); },
+    toast: toast,
+    sfx: function(name){ SND.play(name); },
+    dollById: function(id){ return DOLLS_BY[id] || null; },
+    /* 보유 인형 — 실제로 뽑아서 S.got 에 쌓인 수량만 */
+    ownedDolls: function(){
+      return DOLLS.filter(function(d){ return ((S.got && S.got[d.id]) || 0) > 0; })
+        .map(function(d){ return { id:d.id, name:d.name, grade:d.grade, count:S.got[d.id] || 0 }; });
+    }
   };
 })();
