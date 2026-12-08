@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#0a0714" />
+<title>클로 타운 · 오리지널 인형뽑기</title>
+<meta name="description" content="오리지널 봉제인형 56종을 모으는 인형뽑기 마을 게임. 기계 6대, 마을 식당, 감자 깎기 알바까지." />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" data-go="town" aria-label="마을로">
+    <span class="brand-ico">🕹️</span>
+    <span class="brand-txt"><b>클로 타운</b><small>CLAW TOWN · ORIGINAL</small></span>
+  </button>
+  <div class="wallet">
+    <span class="chip coin" title="코인"><span>🪙</span><b id="coinNum">0</b></span>
+    <span class="chip ticket" title="초기화 티켓"><span>🎟️</span><b id="ticketNum">0</b></span>
+  </div>
+  <button id="themeBtn" class="iconbtn" aria-label="다크/라이트 테마 전환" title="테마 전환">🌙</button>
+</header>
+
+<main id="app">
+  <!-- ================= 마을 ================= -->
+  <section id="screen-town" class="screen active">
+    <div class="billboard" id="billboard" aria-live="polite">
+      <div class="bb-inner" id="bbInner"></div>
+      <div class="bb-dots" id="bbDots"></div>
+      <div class="bb-bar"><i id="bbBar"></i></div>
+    </div>
+
+    <div class="town-title">
+      <h1>어서 오세요, <span>클로 타운</span> 🏘️</h1>
+      <p>기계 6대 · 오리지널 인형 56종 · 마을 식당과 감자 알바까지</p>
+    </div>
+
+    <div class="places" id="placeCards"></div>
+
+    <div class="panel town-showcase" id="townShowcase">
+      <h3>마을 친구들 <em>눌러서 도감 보기</em></h3>
+      <div class="ts-grid" id="townShowGrid"></div>
+    </div>
+
+    <div class="town-stats">
+      <div class="stat panel">
+        <span class="stat-ico">🧸</span>
+        <div><b id="townCollected">0 / 56</b><small>모은 인형</small></div>
+      </div>
+      <div class="stat panel">
+        <span class="stat-ico">🎯</span>
+        <div><b id="townPity">0</b><small>연속 놓침 (28이면 확정)</small></div>
+      </div>
+      <div class="stat panel">
+        <span class="stat-ico">🥔</span>
+        <div><b id="townPotato">0</b><small>깎은 감자</small></div>
+      </div>
+      <div class="stat panel">
+        <span class="stat-ico">📖</span>
+        <div><b>56종</b><small>저작권 캐릭터 0 · 전부 오리지널</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 뽑기방 ================= -->
+  <section id="screen-room" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="town">← 마을</button>
+      <div class="machine-tabs" id="machineTabs" role="tablist"></div>
+      <button class="back ghost" data-go="dex">📖 도감</button>
+    </div>
+
+    <div class="room-grid">
+      <div class="cabinet-col">
+        <div class="cabinet">
+          <div class="marquee">
+            <span class="mq-emoji" id="marqueeEmoji">🐱</span>
+            <span class="mq-name" id="marqueeName">고양이·햄스터관</span>
+            <span class="mq-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="glass">
+            <canvas id="game" aria-label="인형뽑기 기계 화면"></canvas>
+            <div class="refill-badge" id="refillBadge">새 인형까지 10:00</div>
+          </div>
+          <div class="controls">
+            <button class="ctl move" id="btnLeft" aria-label="왼쪽으로">◀</button>
+            <button class="ctl grab" id="btnGrab"><span>뽑기</span><small id="grabSub">1 🪙</small></button>
+            <button class="ctl move" id="btnRight" aria-label="오른쪽으로">▶</button>
+          </div>
+          <div class="cab-hint" id="cabHint">← → 로 집게를 옮기고 <b>뽑기</b> · 끌고 갈 때 한 번 더 누르면 그 자리에 서요 (2번)</div>
+        </div>
+        <div class="machine-banner" id="machineBanner"></div>
+      </div>
+
+      <aside class="side">
+        <div class="panel hud">
+          <div class="hud-row">
+            <div class="hud-item"><small>코인</small><b id="hudCoin">0</b></div>
+            <div class="hud-item"><small>연속 놓침</small><b id="hudPity">0 / 28</b></div>
+            <div class="hud-item"><small>리필</small><b id="hudRefill">10:00</b></div>
+          </div>
+          <div class="pity-meter"><i id="pityFill"></i></div>
+          <div class="buff-row" id="buffRow"></div>
+          <div class="hud-actions">
+            <button class="mini" id="btnTicket">🎟️ 초기화 티켓 <b id="ticketCount">0</b></button>
+            <button class="mini ghost" id="btnDex">📖 도감</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>이 기계의 친구들 <em id="poolCount"></em></h3>
+          <div class="pool-strip" id="poolStrip"></div>
+        </div>
+
+        <div class="panel tips">
+          <h3>잘 뽑는 법</h3>
+          <ul>
+            <li>집게 <b>중심</b>을 인형 <b>무게중심</b>에 맞추면 성공률이 올라가요.</li>
+            <li>가벼운 노멀은 잘 잡히고, 레어·시크릿은 털에 묻혀 잘 미끄러져요.</li>
+            <li>출구에서 먼 곳에서 잡을수록 더 멀리 끌고 와요. 대신 무거운 인형은 힘이 빨리 빠져요.</li>
+            <li>28번 연속 놓치면 다음 뽑기는 <b>확정</b>!</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 식당 ================= -->
+  <section id="screen-diner" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="town">← 마을</button>
+      <h2 class="screen-title">🍜 마을 식당</h2>
+      <span class="diner-sub">한 끼 먹으면 집게가 힘을 내요</span>
+    </div>
+
+    <div class="diner-grid">
+      <div class="panel menu-panel">
+        <h3>오늘의 메뉴</h3>
+        <div class="menu-grid" id="menuGrid"></div>
+        <p class="menu-note">음식 버프는 <b>3판</b> 동안 유지돼요. 뽑기를 시작할 때마다 1판씩 줄어요.</p>
+        <p class="diner-stats" id="dinerStats"></p>
+      </div>
+
+      <div class="panel potato-panel">
+        <h3>🥔 감자 깎기 알바 <em id="potatoShift">대기 중</em></h3>
+        <div class="potato-stage">
+          <canvas id="potato" aria-label="감자 깎기 미니게임"></canvas>
+          <div class="potato-msg" id="potatoMsg">알바를 시작하면 감자가 나와요</div>
+        </div>
+        <div class="potato-bar"><i id="peelBar"></i></div>
+        <div class="potato-actions">
+          <button class="btn primary" id="btnPotato">🥔 알바 시작</button>
+          <button class="btn ghost" id="btnThrow" disabled>🗑️ 버리기</button>
+        </div>
+        <p class="menu-note">감자를 끝까지 깎으면 <b>+1 코인</b>, 황금 감자는 <b>+5 코인</b>! 썩은 감자는 버려 주세요.</p>
+      </div>
+    </div>
+
+    <div class="panel chef-note">
+      <div class="chef-art" id="chefArt"></div>
+      <div class="chef-text">
+        <b>사장님 한마디</b>
+        <p id="chefLine">어서 와요! 오늘은 뭘 드실래요?</p>
+      </div>
+      <div class="chef-tags">
+        <span>🥔 감자 알바 상시 모집</span>
+        <span>🎟️ 초기화 티켓 35코인</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 도감 ================= -->
+  <section id="screen-dex" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="town">← 마을</button>
+      <h2 class="screen-title">📖 인형 도감</h2>
+      <span class="diner-sub" id="dexSummary">0 / 56</span>
+    </div>
+    <div class="dex-filters" id="dexFilters"></div>
+    <div class="dex-grid" id="dexGrid"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="modal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <button class="modal-close" id="modalClose" aria-label="닫기">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art-kit.js"></script>
+<script src="js/art-cats.js"></script>
+<script src="js/art-m2.js"></script>
+<script src="js/art-m3.js"></script>
+<script src="js/art-m4.js"></script>
+<script src="js/art-m5.js"></script>
+<script src="js/art-m6.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

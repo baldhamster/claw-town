@@ -1,0 +1,1651 @@
+/* =========================================================
+   game.js — 클로 타운 본체
+   뽑기방 · 마을 · 식당 · 도감 · 테마 · 전광판
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var DATA = window.CLAW_DATA;
+  var Store = window.ClawTown.storage;
+  var PH = window.ClawTown.physics;
+  var clamp = PH.clamp, lerp = PH.lerp, rnd = PH.rnd;
+
+  var DOLLS = DATA.DOLLS;
+  var DOLLS_BY = {};
+  DOLLS.forEach(function(d){ DOLLS_BY[d.id] = d; });
+  var MACHINES = DATA.MACHINES;
+  var MACHINE_BY = {};
+  MACHINES.forEach(function(m){
+    m.pool = (m.dolls || []).map(function(id){ return DOLLS_BY[id]; }).filter(Boolean);
+    MACHINE_BY[m.id] = m;
+  });
+  var ROT_MS = DATA.ROTATION.rotateIntervalMs;
+  var REFILL_MS = DATA.MACHINE_REFILL_MS;
+  var PITY_MAX = DATA.PITY_MAX;
+
+  /* ---------- 저장 프로필 ---------- */
+  var S = {
+    coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
+    got: {}, machine: 'm1', theme: 'dark', buff: null, potatoTotal: 0,
+    lastCoin: 0, version: 1
+  };
+  (function loadProfile(){
+    var p = Store.get('profile', null);
+    if(p && typeof p === 'object'){
+      Object.keys(S).forEach(function(k){ if(p[k] !== undefined) S[k] = p[k]; });
+      if(!S.got || typeof S.got !== 'object') S.got = {};
+    }
+    if(!S.lastCoin) S.lastCoin = Date.now();
+    if(!MACHINE_BY[S.machine]) S.machine = 'm1';
+    if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'dark';
+  })();
+  function saveProfile(){
+    try { Store.set('profile', S); } catch(e){}
+  }
+
+  /* 음식 버프 — 한 판 시작할 때마다 1판씩 소모 */
+  function consumeBuff(){
+    if(!S.buff || !(S.buff.left > 0)){ S.buff = null; renderBuff(); return; }
+    S.buff.left -= 1;
+    if(S.buff.left <= 0) S.buff = null;
+    saveProfile(); renderBuff();
+  }
+
+  /* ---------- DOM ---------- */
+  function $(id){ return document.getElementById(id); }
+  var canvas = $('game'), ctx = canvas.getContext('2d');
+  var potCanvas = $('potato'), potCtx = potCanvas.getContext('2d');
+  var modal = $('modal'), modalBody = $('modalBody');
+  var lastFocus = null;
+
+  /* ---------- 세계 ---------- */
+  var world = new PH.World();
+  var claw = { x: null, y: 0, open: 1, tx: null, vx: 0, speed: 0, prevSpeed: 0,
+               sway: 0, amp: 0, hold: null, targetY: 0, closeT: 0, releaseT: 0, ax: 0, tickT: 0 };
+  var phase = 'idle';
+  var T = 0, lastTs = 0, currentScreen = 'town';
+  var carryTapCount = 0, carryTapAt = 0;
+  var attemptWon = false;
+  var particles = [];
+  var dpr = 1;
+  var stars = [];
+  var keys = { left: false, right: false };
+  var uiTimer = null;
+
+  /* ---------- 작은 유틸 ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2600);
+  }
+  function fmtClock(ms){
+    var s = Math.max(0, Math.ceil(ms/1000));
+    return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  }
+  function stars5(n){ var s = ''; for(var i=0;i<5;i++) s += (i < n ? '★' : '☆'); return s; }
+  function el(tag, cls, html){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(html !== undefined) e.innerHTML = html;
+    return e;
+  }
+
+  /* ---------- 인형 그리기 ---------- */
+  function drawDollAt(c, def, x, y, r, rot, opts){
+    opts = opts || {};
+    c.save();
+    c.translate(x, y);
+    if(opts.shadow !== false){
+      c.save(); c.globalAlpha = 0.16;
+      c.beginPath(); c.ellipse(0, r*0.96, r*0.84, r*0.14, 0, 0, 6.2832);
+      c.fillStyle = '#130a20'; c.fill(); c.restore();
+    }
+    c.rotate(rot || 0);
+    c.scale(r, r * (opts.squash || 1));
+    try {
+      var fn = ART[def.id] || ART.mochi_bear;
+      fn(c, opts.sil ? SIL : def.c);
+    } catch(e){ /* 한 종의 오류가 화면 전체를 막지 않게 */ }
+    c.restore();
+  }
+  function renderDollInto(cv, id, size, opts){
+    opts = opts || {};
+    var def = DOLLS_BY[id];
+    if(!def) return;
+    var d = Math.min(window.devicePixelRatio || 1, 2);
+    var px = Math.round(size * d);
+    cv.width = px; cv.height = px;
+    cv.style.width = size + 'px'; cv.style.height = size + 'px';
+    var c = cv.getContext('2d');
+    c.setTransform(1,0,0,1,0,0);
+    c.clearRect(0,0,px,px);
+    c.setTransform(d,0,0,d,0,0);
+    drawDollAt(c, def, size/2, size*0.56, size*0.31, 0, { shadow:false });
+  }
+  function makeThumb(id, size){
+    var cv = document.createElement('canvas');
+    renderDollInto(cv, id, size);
+    return cv;
+  }
+
+  /* =========================================================
+     마을 · 전광판
+     ========================================================= */
+  var bbIndex = 0, bbTimer = null;
+  function renderBillboard(){
+    var s = DATA.BILLBOARD_SLIDES[bbIndex % DATA.BILLBOARD_SLIDES.length];
+    var inner = $('bbInner');
+    inner.innerHTML =
+      '<span class="bb-tag">' + s.tag + '</span>' +
+      '<span class="bb-emoji">' + s.emoji + '</span>' +
+      '<span class="bb-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
+    inner.style.setProperty('--bb-tint', s.tint);
+    inner.classList.remove('swap');
+    void inner.offsetWidth;
+    inner.classList.add('swap');
+    var dots = $('bbDots');
+    dots.innerHTML = '';
+    DATA.BILLBOARD_SLIDES.forEach(function(_, i){
+      dots.appendChild(el('i', i === bbIndex % DATA.BILLBOARD_SLIDES.length ? 'on' : ''));
+    });
+    var bar = $('bbBar');
+    bar.classList.remove('run');
+    void bar.offsetWidth;
+    bar.classList.add('run');
+  }
+  function startBillboard(){
+    renderBillboard();
+    if(bbTimer) clearInterval(bbTimer);
+    bbTimer = setInterval(function(){
+      bbIndex = (bbIndex + 1) % DATA.BILLBOARD_SLIDES.length;
+      renderBillboard();
+    }, ROT_MS);
+  }
+
+  function renderTown(){
+    var collected = DOLLS.filter(function(d){ return (S.got[d.id] || 0) > 0; }).length;
+    $('townCollected').textContent = collected + ' / ' + DOLLS.length;
+    $('townPity').textContent = S.pity;
+    $('townPotato').textContent = S.potatoTotal;
+
+    var box = $('placeCards');
+    box.innerHTML = '';
+    DATA.TOWN_PLACES.forEach(function(p){
+      var b = el('div', 'place');
+      b.style.setProperty('--tint', p.tint);
+      b.style.setProperty('--roof', p.roof);
+      b.setAttribute('role', 'button');
+      b.setAttribute('tabindex', '0');
+      b.innerHTML =
+        '<span class="sky"></span>' +
+        '<span class="shop">' +
+          '<span class="roof"></span><span class="body"></span>' +
+          '<span class="awning"></span><span class="sign">' + (p.id === 'diner' ? 'EAT' : 'CLAW') + '</span>' +
+          '<span class="win"></span><span class="emoji">' + p.emoji + '</span>' +
+        '</span>' +
+        '<h3>' + p.name + '</h3><p>' + p.sub + '</p>' +
+        '<span class="go">들어가기 →</span>';
+      b.addEventListener('click', function(){ showScreen(p.go); });
+      b.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); showScreen(p.go); }
+      });
+      box.appendChild(b);
+    });
+
+    /* 마을 친구들 — 대표 인형 8종 미리보기 */
+    var showcaseIds = ['mainecoon','otter_baby','cake_bear','aurora_fox','cherry_deer','golden_potato_fairy','starlight_unicorn','fennec'];
+    var sg = $('townShowGrid');
+    if(sg){
+      sg.innerHTML = '';
+      showcaseIds.forEach(function(id){
+        var d2 = DOLLS_BY[id];
+        if(!d2) return;
+        var cell2 = el('div', 'ts-cell');
+        cell2.appendChild(makeThumb(id, 76));
+        var nm = el('b', '', d2.name);
+        cell2.appendChild(nm);
+        cell2.appendChild(el('small', '', stars5(d2.stars)));
+        cell2.addEventListener('click', function(){ openDetail(d2); });
+        sg.appendChild(cell2);
+      });
+    }
+  }
+
+  /* =========================================================
+     화면 전환
+     ========================================================= */
+  function showScreen(name){
+    if(currentScreen === 'room' && name !== 'room' && phase !== 'idle'){
+      /* 뽑기 도중에 나가면 잡고 있던 인형을 내려놓고 정리한다 */
+      if(claw.hold) releaseHold('slip');
+      phase = 'idle'; claw.open = 1;
+      claw.y = world.geo.railY + world.geo.baseR*0.85;
+      savePit();
+    }
+    currentScreen = name;
+    document.querySelectorAll('.screen').forEach(function(sec){
+      sec.classList.toggle('active', sec.id === 'screen-' + name);
+    });
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e){ window.scrollTo(0,0); }
+    if(name === 'room'){
+      loadMachine();
+      renderRoomChrome();
+      setTimeout(resize, 30);
+      updateHud();
+    } else if(name === 'town'){
+      renderTown();
+    } else if(name === 'dex'){
+      renderDex();
+    } else if(name === 'diner'){
+      renderMenu();
+      drawPotato();
+    }
+  }
+
+  /* =========================================================
+     기계 · 리필
+     ========================================================= */
+  function machineById(id){ return MACHINE_BY[id] || MACHINES[0]; }
+
+  function pickTypeForMachine(h){
+    var pool = machineById(S.machine).pool;
+    var r = Math.random()*100, g;
+    if(h < 0.42){
+      if(r < 5) g = 'secret'; else if(r < 40) g = 'hard'; else if(r < 78) g = 'mid'; else g = 'easy';
+    } else if(h < 0.72){
+      if(r < 18) g = 'hard'; else if(r < 60) g = 'mid'; else g = 'easy';
+    } else {
+      if(r < 6) g = 'hard'; else if(r < 32) g = 'mid'; else g = 'easy';
+    }
+    var cand = pool.filter(function(d){ return d.grade === g; });
+    if(!cand.length) cand = pool;
+    return cand[Math.floor(Math.random()*cand.length)];
+  }
+
+  function fillPit(){
+    world.makePit(pickTypeForMachine, DATA.MACHINE_TARGET);
+    Store.set('pit:' + S.machine, world.serialize());
+    Store.set('refill:' + S.machine, Date.now());
+  }
+
+  function savePit(){
+    try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
+  }
+
+  function refillRemain(){
+    var at = Store.get('refill:' + S.machine, 0) || 0;
+    if(!at) return REFILL_MS;
+    var el2 = Date.now() - at;
+    if(el2 < 0) return REFILL_MS;
+    return REFILL_MS - (el2 % REFILL_MS);
+  }
+
+  function loadMachine(){
+    var mid = S.machine;
+    var saved = Store.get('pit:' + mid, null);
+    var loaded = false;
+    if(saved) loaded = world.load(saved, DOLLS_BY);
+    var at = Store.get('refill:' + mid, 0) || 0;
+    if(!at){ Store.set('refill:' + mid, Date.now()); at = Date.now(); }
+    if(Date.now() - at >= REFILL_MS){
+      fillPit();
+    } else if(!loaded){
+      fillPit();
+    }
+    resetCrane();
+  }
+
+  function resetCrane(){
+    var g = world.geo;
+    claw.x = (g.pitL + g.pitR) / 2;
+    claw.y = g.railY + g.baseR*0.85;
+    claw.tx = null; claw.vx = 0; claw.speed = 0; claw.prevSpeed = 0;
+    claw.open = 1; claw.hold = null;
+    carryTapCount = 0; carryTapAt = 0;
+    phase = 'idle';
+  }
+
+  function switchMachine(mid){
+    if(mid === S.machine) return;
+    if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
+    Store.set('pit:' + S.machine, world.serialize());
+    S.machine = mid; saveProfile();
+    loadMachine();
+    renderRoomChrome();
+    bannerIndex = 0; renderBanner(true);
+    updateHud();
+    toast(machineById(mid).name + '으로 이동했어요');
+  }
+
+  /* =========================================================
+     HUD · 방 화면
+     ========================================================= */
+  function updateWallet(){
+    $('coinNum').textContent = S.coins;
+    $('ticketNum').textContent = S.tickets;
+    if($('hudCoin')) $('hudCoin').textContent = S.coins;
+    if($('ticketCount')) $('ticketCount').textContent = S.tickets;
+    if($('grabSub')) $('grabSub').textContent = '1 🪙';
+  }
+  function updateHud(){
+    updateWallet();
+    if(!$('hudPity')) return;
+    $('hudPity').textContent = S.pity + ' / ' + PITY_MAX;
+    $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
+    var rem = refillRemain();
+    $('hudRefill').textContent = fmtClock(rem);
+    $('refillBadge').textContent = '새 인형까지 ' + fmtClock(rem);
+    $('refillBadge').classList.remove('ready');
+    if(world.pit.length === 0){
+      $('refillBadge').textContent = '인형이 다 떨어졌어요 · 🎟️로 새 판';
+      $('refillBadge').classList.add('ready');
+    }
+    renderBuff();
+  }
+  function renderBuff(){
+    var row = $('buffRow');
+    if(!row) return;
+    row.innerHTML = '';
+    if(S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id]){
+      var b = DATA.BUFFS[S.buff.id];
+      row.appendChild(el('span', 'buff-chip', b.emoji + ' ' + b.name + ' · ' + S.buff.left + '판'));
+    }
+  }
+
+  function renderRoomChrome(){
+    var m = machineById(S.machine);
+    $('marqueeEmoji').textContent = m.emoji;
+    $('marqueeName').textContent = m.name;
+    document.querySelector('.cabinet').style.setProperty('--tint', m.tint);
+
+    var tabs = $('machineTabs');
+    tabs.innerHTML = '';
+    MACHINES.forEach(function(mm){
+      var b = el('button', 'mtab' + (mm.id === S.machine ? ' on' : ''));
+      b.type = 'button';
+      b.style.setProperty('--tint', mm.tint);
+      b.innerHTML = '<span>' + mm.emoji + '</span>' + mm.short;
+      b.addEventListener('click', function(){ switchMachine(mm.id); });
+      tabs.appendChild(b);
+    });
+
+    var strip = $('poolStrip');
+    strip.innerHTML = '';
+    $('poolCount').textContent = m.pool.length + '종';
+    m.pool.forEach(function(d){
+      var cell = el('div', 'pool-cell');
+      cell.title = d.name + ' · ' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '');
+      cell.appendChild(makeThumb(d.id, 56));
+      var st = el('span', 'pc-star', '★' + d.stars);
+      cell.appendChild(st);
+      cell.addEventListener('click', function(){ openDetail(d); });
+      strip.appendChild(cell);
+    });
+
+    bannerIndex = 0;
+    renderBanner(true);
+    renderBuff();
+    updateHud();
+  }
+
+  var bannerIndex = 0, bannerTimer = null;
+  function renderBanner(force){
+    var m = machineById(S.machine);
+    var list = m.banners || [];
+    var box = $('machineBanner');
+    if(!list.length){ box.style.display = 'none'; return; }
+    box.style.display = '';
+    var s = list[bannerIndex % list.length];
+    box.style.setProperty('--banner', s.tint);
+    box.innerHTML =
+      '<span class="b-tag">' + s.tag + '</span>' +
+      '<span class="b-emoji">' + s.emoji + '</span>' +
+      '<span class="b-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
+    if(!force){
+      box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
+    }
+  }
+
+  /* =========================================================
+     캔버스 크기
+     ========================================================= */
+  function makeStars(){
+    stars = [];
+    for(var i=0;i<26;i++){
+      stars.push({ x:rnd(0.03,0.97), y:rnd(0.03,0.55), s:rnd(0.6,1.9), a:rnd(0.10,0.5), p:rnd(0,6.28) });
+    }
+  }
+  function resize(){
+    var rect = canvas.getBoundingClientRect();
+    if(!rect.width) return;
+    var w = Math.max(220, Math.round(rect.width));
+    var h = Math.max(220, Math.round(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    world.resize(w, h);
+    if(claw.x === null) claw.x = (world.geo.pitL + world.geo.pitR)/2;
+    claw.x = clamp(claw.x, world.geo.pitL + world.geo.baseR*0.5, world.geo.pitR - world.geo.baseR*0.5);
+    makeStars();
+  }
+
+  /* =========================================================
+     뽑기 조작
+     ========================================================= */
+  function limitClawX(){
+    var g = world.geo;
+    var min = g.pitL + g.baseR*0.45;
+    var max = g.pitR - g.baseR*0.45;
+    claw.x = clamp(claw.x, min, max);
+    if(claw.tx !== null) claw.tx = clamp(claw.tx, min, max);
+  }
+
+  function startDrop(){
+    if(phase !== 'idle'){
+      if(phase === 'carry') tapCarryStop();
+      return;
+    }
+    if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
+    if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
+    S.coins--; S.tries++; S.streak++;
+    consumeBuff();
+    saveProfile(); updateWallet();
+
+    attemptWon = false;
+    /* 확정 뽑기 — 집게를 가장 가까운 인형 위로 데려다준다 */
+    if(S.pity >= PITY_MAX){
+      var near = null, nd = 1e9;
+      for(var q=0;q<world.pit.length;q++){
+        var pb = world.pit[q];
+        if(pb.held) continue;
+        var dq0 = Math.abs(pb.x - claw.x);
+        if(dq0 < nd){ nd = dq0; near = pb; }
+      }
+      if(near) claw.x = clamp(near.x, world.geo.pitL + world.geo.baseR*0.5, world.geo.pitR - world.geo.baseR*0.5);
+    }
+    var c = world.findContact(claw.x);
+    claw.hold = null;
+    claw.open = 1;
+    carryTapCount = 0; carryTapAt = 0;
+    var g = world.geo;
+    claw.targetY = c ? clamp(c.top + c.b.r*0.20 - g.prongLen*0.82, g.railY + g.baseR*1.1, g.maxDropY) : g.maxDropY;
+    phase = 'descend';
+    document.getElementById('cabHint').textContent = '집게가 내려가요…';
+  }
+
+  function tapCarryStop(){
+    var now = performance.now ? performance.now() : Date.now();
+    if(!carryTapAt || now - carryTapAt > 750) carryTapCount = 0;
+    carryTapAt = now;
+    carryTapCount++;
+    if(carryTapCount < 2){
+      toast('한 번 더 누르면 그 자리에 서요 (' + carryTapCount + '/2) ✋');
+      return;
+    }
+    carryTapCount = 0; carryTapAt = 0;
+    claw.vx = 0; claw.speed = 0; claw.prevSpeed = 0;
+    if(claw.hold) releaseHold('slip');
+    claw.open = 1;
+    phase = 'idle';
+    finishAttempt(false, { silent:false });
+    toast('그 자리에 그대로 섰어요 ✋');
+  }
+
+  function resolveGrab(){
+    claw.hold = null;
+    var c = world.findContact(claw.x);
+    var d = c ? c.b : null;
+    var g = world.geo;
+    if(d){
+      var reach = claw.y + g.prongLen*1.20;
+      if(d.y - d.r*0.70 > reach && S.pity < PITY_MAX) d = null;
+    }
+    /* 확정 뽑기 — 집게 아래 가장 가까운 인형 */
+    if(!d && S.pity >= PITY_MAX){
+      var best = null, bd = 1e9;
+      for(var q=0;q<world.pit.length;q++){
+        var pb = world.pit[q];
+        if(pb.held) continue;
+        var dq = Math.abs(pb.x - claw.x);
+        if(dq < bd){ bd = dq; best = pb; }
+      }
+      if(best && bd < best.r*2.8) d = best;
+    }
+    if(!d){
+      /* 빈 집게 — 스치고 지나간 인형을 살짝 밀어 준다 */
+      if(c && c.b){
+        var bb = c.b;
+        var dir = (claw.x < bb.x) ? 1 : -1;
+        world.wake(bb); bb.touched = true;
+        bb.vx += dir*rnd(120,220); bb.vy -= rnd(20,70); bb.av += dir*rnd(2,6);
+        dust(bb.x, bb.y + bb.r*0.4, 4);
+      }
+      return;
+    }
+    var def = d.def;
+    var dd = d.x - claw.x;
+    var cogX = (def.cog ? def.cog.x : 0) * d.r;
+    var off = Math.abs(dd - cogX) / d.r;
+    var prob = PH.grabChance(def, off);
+    var buffId = S.buff && S.buff.left > 0 ? S.buff.id : null;
+    if(buffId === 'ramen') prob *= 1.15;
+    else if(buffId === 'cutlet'){ prob *= 1.30; if(def.grade === 'hard' || def.grade === 'secret') prob *= 1.25; }
+    prob = Math.min(1, prob);
+    var guaranteed = S.pity >= PITY_MAX;
+    if(guaranteed) prob = 1;
+    var willSlip = Math.random() > prob;
+
+    var distNorm = clamp((d.x - g.chute.x1)/Math.max(1, g.pitR - g.chute.x1), 0, 1);
+    var distFactor = 0.78 + 0.62*distNorm;
+    var slipFrac = PH.CLUTCH.slipNear + (PH.CLUTCH.slipFar - PH.CLUTCH.slipNear)*distNorm
+                 + rnd(-PH.CLUTCH.slipJitter, PH.CLUTCH.slipJitter);
+    if(buffId === 'water') slipFrac *= 0.74;
+    var spanGuess = Math.max(1, claw.x - (g.chute.x0 + g.chute.x1)/2);
+    var minFrac = clamp(PH.CLUTCH.minCarryPx/spanGuess, 0, 0.94);
+    var slipAt = clamp(Math.max(slipFrac, minFrac), PH.CLUTCH.slipMin, 0.95);
+
+    claw.hold = {
+      b: d, dx: d.x - claw.x, dy: d.y - (claw.y + g.prongLen*0.82),
+      r: d.r, grip: def.grip, weight: def.weight, cogX: cogX, off: off,
+      tilt: 0, tiltVel: 0, stress: 0,
+      willSlip: willSlip, slipAt: willSlip ? slipAt : 2,
+      buff: buffId, distNorm: distNorm, distFactor: distFactor,
+      carryFrom: claw.x, carryProg: 0, seed: rnd(0, 6.28),
+      guaranteed: guaranteed, startY: claw.y
+    };
+    d.held = true; d.touched = true; d.vx = 0; d.vy = 0; d.av = 0;
+    world.wake(d);
+    dust(d.x, d.y + d.r*0.4, 5);
+    claw.hold.tiltVel = (willSlip && !guaranteed)
+      ? (dd >= 0 ? 1 : -1)*rnd(1.8, 3.2)
+      : rnd(-0.5, 0.5) + (off > 0.22 ? Math.sign(dd - claw.x)*1.0 : 0);
+  }
+
+  function releaseHold(mode){
+    var h = claw.hold;
+    if(!h) return;
+    var b = h.b, g = world.geo;
+    var gx = claw.x, gy = claw.y + g.prongLen*0.82;
+    var cos = Math.cos(h.tilt), sin = Math.sin(h.tilt);
+    var rx = h.dx*cos - h.dy*sin, ry = h.dx*sin + h.dy*cos;
+    b.held = false; b.inChute = false; b.touched = true;
+    world.wake(b);
+    claw.hold = null;
+
+    if(mode === 'win'){
+      b.x = gx + rx; b.y = gy + ry;
+      world.dropping.push({ id: b.id, x: b.x, y: b.y, vy: 60, rot: b.ang, spin: rnd(-4,4) });
+      world.pit = world.pit.filter(function(x){ return x !== b; });
+      savePit();
+      winDoll(b, 'pull');
+      return;
+    }
+    b.x = gx + rx; b.y = gy + ry;
+    var carryV = claw.speed || 0;
+    var distN = (h.distNorm === undefined) ? 0.4 : h.distNorm;
+    var dirGo = Math.sign(carryV) || -1;
+    var travel = (h.carryFrom === undefined) ? 130 : Math.max(0, h.carryFrom - gx);
+    var momScale = clamp(travel/110, 0.38, 1);
+    b.vx = carryV*PH.CLUTCH.momentum*momScale + h.tiltVel*b.r*0.65
+         + dirGo*(PH.CLUTCH.throwBase + PH.CLUTCH.throwDist*distN)*momScale + rnd(-24,24);
+    b.vy = rnd(10,55) + Math.abs(h.tiltVel)*34;
+    b.av = clamp(h.tiltVel*2.9 + b.vx/b.r*0.65 + rnd(-5,5), -12, 12);
+    dust(b.x, b.y, 4);
+    savePit();
+  }
+
+  function finishAttempt(win, opt){
+    opt = opt || {};
+    phase = 'idle';
+    claw.open = 1;
+    document.getElementById('cabHint').innerHTML = '← → 로 집게를 옮기고 <b>뽑기</b> · 끌고 갈 때 한 번 더 누르면 그 자리에 서요 (2번)';
+    if(!win){
+      if(attemptWon){ updateHud(); return; }
+      S.pity = Math.min(PITY_MAX, S.pity + 1);
+      saveProfile(); updateHud();
+      if(!opt.silent){
+        toast(S.pity >= PITY_MAX ? '앗, 놓쳤어요 — 다음 뽑기는 확정! 🎯' : '앗, 놓쳤어요… 다시 노려볼까요?');
+      }
+    }
+  }
+
+  function winDoll(b, source){
+    var def = b.def || DOLLS_BY[b.id];
+    if(!def) return;
+    attemptWon = true;
+    var had = S.got[def.id] || 0;
+    S.got[def.id] = had + 1;
+    S.pity = 0; S.streak = 0;
+    saveProfile(); savePit(); updateWallet();
+    if(had === 0){
+      confetti();
+      openWinModal(def, source);
+    } else {
+      var coin = DATA.COIN_VALUE[def.grade] || 3;
+      S.coins += coin;
+      saveProfile(); updateWallet();
+      toast('🧸 ' + def.name + ' 또 뽑음! (보유 ' + (had+1) + '개 · 교환 +' + coin + '🪙)');
+    }
+    burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
+          ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
+  }
+
+  /* ---------- 파티클 ---------- */
+  function dust(x, y, n){
+    for(var i=0;i<n;i++){
+      particles.push({ x:x, y:y, vx:rnd(-60,60), vy:rnd(-90,10), life:rnd(0.25,0.55),
+                       max:0.55, r:rnd(2,5), col:'rgba(255,240,255,.7)', rot:0, spin:0 });
+    }
+  }
+  function burst(x, y, n, cols, scale){
+    for(var i=0;i<n;i++){
+      var a = rnd(0, Math.PI*2), sp = rnd(80, 220)*scale;
+      particles.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 60, life:rnd(0.5,1.1),
+                       max:1.1, r:rnd(2,5), col:cols[i % cols.length], rot:rnd(0,6), spin:rnd(-8,8) });
+    }
+  }
+  function confetti(){
+    var g = world.geo;
+    for(var i=0;i<70;i++){
+      particles.push({ x:rnd(g.W*0.15,g.W*0.85), y:rnd(-40, g.H*0.25),
+                       vx:rnd(-50,50), vy:rnd(40,160), life:rnd(1.6,2.6), max:2.6,
+                       r:rnd(3,6), col:['#ff5fa2','#ffd23f','#3fe6ff','#a273ff','#5df0a8'][i%5],
+                       rot:rnd(0,6), spin:rnd(-6,6) });
+    }
+  }
+
+  /* =========================================================
+     게임 루프
+     ========================================================= */
+  function update(dt){
+    var g = world.geo;
+
+    for(var s2=0;s2<PH.PHYS.SUB;s2++) world.physStep(dt/PH.PHYS.SUB);
+    var won = world.collectChute();
+    if(won.length){
+      for(var wi=0;wi<won.length;wi++){
+        winDoll(won[wi], 'roll');
+        toast('어?! 굴러서 배출구로 들어갔어요! 🎉');
+      }
+    }
+
+    /* 집게 이동 (idle) */
+    var moving = false;
+    if(phase === 'idle'){
+      var dir = 0;
+      if(keys.left) dir -= 1;
+      if(keys.right) dir += 1;
+      if(dir !== 0){
+        claw.x += dir * g.W * 0.60 * dt;
+        claw.tx = null; moving = true;
+        claw.speed = dir * g.W * 0.60;
+        claw.tickT = (claw.tickT || 0) - dt;
+      } else if(claw.tx !== null){
+        var tdx = claw.tx - claw.x;
+        var step = g.W * 1.2 * dt;
+        if(Math.abs(tdx) <= step){ claw.x = claw.tx; claw.tx = null; }
+        else { claw.x += (tdx > 0 ? step : -step); moving = true; }
+        claw.speed = (tdx > 0 ? step : -step)/dt;
+      } else {
+        claw.speed = 0;
+      }
+      limitClawX();
+      claw.y = lerp(claw.y, g.railY + g.baseR*0.85, 1-Math.pow(0.002, dt));
+      claw.open = lerp(claw.open, 1, 1-Math.pow(0.01, dt));
+    } else {
+      claw.speed = lerp(claw.speed || 0, 0, 1-Math.pow(0.02, dt));
+    }
+
+    /* 흔들림 */
+    var holding = claw.hold ? 1 : 0;
+    var targetAmp = (moving ? 0.05 : 0.010) + holding*0.026;
+    if(phase === 'carry' || phase === 'lift') targetAmp += 0.010;
+    if(S.buff && S.buff.left > 0 && S.buff.id === 'water') targetAmp *= 0.55;
+    claw.amp = lerp(claw.amp, targetAmp, 1-Math.pow(0.05, dt));
+    claw.ax = clamp((claw.speed - claw.prevSpeed)/Math.max(0.008, dt), -2600, 2600);
+    claw.prevSpeed = claw.speed;
+    claw.sway = Math.sin(T*2.7)*claw.amp;
+
+    /* 잡은 인형의 기울기·힘 빠짐 */
+    if(claw.hold){
+      var h = claw.hold, def = h.b.def;
+      var leanX = (h.dx - h.cogX)/h.r;
+      var eqAngle = Math.atan2(-leanX, 0.55);
+      var inst = Math.max(0, -(def.cog ? def.cog.y : 0));
+      var looseness = (0.95 + 1.15*(1.25 - def.grip)) * (1 + inst*0.90);
+      var tiltTarget = clamp(eqAngle*looseness, -1.15, 1.15);
+      var stiff = 19 * clamp(1 - inst*2.0, 0.30, 1) * (0.72 + def.grip*0.42);
+      h.tiltVel += ((tiltTarget - h.tilt)*stiff - h.tiltVel*3.4 - claw.ax*0.0035) * dt;
+      h.tilt += h.tiltVel * dt;
+      if(Math.abs(h.tilt) > 1.4){ h.tilt = Math.sign(h.tilt)*1.4; h.tiltVel *= -0.45; }
+
+      var load = Math.abs(h.tilt)*1.15 + Math.max(0, def.weight-1)*0.50 + Math.abs(def.cog ? def.cog.x : 0)*0.55;
+      if(load > 0.34) h.stress += Math.max(0, load-0.34) * (1.75 - def.grip) * 2.3 * dt / (h.distFactor || 1);
+      else if(Math.abs(h.tilt) < 0.16) h.stress -= 0.40*dt;
+      h.stress = clamp(h.stress, 0, 2.5);
+
+      if(phase === 'lift'){
+        if(h.stress > PH.CLUTCH.stressHold) h.stress = PH.CLUTCH.stressHold;
+        if(Math.abs(h.tilt) > 1.34){ h.tilt = Math.sign(h.tilt)*1.34; h.tiltVel *= -0.4; }
+      }
+      if(phase === 'carry' && h.willSlip){
+        var wf = clamp((h.carryProg || 0)/Math.max(0.2, h.slipAt), 0, 1);
+        h.tiltVel += Math.sin(T*13 + (h.seed || 0)) * 3.6 * wf * wf * dt;
+      }
+    }
+
+    /* 단계 진행 */
+    var speed = g.H * 1.05;
+    if(phase === 'descend'){
+      var cc = world.findContact(claw.x);
+      if(cc){
+        var stop = clamp(cc.top + cc.b.r*0.20 - g.prongLen*0.82, g.railY + g.baseR*0.9, g.maxDropY);
+        if(stop < claw.targetY) claw.targetY = stop;
+      }
+      claw.y += speed*dt;
+      if(claw.y >= claw.targetY){ claw.y = claw.targetY; phase = 'close'; claw.closeT = 0; }
+    } else if(phase === 'close'){
+      claw.closeT += dt;
+      claw.open = clamp(1 - claw.closeT/0.30, 0, 1);
+      if(claw.open <= 0){
+        resolveGrab();
+        if(phase === 'close'){ phase = 'lift'; if(claw.hold) claw.hold.startY = claw.y; }
+      }
+    } else if(phase === 'lift'){
+      claw.y -= speed*0.90*dt;
+      if(claw.y <= g.railY + g.baseR*0.85){
+        claw.y = g.railY + g.baseR*0.85;
+        phase = 'carry';
+        carryTapCount = 0; carryTapAt = 0;
+        if(claw.hold){ claw.hold.carryFrom = claw.x; claw.hold.carryProg = 0; }
+        document.getElementById('cabHint').innerHTML = '출구로 이동 중 · <b>한 번 더</b> 누르면 그 자리에 서요';
+      }
+    } else if(phase === 'carry'){
+      var cx = (g.chute.x0 + g.chute.x1)/2 + g.baseR*0.15;
+      var cdx = cx - claw.x;
+      var want = clamp(cdx*3.6, -g.W*0.85, g.W*0.85);
+      claw.vx = lerp(claw.vx, want, 1-Math.pow(0.0025, dt));
+      claw.x += claw.vx*dt;
+      claw.speed = claw.vx;
+
+      var hc = claw.hold;
+      if(hc && !hc.guaranteed){
+        var from = (hc.carryFrom === undefined) ? claw.x : hc.carryFrom;
+        var span = Math.max(1, from - cx);
+        var prog = clamp((from - claw.x)/span, 0, 1);
+        hc.carryProg = prog;
+        var give = false;
+        if(hc.willSlip && prog >= hc.slipAt) give = true;
+        if(!give && hc.stress >= 0.78 && prog >= 0.48) give = true;
+        if(!give && hc.stress >= 1.15 && prog >= 0.32) give = true;
+        if(!give && Math.abs(hc.tilt) > 1.30 && hc.stress >= 0.70 && prog >= 0.30) give = true;
+        if(give) releaseHold('slip');
+      }
+      if(Math.abs(cdx) < 2.5){
+        claw.x = cx; claw.vx = 0; claw.speed = 0;
+        phase = 'lower'; claw.releaseT = 0;
+      }
+    } else if(phase === 'lower'){
+      claw.y += speed*0.8*dt;
+      if(claw.y >= g.chute.yTop + 4){ claw.y = g.chute.yTop + 4; phase = 'release'; claw.releaseT = 0; }
+    } else if(phase === 'release'){
+      claw.releaseT += dt;
+      claw.open = clamp(claw.releaseT/0.28, 0, 1);
+      if(claw.open > 0.42 && claw.hold){
+        releaseHold('win');
+        phase = 'idle';
+        claw.open = 1;
+        updateHud();
+      } else if(claw.open >= 1 && !claw.hold){
+        phase = 'idle';
+        finishAttempt(false);
+      }
+    }
+
+    /* 파티클 */
+    for(var p=particles.length-1;p>=0;p--){
+      var pt = particles[p];
+      pt.life -= dt;
+      pt.vy += 420*dt;
+      pt.x += pt.vx*dt; pt.y += pt.vy*dt;
+      pt.rot += (pt.spin||0)*dt;
+      if(pt.life <= 0) particles.splice(p,1);
+    }
+    /* 통으로 떨어지는 인형 */
+    for(var k=world.dropping.length-1;k>=0;k--){
+      var dd = world.dropping[k];
+      dd.vy += 1700*dt; dd.y += dd.vy*dt; dd.rot += dd.spin*dt;
+      dd.x = lerp(dd.x, (g.chute.x0 + g.chute.x1)/2, 1-Math.pow(0.01,dt));
+      if(dd.y > g.chute.yTop + 18){
+        burst((g.chute.x0+g.chute.x1)/2, g.chute.yTop+8, 8, ['#ffd23f','#ff5fa2','#46e0ff','#ffffff'], 0.8);
+        world.dropping.splice(k,1);
+      }
+    }
+  }
+
+  /* =========================================================
+     그리기
+     ========================================================= */
+  var SCENE = {
+    dark: {
+      sky:['#2b1a4f','#1a1030','#0d0718'], glow1:'rgba(255,95,162,.20)', glow2:'rgba(63,230,255,.12)',
+      star:'#ffe9ff', floor1:'#3a2056', floor2:'#1c0d2c', floorLine:'rgba(255,150,200,.16)',
+      chute1:'#3a2459', chute2:'#120822', chuteGloss:'rgba(255,255,255,.12)',
+      glass:'rgba(170,220,255,.10)', glassEdge:'rgba(210,240,255,.30)', glassTop:'rgba(230,250,255,.55)',
+      rail1:'#d9c8f0', rail2:'#6a4a8a', railShine:'rgba(255,255,255,.4)',
+      cord:'rgba(220,230,255,.55)', claw1:'#f2e9ff', claw2:'#b8a4d8', claw3:'#7a5a9a',
+      text:'rgba(255,235,255,.72)', sub:'rgba(200,180,255,.55)', vignette:'rgba(6,2,14,.5)',
+      drop:'rgba(120,235,255,.65)'
+    },
+    light: {
+      sky:['#ffeaf7','#e6f2ff','#f6e9ff'], glow1:'rgba(255,150,205,.45)', glow2:'rgba(130,210,255,.35)',
+      star:'#ff8fc8', floor1:'#ffc6e4', floor2:'#d9a6dd', floorLine:'rgba(200,90,160,.30)',
+      chute1:'#ff8ec8', chute2:'#a864c8', chuteGloss:'rgba(255,255,255,.55)',
+      glass:'rgba(255,255,255,.45)', glassEdge:'rgba(168,110,196,.55)', glassTop:'rgba(255,255,255,.95)',
+      rail1:'#ffffff', rail2:'#d6b4ec', rail3:'#b48ed0', railShine:'rgba(255,255,255,.9)',
+      cord:'rgba(120,80,150,.45)', claw1:'#ffffff', claw2:'#d8c4f0', claw3:'#9a74c0',
+      text:'rgba(90,40,110,.85)', sub:'rgba(120,80,150,.6)', vignette:'rgba(140,60,160,.10)',
+      drop:'rgba(150,50,150,.72)'
+    }
+  };
+
+  function currentTheme(){ return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+
+  function drawScene(){
+    var g = world.geo, W = g.W, H = g.H;
+    var th = SCENE[currentTheme()];
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+
+    /* 배경 */
+    var bg = ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0, th.sky[0]); bg.addColorStop(0.55, th.sky[1]); bg.addColorStop(1, th.sky[2]);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+    var gl = ctx.createRadialGradient(W*0.5,-H*0.1,10, W*0.5,H*0.4,W*0.9);
+    gl.addColorStop(0, th.glow1); gl.addColorStop(0.5, th.glow2); gl.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0,0,W,H);
+
+    /* 별 · 반짝이 */
+    for(var i=0;i<stars.length;i++){
+      var s = stars[i];
+      var a = s.a * (0.55 + 0.45*Math.sin(T*1.6 + s.p));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = th.star;
+      ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.s, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    /* 유리 반사 */
+    ctx.save(); ctx.globalAlpha = 0.10; ctx.strokeStyle = '#fff'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(W*0.06, H*0.06); ctx.lineTo(W*0.30, H*0.5); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(W*0.14, H*0.04); ctx.lineTo(W*0.34, H*0.34); ctx.stroke();
+    ctx.restore();
+
+    /* 바닥 */
+    var fy = g.floorY;
+    var fg = ctx.createLinearGradient(0, fy - 8, 0, H);
+    fg.addColorStop(0, th.floor1); fg.addColorStop(1, th.floor2);
+    ctx.fillStyle = fg; ctx.fillRect(0, fy - 8, W, H - fy + 8);
+    ctx.strokeStyle = th.floorLine; ctx.lineWidth = 1;
+    for(var L=1;L<5;L++){
+      var ly = fy + (H-fy)*(L/5);
+      ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
+    }
+    ctx.save(); ctx.globalAlpha = 0.30;
+    for(var sp=0; sp<26; sp++){
+      var sx = (sp*97 % 1000)/1000*W, sy = fy + 6 + (sp*53 % 100)/100*(H-fy-8);
+      ctx.fillStyle = th.star; ctx.fillRect(sx, sy, 1.4, 1.4);
+    }
+    ctx.restore();
+
+    /* 출구통 */
+    var ch = g.chute;
+    ctx.save();
+    ctx.beginPath();
+    roundRectPath(ctx, ch.x0, ch.yTop, ch.x1-ch.x0, ch.yBot-ch.yTop, 10);
+    var cg = ctx.createLinearGradient(0, ch.yTop, 0, ch.yBot);
+    cg.addColorStop(0, th.chute1); cg.addColorStop(1, th.chute2);
+    ctx.fillStyle = cg; ctx.fill();
+    ctx.clip();
+    ctx.globalAlpha = 0.55; ctx.fillStyle = th.chuteGloss;
+    ctx.beginPath(); ctx.ellipse(ch.x0 + 6, ch.yTop + 18, 10, 24, 0.3, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    /* 통 입구 테두리 */
+    ctx.save();
+    ctx.strokeStyle = th.glassEdge; ctx.lineWidth = 2;
+    ctx.beginPath(); roundRectPath(ctx, ch.x0, ch.yTop, ch.x1-ch.x0, ch.yBot-ch.yTop, 10); ctx.stroke();
+    ctx.restore();
+    /* DROP 표시 */
+    ctx.save();
+    ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(8, g.baseR*0.34) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DROP', (ch.x0+ch.x1)/2, ch.yTop + 16);
+    ctx.restore();
+
+    /* 출구통 칸막이(턱) — wallTop부터 바닥까지 단단한 유리벽 */
+    var wx = ch.x1;
+    ctx.save();
+    var wg = ctx.createLinearGradient(wx, ch.wallTop, wx + 10, ch.wallTop);
+    wg.addColorStop(0, th.glass); wg.addColorStop(0.5, 'rgba(255,255,255,.02)'); wg.addColorStop(1, th.glass);
+    ctx.fillStyle = wg;
+    ctx.fillRect(wx - 2, ch.wallTop, 7, ch.yBot - ch.wallTop);
+    ctx.strokeStyle = th.glassEdge; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(wx, ch.wallTop); ctx.lineTo(wx, ch.yBot); ctx.stroke();
+    ctx.fillStyle = th.glassTop;
+    ctx.fillRect(wx - 2, ch.wallTop, 7, 3);
+    ctx.restore();
+
+    /* 오른쪽 벽 */
+    ctx.save();
+    ctx.strokeStyle = th.glassEdge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(g.pitR + 1, g.railY); ctx.lineTo(g.pitR + 1, fy); ctx.stroke();
+    ctx.restore();
+
+    /* 레일 + 트롤리 */
+    ctx.save();
+    var rg = ctx.createLinearGradient(0, g.railY - 6, 0, g.railY + 6);
+    rg.addColorStop(0, th.rail1); rg.addColorStop(0.5, th.rail2); rg.addColorStop(1, th.rail3 || th.rail2);
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, g.railY - 4, W, 8);
+    ctx.globalAlpha = 0.6; ctx.fillStyle = th.railShine;
+    ctx.fillRect(0, g.railY - 3, W, 1.6);
+    ctx.restore();
+
+    /* 집게 그리기 */
+    drawCrane(th);
+
+    /* 인형들 */
+    var list = world.pit.slice().sort(function(a,b){ return a.y - b.y; });    for(var d=0; d<list.length; d++){
+      var b = list[d];
+      if(b.held) continue;
+      drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang, {});
+    }
+    /* 떨어지는 인형 */
+    for(var k=0;k<world.dropping.length;k++){
+      var dp = world.dropping[k];
+      drawDollAt(ctx, DOLLS_BY[dp.id], dp.x, dp.y, g.baseR * (DOLLS_BY[dp.id].size||1), dp.rot, {});
+    }
+
+    /* 파티클 */
+    for(var p=0;p<particles.length;p++){
+      var pt = particles[p];
+      ctx.save(); ctx.globalAlpha = Math.max(0, pt.life/pt.max);
+      ctx.fillStyle = pt.col;
+      ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot||0);
+      ctx.fillRect(-pt.r/2, -pt.r/2, pt.r, pt.r);
+      ctx.restore();
+    }
+
+    /* 비네트 */
+    var vg = ctx.createRadialGradient(W/2, H*0.45, W*0.25, W/2, H*0.45, W*0.85);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1, th.vignette);
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+    /* 비었을 때 */
+    if(!world.pit.length){
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,5,20,.55)'; ctx.fillRect(0, g.railY, W, fy - g.railY);
+      ctx.fillStyle = th.text; ctx.textAlign = 'center';
+      ctx.font = 'bold ' + Math.max(13, W*0.045) + 'px system-ui, sans-serif';
+      ctx.fillText('인형이 다 떨어졌어요', W/2, H*0.42);
+      ctx.font = Math.max(10, W*0.032) + 'px system-ui, sans-serif';
+      ctx.fillText('🎟️ 초기화 티켓으로 새 판을 채워 보세요', W/2, H*0.42 + 24);
+      ctx.restore();
+    }
+  }
+
+  function roundRectPath(c, x, y, w, h, r){
+    r = Math.min(r, w/2, h/2);
+    c.beginPath();
+    c.moveTo(x+r, y);
+    c.arcTo(x+w, y, x+w, y+h, r);
+    c.arcTo(x+w, y+h, x, y+h, r);
+    c.arcTo(x, y+h, x, y, r);
+    c.arcTo(x, y, x+w, y, r);
+    c.closePath();
+  }
+
+  function drawCrane(th){
+    var g = world.geo;
+    var cx = claw.x + claw.sway*g.baseR;
+    var topY = g.railY;
+    var cy = claw.y;
+
+    /* 트롤리 */
+    ctx.save();
+    ctx.translate(cx, topY);
+    var tg = ctx.createLinearGradient(0,-10,0,10);
+    tg.addColorStop(0, th.claw1); tg.addColorStop(1, th.claw3);
+    ctx.fillStyle = tg;
+    roundRectPath(ctx, -16, -8, 32, 16, 5); ctx.fill();
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';
+    ctx.fillRect(-12, -6, 20, 2.5);
+    ctx.restore();
+
+    /* 줄 */
+    ctx.save();
+    ctx.strokeStyle = th.cord; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx, topY + 6); ctx.lineTo(cx, cy - 2); ctx.stroke();
+    ctx.globalAlpha = 0.4; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(cx - 1, topY + 6); ctx.lineTo(cx - 1, cy - 2); ctx.stroke();
+    ctx.restore();
+
+    /* 집게 머리 */
+    ctx.save();
+    ctx.translate(cx, cy);
+    var hg = ctx.createLinearGradient(-10,-8,10,10);
+    hg.addColorStop(0, th.claw1); hg.addColorStop(0.6, th.claw2); hg.addColorStop(1, th.claw3);
+    ctx.fillStyle = hg;
+    roundRectPath(ctx, -11, -7, 22, 15, 5); ctx.fill();
+    ctx.strokeStyle = th.claw3; ctx.lineWidth = 1; ctx.stroke();
+
+    /* 집게발 두 개 — open 1(벌어짐) ~ 0(닫힘) */
+    var spread = g.baseR*(0.26 + 0.52*claw.open);
+    var len = g.prongLen;
+    for(var sgn=-1; sgn<=1; sgn+=2){
+      var bx = sgn*5, by = 5;
+      var tipX = sgn*(2.2 + spread*0.55), tipY = len;
+      var midX = sgn*(6 + spread*0.80), midY = len*0.52;
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = th.claw3; ctx.lineWidth = Math.max(4, g.baseR*0.19);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(midX, midY, tipX, tipY); ctx.stroke();
+      ctx.strokeStyle = th.claw2; ctx.lineWidth = Math.max(2.6, g.baseR*0.12);
+      ctx.beginPath(); ctx.moveTo(bx - sgn*1.0, by); ctx.quadraticCurveTo(midX - sgn*1.2, midY, tipX - sgn*0.8, tipY - 1.6); ctx.stroke();
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = th.claw1; ctx.lineWidth = Math.max(1.2, g.baseR*0.045);
+      ctx.beginPath(); ctx.moveTo(bx - sgn*2.0, by + 1); ctx.quadraticCurveTo(midX - sgn*2.4, midY, tipX - sgn*2.0, tipY - 3); ctx.stroke();
+      ctx.globalAlpha = 1;
+      /* 안쪽으로 살짝 걸리는 발끝 */
+      ctx.strokeStyle = th.claw2; ctx.lineWidth = Math.max(3, g.baseR*0.11);
+      ctx.beginPath(); ctx.moveTo(tipX, tipY);
+      ctx.quadraticCurveTo(tipX - sgn*(2 + 4*claw.open), tipY + 2, tipX - sgn*(4 + 7*claw.open), tipY - 3); ctx.stroke();
+      ctx.restore();
+    }
+    /* 중앙 고무 패드 */
+    ctx.fillStyle = th.claw3;
+    ctx.beginPath(); ctx.ellipse(0, 8, 5.5, 3.2, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+
+    /* 잡고 있는 인형 */
+    if(claw.hold){
+      var h = claw.hold;
+      var gx = claw.x + claw.sway*g.baseR;
+      var gy = claw.y + g.prongLen*0.82;
+      var cos = Math.cos(h.tilt), sin = Math.sin(h.tilt);
+      var rx = h.dx*cos - h.dy*sin;
+      var ry = h.dx*sin + h.dy*cos;
+      drawDollAt(ctx, h.b.def, gx + rx, gy + ry, h.r, h.tilt, { squash: 1 });
+    }
+  }
+
+  /* =========================================================
+     메인 RAF
+     ========================================================= */
+  function loop(ts){
+    requestAnimationFrame(loop);
+    if(!lastTs) lastTs = ts;
+    var dt = (ts - lastTs)/1000;
+    lastTs = ts;
+    if(dt > 0.05) dt = 0.05;
+    if(dt <= 0) dt = 0.016;
+    T += dt;
+    if(currentScreen === 'room'){
+      try { update(dt); drawScene(); }
+      catch(e){ if(!window.__ctRuntimeErr){ window.__ctRuntimeErr = 1; console.error(e); } }
+    }
+  }
+
+  /* =========================================================
+     모달
+     ========================================================= */
+  function openModal(html){
+    modalBody.innerHTML = html;
+    modal.classList.remove('hidden');
+    requestAnimationFrame(function(){ modal.classList.add('on'); });
+    modal.setAttribute('aria-hidden','false');
+  }
+  function closeModal(){
+    modal.classList.remove('on');
+    modal.setAttribute('aria-hidden','true');
+    setTimeout(function(){ modal.classList.add('hidden'); }, 220);
+  }
+  $('modalClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+
+  function openWinModal(def, source){
+    var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
+    openModal(
+      '<div class="win-card">' +
+        '<span class="win-badge">' + (source === 'roll' ? 'ROLL IN!' : 'GOTCHA!') + '</span>' +
+        '<div class="win-art" id="winArt"></div>' +
+        '<h2>' + def.name + '</h2>' +
+        '<div class="stars">' + stars5(def.stars) + '</div>' +
+        '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
+          (S.got[def.id]||1) + '개</div>' +
+        '<p>' + def.desc + '</p>' +
+        '<div class="win-tip">💡 ' + (def.tip || '') + '</div>' +
+        '<div class="win-actions">' +
+          '<button class="btn primary" id="winAgain">한 번 더</button>' +
+          '<button class="btn ghost" id="winDex">도감 보기</button>' +
+        '</div>' +
+      '</div>'
+    );
+    renderDollInto($('winArt').appendChild(document.createElement('canvas')), def.id, 170);
+    $('winAgain').addEventListener('click', closeModal);
+    $('winDex').addEventListener('click', function(){ closeModal(); showScreen('dex'); });
+  }
+
+  function openDetail(def){
+    var owned = S.got[def.id] || 0;
+    var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
+    openModal(
+      '<div class="dex-detail">' +
+        '<div class="dd-art" id="ddArt"></div>' +
+        '<h2>' + (owned ? def.name : '???') + '</h2>' +
+        '<div class="stars">' + stars5(def.stars) + '</div>' +
+        '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
+          ' · 보유 ' + owned + '개</div>' +
+        (owned
+          ? '<p>' + def.desc + '</p><div class="dd-tip">💡 ' + (def.tip || '') + '</div>'
+          : '<p>아직 만나지 못한 인형이에요. ' + machineNameOf(def.id) + '에서 만날 수 있어요.</p>') +
+      '</div>'
+    );
+    var art = $('ddArt');
+    var cv = art.appendChild(document.createElement('canvas'));
+    renderDollInto(cv, def.id, 190);
+    if(!owned) cv.style.filter = 'brightness(.35) grayscale(1)';
+  }
+
+  function machineNameOf(id){
+    for(var i=0;i<MACHINES.length;i++){
+      if(MACHINES[i].pool.some(function(d){ return d.id === id; })) return MACHINES[i].name;
+    }
+    return '뽑기방';
+  }
+
+  /* =========================================================
+     도감
+     ========================================================= */
+  var dexFilter = 'all';
+  function renderDex(){
+    var filters = $('dexFilters');
+    filters.innerHTML = '';
+    var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(
+      MACHINES.map(function(m){ return { id:m.id, label:m.emoji + ' ' + m.short }; })
+    );
+    opts.forEach(function(o){
+      var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
+      b.addEventListener('click', function(){ dexFilter = o.id; renderDex(); });
+      filters.appendChild(b);
+    });
+
+    var list = DOLLS.filter(function(d){
+      if(dexFilter === 'all') return true;
+      if(dexFilter === 'owned') return (S.got[d.id] || 0) > 0;
+      var m = MACHINE_BY[dexFilter];
+      return m && m.pool.indexOf(d) >= 0;
+    });
+    var collected = DOLLS.filter(function(d){ return (S.got[d.id]||0) > 0; }).length;
+    $('dexSummary').textContent = collected + ' / ' + DOLLS.length + ' 모음';
+
+    var grid = $('dexGrid');
+    grid.innerHTML = '';
+    list.forEach(function(d){
+      var ownership = S.got[d.id] || 0;
+      var card = el('div', 'dex-card' + (ownership ? '' : ' locked') +
+        (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
+      card.innerHTML =
+        '<div class="dc-art"></div>' +
+        (ownership ? '<span class="dc-own">×' + ownership + '</span>' : '<span class="dc-lock">🔒</span>') +
+        '<div class="dc-name">' + (ownership ? d.name : '???') + '</div>' +
+        '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>';
+      var art = card.querySelector('.dc-art');
+      art.appendChild(makeThumb(d.id, 96));
+      card.addEventListener('click', function(){ openDetail(d); });
+      grid.appendChild(card);
+    });
+  }
+
+  /* =========================================================
+     식당
+     ========================================================= */
+  function renderMenu(){
+    var grid = $('menuGrid');
+    grid.innerHTML = '';
+    DATA.DINER_MENU.forEach(function(it){
+      var b = el('button', 'menu-card');
+      b.style.setProperty('--tint', it.id === 'ticket' ? '#ffd23f' :
+        (it.id === 'ramen' ? '#ff9a4d' : it.id === 'cutlet' ? '#e08a2b' : '#3fe6ff'));
+      b.innerHTML =
+        '<span class="mc-top"><span class="mc-emoji">' + it.emoji + '</span><b>' + it.name + '</b></span>' +
+        '<small>' + it.desc + '</small>' +
+        '<span class="price">' + it.price + ' 🪙' + (it.kind === 'buff' ? ' · ' + (it.plays||3) + '판' : '') + '</span>';
+      b.disabled = S.coins < it.price;
+      b.addEventListener('click', function(){ buyMenu(it); });
+      grid.appendChild(b);
+    });
+    if($('dinerStats')){
+      $('dinerStats').textContent = '지금까지 깎은 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins + '🪙';
+    }
+    renderChef();
+  }
+
+  function renderChef(){
+    var box = $('chefArt');
+    if(!box) return;
+    if(!box.firstChild){
+      var cv = document.createElement('canvas');
+      box.appendChild(cv);
+      renderDollInto(cv, 'apron_dog', 92);
+    }
+    var line = $('chefLine');
+    if(!line) return;
+    if(S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id]){
+      line.textContent = '그 메뉴 입에 맞으셨어요? ' + DATA.BUFFS[S.buff.id].name + ' 버프가 ' + S.buff.left + '판 남았어요.';
+    } else if(S.coins < 10){
+      line.textContent = '코인이 모자라면 감자 알바 어때요? 45초만 깎으면 바로 벌 수 있어요.';
+    } else {
+      line.textContent = '어서 와요! 오늘은 뭘 드실래요? 특식 먹고 시크릿 인형에 도전해 봐요.';
+    }
+  }
+
+  function buyMenu(it){
+    if(S.coins < it.price){ toast('코인이 모자라요 · 감자 알바로 코인을 벌어 보세요'); return; }
+    S.coins -= it.price;
+    if(it.kind === 'ticket'){
+      S.tickets++;
+      toast('🎟️ 초기화 티켓을 받았어요 · 뽑기방에서 사용');
+    } else {
+      S.buff = { id: it.id, left: it.plays || 3 };
+      toast(DATA.BUFFS[it.id].emoji + ' ' + it.name + ' 완료 · 다음 ' + (it.plays||3) + '판 버프!');
+    }
+    saveProfile(); updateWallet(); renderMenu(); updateHud();
+  }
+
+  /* =========================================================
+     감자 깎기 알바
+     ========================================================= */
+  var POT = {
+    active:false, left:0, timer:null, kind:'normal', peeled:0, total:100,
+    patches:[], x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
+    dragging:false, lastX:0, lastY:0, msg:'', raf:null
+  };
+  function potSize(){
+    var rect = potCanvas.getBoundingClientRect();
+    var W = Math.max(220, Math.round(rect.width));
+    var H = Math.max(160, Math.round(rect.height));
+    var d = Math.min(window.devicePixelRatio || 1, 2);
+    if(potCanvas.width !== Math.round(W*d) || potCanvas.height !== Math.round(H*d)){
+      potCanvas.width = Math.round(W*d); potCanvas.height = Math.round(H*d);
+    }
+    potCtx.setTransform(d,0,0,d,0,0);
+    return { W:W, H:H };
+  }
+
+  function potPath(c, x, y, rx, ry, rot){
+    c.save();
+    c.translate(x, y); c.rotate(rot);
+    c.beginPath();
+    var n = 24;
+    for(var i=0;i<=n;i++){
+      var a = i/n*Math.PI*2;
+      var wob = 1 + 0.055*Math.sin(a*3 + 1.1) + 0.035*Math.cos(a*5 + 0.4);
+      var px = Math.cos(a)*rx*wob, py = Math.sin(a)*ry*wob;
+      if(i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.restore();
+  }
+
+  function newPotato(){
+    var sz = potSize();
+    var r = Math.random();
+    POT.kind = r < 0.12 ? 'rotten' : (r < 0.24 ? 'golden' : 'normal');
+    POT.peeled = 0;
+    POT.complete = false;
+    POT.patches = [];
+    POT.rx = Math.min(sz.W*0.26, 96);
+    POT.ry = POT.rx*0.76;
+    POT.x = sz.W/2 + rnd(-sz.W*0.05, sz.W*0.05);
+    POT.y = sz.H*0.54;
+    POT.rot = rnd(-0.25, 0.25);
+    POT.total = 100;
+    POT.msg = POT.kind === 'rotten' ? '🤢 썩은 감자예요 · 버리기로 치워 주세요'
+            : POT.kind === 'golden' ? '✨ 황금 감자! 끝까지 깎으면 +5 코인'
+            : '🥔 감자를 문질러 껍질을 벗겨 보세요';
+    $('potatoMsg').textContent = POT.msg;
+    $('btnThrow').disabled = POT.kind !== 'rotten';
+    drawPotato(); updatePeelBar();
+  }
+
+  function updatePeelBar(){
+    var pct = POT.kind === 'rotten' ? 0 : Math.min(100, POT.peeled / POT.total * 100);
+    $('peelBar').style.width = pct + '%';
+  }
+
+  function drawPotato(){
+    var sz = potSize();
+    var W = sz.W, H = sz.H, c = potCtx;
+    c.setTransform(Math.min(window.devicePixelRatio||1,2),0,0,Math.min(window.devicePixelRatio||1,2),0,0);
+    c.clearRect(0,0,W,H);
+
+    /* 도마 */
+    var bg = c.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#c58a54'); bg.addColorStop(1,'#9a6435');
+    c.fillStyle = bg; c.fillRect(0,0,W,H);
+    c.save(); c.globalAlpha = 0.18; c.strokeStyle = '#5a3418'; c.lineWidth = 2;
+    for(var i=0;i<7;i++){
+      c.beginPath(); c.moveTo(0, 14 + i*H/7); c.bezierCurveTo(W*0.3, 6+i*H/7, W*0.7, 22+i*H/7, W, 12+i*H/7); c.stroke();
+    }
+    c.restore();
+    /* 접시 그림자 */
+    if(!POT.rx){
+      POT.rx = Math.min(W*0.26, 96); POT.ry = POT.rx*0.76;
+      POT.x = W/2; POT.y = H*0.54; POT.rot = -0.08;
+    }
+    c.save(); c.globalAlpha = 0.22; c.fillStyle = '#3a1c08';
+    c.beginPath(); c.ellipse(W/2, H*0.72, POT.rx*1.12, POT.ry*0.42, 0, 0, 6.2832); c.fill(); c.restore();
+
+    var idle = (!POT.active && POT.peeled === 0 && !POT.complete);
+    var finishing = (!POT.active && POT.complete);
+    if(idle || finishing) c.globalAlpha = 0.78;
+
+    var skin1, skin2, skin3;
+    if(POT.kind === 'golden'){ skin1='#ffe08a'; skin2='#e8b83a'; skin3='#a86a10'; }
+    else if(POT.kind === 'rotten'){ skin1='#9aab56'; skin2='#77843a'; skin3='#4a561f'; }
+    else { skin1='#d9a86a'; skin2='#b8824a'; skin3='#8a5a2a'; }
+
+    /* 감자 몸 */
+    c.save();
+    potPath(c, POT.x, POT.y, POT.rx, POT.ry, POT.rot);
+    c.save();
+    c.translate(POT.x, POT.y); c.rotate(POT.rot);
+    c.translate(-POT.x, -POT.y);
+    /* clip용 경로를 다시 만든다 */
+    c.restore();
+    potPath(c, POT.x, POT.y, POT.rx, POT.ry, POT.rot);
+    var g = c.createRadialGradient(POT.x - POT.rx*0.35, POT.y - POT.ry*0.4, 4, POT.x, POT.y, POT.rx*1.2);
+    g.addColorStop(0, skin1); g.addColorStop(0.6, skin2); g.addColorStop(1, skin3);
+    c.fillStyle = g; c.fill();
+    c.save(); c.clip();
+
+    /* 껍질 벗긴 자리 */
+    POT.patches.forEach(function(p){
+      var fg = c.createRadialGradient(p.x - p.r*0.3, p.y - p.r*0.3, 1, p.x, p.y, p.r);
+      fg.addColorStop(0, POT.kind === 'golden' ? '#fff6c8' : '#f7e6b8');
+      fg.addColorStop(1, POT.kind === 'golden' ? '#e8c470' : '#e0c08a');
+      c.fillStyle = fg;
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+    });
+    /* 감자 눈 */
+    if(POT.kind !== 'golden'){
+      c.globalAlpha = 0.45; c.fillStyle = skin3;
+      [[-0.4,0.1],[-0.1,-0.35],[0.3,0.25],[0.45,-0.15],[0.05,0.4]].forEach(function(q){
+        c.beginPath(); c.ellipse(POT.x + q[0]*POT.rx, POT.y + q[1]*POT.ry, POT.rx*0.045, POT.ry*0.03, 0.4, 0, 6.2832); c.fill();
+      });
+      c.globalAlpha = 1;
+    }
+    /* 썩은 반점 */
+    if(POT.kind === 'rotten'){
+      c.globalAlpha = 0.55; c.fillStyle = '#3a4418';
+      [[-0.3,-0.1],[0.25,0.15],[0.05,-0.35]].forEach(function(q){
+        c.beginPath(); c.arc(POT.x + q[0]*POT.rx, POT.y + q[1]*POT.ry, POT.rx*0.10, 0, 6.2832); c.fill();
+      });
+      c.globalAlpha = 1;
+    }
+    c.restore();
+
+    if(POT.complete){
+      c.save(); c.globalAlpha = 0.9;
+      sparkle(c, POT.x - POT.rx*0.7, POT.y - POT.ry*0.7, 9, '#fff8c0');
+      sparkle(c, POT.x + POT.rx*0.8, POT.y - POT.ry*0.2, 7, '#ffffff');
+      sparkle(c, POT.x - POT.rx*0.2, POT.y + POT.ry*0.7, 6, '#fff0a0');
+      c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+
+  function peelAt(x, y, dist){
+    if(!POT.active || POT.complete || POT.kind === 'rotten') return;
+    var dx = (x - POT.x) / POT.rx, dy = (y - POT.y) / POT.ry;
+    /* 회전 보정 */
+    var cos = Math.cos(-POT.rot), sin = Math.sin(-POT.rot);
+    var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
+    if(rx*rx + ry*ry > 1.02) return;
+    if(POT.patches.length > 90) POT.patches.shift();
+    POT.patches.push({ x:x, y:y, r:POT.rx*0.20 });
+    POT.peeled += Math.min(30, dist) * 0.30 + 0.5;
+    updatePeelBar();
+    drawPotato();
+    if(POT.peeled >= POT.total) completePotato();
+  }
+
+  function completePotato(){
+    POT.complete = true;
+    var gain = POT.kind === 'golden' ? 5 : 1;
+    S.coins += gain;
+    S.potatoTotal++;
+    POT.earned += gain;
+    saveProfile(); updateWallet(); renderMenu();
+    $('potatoMsg').textContent = POT.kind === 'golden' ? '✨ 황금 감자 완성! +5 코인' : '✅ 감자 완성! +1 코인';
+    $('peelBar').style.width = '100%';
+    drawPotato();
+    toast((POT.kind === 'golden' ? '✨ 황금 감자' : '🥔 감자') + ' 완성 · +' + gain + ' 코인');
+    setTimeout(function(){
+      if(POT.active) newPotato();
+    }, 850);
+  }
+
+  function startPotato(){
+    if(POT.active){
+      stopPotato();
+      return;
+    }
+    POT.active = true; POT.left = 45; POT.earned = 0; POT.complete = false;
+    $('btnPotato').textContent = '⏹ 그만두기';
+    $('potatoShift').textContent = '영업 중 · 0:45';
+    newPotato();
+    clearInterval(POT.timer);
+    POT.timer = setInterval(function(){
+      POT.left -= 1;
+      if(POT.left <= 0){ stopPotato(); return; }
+      $('potatoShift').textContent = '영업 중 · 0:' + String(POT.left).padStart(2,'0');
+    }, 1000);
+  }
+  function stopPotato(){
+    if(!POT.active) return;
+    POT.active = false;
+    clearInterval(POT.timer); POT.timer = null;
+    $('btnPotato').textContent = '🥔 알바 시작';
+    $('potatoShift').textContent = '대기 중';
+    $('btnThrow').disabled = true;
+    $('potatoMsg').textContent = POT.earned > 0 ? '이번 알바 수입 +' + POT.earned + ' 🪙' : '알바를 마쳤어요';
+    drawPotato();
+    if(POT.earned > 0) toast('🥔 알바 수입 +' + POT.earned + ' 코인!');
+    POT.active = false;
+    POT.complete = true;
+  }
+
+  function throwPotato(){
+    if(!POT.active) return;
+    if(POT.kind !== 'rotten'){ return; }
+    $('potatoMsg').textContent = '🗑️ 썩은 감자를 버렸어요';
+    toast('🗑️ 썩은 감자를 버렸어요');
+    POT.patches = []; POT.peeled = 0;
+    newPotato();
+  }
+
+  /* 포인터 */
+  function potPoint(e){
+    var r = potCanvas.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return { x:(t.clientX - r.left), y:(t.clientY - r.top) };
+  }
+  potCanvas.addEventListener('pointerdown', function(e){
+    if(!POT.active) return;
+    potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId);
+    POT.dragging = true;
+    var p = potPoint(e); POT.lastX = p.x; POT.lastY = p.y;
+    peelAt(p.x, p.y, 4);
+  });
+  potCanvas.addEventListener('pointermove', function(e){
+    if(!POT.dragging || !POT.active) return;
+    var p = potPoint(e);
+    var dist = Math.hypot(p.x - POT.lastX, p.y - POT.lastY);
+    POT.lastX = p.x; POT.lastY = p.y;
+    if(dist > 1) peelAt(p.x, p.y, dist);
+  });
+  window.addEventListener('pointerup', function(){ POT.dragging = false; });
+
+  /* =========================================================
+     테마
+     ========================================================= */
+  function applyTheme(mode){
+    document.documentElement.setAttribute('data-theme', mode);
+    S.theme = mode; saveProfile();
+    $('themeBtn').textContent = mode === 'light' ? '🌙' : '☀️';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', mode === 'light' ? '#fdf6ff' : '#0a0714');
+  }
+
+  /* =========================================================
+     코인 충전 · 티켓
+     ========================================================= */
+  function tickCoins(){
+    var now = Date.now();
+    var el2 = now - (S.lastCoin || now);
+    if(el2 >= DATA.COIN_REFILL_MS){
+      var cycles = Math.min(30, Math.floor(el2 / DATA.COIN_REFILL_MS));
+      S.lastCoin = (S.lastCoin || now) + cycles*DATA.COIN_REFILL_MS;
+      var gain = Math.min(cycles*DATA.COIN_REFILL_AMOUNT, Math.max(0, DATA.COIN_CAP - S.coins));
+      if(gain > 0){
+        S.coins += gain;
+        toast('🪙 코인 +' + gain + ' 충전됐어요');
+      }
+      saveProfile(); updateWallet();
+    }
+    /* 기계 리필 안내 갱신 */
+    if(currentScreen === 'room'){
+      if(Date.now() - (Store.get('refill:'+S.machine, 0)||0) >= REFILL_MS){
+        fillPit();
+        toast('🕹️ 기계에 새 인형이 채워졌어요');
+        updateHud();
+      } else {
+        updateHud();
+      }
+    }
+  }
+
+  function useTicket(){
+    if(S.tickets <= 0){
+      toast('🎟️ 티켓이 없어요 · 식당에서 35코인으로 살 수 있어요');
+      return;
+    }
+    if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
+    S.tickets--;
+    saveProfile(); updateWallet();
+    fillPit();
+    resetCrane();
+    updateHud();
+    toast('🎟️ 새 판으로 채웠어요! 인형 ' + world.pit.length + '개');
+  }
+
+  /* =========================================================
+     이벤트 연결
+     ========================================================= */
+  function bind(){
+    document.body.addEventListener('click', function(e){
+      var t = e.target.closest('[data-go]');
+      if(t){ showScreen(t.getAttribute('data-go')); }
+    });
+    $('themeBtn').addEventListener('click', function(){
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+      if(currentScreen === 'room') drawScene();
+    });
+    $('btnLeft').addEventListener('click', function(){ claw.tx = claw.x - world.geo.W*0.18; });
+    $('btnRight').addEventListener('click', function(){ claw.tx = claw.x + world.geo.W*0.18; });
+    $('btnGrab').addEventListener('click', function(){ startDrop(); });
+    $('btnTicket').addEventListener('click', useTicket);
+    $('btnDex').addEventListener('click', function(){ showScreen('dex'); });
+    $('btnPotato').addEventListener('click', startPotato);
+    $('btnThrow').addEventListener('click', throwPotato);
+
+    window.addEventListener('keydown', function(e){
+      if(currentScreen !== 'room') return;
+      if(e.key === 'ArrowLeft' || e.key === 'a'){ keys.left = true; e.preventDefault(); }
+      else if(e.key === 'ArrowRight' || e.key === 'd'){ keys.right = true; e.preventDefault(); }
+      else if(e.key === ' ' || e.key === 'Enter'){
+        if(e.target && e.target.tagName === 'BUTTON' && e.target.id !== 'btnGrab') return;
+        e.preventDefault(); startDrop();
+      } else if(e.key === 'Escape'){ closeModal(); }
+    });
+    window.addEventListener('keyup', function(e){
+      if(e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if(e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    });
+    window.addEventListener('resize', function(){
+      if(currentScreen === 'room'){ resize(); }
+      if(currentScreen === 'diner'){ drawPotato(); }
+    });
+    document.addEventListener('visibilitychange', function(){
+      if(!document.hidden) tickCoins();
+    });
+    /* 모달 ESC */
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape') closeModal();
+    });
+  }
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  function init(){
+    applyTheme(S.theme);
+    bind();
+    startBillboard();
+    renderTown();
+    renderMenu();
+    loadMachine();          /* 첫 화면이 마을이어도 기계 상태는 준비 */
+    renderRoomChrome();
+    updateWallet();
+    tickCoins();
+    uiTimer = setInterval(tickCoins, 5000);
+    bannerTimer = setInterval(function(){
+      bannerIndex++;
+      if(currentScreen === 'room') renderBanner(false);
+    }, ROT_MS);
+    /* 도감·방문 기록 */
+    if(!Store.get('firstVisit', 0)){
+      Store.set('firstVisit', Date.now());
+      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 56종을 모아 보세요'); }, 700);
+    }
+    requestAnimationFrame(loop);
+    setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  /* 콘솔·테스트용 최소 공개 API (읽기 위주) */
+  window.ClawTown.game = {
+    state: S,
+    world: world,
+    machines: MACHINES,
+    dolls: DOLLS,
+    drawDollAt: drawDollAt,
+    showScreen: showScreen,
+    startDrop: startDrop,
+    useTicket: useTicket,
+    startPotato: startPotato,
+    buyMenu: buyMenu,
+    potato: POT,
+    get phase(){ return phase; },
+    get claw(){ return claw; }
+  };
+})();

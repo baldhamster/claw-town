@@ -1,0 +1,338 @@
+/* =========================================================
+   physics.js — 인형뽑기 물리 엔진
+   · 등급별 난이도(GRAB_BASE: 노멀·보통·레어·시크릿) 확률
+   · 무게중심·그립 기반 CLUTCH(끌고 가다 놓침) 연출
+   · 출구통 턱(wallH) 가드 — 턱을 넘어 들어온 인형만 획득
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var PHYS = { G: 2400, REST_FLOOR: 0.58, REST_DOLL: 0.62, ITER: 3, SUB: 2 };
+
+  var GRAB_BASE = { easy:0.115, mid:0.095, hard:0.068, secret:0.048 };
+
+  var CLUTCH = {
+    slipNear: 0.17, slipFar: 0.34, slipJitter: 0.07,
+    slipMin: 0.13, minCarryPx: 22,
+    stressHold: 0.78,
+    momentum: 0.36,
+    throwBase: 24, throwDist: 20
+  };
+
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function uid(){ return Math.random().toString(36).slice(2, 10); }
+
+  function grabChance(def, off){
+    var base = GRAB_BASE[def.grade] || 0.06;
+    return clamp(base - off * 1.30, 0.003, 0.25);
+  }
+
+  function World(){
+    this.geo = {
+      W: 320, H: 420, railY: 40, floorY: 380, baseR: 26, pitL: 80, pitR: 300,
+      chute: { x0: 6, x1: 62, yTop: 300, yBot: 380, wallH: 60, wallTop: 320 },
+      padX: 6, prongLen: 38, maxDropY: 300
+    };
+    this.pit = [];
+    this.dropping = [];
+    this.flung = [];
+    this.simQuiet = false;
+  }
+
+  World.prototype.resize = function(W, H){
+    var oW = this.geo.W, oH = this.geo.H;
+    this.geo.W = Math.max(220, W); this.geo.H = Math.max(220, H);
+    this.computeGeo();
+    if(this.pit.length){
+      for(var i=0;i<this.pit.length;i++){
+        var b = this.pit[i];
+        b.x = clamp(b.x / oW * this.geo.W, this.geo.pitL + b.r*0.5, this.geo.pitR - b.r*0.5);
+        b.y = clamp(b.y / oH * this.geo.H, this.geo.railY + 20, this.geo.floorY - b.r*0.5);
+      }
+      this.settle(30);
+    }
+  };
+
+  World.prototype.computeGeo = function(){
+    var W = this.geo.W, H = this.geo.H;
+    var padX = clamp(W*0.02, 5, 14);
+    var wChute = clamp(W*0.175, 48, 90);
+    var floorY = H - clamp(H*0.07, 12, 34);
+    var railY = clamp(H*0.10, 24, 60);
+    var chuteTop = floorY - clamp(H*0.24, 84, 132);
+    this.geo.padX = padX;
+    this.geo.railY = railY;
+    this.geo.floorY = floorY;
+    this.geo.chute = { x0: padX + 4, x1: padX + 4 + wChute, yTop: chuteTop, yBot: floorY };
+    this.geo.pitL = this.geo.chute.x1;
+    this.geo.pitR = W - padX;
+    this.geo.baseR = clamp(Math.min(W*0.096, (this.geo.pitR - this.geo.pitL)/4.7), 15, 40);
+    var chuteH = this.geo.chute.yBot - this.geo.chute.yTop;
+    /* 출구통 오른쪽 칸막이 — 인형 지름 2개 높이의 단단한 유리벽.
+       바닥을 굴러온 인형은 여기 막히고, 집게가 턱 위까지 들어 올려
+       통 위에서 떨어뜨린 인형만 획득된다. */
+    var wallH = clamp(this.geo.baseR*4.10, 52, Math.max(52, chuteH*1.15));
+    this.geo.chute.wallH = wallH;
+    this.geo.chute.wallTop = this.geo.chute.yBot - wallH;
+    this.geo.prongLen = this.geo.baseR*1.55;
+    this.geo.maxDropY = floorY - this.geo.baseR*2.45;
+  };
+
+  World.prototype.bodyR = function(def){ return this.geo.baseR * (def ? def.size : 1); };
+
+  World.prototype.newBody = function(def){
+    return { uid: uid(), id: def.id, def: def, x: 0, y: 0, vx: 0, vy: 0,
+             ang: rnd(-0.25, 0.25), av: rnd(-1, 1), r: this.bodyR(def),
+             held: false, asleep: false, rest: 0, touched: false, inChute: false,
+             chuteOverWall: false, camT: 0 };
+  };
+
+  /* 3겹으로 인형을 깐다 — 깊은 곳일수록 레어가 잘 나온다 */
+  World.prototype.makePit = function(pickType, target){
+    this.pit = [];
+    var n = target || 12;
+    var order = [];
+    for(var i=0;i<n;i++) order.push(pickType(1 - i/n));
+    var per = Math.ceil(n/3), idx = 0;
+    for(var layer=0; layer<3 && idx<n; layer++){
+      var cnt = Math.min(per, n-idx);
+      var lr = this.geo.baseR*1.02;
+      var left = this.geo.pitL + lr*1.25;
+      var right = this.geo.pitR - lr*1.25;
+      var stepx = cnt>1 ? (right-left)/(cnt-1) : 0;
+      for(var q=0; q<cnt; q++){
+        var def = order[idx];
+        var b = this.newBody(def);
+        var rr = b.r;
+        b.x = left + q*stepx + (layer%2 ? stepx*0.25 : 0) + rnd(-4,4);
+        b.x = clamp(b.x, this.geo.pitL + rr*1.30, this.geo.pitR - rr*0.75);
+        b.y = this.geo.floorY - rr*0.96 - layer*rr*2.9;
+        this.pit.push(b); idx++;
+      }
+    }
+    this.settle(120);
+  };
+
+  World.prototype.newBodyAt = function(def, x, y){
+    var b = this.newBody(def);
+    b.x = x; b.y = y;
+    return b;
+  };
+
+  World.prototype.wake = function(b){ if(b){ b.asleep = false; b.rest = 0; } };
+
+  World.prototype.physStep = function(h){
+    var i, b, g = this.geo, self = this;
+    for(i=0;i<this.pit.length;i++){
+      b = this.pit[i];
+      if(b.held || b.asleep) continue;
+      b.vy += PHYS.G*h;
+      b.x += b.vx*h; b.y += b.vy*h;
+      b.av = clamp(b.av, -11, 11);
+      b.ang += b.av*h;
+      if(b.ang > 1.05){ b.ang = 1.05; if(b.av > 0) b.av *= -0.42; }
+      if(b.ang < -1.05){ b.ang = -1.05; if(b.av < 0) b.av *= -0.42; }
+      b.vx *= 0.9994; b.vy *= 0.999; b.av *= 0.9975;
+      if(b.camT > 0) b.camT -= h;
+    }
+    for(var it=0; it<PHYS.ITER; it++){
+      for(i=0;i<this.pit.length;i++){
+        var a = this.pit[i];
+        if(a.held) continue;
+        for(var j=i+1;j<this.pit.length;j++){
+          var c2 = this.pit[j];
+          if(c2.held) continue;
+          if(a.asleep && c2.asleep) continue;
+          this.collide(a, c2);
+        }
+      }
+      for(i=0;i<this.pit.length;i++){ if(!this.pit[i].held) this.bound(this.pit[i]); }
+    }
+    /* 잠들기 */
+    for(i=0;i<this.pit.length;i++){
+      b = this.pit[i];
+      if(b.held){ b.rest = 0; continue; }
+      var supported = (b.y > g.floorY - b.r*1.5);
+      if(!supported){
+        for(var q=0;q<this.pit.length && !supported;q++){
+          var o = this.pit[q];
+          if(o === b) continue;
+          if(Math.hypot(o.x-b.x, o.y-b.y) < (b.r+o.r)*1.06) supported = true;
+        }
+      }
+      var sp = Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.av)*b.r*0.5;
+      if(supported && sp < 44){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
+      if(b.rest > 0.45){ b.asleep = true; b.vx = 0; b.vy = 0; b.av = 0; }
+    }
+  };
+
+  World.prototype.collide = function(a, b){
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var minD = (a.r + b.r) * 0.94;
+    var d2 = dx*dx + dy*dy;
+    if(d2 > minD*minD || d2 < 0.0001) return;
+    var d = Math.sqrt(d2), nx = dx/d, ny = dy/d;
+    var pen = minD - d;
+    var wa = a.asleep ? 3.0 : 1, wb = b.asleep ? 3.0 : 1;
+    var ma = a.r*a.r*wa, mb = b.r*b.r*wb, tot = ma+mb;
+    a.x -= nx*pen*(mb/tot)*0.75; a.y -= ny*pen*(mb/tot)*0.75;
+    b.x += nx*pen*(ma/tot)*0.75; b.y += ny*pen*(ma/tot)*0.75;
+    var rvx = b.vx-a.vx, rvy = b.vy-a.vy;
+    var vn = rvx*nx + rvy*ny;
+    if(vn < 0){
+      var e = PHYS.REST_DOLL;
+      var jimp = -(1+e)*vn/(1/ma + 1/mb);
+      a.vx -= jimp*nx/ma; a.vy -= jimp*ny/ma;
+      b.vx += jimp*nx/mb; b.vy += jimp*ny/mb;
+      var tx = -ny, ty = nx;
+      var vt = rvx*tx + rvy*ty;
+      var jt = -vt*0.11/(1/ma + 1/mb);
+      a.vx -= jt*tx/ma; a.vy -= jt*ty/ma;
+      b.vx += jt*tx/mb; b.vy += jt*ty/mb;
+      a.av -= jt*1.8/(ma*a.r); a.av = clamp(a.av, -11, 11);
+      b.av += jt*1.8/(mb*b.r); b.av = clamp(b.av, -11, 11);
+      /* 곡면 캠버 — 봉우리에 떨어지면 옆으로 굴러 떨어진다 */
+      if(vn < -45){
+        var mv = null, ovr = null;
+        if(ny > 0.40 && Math.abs(nx) < 0.72){ mv = a; ovr = b; }
+        else if(ny < -0.40 && Math.abs(nx) < 0.72){ mv = b; ovr = a; }
+        if(mv && !mv.held && !(mv.camT > 0)){
+          mv.camT = 0.06;
+          var central = 1 - Math.abs(nx)/0.72;
+          var sd = Math.sign(mv.vx);
+          if(Math.abs(mv.vx) < 30){
+            sd = (mv.x < (this.geo.pitL+this.geo.pitR)/2) ? -1 : 1;
+            if(Math.random() < 0.35) sd = -sd;
+          }
+          var kick = Math.min(150, -vn*0.16) * (0.35 + 0.65*central);
+          mv.vx += sd*kick; mv.av += sd*kick/mv.r*0.55;
+          mv.av = clamp(mv.av, -11, 11);
+          if(!ovr.held){ ovr.vx -= sd*kick*0.16; if(kick > 90){ this.wake(ovr); ovr.touched = true; } }
+        }
+      }
+      if(vn < -60 && !this.simQuiet){ a.touched = true; b.touched = true; }
+      if(vn < -18 || pen > 2.0){ this.wake(a); this.wake(b); }
+    }
+  };
+
+  World.prototype.bound = function(b){
+    var ch = this.geo.chute, g = this.geo;
+    if(b.asleep) return;
+    if(b.x + b.r*0.90 > g.pitR){ b.x = g.pitR - b.r*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
+    if(b.y - b.r*0.9 < g.railY + 6){ b.y = g.railY + 6 + b.r*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
+    /* 출구통 턱 — 아래에서 굴러오면 막히고, 턱 위를 넘어오면 들어간다 */
+    if(!b.inChute){
+      var overLip = (b.y < ch.wallTop);
+      if(!overLip && b.x - b.r*0.90 < ch.x1){
+        b.x = ch.x1 + b.r*0.90;
+        if(b.vx < 0) b.vx = -b.vx*0.38;
+      } else if(overLip && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
+        b.inChute = true;
+        b.chuteOverWall = true;
+        return;
+      }
+    }
+    var fy = g.floorY - b.r*0.93;
+    if(b.y > fy){
+      b.y = fy;
+      if(b.vy > 0){
+        b.vy = -b.vy*PHYS.REST_FLOOR;
+        if(Math.abs(b.vy) < 26) b.vy = 0;
+        b.vx *= 0.94;
+        b.av = lerp(b.av, b.vx/(b.r), 0.38);
+      }
+    }
+    if(b.y > g.floorY + 40){ b.y = g.floorY - b.r*3; b.vx=0; b.vy=0; }
+    if(b.x < g.pitL - 40){ b.x = g.pitL + b.r*1.4; b.vx=0; }
+    if(b.x > g.pitR + 40){ b.x = g.pitR - b.r; b.vx=0; }
+  };
+
+  World.prototype.settle = function(iter){
+    iter = iter || 60;
+    this.simQuiet = true;
+    for(var i=0;i<iter;i++){
+      this.physStep(1/60);
+      for(var k=0;k<this.pit.length;k++){
+        var b = this.pit[k];
+        if(b.inChute || b.y > this.geo.floorY + 6){
+          b.inChute = false;
+          b.x = this.geo.pitL + (this.geo.pitR-this.geo.pitL)*rnd(0.22,0.78);
+          b.y = this.geo.floorY - b.r*3.2;
+          b.vx = 0; b.vy = 0;
+        }
+      }
+    }
+    for(var t=0;t<this.pit.length;t++){
+      var bb = this.pit[t];
+      bb.touched = false; bb.inChute = false;
+      bb.vx = 0; bb.vy = 0; bb.av = 0; bb.rest = 0; bb.asleep = true;
+    }
+    this.simQuiet = false;
+  };
+
+  World.prototype.findContact = function(x){
+    var best = null, bestTop = 1e9;
+    for(var i=0;i<this.pit.length;i++){
+      var b = this.pit[i];
+      if(b.held) continue;
+      if(Math.abs(b.x - x) > b.r * 0.92) continue;
+      var top = b.y - b.r*0.92;
+      if(top < bestTop){ bestTop = top; best = b; }
+    }
+    return best ? { b: best, top: bestTop } : null;
+  };
+
+  /* 통에 들어간 인형 회수 — 턱을 넘어 들어온 것만 획득 */
+  World.prototype.collectChute = function(){
+    var self = this, won = [];
+    if(this.simQuiet) return won;
+    for(var i=this.pit.length-1;i>=0;i--){
+      var b = this.pit[i];
+      if(!b.inChute) continue;
+      if(!b.touched || !b.chuteOverWall){
+        b.inChute = false; b.chuteOverWall = false;
+        b.x = this.geo.pitL + (this.geo.pitR-this.geo.pitL)*rnd(0.3,0.7);
+        b.y = this.geo.floorY - b.r*3.0;
+        b.vx = 0; b.vy = 0; b.touched = false;
+        continue;
+      }
+      this.pit.splice(i,1);
+      won.push(b);
+    }
+    return won;
+  };
+
+  World.prototype.serialize = function(){
+    return {
+      v: 1,
+      list: this.pit.map(function(b){
+        return { id: b.id, x: +(b.x/this.geo.W).toFixed(4), y: +(b.y/this.geo.H).toFixed(4),
+                 a: +(b.ang||0).toFixed(3) };
+      }, this)
+    };
+  };
+
+  World.prototype.load = function(data, byId){
+    if(!data || !data.list) return false;
+    var g = this.geo, self = this;
+    this.pit = [];
+    data.list.forEach(function(it){
+      var def = byId[it.id];
+      if(!def) return;
+      var b = self.newBody(def);
+      b.x = it.x * g.W; b.y = it.y * g.H; b.ang = it.a || 0;
+      self.pit.push(b);
+    });
+    if(!this.pit.length) return false;
+    this.settle(40);
+    return true;
+  };
+
+  window.ClawTown = window.ClawTown || {};
+  window.ClawTown.physics = {
+    World: World, PHYS: PHYS, GRAB_BASE: GRAB_BASE, CLUTCH: CLUTCH,
+    grabChance: grabChance, clamp: clamp, lerp: lerp, rnd: rnd
+  };
+})();

@@ -1,0 +1,144 @@
+# 클로 타운 · 오리지널 인형뽑기 (Claw Town Original)
+
+오리지널 봉제인형 **56종**을 모으는 인형뽑기 마을 게임입니다.
+앞서 만든 개인용 인형뽑기에서 **조작감(등급별 집게 확률·끌고 가다 놓치기·출구통 턱 가드)** 과 고양이·햄스터 11종 아트만 이어받고, 나머지는 전부 새로 만들었습니다.
+**저작권 캐릭터는 한 종도 포함하지 않습니다.**
+
+▶ **바로 플레이: https://baldhamster.github.io/claw-town/**
+
+- 순수 정적 HTML/CSS/JS — 빌드 없이 `index.html`을 열거나 그대로 호스팅하면 됩니다.
+- 기계 6대 × 인형 56종, 마을 지도, 식당(물·라면·돈까스·초기화 티켓), 감자 깎기 알바
+- 다크 / 라이트 테마, 모바일·데스크톱 반응형
+- 10분마다 기계 리필 + 🎟️ 초기화 티켓, 28회 연속 놓침 확정 뽑기
+- 30초 회전 마을 전광판 + 기계별 배너 슬롯
+- `localStorage` 네임스페이스 `claw_town_orig_v1:` + 교체 가능한 `STORAGE_ADAPTER`
+
+## 실행
+
+```bash
+git clone https://github.com/baldhamster/claw-town.git
+cd claw-town
+python3 -m http.server 8080
+# http://localhost:8080
+```
+
+`index.html`을 파일로 직접 열어도 됩니다(외부 요청·모듈 없음).
+
+## 배포
+
+빌드 명령·환경 변수 없이 저장소 루트를 그대로 올리면 끝입니다.
+
+- **GitHub Pages**: `main` 브랜치 루트(`/`)에서 서빙 중 → https://baldhamster.github.io/claw-town/
+- Netlify/Vercel: 프로젝트 루트를 이 저장소로, 빌드 커맨드는 비워 두고 publish 디렉터리를 `.`로
+
+## 파일 구조
+
+```
+claw-town/
+├─ index.html            화면 마크업 (마을·뽑기방·식당·도감)
+├─ favicon.svg
+├─ css/app.css           테마 변수 · 레이아웃 · 반응형
+└─ js/
+   ├─ storage.js         STORAGE_ADAPTER (localStorage 드라이버 + 교체 지점)
+   ├─ data.js            인형 56종 · 기계 6대 · 식당 메뉴 · 전광판
+   ├─ art-kit.js         봉제인형 드로잉 키트 (그라에이션·털·눈·날개·장식)
+   ├─ art-cats.js        이어받은 고양이·햄스터 11종 아트 (원본 그대로)
+   ├─ art-m2.js          아기 동물원관 8종
+   ├─ art-m3.js          분식·디저트 요정관 8종
+   ├─ art-m4.js          날씨·밤하늘관 8종
+   ├─ art-m5.js          화분·숲속관 8종
+   ├─ art-m6.js          마을 시크릿 12종 + 삼색고양이
+   ├─ physics.js         인형 물리 · 등급별 확률 · 출구통 턱(wallH) 가드
+   └─ game.js            화면·경제·집게 단계·식당·도감·전광판
+```
+
+## 조작
+
+| 동작 | 입력 (모바일) | 입력 (데스크톱) |
+|---|---|---|
+| 집게 좌우 | ◀ ▶ 버튼 | ← → / A D |
+| 뽑기 | **뽑기** 버튼 | Space / Enter |
+| 끌고 가다 그 자리에 세우기 | 출구로 이동 중 **뽑기** 두 번 | Space 두 번 |
+
+- 한 판 1코인. 10분마다 코인 +8(최대 60), 기계 인형 12개 리필.
+- 28회 연속 놓치면 다음 뽑기는 무조건 성공(집게가 가장 가까운 인형 위로 이동).
+- 같은 인형을 또 뽑으면 등급별 코인으로 자동 교환(노멀 3 · 보통 5 · 레어 8 · 시크릿 15).
+
+## 인형 56종
+
+### 🐱 고양이·햄스터관 (12)
+맹이 · 랙돌 · 아비시니안 · 샴 · 턱시도고양이 · 치즈고양이 · **모냥(삼색고양이, 신작)** · 로보로보스키 · 세피아 밴디드 · 블랙 도미넌트 · 정글리안 · 푸딩
+
+### 🐾 아기 동물원관 (8)
+유자 카피바라 · 아기 수달 · 비숑 · 레서판다 · 아기 알파카 · 쿼카 · 사막여우 · 아기 물범
+
+### 🍙 분식·디저트 요정관 (8)
+슈크림 붕어빵 · 팥 붕어빵 · 삼각김밥 병아리 · 딸기생크림 케이크 곰 · 떡꼬치 · 메론소다 개구리 · 계란말이 강아지 · 타코야끼 문어
+
+### ☁️ 날씨·밤하늘관 (8)
+졸린 구름양 · 별사탕 유령 · 반달 고양이 · 번개 아기용 · 무지개 해파리 · **오로라 여우(시크릿)** · 눈사람 토끼 · 태양 사자
+
+### 🪴 화분·숲속관 (8)
+선인장 곰돌이 · 버섯 모자 고슴도치 · 네잎클로버 토끼 · 튤립 오리 · 도토리 다람쥐 · 솔방울 부엉이 · 이끼 개구리 · **벚꽃 사슴(시크릿)**
+
+### 🌟 마을 시크릿·오리지널관 (12)
+**황금감자 요정** · **집게 너구리 사장님** · 왕감자 인형 · 전광판 꼬마로봇 · 식당 앞치마 강아지 · **코인 요정** · 별빛 유니콘 · 달빛 토끼 · 모찌 아기곰 · 딸기우유 고양이 · 꿀벌 코기 · **무지개 알파카**
+
+## 저장소 · 외부 DB 연결
+
+모든 키는 `claw_town_orig_v1:` 아래에 저장됩니다(프로필/기계별 인형 배치/리필 시각).
+
+```js
+// 저장된 값 읽기/쓰기
+const st = window.ClawTown.storage;
+st.get('profile', {});       // { coins, tickets, pity, got:{...}, theme, buff, ... }
+st.set('profile', next);
+st.get('pit:m1', null);      // { v:1, list:[{id,x,y,a}, ...] }
+```
+
+외부 DB(Supabase/Firebase)로 옮길 때는 **드라이버만 교체**합니다.
+
+```js
+// 예: Supabase를 붙인 동기 캐시 드라이버 (앱은 localStorage를 먼저 읽고,
+//     서버 동기화는 백그라운드에서 처리)
+import { createClient } from '@supabase/supabase-js';
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const cache = {};
+const SupaDriver = {
+  get: (k) => cache[k] ?? localStorage.getItem('mirror:' + k),
+  set: (k, v) => {
+    cache[k] = v;
+    localStorage.setItem('mirror:' + k, v);
+    sb.from('claw_town_saves').upsert({ key: k, value: JSON.parse(v) }); // 비동기
+    return true;
+  },
+  remove: (k) => { delete cache[k]; localStorage.removeItem('mirror:' + k); },
+  keys: () => Object.keys(cache)
+};
+window.ClawTown.storage.useDriver(SupaDriver);
+// 앱 시작 시 서버에서 받아 cache를 채우면 이후 읽기가 즉시 반영됩니다.
+```
+
+`storage.js`의 `exportAll()` / `importAll()`로 백업·이사도 가능합니다.
+
+## 콘텐츠 추가
+
+1. `js/data.js`의 `DOLLS`에 한 줄 추가 (`id`, `name`, `grade`, `stars`, `weight`, `size`, `grip`, `cog`, `c` 팔레트, `desc`, `tip`).
+2. 같은 `id`로 `js/art-m*.js`에 `ART.<id> = function(c, col){ ... }` 아트를 추가.
+   좌표계는 반지름 1 기준, 몸이 `-0.9 ~ 1.0` 안에 들어오게 그립니다. `col.sil`일 때는 실루엣 팔레트가 들어오므로 디테일을 생략합니다.
+3. 기계에 넣으려면 `MACHINES[].dolls` 배열에 `id`를 추가.
+4. 전광판 문구는 `BILLBOARD_SLIDES`, 기계 배너는 `MACHINES[].banners`, 식당 메뉴는 `DINER_MENU`.
+
+## 검증
+
+개발용 검증 스크립트(`test/`, Playwright headless Chromium)는 이 공개 저장소에는 포함하지 않았습니다.
+
+확인 항목: 콘솔/페이지 오류 0, 인형 56종·기계 6대, 6대 모두 렌더·리필, 뽑기 단계·놓침·확정 뽑기, 2연타 정지,
+초기화 티켓, 식당 구매·버프, 감자 알바(+코인), 도감 56장, 다크/라이트, 전광판·기계 배너 30초 회전, 새로고침 후 저장 유지.
+
+## 저작권
+
+- 인형 56종은 모두 이 프로젝트를 위해 새로 그린 오리지널 캐릭터입니다. 특정 애니메이션·게임의 기존 캐릭터를 쓰지 않습니다.
+- 고양이·햄스터 11종 아트는 앞서 만든 개인용 인형뽑기 미니앱에서 가져왔습니다(해당 아트도 오리지널).
+- 사운드·외부 폰트·이미지 파일을 쓰지 않아 오프라인에서도 그대로 동작합니다.
