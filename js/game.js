@@ -1658,7 +1658,7 @@
     g.addColorStop(0, sk.s1); g.addColorStop(.55, sk.s2); g.addColorStop(1, sk.s3);
     c.fillStyle = g; c.fill();
     /* 윤곽 — 도마 위에서 또렷하게 */
-    c.strokeStyle = sk.outline; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = sk.outline; c.lineWidth = 1.8; c.lineJoin = 'round'; c.stroke();
 
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
 
@@ -1951,6 +1951,18 @@
     if(POT.raf){ cancelAnimationFrame(POT.raf); POT.raf = null; }
     POT.lastT = 0;
   }
+  /* 떨어진 껍질은 감자 옆 빈 자리에 쌓인다 */
+  function landPeel(f){
+    var side = Math.random() < 0.5 ? -1 : 1;
+    var x = f.x;
+    if(Math.abs(x - POT.x) < POT.rx*1.02) x = POT.x + side*POT.rx*(1.02 + Math.random()*0.55);
+    var H = potCanvas.getBoundingClientRect().height;
+    POT.pile.push({
+      x: x, y: H*0.70 + Math.random()*H*0.055,
+      r: (f.r || 4)*1.05, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.35)'
+    });
+  }
+
   function updateFx(dt){
     var boardY = potCanvas.getBoundingClientRect().height * 0.735;
     for(var i=POT.fx.length-1; i>=0; i--){
@@ -1960,26 +1972,13 @@
       f.x += f.vx*dt*0.06;
       f.y += f.vy*dt*0.06;
       f.rot += f.vr*dt;
-      if(f.y > boardY){
-        f.y = boardY;
-        f.vy *= -0.12;
-        f.vx *= 0.4;
-        if(!f.crumb && POT.pile.length < 60){
-          POT.pile.push({
-            x: f.x + (Math.random()-0.5)*6, y: f.y + Math.random()*4,
-            r: f.r*1.05, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.35)'
-          });
-          POT.fx.splice(i,1);
-          continue;
-        }
+      if(f.y > boardY && !f.crumb && POT.pile.length < 70){
+        landPeel(f);
+        POT.fx.splice(i,1);
+        continue;
       }
       if(f.life <= 0){
-        if(!f.crumb && POT.pile.length < 60){
-          POT.pile.push({
-            x: f.x, y: Math.min(f.y, boardY + 4),
-            r: f.r*1.05, rot: f.rot, col: f.col, hi: 'rgba(255,255,255,.35)'
-          });
-        }
+        if(!f.crumb && POT.pile.length < 70) landPeel(f);
         POT.fx.splice(i,1);
       }
     }
