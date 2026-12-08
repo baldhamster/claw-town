@@ -8,7 +8,7 @@
 <title>클로 타운 · 인형 뽑기 마을</title>
 <meta name="description" content="기계 6대의 인형 뽑기방과 마을 식당, 감자 깎기 알바가 있는 작은 마을 게임. 마을 친구 56명을 모아 보세요." />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=20261208b" />
+<link rel="stylesheet" href="css/app.css?v=20261208c" />
 </head>
 <body>
 <header class="topbar">
@@ -109,7 +109,7 @@
       </div>
 
       <!-- ── 인형 뽑기방 ── -->
-      <button class="shop shop-claw" type="button" data-go="room" data-place="clawroom" aria-label="인형 뽑기방 들어가기">
+      <button class="shop shop-claw" type="button" data-go="lobby" data-place="clawroom" aria-label="인형 뽑기방 들어가기">
         <span class="shop-art" aria-hidden="true">
           <svg viewBox="0 0 180 190">
             <defs>
@@ -351,11 +351,25 @@
     </div>
   </section>
 
-  <!-- ================= 뽑기방 ================= -->
-  <section id="screen-room" class="screen">
+  <!-- ================= 뽑기방 로비 ================= -->
+  <section id="screen-lobby" class="screen">
     <div class="room-head">
       <button class="back" data-go="town">← 마을</button>
-      <div class="machine-tabs" id="machineTabs" role="tablist"></div>
+      <h2 class="screen-title">인형 뽑기방</h2>
+      <span class="diner-sub" id="lobbySub">기계 6대 · 마을 친구 56명</span>
+    </div>
+    <div class="lobby-lead">
+      <b>어느 기계부터 돌려 볼까요?</b>
+      <small>기계마다 나오는 친구가 달라요. 10분마다 새 인형이 채워져요.</small>
+    </div>
+    <div class="lobby-grid" id="lobbyGrid"></div>
+  </section>
+
+  <!-- ================= 뽑기 화면 ================= -->
+  <section id="screen-room" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="lobby">← 뽑기방</button>
+      <span class="room-sub" id="roomSub"></span>
       <button class="back ghost" data-go="dex">📖 도감</button>
     </div>
 
@@ -414,64 +428,56 @@
     </div>
   </section>
 
-  <!-- ================= 식당 ================= -->
+  <!-- ================= 식당 입구 ================= -->
   <section id="screen-diner" class="screen">
     <div class="room-head">
       <button class="back" data-go="town">← 마을</button>
-      <h2 class="screen-title">🍜 마을 식당</h2>
-      <span class="diner-sub">한 끼 먹으면 집게가 힘을 내요</span>
+      <h2 class="screen-title">마을 식당</h2>
+      <span class="diner-sub" id="dinerSub">오늘은 어떻게 할까요?</span>
     </div>
 
-    <div class="diner-grid">
-      <div class="panel menu-panel">
-        <h3>오늘의 메뉴</h3>
-        <div class="menu-grid" id="menuGrid"></div>
-        <p class="menu-note">음식 버프는 <b>3판</b> 동안 유지돼요. 뽑기를 시작할 때마다 1판씩 줄어요.</p>
-        <p class="diner-stats" id="dinerStats"></p>
-      </div>
+    <div class="diner-choose">
+      <button class="choice guest" type="button" data-go="menu">
+        <span class="choice-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96">
+            <ellipse cx="48" cy="80" rx="30" ry="6" fill="rgba(90,50,20,.16)"/>
+            <path d="M18 48h60a30 24 0 0 1-30 26 30 24 0 0 1-30-26z" fill="#fff8ec" stroke="#8a4f56" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M14 45h68" stroke="#8a4f56" stroke-width="3.4" stroke-linecap="round"/>
+            <ellipse cx="48" cy="45" rx="26" ry="6" fill="#ffd08a" stroke="#8a4f56" stroke-width="2.2"/>
+            <path d="M36 58h24" stroke="#e8b06a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M40 34c0-7 7-7 7-14M56 34c0-7 7-7 7-14" fill="none" stroke="#ff9ec6" stroke-width="3" stroke-linecap="round"/>
+            <path d="M70 30l10-8" stroke="#b98a63" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="choice-body">
+          <b>손님으로 밥 먹기</b>
+          <small>오늘의 메뉴 한 그릇으로 집게에 힘을 더해요</small>
+          <span class="choice-tags"><span>물</span><span>라면</span><span>돈까스</span><span>티켓</span></span>
+        </span>
+      </button>
 
-      <div class="panel potato-panel">
-        <h3>
-          <span class="sec-ico pot-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12.5 4.2c4.6-.6 8 2.6 8 6.8 0 4.4-3.6 8.8-8.6 8.8-4.4 0-7.4-3-7.4-7.2 0-4.4 3.4-7.8 8-8.4z" fill="#d8a86a" stroke="#8a5a2a" stroke-width="1.4"/>
-              <circle cx="9.6" cy="11.4" r=".9" fill="#8a5a2a"/><circle cx="14" cy="15.6" r=".9" fill="#8a5a2a"/>
-            </svg>
-          </span>
-          감자 깎기 알바 <em id="potatoShift">대기 중</em>
-        </h3>
-        <div class="potato-stage">
-          <canvas id="potato" aria-label="감자 깎기 미니게임"></canvas>
-          <div class="potato-msg" id="potatoMsg">알바를 시작하면 감자가 나와요</div>
-        </div>
-        <div class="potato-bar"><i id="peelBar"></i></div>
-        <div class="potato-actions">
-          <button class="btn primary" id="btnPotato">
-            <span class="btn-ico" aria-hidden="true">
-              <svg class="ico-start" viewBox="0 0 24 24">
-                <path d="M12.4 4.6c4.2-.5 7.2 2.4 7.2 6.2 0 4-3.3 8-7.8 8-4 0-6.7-2.7-6.7-6.5 0-4 3-7.1 7.3-7.7z" fill="#ffe0b0" stroke="#8a5a2a" stroke-width="1.4"/>
-                <circle cx="10" cy="11" r=".9" fill="#8a5a2a"/><circle cx="14" cy="11" r=".9" fill="#8a5a2a"/>
-                <path d="M10.6 13.4c1 .8 2.2.8 3.2 0" fill="none" stroke="#8a5a2a" stroke-width="1.1" stroke-linecap="round"/>
-              </svg>
-              <svg class="ico-stop" viewBox="0 0 24 24">
-                <rect x="6" y="6" width="12" height="12" rx="3.5" fill="#fff3e2" stroke="#8a5a2a" stroke-width="1.6"/>
-              </svg>
-            </span>
-            <span id="btnPotatoLabel">알바 시작</span>
-          </button>
-          <button class="btn ghost" id="btnThrow" disabled>
-            <span class="btn-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M5.6 7.6h12.8l-1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8z" fill="#e8c9a4" stroke="#8a5a2a" stroke-width="1.5" stroke-linejoin="round"/>
-                <path d="M4.2 7.4h15.6M9.4 7.2V5.4a1.4 1.4 0 0 1 1.4-1.4h2.4a1.4 1.4 0 0 1 1.4 1.4v1.8" fill="none" stroke="#8a5a2a" stroke-width="1.5" stroke-linecap="round"/>
-                <path d="M10.4 11v6M13.6 11v6" stroke="#8a5a2a" stroke-width="1.3" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <span>버리기</span>
-          </button>
-        </div>
-        <p class="menu-note">감자를 끝까지 깎으면 <b>+1 코인</b>, 황금 감자는 <b>+5 코인</b>! 썩은 감자는 버려 주세요.</p>
-      </div>
+      <button class="choice work" type="button" data-go="work">
+        <span class="choice-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96">
+            <ellipse cx="48" cy="80" rx="30" ry="6" fill="rgba(90,50,20,.16)"/>
+            <rect x="16" y="54" width="64" height="22" rx="8" fill="#e6b273" stroke="#8a4f56" stroke-width="3"/>
+            <path d="M30 62h36" stroke="#b8863f" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M40 52c8-2 18-8 24-16" stroke="#8a4f56" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M60 26c6-6 12-4 12 2s-6 10-10 8-4-6-2-10z" fill="#d8a86a" stroke="#8a5a2a" stroke-width="2.6"/>
+            <circle cx="65" cy="29" r="1.6" fill="#5a3a18"/><circle cx="71" cy="33" r="1.6" fill="#5a3a18"/>
+            <path d="M64 35c1.6 1.4 3.4 1.4 5 0" fill="none" stroke="#5a3a18" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M30 44c4-2 6-8 4-12" fill="none" stroke="#c98a5a" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="28" cy="50" r="2.2" fill="#c98a5a"/>
+            <path d="M60 26l6-5" stroke="#5f6d78" stroke-width="4" stroke-linecap="round"/>
+            <rect x="66" y="14" width="12" height="8" rx="4" fill="#8fe0c4" stroke="#2f7a62" stroke-width="2"/>
+          </svg>
+        </span>
+        <span class="choice-body">
+          <b>알바로 감자 깎기</b>
+          <small>45초 동안 감자를 깎아 코인을 벌어요</small>
+          <span class="choice-tags"><span>한 개 +1</span><span>황금 +5</span><span>필러</span></span>
+        </span>
+      </button>
     </div>
 
     <div class="panel chef-note">
@@ -484,6 +490,72 @@
         <span>감자 알바 상시 모집</span>
         <span>초기화 티켓 35코인</span>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= 손님 · 오늘의 메뉴 ================= -->
+  <section id="screen-menu" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="diner">← 식당 입구</button>
+      <h2 class="screen-title">오늘의 메뉴</h2>
+      <span class="diner-sub">한 끼 먹으면 집게가 힘을 내요</span>
+    </div>
+    <div class="panel menu-panel">
+      <h3>손님 주문서 <em id="menuBuff"></em></h3>
+      <div class="menu-grid" id="menuGrid"></div>
+      <p class="menu-note">음식 버프는 <b>3판</b> 동안 유지돼요. 뽑기를 시작할 때마다 1판씩 줄어요.</p>
+      <p class="diner-stats" id="dinerStats"></p>
+    </div>
+  </section>
+
+  <!-- ================= 알바 · 감자 깎기 ================= -->
+  <section id="screen-work" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="diner">← 식당 입구</button>
+      <h2 class="screen-title">감자 깎기 알바</h2>
+      <span class="diner-sub" id="workSub">45초 동안 코인을 벌어요</span>
+    </div>
+    <div class="panel potato-panel">
+      <h3>
+        <span class="sec-ico pot-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12.5 4.2c4.6-.6 8 2.6 8 6.8 0 4.4-3.6 8.8-8.6 8.8-4.4 0-7.4-3-7.4-7.2 0-4.4 3.4-7.8 8-8.4z" fill="#d8a86a" stroke="#8a5a2a" stroke-width="1.4"/>
+            <circle cx="9.6" cy="11.4" r=".9" fill="#8a5a2a"/><circle cx="14" cy="15.6" r=".9" fill="#8a5a2a"/>
+          </svg>
+        </span>
+        오늘의 알바 <em id="potatoShift">대기 중</em>
+      </h3>
+      <div class="potato-stage">
+        <canvas id="potato" aria-label="감자 깎기 미니게임"></canvas>
+        <div class="potato-msg" id="potatoMsg">알바를 시작하면 감자가 나와요</div>
+      </div>
+      <div class="potato-bar"><i id="peelBar"></i></div>
+      <div class="potato-actions">
+        <button class="btn primary" id="btnPotato">
+          <span class="btn-ico" aria-hidden="true">
+            <svg class="ico-start" viewBox="0 0 24 24">
+              <path d="M12.4 4.6c4.2-.5 7.2 2.4 7.2 6.2 0 4-3.3 8-7.8 8-4 0-6.7-2.7-6.7-6.5 0-4 3-7.1 7.3-7.7z" fill="#ffe0b0" stroke="#8a5a2a" stroke-width="1.4"/>
+              <circle cx="10" cy="11" r=".9" fill="#8a5a2a"/><circle cx="14" cy="11" r=".9" fill="#8a5a2a"/>
+              <path d="M10.6 13.4c1 .8 2.2.8 3.2 0" fill="none" stroke="#8a5a2a" stroke-width="1.1" stroke-linecap="round"/>
+            </svg>
+            <svg class="ico-stop" viewBox="0 0 24 24">
+              <rect x="6" y="6" width="12" height="12" rx="3.5" fill="#fff3e2" stroke="#8a5a2a" stroke-width="1.6"/>
+            </svg>
+          </span>
+          <span id="btnPotatoLabel">알바 시작</span>
+        </button>
+        <button class="btn ghost" id="btnThrow" disabled>
+          <span class="btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5.6 7.6h12.8l-1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8z" fill="#e8c9a4" stroke="#8a5a2a" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M4.2 7.4h15.6M9.4 7.2V5.4a1.4 1.4 0 0 1 1.4-1.4h2.4a1.4 1.4 0 0 1 1.4 1.4v1.8" fill="none" stroke="#8a5a2a" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M10.4 11v6M13.6 11v6" stroke="#8a5a2a" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>버리기</span>
+        </button>
+      </div>
+      <p class="menu-note">감자를 끝까지 깎으면 <b>+1 코인</b>, 황금 감자는 <b>+5 코인</b>! 썩은 감자는 버려 주세요.</p>
     </div>
   </section>
 
@@ -508,16 +580,16 @@
   </div>
 </div>
 
-<script src="js/storage.js?v=20261208b"></script>
-<script src="js/data.js?v=20261208b"></script>
-<script src="js/art-kit.js?v=20261208b"></script>
-<script src="js/art-cats.js?v=20261208b"></script>
-<script src="js/art-m2.js?v=20261208b"></script>
-<script src="js/art-m3.js?v=20261208b"></script>
-<script src="js/art-m4.js?v=20261208b"></script>
-<script src="js/art-m5.js?v=20261208b"></script>
-<script src="js/art-m6.js?v=20261208b"></script>
-<script src="js/physics.js?v=20261208b"></script>
-<script src="js/game.js?v=20261208b"></script>
+<script src="js/storage.js?v=20261208c"></script>
+<script src="js/data.js?v=20261208c"></script>
+<script src="js/art-kit.js?v=20261208c"></script>
+<script src="js/art-cats.js?v=20261208c"></script>
+<script src="js/art-m2.js?v=20261208c"></script>
+<script src="js/art-m3.js?v=20261208c"></script>
+<script src="js/art-m4.js?v=20261208c"></script>
+<script src="js/art-m5.js?v=20261208c"></script>
+<script src="js/art-m6.js?v=20261208c"></script>
+<script src="js/physics.js?v=20261208c"></script>
+<script src="js/game.js?v=20261208c"></script>
 </body>
 </html>

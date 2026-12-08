@@ -234,15 +234,19 @@
       updateHud();
     } else if(name === 'town'){
       renderTown();
+    } else if(name === 'lobby'){
+      renderLobby();
     } else if(name === 'dex'){
       renderDex();
     } else if(name === 'diner'){
+      renderDinerHome();
+    } else if(name === 'menu'){
       renderMenu();
-      drawPotato();
+    } else if(name === 'work'){
+      renderWork();
       if(POT.active) startPotLoop();
-    } else if(name !== 'diner'){
-      stopPotLoop();
     }
+    if(name !== 'work') stopPotLoop();
   }
 
   /* =========================================================
@@ -275,13 +279,15 @@
     try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
   }
 
-  function refillRemain(){
-    var at = Store.get('refill:' + S.machine, 0) || 0;
+  function refillRemainFor(mid){
+    var at = Store.get('refill:' + mid, 0) || 0;
     if(!at) return REFILL_MS;
     var el2 = Date.now() - at;
     if(el2 < 0) return REFILL_MS;
-    return REFILL_MS - (el2 % REFILL_MS);
+    if(el2 >= REFILL_MS) return 0;
+    return REFILL_MS - el2;
   }
+  function refillRemain(){ return refillRemainFor(S.machine); }
 
   function loadMachine(){
     var mid = S.machine;
@@ -308,16 +314,58 @@
     phase = 'idle';
   }
 
-  function switchMachine(mid){
-    if(mid === S.machine) return;
-    if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
-    Store.set('pit:' + S.machine, world.serialize());
-    S.machine = mid; saveProfile();
-    loadMachine();
-    renderRoomChrome();
-    bannerIndex = 0; renderBanner(true);
-    updateHud();
-    toast(machineById(mid).name + '으로 이동했어요');
+  /* 로비에서 기계를 골라 들어간다 */
+  function enterMachine(mid){
+    if(mid && mid !== S.machine){
+      if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
+      try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
+      S.machine = mid; saveProfile();
+    }
+    showScreen('room');
+  }
+
+  /* =========================================================
+     뽑기방 로비 — 기계 6대
+     ========================================================= */
+  function renderLobby(){
+    var grid = $('lobbyGrid');
+    if(!grid) return;
+    grid.innerHTML = '';
+    if($('lobbySub')) $('lobbySub').textContent = '기계 ' + MACHINES.length + '대 · 마을 친구 ' + DOLLS.length + '명';
+    MACHINES.forEach(function(m){
+      var owned = m.pool.filter(function(d){ return (S.got[d.id] || 0) > 0; }).length;
+      var rem = refillRemainFor(m.id);
+      var card = el('button', 'machine-card' + (m.id === S.machine ? ' now' : ''));
+      card.type = 'button';
+      card.style.setProperty('--tint', m.tint);
+      card.setAttribute('aria-label', m.name + ' 뽑기 화면으로');
+      var thumbs = '';
+      m.pool.slice(0, 3).forEach(function(){ thumbs += '<span class="mc-thumb"></span>'; });
+      card.innerHTML =
+        '<span class="mc-head"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+        '<span class="mc-strip">' + thumbs + '</span>' +
+        '<span class="mc-foot">' +
+          '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + m.pool.length + '</span>' +
+          '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
+            (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>' +
+        '</span>';
+      card.addEventListener('click', function(){ enterMachine(m.id); });
+      grid.appendChild(card);
+      var slots = card.querySelectorAll('.mc-thumb');
+      m.pool.slice(0, 3).forEach(function(d, i){
+        if(slots[i]) slots[i].appendChild(makeThumb(d.id, 76));
+      });
+    });
+  }
+  function updateLobbyClocks(){
+    if(currentScreen !== 'lobby') return;
+    var els = document.querySelectorAll('.mc-refill');
+    for(var i=0;i<els.length;i++){
+      var mid = els[i].getAttribute('data-mid');
+      var rem = refillRemainFor(mid);
+      els[i].textContent = rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem);
+      els[i].classList.toggle('ready', rem <= 0);
+    }
   }
 
   /* =========================================================
@@ -361,16 +409,9 @@
     $('marqueeName').textContent = m.name;
     document.querySelector('.cabinet').style.setProperty('--tint', m.tint);
 
-    var tabs = $('machineTabs');
-    tabs.innerHTML = '';
-    MACHINES.forEach(function(mm){
-      var b = el('button', 'mtab' + (mm.id === S.machine ? ' on' : ''));
-      b.type = 'button';
-      b.style.setProperty('--tint', mm.tint);
-      b.innerHTML = '<span>' + mm.emoji + '</span>' + mm.short;
-      b.addEventListener('click', function(){ switchMachine(mm.id); });
-      tabs.appendChild(b);
-    });
+    if($('roomSub')){
+      $('roomSub').textContent = m.blurb + ' · ' + m.pool.length + '종';
+    }
 
     var strip = $('poolStrip');
     strip.innerHTML = '';
@@ -1233,7 +1274,33 @@
     if($('dinerStats')){
       $('dinerStats').textContent = '지금까지 깎은 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins + '개';
     }
+    if($('menuBuff')){
+      $('menuBuff').textContent = (S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id])
+        ? DATA.BUFFS[S.buff.id].name + ' ' + S.buff.left + '판 남음' : '코인으로 주문해요';
+    }
     renderChef();
+  }
+
+  function renderDinerHome(){
+    renderChef();
+    if($('dinerSub')){
+      $('dinerSub').textContent = S.potatoTotal > 0
+        ? '지금까지 깎은 감자 ' + S.potatoTotal + '개'
+        : '오늘은 어떻게 할까요?';
+    }
+  }
+
+  function renderWork(){
+    if(!POT.active && !POT.complete){
+      $('potatoMsg').textContent = '알바를 시작하면 감자가 나와요';
+    }
+    if($('workSub')){
+      $('workSub').textContent = S.potatoTotal > 0
+        ? '지금까지 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins
+        : '45초 동안 코인을 벌어요';
+    }
+    drawPotato();
+    updatePeelBar();
   }
 
   function renderChef(){
@@ -2051,6 +2118,7 @@
       }
       saveProfile(); updateWallet();
     }
+    if(currentScreen === 'lobby') updateLobbyClocks();
     /* 기계 리필 안내 갱신 */
     if(currentScreen === 'room'){
       if(Date.now() - (Store.get('refill:'+S.machine, 0)||0) >= REFILL_MS){
