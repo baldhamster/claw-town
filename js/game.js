@@ -1572,12 +1572,18 @@
     POT.total = 100;
     /* 흙 묻은 껍질 반점 — 감자마다 새로 */
     POT.specks = [];
-    for(var i=0;i<30;i++){
-      var a = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*0.9;
+    for(var i=0;i<48;i++){
+      var a = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*0.92;
       POT.specks.push({
         x: Math.cos(a)*rr, y: Math.sin(a)*rr*0.84,
-        r: 0.015 + Math.random()*0.05, a: .18 + Math.random()*0.4
+        r: 0.012 + Math.random()*0.055, a: .22 + Math.random()*0.55
       });
+    }
+    /* 흙이 묻은 넓은 얼룩 */
+    POT.smudge = [];
+    for(var k=0;k<4;k++){
+      var a2 = Math.random()*Math.PI*2, r2 = 0.25 + Math.random()*0.55;
+      POT.smudge.push({ x: Math.cos(a2)*r2, y: Math.sin(a2)*r2*0.8, r: 0.18 + Math.random()*0.16 });
     }
     /* 감자 눈(싹 자국) */
     POT.eyes = [];
@@ -1737,6 +1743,15 @@
     c.strokeStyle = sk.outline; c.lineWidth = 1.8; c.lineJoin = 'round'; c.stroke();
 
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
+
+    /* 흙 얼룩 */
+    (POT.smudge || []).forEach(function(m){
+      var dg = c.createRadialGradient(m.x*POT.rx, m.y*POT.ry, 1, m.x*POT.rx, m.y*POT.ry, m.r*POT.rx);
+      dg.addColorStop(0, 'rgba(' + sk.speck + ',.26)');
+      dg.addColorStop(1, 'rgba(' + sk.speck + ',0)');
+      c.fillStyle = dg;
+      c.beginPath(); c.arc(m.x*POT.rx, m.y*POT.ry, m.r*POT.rx, 0, 6.2832); c.fill();
+    });
 
     /* 흙 반점 */
     POT.specks.forEach(function(s){
