@@ -1537,7 +1537,7 @@
   function stampStroke(c, st, color, grow){
     var dx = st.x1 - st.x0, dy = st.y1 - st.y0;
     var len = Math.hypot(dx, dy);
-    var n = Math.max(2, Math.min(14, Math.ceil(len / Math.max(3, st.w*0.45))));
+    var n = Math.max(3, Math.min(26, Math.ceil(len / Math.max(2.2, st.w*0.22))));
     c.fillStyle = color;
     for(var i=0;i<=n;i++){
       var t = i/n;
@@ -1551,7 +1551,8 @@
   function drawPeeler(c, x, y, ang){
     c.save();
     c.translate(x, y); c.rotate(ang);
-    c.globalAlpha = .95;
+    c.scale(1.35, 1.35);
+    c.globalAlpha = .97;
     /* 그림자 */
     c.fillStyle = 'rgba(60,30,10,.18)';
     c.beginPath(); c.ellipse(8, 8, 20, 7, 0, 0, 6.2832); c.fill();
@@ -1676,7 +1677,7 @@
     c.save(); wobblePath(c, POT.rx, POT.ry); c.clip();
     c.lineCap = 'round'; c.lineJoin = 'round';
     POT.strokes.forEach(function(st){
-      stampStroke(c, st, 'rgba(' + sk.edge + ',.55)', 1.45);
+      stampStroke(c, st, 'rgba(' + sk.edge + ',.6)', 1.32);
     });
     POT.strokes.forEach(function(st){
       stampStroke(c, st, sk.flesh2, 1.0);
@@ -1816,7 +1817,7 @@
     var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
     if(rx*rx + ry*ry > 1.02) return;
 
-    var w = Math.max(7, Math.min(20, 6 + dist*0.55));
+    var w = Math.max(11, Math.min(26, 8 + dist*0.95));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
     if(POT.strokes.length > 160) POT.strokes.shift();
     POT.strokes.push({ x0:px, y0:py, x1:x, y1:y, w:w, seed:Math.random()*6.28 });
@@ -1829,10 +1830,10 @@
         x: x, y: y,
         vx: Math.cos(ang + 1.2) * (0.4 + Math.random()*0.7),
         vy: -0.5 - Math.random()*0.7,
-        r: 3 + Math.random()*3.4,
+        r: 4.4 + Math.random()*3.8,
         rot: Math.random()*6.28, vr: (Math.random()-0.5)*0.004,
         life: 520 + Math.random()*260,
-        col: POT.kind === 'golden' ? '#c99a22' : '#a8703a',
+        col: POT.kind === 'golden' ? '#c99a22' : '#b57a3e',
         hi: 'rgba(255,255,255,.35)'
       });
     }
@@ -1948,7 +1949,7 @@
         if(!f.crumb && POT.pile.length < 60){
           POT.pile.push({
             x: f.x + (Math.random()-0.5)*6, y: f.y + Math.random()*4,
-            r: f.r*0.9, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.3)'
+            r: f.r*1.05, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.35)'
           });
           POT.fx.splice(i,1);
           continue;
@@ -1958,7 +1959,7 @@
         if(!f.crumb && POT.pile.length < 60){
           POT.pile.push({
             x: f.x, y: Math.min(f.y, boardY + 4),
-            r: f.r*0.9, rot: f.rot, col: f.col, hi: 'rgba(255,255,255,.3)'
+            r: f.r*1.05, rot: f.rot, col: f.col, hi: 'rgba(255,255,255,.35)'
           });
         }
         POT.fx.splice(i,1);
