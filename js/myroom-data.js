@@ -111,7 +111,7 @@
     { id:'starter_display', slot:'special_display', theme:'starter_room', name:'나만의 보물 상자', price:0,
       img:'assets/myroom/starter_display.png', w:309, h:254,
       place:{ left:78, bottom:0.5, w:13 },
-      plushSlots:[ { x:48.5, y:72.4, w:34 } ],
+      plushSlots:[ { x:48.5, y:72.4, w:56 } ],
       desc:'제일 아끼는 인형을 올려 두는 상자 · 인형 1명' }
   ];
 

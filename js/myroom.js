@@ -316,9 +316,9 @@
     var tabs = $('mrIntTabs');
     if(tabs){
       tabs.innerHTML =
-        '<button class="mr-tab' + (UI.interiorTab==='kind'?' on':'') + '" type="button" data-mr="int-tab" data-v="kind">' +
+        '<button class="mr-tab' + (UI.interiorTab==='kind'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='kind') + '" data-mr="int-tab" data-v="kind">' +
           ICON_GRID + '종류별</button>' +
-        '<button class="mr-tab' + (UI.interiorTab==='theme'?' on':'') + '" type="button" data-mr="int-tab" data-v="theme">' +
+        '<button class="mr-tab' + (UI.interiorTab==='theme'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='theme') + '" data-mr="int-tab" data-v="theme">' +
           ICON_THEME + '테마별</button>';
     }
 
@@ -503,8 +503,8 @@
     var tabs = $('mrPlushTabs');
     if(tabs){
       tabs.innerHTML =
-        '<button class="mr-tab' + (UI.plushTab==='manage'?' on':'') + '" type="button" data-mr="plush-tab" data-v="manage">진열 관리</button>' +
-        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" data-mr="plush-tab" data-v="owned">보유 인형</button>';
+        '<button class="mr-tab' + (UI.plushTab==='manage'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='manage') + '" data-mr="plush-tab" data-v="manage">진열 관리</button>' +
+        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='owned') + '" data-mr="plush-tab" data-v="owned">보유 인형</button>';
     }
 
     if(!D.itemById(S.layout[UI.target.display])){
