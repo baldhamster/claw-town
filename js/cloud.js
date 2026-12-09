@@ -31,6 +31,8 @@
      metric   : 진행도 집계 대상 (ctx() 의 값)
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
+  /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
+  var TITLE_ICON_VER = '20261209MR';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
@@ -63,8 +65,25 @@
     { id:'shift_veteran', name:'성실한 마을 주민', icon:'shift_veteran.png', emoji:'📋', category:'activity', rarity:'rare', metric:'shiftsCompleted', goal:50, unit:'회', cond:'알바 50회 완료' },
     { id:'doll_merchant', name:'인형 상인', icon:'doll_merchant.png', emoji:'🧸', category:'activity', rarity:'rare', metric:'dollsSold', goal:100, unit:'개', cond:'인형 누적 100개 판매' },
     { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
-    { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
-    { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' }
+    { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' },
+    /* ── 마이룸 (내 방 꾸미기) ──
+       metric 'furniture'     : 기본 자취방(starter_*)을 뺀 보유 가구 수
+       themeId               : 그 테마 12종을 모두 보유하면 해금 (배치 여부와 무관)
+       metric 'displayPlaced': 대형 진열장 + 특별 진열대에 실제로 진열된 인형 수
+       soon                  : 미출시 테마 — 데이터·아이콘·DB에는 넣고 화면에서는 숨긴다 */
+    { id:'myroom',            name:'인테리어 장인',   icon:'myroom.png',            emoji:'🏠', category:'myroom', rarity:'common',    metric:'furniture', goal:3,   unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
+    { id:'myroom_props10',    name:'소품 수집가',     icon:'myroom_props10.png',    emoji:'🪴', category:'myroom', rarity:'uncommon',  metric:'furniture', goal:10,  unit:'개', cond:'마이룸 가구 10개 구매 (기본 가구 제외)' },
+    { id:'myroom_designer30', name:'공간 디자이너',   icon:'myroom_designer30.png', emoji:'🛋️', category:'myroom', rarity:'rare',      metric:'furniture', goal:30,  unit:'개', cond:'마이룸 가구 30개 구매 (기본 가구 제외)' },
+    { id:'myroom_world50',    name:'나만의 작은 세계', icon:'myroom_world50.png',   emoji:'🌍', category:'myroom', rarity:'legendary', metric:'furniture', goal:50,  unit:'개', cond:'마이룸 가구 50개 구매 (기본 가구 제외)' },
+    { id:'myroom_strawberry', name:'딸기우유 주민',   icon:'myroom_strawberry.png', emoji:'🍓', category:'myroom', rarity:'legendary', themeId:'strawberry_cottage', cond:'딸기우유 코티지 12종 완성' },
+    { id:'myroom_christmas',  name:'겨울 마을 주민',  icon:'myroom_christmas.png',  emoji:'🎄', category:'myroom', rarity:'legendary', themeId:'christmas_village',  cond:'크리스마스 마을 12종 완성' },
+    { id:'myroom_moonlight',  name:'별빛 아래 우리 집', icon:'myroom_moonlight.png', emoji:'🌙', category:'myroom', rarity:'legendary', themeId:'moonlight_observatory', cond:'달빛 천문대 12종 완성', soon:true },
+    { id:'myroom_magic_dorm', name:'마법 같은 일상',  icon:'myroom_magic_dorm.png', emoji:'🪄', category:'myroom', rarity:'legendary', themeId:'magic_dorm',         cond:'마법학교 기숙사 12종 완성', soon:true },
+    { id:'myroom_forest_cabin', name:'숲속에 살아요', icon:'myroom_forest_cabin.png', emoji:'🌳', category:'myroom', rarity:'legendary', themeId:'forest_cabin',      cond:'숲속의 작은 오두막 12종 완성', soon:true },
+    { id:'myroom_exhibition7', name:'작은 전시회',    icon:'myroom_exhibition7.png', emoji:'🖼️', category:'myroom', rarity:'rare',     metric:'displayPlaced', goal:7, unit:'명', cond:'진열장·진열대에 인형 7명 동시 진열' },
+    { id:'myroom_dept100',    name:'가구 백화점',     icon:'myroom_dept100.png',    emoji:'🏬', category:'myroom', rarity:'legendary', metric:'furniture', goal:100, unit:'개', cond:'마이룸 가구 100개 구매 (기본 가구 제외)' },
+    { id:'myroom_dream5',     name:'꿈꾸던 집',       icon:'myroom_dream5.png',     emoji:'🏡', category:'myroom', rarity:'legendary', metric:'themeDone', goal:5,   unit:'종', cond:'인테리어 테마 5종 완성 (기본 자취방 제외)' },
+    { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
@@ -85,7 +104,7 @@
       var pos = (t.badge%4)*100/3 + '% ' + Math.floor(t.badge/4)*50 + '%';
       return '<span class="collection-title-badge ' + (cls || 'ti-ico') + '" style="background-position:' + pos + '" aria-hidden="true"></span>';
     }
-    if (t && t.icon) return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + t.icon + '" alt="" loading="lazy" decoding="async">';
+    if (t && t.icon) return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + t.icon + '?v=' + TITLE_ICON_VER + '" alt="" loading="lazy" decoding="async">';
     return '<span class="' + (cls || 'ti-emoji') + '" aria-hidden="true">' + esc((t && t.emoji) || '') + '</span>';
   }
 
@@ -248,7 +267,8 @@
     var account = me;
     var title = titleById(id);
     // 진행도가 기기 세이브에 담기는 칭호는 장착 전에 한 번 저장한다.
-    var ready = title && (title.machineGroup || title.category === 'hidden' || (title.category === 'activity' && title.icon))
+    var ready = title && (title.machineGroup || title.category === 'hidden' || title.themeId ||
+      ((title.category === 'activity' || title.category === 'myroom') && title.icon))
       ? pushSave() : Promise.resolve({ ok:true });
     return ready.then(function(saved){
       if (!saved || !saved.ok) return saved || { ok:false, error:'진행도를 저장하지 못했어요' };
@@ -298,23 +318,41 @@
   }
 
   /* ---------- 칭호 해금 판정 ---------- */
-  function furnitureCount(){
-    try {
-      var mr = Store.get('myroom', null) || {};
-      var owned = mr.owned || {};
-      var items = (window.MyRoomData && window.MyRoomData.ROOM_ITEMS) || [];
-      var byId = {}; items.forEach(function(it){ byId[it.id] = it; });
-      var n = 0;
-      for (var k in owned) {
-        var it = byId[k];
-        if (owned[k] && it && it.theme !== 'starter_room') n++;
-      }
-      return n;
-    } catch (e) { return 0; }
+  /* 마이룸 집계 — 기본 자취방(starter_*) 가구는 구매 수량·테마 완성에서 제외.
+     wish_* 는 보상 가구지만 실제로 방에 놓는 가구이므로 구매 수량에 포함한다(기존 myroom 판정과 동일).
+     낮·밤 이미지는 한 아이템(it.img + it.night)이므로 따로 세지 않는다. */
+  function myroomStats(){
+    var mr = {};
+    try { mr = Store.get('myroom', null) || {}; } catch (e) { mr = {}; }
+    var owned = mr.owned || {}, plush = mr.plush || {};
+    var items = (window.MyRoomData && window.MyRoomData.ROOM_ITEMS) || [];
+    var byId = {}, themes = {}, k;
+    items.forEach(function(it){ byId[it.id] = it; });
+    var furniture = 0;
+    for (k in owned) {
+      var it = byId[k];
+      if (owned[k] && it && it.theme !== 'starter_room') furniture++;
+    }
+    /* 실제 진열된 인형 — 대형 진열장 + 특별 진열대 */
+    var placed = 0;
+    ['main_display', 'special_display'].forEach(function(slot){
+      (plush[slot] || []).forEach(function(d){ if (d) placed++; });
+    });
+    items.forEach(function(it){
+      if (!it.theme || it.theme === 'starter_room') return;
+      var t = themes[it.theme] || (themes[it.theme] = { own:0, total:0 });
+      t.total++;
+      if (owned[it.id]) t.own++;
+    });
+    var themeDone = 0;
+    for (k in themes) if (themes[k].total && themes[k].own >= themes[k].total) themeDone++;
+    return { furniture: furniture, placed: placed, themes: themes, themeDone: themeDone };
   }
+  function furnitureCount(){ return myroomStats().furniture; }
   function ctx(){
     var g = (window.ClawTown && window.ClawTown.game) || null;
     var prof = Store.get('profile', null) || {};
+    var mr = myroomStats();
     var dolls = (g && g.dolls) || [];
     var machines = (g && g.machines) || [];
     var got = prof.got || {}, found = prof.found || {};
@@ -337,7 +375,10 @@
       coinsEarned: prof.coinsEarned || 0, coinsSpent: prof.coinsSpent || 0,
       peakCoins: Math.max(prof.peakCoins || 0, prof.coins || 0),
       shiftsCompleted: prof.shiftsCompleted || 0, dollsSold: prof.dollsSold || 0,
-      furniture: furnitureCount(),
+      furniture: mr.furniture,
+      displayPlaced: mr.placed,
+      themeDone: mr.themeDone,
+      myroomThemes: mr.themes,
       couponsUsed: (me && me.coupons_used) || 0
     };
   }
@@ -359,6 +400,12 @@
       var p = window.ClawCollections.progress(Store.get('profile', null) || {},t.machineGroup,0);
       return {cur:p.count,goal:p.goal,done:p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
         text:p.count+' / '+p.goal+'종'};
+    }
+    if(t.themeId){
+      var th = ctx().myroomThemes[t.themeId] || { own:0, total:0 };
+      var tGoal = th.total || 12;   /* 미출시 테마는 아이템이 아직 없다 */
+      return {cur:Math.min(th.own,tGoal),goal:tGoal,done:!!th.total && th.own >= th.total,
+        pct:Math.round(Math.min(1, th.own / tGoal) * 100),text:th.own+' / '+tGoal+'종'};
     }
     var c = ctx();
     var cur = Math.max(0, Number(c[t.metric]) || 0);
@@ -594,7 +641,9 @@
       var c = ctx();
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
         '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
-      var normalTitles = TITLES.filter(function(t){ return t.category !== 'hidden'; });
+      var normalTitles = TITLES.filter(function(t){ return t.category !== 'hidden' && t.category !== 'myroom'; });
+      var myroomTitles = TITLES.filter(function(t){ return t.category === 'myroom'; });
+      var shownMyroom = myroomTitles.filter(function(t){ return !t.soon; });   /* 미출시 테마 칭호는 화면에서 숨김 */
       var hiddenTitles = window.ClawHiddenTitles.titles;
       function tally(titles){
         var count = titles.filter(function(t){ return unlocked(t.id); }).length;
@@ -626,6 +675,9 @@
           '</button>';
       }
       normalTitles.forEach(titleCard);
+      html += '</div><h3 class="title-section-heading">마이룸 <small>' + tally(shownMyroom) + '</small></h3>';
+      html += '<div class="title-grid">';
+      shownMyroom.forEach(titleCard);
       html += '</div><h3 class="title-section-heading">히든 <small>' + tally(hiddenTitles) + '</small></h3>';
       html += '<div class="title-grid">';
       hiddenTitles.forEach(titleCard);
