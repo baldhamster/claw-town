@@ -128,7 +128,8 @@ html[data-theme="light"] .cloud-nav{ background:linear-gradient(150deg,#eef6ff,#
 .cloud-perks li small{ font-size:9.5px; font-weight:700; color:var(--dim); }
 .cloud-skip{
   display:block; width:100%; margin-top:12px; padding:11px 14px; cursor:pointer;
-  border-radius:14px; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+  border-radius:14px; border:1.5px solid color-mix(in srgb, var(--pink) 34%, var(--line));
+  background:color-mix(in srgb, var(--pink) 9%, var(--panel)); color:var(--ink);
   font-family:inherit; font-size:13px; font-weight:900; letter-spacing:-.01em;
   transition:transform .16s, border-color .16s, background .16s;
 }
