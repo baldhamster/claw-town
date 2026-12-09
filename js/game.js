@@ -195,6 +195,7 @@
                sway: 0, amp: 0, hold: null, targetY: 0, closeT: 0, releaseT: 0, ax: 0, tickT: 0 };
   var phase = 'idle';
   var T = 0, lastTs = 0, currentScreen = 'town';
+  var lobbyHourSlot = null;   /* 로비에 그려 둔 테마 로테이션 시각(UTC epoch hour) */
   var carryTapCount = 0, carryTapAt = 0;
   var attemptWon = false;
   var particles = [];
@@ -637,15 +638,16 @@
   /* =========================================================
      뽑기방 로비 — 상시 3대 · 테마 3대 · 시즌 1대
      ========================================================= */
-  /* 테마 뽑기 — 날짜가 바뀌면 LIVE 2대가 자연스럽게 바뀐다.
-     나머지 1대도 눌러서 바로 체험할 수 있게 두어 새 테마를 못 찾는 일이 없다. */
+  /* 테마 뽑기 — 1시간마다 LIVE 2대가 바뀐다.
+     기준은 기기 시각·시간대가 아니라 UTC epoch 시간(ms/3600000)이다.
+     그래서 어느 폰·어느 나라에서 접속해도 같은 시각에 같은 2대가 열린다.
+     로비에는 이 2대만 보이고, 도감에는 111종 전체가 그대로 남는다. */
+  function themeHourSlot(){ return Math.floor(Date.now() / 3600000); }
   function themeLiveIds(){
     var themes = MACHINES.filter(function(m){ return m.cat === 'theme' && !m.locked; });
     var out = {};
     if(themes.length < 2) return out;
-    var d = new Date();
-    var seed = d.getFullYear()*400 + (d.getMonth()+1)*32 + d.getDate();
-    var i = seed % themes.length;
+    var i = themeHourSlot() % themes.length;
     out[themes[i].id] = true;
     out[themes[(i+1) % themes.length].id] = true;
     return out;
@@ -716,12 +718,18 @@
     var host = $('lobbyGrid');
     if(!host) return;
     host.innerHTML = '';
-    if($('lobbySub')) $('lobbySub').textContent =
-      '상시 3 · 테마 3 · 시즌 · 마을 친구 ' + DOLLS.length + '명';
 
     var live = themeLiveIds();
+    lobbyHourSlot = themeHourSlot();
+    if($('lobbySub')) $('lobbySub').textContent =
+      '상시 ' + MACHINES.filter(function(m){ return m.cat === 'always'; }).length +
+      ' · 테마 ' + Object.keys(live).length +
+      ' · 시즌 · 마을 친구 ' + DOLLS.length + '명';
+
     (DATA.CATEGORIES || []).forEach(function(cat){
-      var machines = MACHINES.filter(function(m){ return m.cat === cat.id; });
+      var machines = MACHINES.filter(function(m){
+        return m.cat === cat.id && (cat.id !== 'theme' || !!live[m.id]);
+      });
       if(!machines.length) return;
       var sec = el('section', 'lobby-sec sec-' + cat.id);
       var head = el('div', 'lsec-head');
@@ -737,6 +745,12 @@
   }
   function updateLobbyClocks(){
     if(currentScreen !== 'lobby') return;
+    /* 정각(1시간)이 지나면 테마 LIVE 2대를 새 조합으로 다시 그린다 */
+    if(lobbyHourSlot !== null && themeHourSlot() !== lobbyHourSlot){
+      renderLobby();
+      toast('🎭 테마 뽑기 2대가 새로 바뀌었어요');
+      return;
+    }
     var els = document.querySelectorAll('.mc-refill');
     for(var i=0;i<els.length;i++){
       var mid = els[i].getAttribute('data-mid');
