@@ -893,9 +893,30 @@
     }
   }
 
+  /* 방문자의 레이아웃은 읽기 전용 복사본으로 렌더링한다. */
+  var publicRoom = null;
+  function renderPublicRoom(room){
+    publicRoom = room;
+    var layout = defaultLayout();
+    var plush = {};
+    D.ROOM_SLOTS.forEach(function(slot){
+      var item = D.itemById(room && room.layout && room.layout[slot.id]);
+      if(item && item.slot === slot.id) layout[slot.id] = item.id;
+      var applied = D.itemById(layout[slot.id]);
+      var count = applied && applied.plushSlots ? applied.plushSlots.length : 0;
+      var shown = room && room.plush && room.plush[slot.id];
+      if(!count || !Array.isArray(shown)) return;
+      plush[slot.id] = shown.slice(0,count).map(function(id){
+        return typeof id === 'string' && game().dollById(id) ? id : null;
+      });
+    });
+    renderStage($('mrStageVisit'), { cls:'mr-stage-main', layout:layout, plush:plush });
+  }
+
   function onTheme(){
-    if(!MY[currentScreen()]) return;
     var n = currentScreen();
+    if(n === 'myroom-visit'){ renderPublicRoom(publicRoom); return; }
+    if(!MY[n]) return;
     if(n === 'myroom') renderMain();
     else if(n === 'myroom-interior') renderInterior();
     else if(n === 'myroom-plush') renderPlush();
@@ -989,6 +1010,7 @@
     ui: UI,
     syncCoins: syncCoins,
     render: function(name){ onScreen(name); },
+    renderPublicRoom: renderPublicRoom,
     _renderStage: renderStage
   };
 })();

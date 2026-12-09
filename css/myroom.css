@@ -529,3 +529,11 @@ html[data-theme="dark"] .mr-btn-primary{ background:linear-gradient(150deg,#a982
   .mr-item-list{ grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); }
   .mr-doll-grid{ grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); }
 }
+
+.mr-visit-head{
+  display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-bottom:10px;
+}
+.mr-visit-head .back{ justify-self:start; }
+.mr-visit-head h2{ grid-column:1/-1; grid-row:2; margin:0; overflow-wrap:anywhere; }
+.mr-visit-like{ justify-self:end; white-space:nowrap; }
+.mr-own-likes{ margin:0 0 8px; color:var(--dim); text-align:right; font-size:12px; }

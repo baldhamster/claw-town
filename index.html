@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://baldhamster.github.io/claw-town/assets/og-claw-town.jpg?v=20261209" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261209I" />
-<link rel="stylesheet" href="css/myroom.css?v=20261209E" />
+<link rel="stylesheet" href="css/myroom.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/collections.css?v=20261209PR6" />
-<link rel="stylesheet" href="css/cloud.css?v=20261209PR6" />
+<link rel="stylesheet" href="css/cloud.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/town.css?v=20261209PR6" />
 </head>
 <body>
@@ -511,6 +511,7 @@
   <!-- ================= 🏠 마이룸 ================= -->
   <section id="screen-myroom" class="screen mr-screen">
     <div class="mr-head" id="mrHeadMain"></div>
+    <p id="mrOwnLikes" class="mr-own-likes" hidden></p>
     <div class="mr-stage-wrap">
       <div class="mr-stage" id="mrStageMain"></div>
     </div>
@@ -525,6 +526,15 @@
         <span class="mr-act-body"><b>인테리어</b><small>가구 바꾸고 꾸미기</small></span>
       </button>
     </div>
+  </section>
+
+  <section id="screen-myroom-visit" class="screen mr-screen" aria-labelledby="mrVisitTitle">
+    <div class="mr-visit-head">
+      <button type="button" class="back" id="mrVisitBack">← 랭킹으로</button>
+      <h2 id="mrVisitTitle" class="screen-title"></h2>
+      <button type="button" class="mini mr-visit-like" id="mrVisitLike" aria-pressed="false"></button>
+    </div>
+    <div class="mr-stage-wrap"><div class="mr-stage" id="mrStageVisit"></div></div>
   </section>
 
   <!-- ================= 🏠 마이룸 · 인테리어 ================= -->
@@ -590,9 +600,9 @@
 <script src="js/collections.js?v=20261209PR6"></script>
 <script src="js/game.js?v=20261209PR6"></script>
 <script src="js/myroom-data.js?v=20261209G"></script>
-<script src="js/myroom.js?v=20261209PR6"></script>
+<script src="js/myroom.js?v=20261209RoomVisits"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
-<script src="js/cloud.js?v=20261209PR6"></script>
+<script src="js/cloud.js?v=20261209RoomVisits"></script>
 </body>
 </html>
