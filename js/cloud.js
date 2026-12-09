@@ -535,8 +535,6 @@
         '</div>';
     } else if (currentTab === 'titles') {
       var c = ctx();
-      var gotCollection = 0;
-      TITLES.forEach(function(ti){ if (progressOf(ti).done) gotCollection++; });
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
         '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
       html += '<div class="title-grid">';
