@@ -222,14 +222,15 @@
       game().drawDollAt(c, d.def, d.x, d.y, (d.r || 24)*1.02, d.a, {shadow:true});
     });
   }
-  function drawFalling(){
+  function drawTuck(){
+    /* 출구 통으로 빨려 들어가는 인형 — 위로 살짝 떠오르며 작아져 사라진다 */
     falls.forEach(function(f){
-      var k = Math.min(1, ((anim ? anim.vt : 0) - f.t)/0.5);
+      var k = Math.min(1, ((anim ? anim.vt : 0) - f.t)/0.45);
       if(k >= 1) return;
       var c = ctx;
       c.save();
-      c.globalAlpha = 1 - k*0.8;
-      game().drawDollAt(c, f.def, f.x - 5*k, f.y - 70*k, (f.r||24)*1.02*(1-0.4*k), f.a, {shadow:false});
+      c.globalAlpha = Math.max(0, 1 - k*1.4);
+      game().drawDollAt(c, f.def, f.x, f.y - 30*k, (f.r||24)*1.02*(1-0.55*k), f.a, {shadow:false});
       c.restore();
     });
   }
@@ -241,7 +242,7 @@
     drawField();
     if(anim){
       drawDollList(anim.dolls);
-      drawFalling();
+      drawTuck();
       drawPuck(anim.puck.x, anim.puck.y);
     } else if(board){
       drawDollList(board.dolls.map(function(d){
@@ -250,7 +251,7 @@
       drawLauncher();
     }
     placeHandle();
-    falls = falls.filter(function(f){ return ((anim ? anim.vt : 0) - f.t) < 0.55; });
+    falls = falls.filter(function(f){ return ((anim ? anim.vt : 0) - f.t) < 0.5; });
   }
   function placeHandle(){
     if(!handle) return;
