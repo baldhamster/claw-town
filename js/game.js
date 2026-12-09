@@ -1160,10 +1160,13 @@
         '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-push-mid="' + def.id + '">' +
           (rem <= 0 ? '새 친구 준비됨' : '새 친구까지 ' + fmtClock(rem)) + '</span>' +
       '</span>';
-    var slots = card.querySelectorAll('.mc-strip');
-    var strip = slots[0];
+    var strip = card.querySelectorAll('.mc-strip')[0];
     pool.slice().sort(function(a, b){ return (b.stars || 0) - (a.stars || 0); }).slice(0, 3)
-      .forEach(function(d){ strip.appendChild(makeThumb(d.id, 76)); });
+      .forEach(function(d){
+        var slot = el('span', 'mc-thumb');
+        slot.appendChild(makeThumb(d.id, 76));
+        strip.appendChild(slot);
+      });
     return card;
   }
 
