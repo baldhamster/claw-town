@@ -1,13 +1,13 @@
 .wish-screen{ max-width:620px; margin-inline:auto; }
-.wish-hero,.wish-panel{ margin-bottom:12px; padding:12px; }
+.wish-hero,.wish-panel{ margin-bottom:12px; padding:12px; min-width:0; max-width:100%; box-sizing:border-box; }
 .wish-hero{ text-align:center; }
 .wish-scene{
-  position:relative; display:grid; place-items:end center; isolation:isolate;
-  min-height:160px; aspect-ratio:2.65; overflow:hidden; border-radius:14px;
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); place-items:end center; isolation:isolate;
+  width:100%; max-width:100%; aspect-ratio:2.65; overflow:hidden; border-radius:14px; box-sizing:border-box;
   background:#f1e7ff url('../assets/ui/banner-day.jpg') center/cover;
 }
 html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-night.jpg'); }
-.wish-fountain-art{ width:min(48%,240px); height:auto; margin-bottom:5px; }
+.wish-fountain-art{ width:min(48%,240px); max-width:100%; height:auto; display:block; margin-bottom:5px; }
 .wish-hero p{ margin:8px 0 3px; }
 .wish-make{
   border:0; color:#372758; background:transparent url('../assets/ui/wish_button.png') center/contain no-repeat;
@@ -55,7 +55,7 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
   position:absolute; right:13%; top:16%; background:#c378df;
   border:2px solid white; border-radius:50%; width:12px;height:12px;
 }
-.wish-fx{ position:absolute; opacity:0; pointer-events:none; }
+.wish-fx{ position:absolute; max-width:100%; opacity:0; pointer-events:none; }
 .wish-fx-coin{ width:9%; left:45%; bottom:17%; }
 .wish-fx-ripple{ width:30%; left:35%; bottom:12%; }
 .wish-fx-stars{ width:32%; left:34%; bottom:22%; }
