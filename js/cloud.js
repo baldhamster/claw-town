@@ -86,6 +86,9 @@
     { id:'myroom_exhibition7', name:'작은 전시회',    icon:'myroom_exhibition7.png', emoji:'🖼️', category:'myroom', rarity:'rare',     metric:'displayPlaced', goal:7, unit:'명', cond:'진열장·진열대에 인형 7명 동시 진열' },
     { id:'myroom_dept100',    name:'가구 백화점',     icon:'myroom_dept100.png',    emoji:'🏬', category:'myroom', rarity:'legendary', metric:'furniture', goal:100, unit:'개', cond:'가구 100개 구매 · 기본 가구 제외' },
     { id:'myroom_dream5',     name:'꿈꾸던 집',       icon:'myroom_dream5.png',     emoji:'🏡', category:'myroom', rarity:'legendary', metric:'themeDone', goal:5,   unit:'종', cond:'테마 5종 완성 · 기본 자취방 제외' },
+    { id:'pearl_palace_master', name:'진주 궁전의 주인', icon:'title_pearl_palace_master.png', emoji:'🐚',
+      category:'myroom', rarity:'legendary', themeId:'pearl_palace', cond:'바닷속 진주 궁전 가구 12종 모두 보유',
+      desc:'깊은 바닷속에 당신만의 아름다운 궁전이 완성되었어요. 진주처럼 빛나는 행복이 이곳에 오래도록 머물기를.' },
     { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
