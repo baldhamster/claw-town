@@ -1,10 +1,14 @@
 (function(){
   'use strict';
   /* =========================================================
-     aquarium-data.js — 푸쉬 뽑기 테마 '푸른 바다 친구들'
-     · 인형 13종과 판에 놓이는 자리(layouts)만 이 파일이 정한다.
-     · 엔진·판정은 js/push-machine.js 가 맡고, 여기서는 기계 하나를 등록만 한다.
-       새 테마를 더할 때는 이 파일을 복사해 def 의 id·name·dolls·layouts 만 바꾸면 된다.
+     aquarium-data.js — 푸쉬 뽑기(알까기) 테마 '푸른 바다 친구들'
+     · 인형 13종과 판 배치(layouts)만 이 파일이 정한다.
+       layouts 한 칸 = 한 판. 한 판에 2~4마리가 놓이고, 10분 리필마다 다음 칸으로 넘어간다.
+     · 엔진·물리는 js/push-machine.js 가 맡는다. 새 테마를 더할 때는
+       이 파일을 복사해 def 의 id·name·dolls·sizes·layouts 만 바꾸면 된다.
+     · 좌표는 무대(BOARD 320×362) 기준. 벽 안쪽 x 8~312, y 44~354,
+       출구 구멍은 위쪽 가운데 x 110~210. 기본 범퍼(턱)는 (160,112)·(84,214)·(236,214).
+       배치를 바꿀 때는 test/layout_check.py 로 겹침을 확인한다.
      ========================================================= */
   var dolls = [
     ['aqua_octopus','말랑 문어','easy',1,59,70,'여덟 개의 다리로 장난을 치는 능글맞은 문어. 가끔 모르는 척하는 데 아주 능숙해요.'],
@@ -21,21 +25,69 @@
     ['aqua_shark','장난꾸러기 아기 상어','hard',3,59,92,'뾰족한 이빨과 짓궂은 미소가 매력적인 상어. 무서운 척하지만 사실 장난을 좋아해요.'],
     ['aqua_beluga_prince','바다의 작은 왕자','secret',4,57,84,'깊은 바닷속 왕국에서 찾아온 어린 벨루가 왕자. 도도한 표정 뒤에는 따뜻한 마음을 숨기고 있어요.']
   ];
-  var shapes = [[160,154,0],[158,162,5],[164,151,-6],[171,163,31],[173,156,30],
-    [151,146,-9],[163,156,15],[173,170,34],[152,156,-15],[162,151,14],
-    [148,164,-35],[171,155,31],[158,165,-12]];
-  var layouts = dolls.map(function(row,index){
-    var shape=shapes[index];
-    return {id:row[0],x:shape[0],y:shape[1],angle:shape[2],width:row[4],length:row[5]};
+  var sizes = {}, meta = {};
+  dolls.forEach(function(row){ sizes[row[0]] = [row[4],row[5]]; meta[row[0]] = row; });
+
+  /* 판 배치 — [id,x,y,angle] · 벽 안쪽 x 8~312·y 44~354, 범퍼 (108,132)·(212,132) */
+  var boards = [
+    [ /* 1 · 살랑 입문 */
+      ['aqua_octopus',132,250,-12],
+      ['aqua_starfish',192,200,14]
+    ],
+    [ /* 2 · 세 마리 나란히 */
+      ['aqua_clownfish',112,272,-8],
+      ['aqua_pufferfish',206,252,20],
+      ['aqua_jellyfish',160,188,-4]
+    ],
+    [ /* 3 · 턱을 돌아서 */
+      ['aqua_turtle',150,280,6],
+      ['aqua_seahorse',230,216,-18],
+      ['aqua_otter',90,216,12]
+    ],
+    [ /* 4 · 네 마리 물결 */
+      ['aqua_whale_shark',100,266,10],
+      ['aqua_pearl',160,226,-6],
+      ['aqua_clownfish',214,184,14],
+      ['aqua_jellyfish',126,160,0]
+    ],
+    [ /* 5 · 상어의 자리 */
+      ['aqua_shark',138,256,-14],
+      ['aqua_pufferfish',212,290,8],
+      ['aqua_starfish',210,192,-10]
+    ],
+    [ /* 6 · 왕자가 있는 판 */
+      ['aqua_beluga_prince',160,286,0],
+      ['aqua_octopus',92,224,-16],
+      ['aqua_seahorse',228,250,18],
+      ['aqua_jellyfish',160,168,4]
+    ],
+    [ /* 7 · 넓은 날개 */
+      ['aqua_manta_ray',146,276,12],
+      ['aqua_turtle',222,206,-10],
+      ['aqua_clownfish',96,184,6]
+    ],
+    [ /* 8 · 마지막 한 판 */
+      ['aqua_shark',104,254,8],
+      ['aqua_manta_ray',214,262,-12],
+      ['aqua_pearl',160,194,0],
+      ['aqua_starfish',196,150,-6]
+    ]
+  ];
+  var layouts = boards.map(function(list,index){
+    return { id:'aqua_b'+String(index+1), dolls:list.map(function(item){
+      return {id:item[0], x:item[1], y:item[2], a:item[3], w:sizes[item[0]][0], l:sizes[item[0]][1]};
+    }) };
   });
+  var ids = dolls.map(function(row){ return row[0]; });
+
   window.CLAW_DATA.DOLLS.push.apply(window.CLAW_DATA.DOLLS,dolls.map(function(row){
     return {id:row[0],name:row[1],grade:row[2],stars:row[3],desc:row[6],source:'aquarium',
       img:'assets/dolls/'+row[0]+'.png',imgScale:2.14};
   }));
-  var ids = layouts.map(function(item){ return item.id; });
+
   window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',source:'aquarium',
-    note:'푸쉬 뽑기 · 테마 · 바다 친구 13종',
-    dolls:ids,layouts:layouts,
+    note:'푸쉬 뽑기 · 알까기 · 바다 친구 13종',
+    dolls:ids, sizes:sizes, layouts:layouts,
     title:{id:'aquarium_master',name:'바다가 품은 아이',icon:'title_aquarium_master.png',
       category:'collection',rarity:'legendary',cond:'푸른 바다 친구들 인형 13종 모두 수집',
       desc:'푸른 바다의 작은 친구들을 모두 만난 당신. 깊은 바닷속에 간직되어 있던 가장 아름다운 진주를 선물할게요. 언제나 바다의 사랑과 행운이 함께하기를.',

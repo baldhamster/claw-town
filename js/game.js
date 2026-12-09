@@ -230,13 +230,19 @@
     var refresh = refreshPush(id,false);
     if(refresh.error) return refresh;
     if(refresh.changed) return {error:'새 인형이 채워졌어요. 다시 조준해 주세요.'};
+    if(S.coins<1) return {error:'코인이 없어요 · 마을 식당에서 코인을 벌 수 있어요'};
     reconcileCollectionClaims();
     var account = window.ClawCloud && window.ClawCloud.account;
     reconcileWish(account ? account.id : null);
-    var shot = engine.resolve(refresh.board,aim);
-    if(!shot) return {error:'손잡이를 아래로 더 당겨 보세요.'};
-    if(S.coins<1) return {error:'코인이 없어요 · 마을 식당에서 코인을 벌 수 있어요'};
-    var boards = Object.assign({},pushBoards()); boards[id] = shot.next;
+    var shot = engine.shoot(refresh.board,aim);
+    if(shot.error) return shot;
+    var savedBoard = shot.state;
+    /* 판을 다 뺐으면 곧바로 다음 판을 채운다 */
+    if(!savedBoard.dolls.length){
+      savedBoard = engine.boardFor(savedBoard.index+1, savedBoard.revision, Date.now());
+      shot.boardCleared = true;
+    }
+    var boards = Object.assign({},pushBoards()); boards[id] = savedBoard;
     var next = Object.assign({},S,{
       pushMachines:boards, coins:S.coins-1, coinsSpent:S.coinsSpent+1, tries:S.tries+1,
       peakCoins:Math.max(S.peakCoins,S.coins), got:Object.assign({},S.got),found:Object.assign({},S.found),
@@ -245,17 +251,18 @@
     });
     var hidden = Hidden.state(next);
     var first = Hidden.beginPull(hidden,Date.now());
-    Hidden.result(hidden,shot.won);
-    var wonDoll = null, had = 0;
-    if(shot.won){
-      var doll = DOLLS_BY[shot.id];
-      if(!doll) return {error:'인형 정보를 찾지 못했어요. 기계를 초기화해 주세요.'};
-      Hidden.acquire(hidden,doll,first);
-      had = next.got[doll.id] || 0;
+    Hidden.result(hidden,shot.won.length>0);
+    var wins = [];
+    shot.won.forEach(function(w,i){
+      var doll = DOLLS_BY[w.id];
+      if(!doll) return;
+      Hidden.acquire(hidden,doll, first && i===0);
+      var had = next.got[doll.id] || 0;
       next.got[doll.id] = had+1;
       next.found[doll.id] = true;
-      wonDoll = doll;
-    }
+      wins.push({id:doll.id, name:doll.name, def:doll, had:had, count:had+1});
+    });
+    if(!wins.length && shot.won.length) return {error:'인형 정보를 찾지 못했어요. 기계를 초기화해 주세요.'};
     var room = Store.get('myroom',null), data = window.MyRoomData;
     var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
     Collections.remember(next);
@@ -264,13 +271,44 @@
     updateWallet();
     updateCollectionBadges();
     if(unlocked) toast('숨겨진 칭호를 발견했어요!');
-    if(wonDoll){
-      /* 뽑기 기계와 같은 획득 연출 — 처음 만난 인형은 카드로, 중복은 토스트로 */
-      if(had === 0){ confetti(); openWinModal(wonDoll,'push'); }
-      else toast(wonDoll.name + ' 또 뽑음! (보유 ' + (had+1) + '개)');
-      if(wonDoll.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(wonDoll.name,wonDoll.stars);
-    }
+    shot.wins = wins;
     return shot;
+  }
+  /* 발사 연출이 끝난 뒤 획득 카드 — 여러 마리면 한 장에 모아 보여준다 */
+  function pushReward(shot){
+    if(!shot || !shot.wins || !shot.wins.length) return;
+    var wins = shot.wins;
+    wins.forEach(function(w){
+      if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
+    });
+    if(wins.length === 1 && wins[0].had > 0){ toast(wins[0].name + ' 또 뽑음! (보유 ' + wins[0].count + '개)'); return; }
+    confetti();
+    if(wins.length === 1){ openWinModal(wins[0].def,'push'); return; }
+    openMultiWin(wins);
+  }
+  function openMultiWin(wins){
+    openModal(
+      '<div class="win-card win-multi">' +
+        '<span class="win-badge">GOTCHA! ×' + wins.length + '</span>' +
+        '<h2>한 번에 ' + wins.length + '마리!</h2>' +
+        '<div class="win-multi-grid">' + wins.map(function(w){
+          return '<figure class="wm-item"><div class="wm-art" data-wmid="' + w.id + '"></div>' +
+            '<figcaption><b>' + w.def.name + '</b><small>' +
+            (w.had ? '보유 ' + w.count + '개' : '처음 만난 친구') + '</small></figcaption></figure>';
+        }).join('') + '</div>' +
+        '<div class="win-actions"><button class="btn ghost" id="winDex">도감 보기</button>' +
+        '<button class="btn primary" id="winAgain">한 번 더</button></div>' +
+      '</div>'
+    );
+    wins.forEach(function(w){
+      var host = document.querySelector('[data-wmid="' + w.id + '"]');
+      if(!host) return;
+      var cv = document.createElement('canvas');
+      host.appendChild(cv);
+      renderDollInto(cv, w.id, 92);
+    });
+    $('winAgain').addEventListener('click', closeModal);
+    $('winDex').addEventListener('click', function(){ closeModal(); showScreen('dex'); });
   }
 
   var Wish = window.ClawWishData;
@@ -4262,6 +4300,7 @@
     drawDollAt: drawDollAt,
     showScreen: showScreen,
     playPush: playPush,
+    pushReward: pushReward,
     pushState: pushBoard,
     refreshPush: refreshPush,
     openModal: openModal, closeModal: closeModal,

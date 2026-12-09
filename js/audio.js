@@ -172,6 +172,29 @@
         tone({ freq:190, to:118, type:'triangle', dur:0.15, gain:0.075, delay:d, glide:0.7 });
         noise({ freq:380, to:180, filter:'lowpass', dur:0.10, gain:0.035, delay:d });
         break;
+      /* 알까기 */
+      case 'sling':                                  /* 고무줄을 놓는 순간 — 팡 */
+        (function(){
+          var k = opt.g == null ? 1 : Math.max(.4, Math.min(1.3, opt.g));
+          noise({ freq:520, to:2600, filter:'bandpass', dur:0.16, gain:0.072*k, q:0.85, delay:d });
+          tone({ freq:168, to:64, type:'sine', dur:0.19, gain:0.075*k, delay:d, glide:0.55 });
+          tone({ freq:940, to:320, type:'triangle', dur:0.10, gain:0.030*k, delay:d });
+        })();
+        break;
+      case 'bump':                                   /* 인형끼리 부딪힘 — 포근한 툭 */
+        (function(){
+          var k = opt.g == null ? 1 : Math.max(.35, Math.min(1.2, opt.g));
+          tone({ freq:320, to:190, type:'sine', dur:0.12, gain:0.052*k, delay:d, glide:0.8 });
+          noise({ freq:900, filter:'bandpass', dur:0.05, gain:0.024*k, q:1.5, delay:d });
+        })();
+        break;
+      case 'wall':                                   /* 벽·바닥에 부딪힘 — 낮은 툭 */
+        (function(){
+          var k = opt.g == null ? 1 : Math.max(.3, Math.min(1.1, opt.g));
+          tone({ freq:232, to:132, type:'sine', dur:0.13, gain:0.048*k, delay:d, glide:0.7 });
+          noise({ freq:300, to:170, filter:'lowpass', dur:0.09, gain:0.030*k, delay:d });
+        })();
+        break;
       /* 획득 */
       case 'gotCommon':                              /* ★·★★ — 짧은 두 음 */
         box(hz('E6'), d, 0.055, 0.34);
