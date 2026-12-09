@@ -25,7 +25,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261209H" />
 <link rel="stylesheet" href="css/myroom.css?v=20261209E" />
-<link rel="stylesheet" href="css/cloud.css?v=20261209E" />
+<link rel="stylesheet" href="css/cloud.css?v=20261209F" />
 </head>
 <body>
 <header class="topbar">
@@ -175,6 +175,7 @@
           </span>
           마을 친구들 <em id="townShowHint">랜덤 6명</em>
         </h3>
+        <button class="showcase-rank" id="btnRank" type="button" aria-label="랭킹 보기" title="랭킹"><span aria-hidden="true">🏆</span> 랭킹</button>
       </div>
       <div class="ts-grid" id="townShowGrid"></div>
       <button class="showcase-more" type="button" data-go="dex">
@@ -537,6 +538,13 @@
   </div>
 </div>
 
+<div id="rankModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card cloud-card rank-card" role="dialog" aria-modal="true" aria-label="클로 타운 랭킹">
+    <button class="modal-close" id="rankClose" aria-label="닫기">✕</button>
+    <div id="rankBody"></div>
+  </div>
+</div>
+
 <script src="js/storage.js?v=20261208N"></script>
 <script src="js/data.js?v=20261209M"></script>
 <script src="js/art-kit.js?v=20261208N"></script>
@@ -552,6 +560,6 @@
 <script src="js/myroom.js?v=20261209E"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
-<script src="js/cloud.js?v=20261209E"></script>
+<script src="js/cloud.js?v=20261209F"></script>
 </body>
 </html>

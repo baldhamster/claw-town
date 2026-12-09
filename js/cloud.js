@@ -25,16 +25,35 @@
   if (!(me && me.id && me.token)) me = null;
   if (me && !me.nickname) me.nickname = '';
 
-  /* ---------- 칭호 목록 (서버 화이트리스트와 같은 id) ---------- */
+  /* ---------- 칭호 목록 (서버 화이트리스트와 같은 id) ----------
+     category : collection(수집) | activity(활동) — 뒤에 다른 묶음을 붙이기 쉽게
+     icon     : assets/titles/ 아래 일러스트 (없으면 emoji 로 대신)
+     metric   : 진행도 집계 대상 (ctx() 의 값)
+     rarity   : common | uncommon | rare | legendary */
+  var TITLE_ICON_PATH = 'assets/titles/';
+  var RARITY = {
+    common:    { label:'일반', cls:'r-common' },
+    uncommon:  { label:'고급', cls:'r-uncommon' },
+    rare:      { label:'희귀', cls:'r-rare' },
+    legendary: { label:'전설', cls:'r-legend' }
+  };
   var TITLES = [
-    { id:'sprout',      emoji:'🌱', name:'새싹 집게',     cond:'인형 1종 이상 획득' },
-    { id:'potato',      emoji:'🥔', name:'감자 장인',     cond:'감자 알바 누적 10개' },
-    { id:'secret',      emoji:'🌟', name:'별빛 헌터',     cond:'★★★★ 시크릿 인형 획득' },
-    { id:'myroom',      emoji:'🏠', name:'인테리어 장인', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
-    { id:'collector50', emoji:'📚', name:'도감 마니아',   cond:'인형 50종 수집' },
-    { id:'king100',     emoji:'👑', name:'클로 타운 왕',  cond:'인형 100종 수집' },
-    { id:'winter',      emoji:'🎄', name:'겨울 요정',     cond:'산타의 선물 공방 인형 1종 획득' },
-    { id:'lucky',       emoji:'🎟️', name:'행운의 손',     cond:'쿠폰 1회 이상 사용' }
+    /* ── 수집 (도감) ── */
+    { id:'sprout',       name:'새싹 집게',       icon:'sprout.png',       emoji:'🌱', category:'collection', rarity:'common',    metric:'dollKinds',   goal:1,   unit:'종', cond:'인형 1종 수집' },
+    { id:'collector10',  name:'초보 수집가',     icon:'collector10.png',  emoji:'🐾', category:'collection', rarity:'common',    metric:'dollKinds',   goal:10,  unit:'종', cond:'인형 10종 수집' },
+    { id:'collector30',  name:'인형 애호가',     icon:'collector30.png',  emoji:'🧸', category:'collection', rarity:'uncommon',  metric:'dollKinds',   goal:30,  unit:'종', cond:'인형 30종 수집' },
+    { id:'collector50',  name:'도감 마니아',     icon:'collector50.png',  emoji:'📚', category:'collection', rarity:'uncommon',  metric:'dollKinds',   goal:50,  unit:'종', cond:'인형 50종 수집' },
+    { id:'king100',      name:'클로 타운 왕',    icon:'king100.png',      emoji:'👑', category:'collection', rarity:'rare',      metric:'dollKinds',   goal:100, unit:'종', cond:'인형 100종 수집' },
+    { id:'collector150', name:'전설의 수집가',   icon:'collector150.png', emoji:'💎', category:'collection', rarity:'legendary', metric:'dollKinds',   goal:150, unit:'종', cond:'인형 150종 수집' },
+    { id:'collector200', name:'인형 박물관장',   icon:'collector200.png', emoji:'🏛️', category:'collection', rarity:'legendary', metric:'dollKinds',   goal:200, unit:'종', cond:'인형 200종 수집' },
+    { id:'secret',       name:'별빛 헌터',       icon:'secret.png',       emoji:'🌟', category:'collection', rarity:'rare',      metric:'secretKinds', goal:1,   unit:'종', cond:'시크릿 인형 1종 수집' },
+    { id:'secret5',      name:'기적을 모으는 자', icon:'secret5.png',      emoji:'✨', category:'collection', rarity:'rare',      metric:'secretKinds', goal:5,   unit:'종', cond:'시크릿 인형 5종 수집' },
+    { id:'secret10',     name:'행운의 지배자',   icon:'secret10.png',     emoji:'🍀', category:'collection', rarity:'legendary', metric:'secretKinds', goal:10,  unit:'종', cond:'시크릿 인형 10종 수집' },
+    /* ── 활동 ── */
+    { id:'potato',       name:'감자 장인',       icon:'', emoji:'🥔', category:'activity', rarity:'common',   metric:'potatoTotal', goal:10, unit:'개', cond:'감자 알바 누적 10개' },
+    { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
+    { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' },
+    { id:'lucky',        name:'행운의 손',       icon:'', emoji:'🎟️', category:'activity', rarity:'uncommon', metric:'couponsUsed', goal:1,  unit:'회', cond:'쿠폰 1회 이상 사용' }
   ];
   function titleById(id){
     for (var i=0;i<TITLES.length;i++) if (TITLES[i].id === id) return TITLES[i];
@@ -45,6 +64,11 @@
     if (t) return t.emoji;
     if (badge && badge.length) return badge.split(' ')[0];
     return '';
+  }
+  /* 칭호 아이콘 — 일러스트가 있으면 그림, 없으면 기존 이모지 */
+  function titleIconHTML(t, cls){
+    if (t && t.icon) return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + t.icon + '" alt="" loading="lazy" decoding="async">';
+    return '<span class="' + (cls || 'ti-emoji') + '" aria-hidden="true">' + esc((t && t.emoji) || '') + '</span>';
   }
 
   /* ---------- 작은 도구 ---------- */
@@ -263,34 +287,37 @@
     machines.forEach(function(m){
       if (m.id === 's1') (m.dolls || []).forEach(function(id){ xmasIds[id] = true; });
     });
+    /* 도감 최초 획득 기록(found) 기준 — 중복 개수는 세지 않는다 */
     var kinds = 0, secret = 0, xmas = 0;
     dolls.forEach(function(d){
-      var own = (got[d.id] || 0) > 0 || !!found[d.id];
+      var own = !!found[d.id] || (got[d.id] || 0) > 0;
       if (!own) return;
       kinds++;
       if (d.grade === 'secret') secret++;
       if (xmasIds[d.id]) xmas++;
     });
     return {
-      dollKinds: kinds, secretOwned: secret, xmasOwned: xmas,
+      dollKinds: kinds, secretKinds: secret, secretOwned: secret, xmasOwned: xmas,
       potatoTotal: prof.potatoTotal || 0,
       furniture: furnitureCount(),
       couponsUsed: (me && me.coupons_used) || 0
     };
   }
-  function unlocked(id){
+  /* 칭호별 진행도 — 미획득 칭호에도 그대로 보여 준다 */
+  function progressOf(t){
+    if (!t) return { cur:0, goal:1, done:false, text:'' };
     var c = ctx();
-    switch (id) {
-      case 'sprout': return c.dollKinds >= 1;
-      case 'potato': return c.potatoTotal >= 10;
-      case 'secret': return c.secretOwned >= 1;
-      case 'myroom': return c.furniture >= 3;
-      case 'collector50': return c.dollKinds >= 50;
-      case 'king100': return c.dollKinds >= 100;
-      case 'winter': return c.xmasOwned >= 1;
-      case 'lucky': return c.couponsUsed >= 1;
-    }
-    return false;
+    var cur = Math.max(0, Number(c[t.metric]) || 0);
+    var goal = Math.max(1, Number(t.goal) || 1);
+    var shown = Math.min(cur, goal);
+    return {
+      cur: cur, goal: goal, done: cur >= goal,
+      pct: Math.round(Math.min(1, cur / goal) * 100),
+      text: shown + ' / ' + goal + (t.unit || '')
+    };
+  }
+  function unlocked(id){
+    return progressOf(titleById(id)).done;
   }
 
   /* ---------- 구독자 ---------- */
@@ -307,13 +334,13 @@
     var badge = document.getElementById('profileBadge');
     var name = document.getElementById('profileName');
     if (me) {
-      var em = emojiOf(me.title_badge, me.title_id);
-      badge.textContent = em || '👤';
+      var t = me.title_id ? titleById(me.title_id) : null;
+      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '<span aria-hidden="true">👤</span>';
       name.textContent = me.nickname;
       btn.classList.add('on');
-      btn.setAttribute('aria-label', me.nickname + ' 내 정보');
+      btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
     } else {
-      badge.textContent = '👤';
+      if (badge) badge.innerHTML = '<span aria-hidden="true">👤</span>';
       name.textContent = '로그인';
       btn.classList.remove('on');
       btn.setAttribute('aria-label', '로그인 / 회원가입');
@@ -478,9 +505,13 @@
     var tickets = (function(){ try { return (Store.get('profile', null) || {}).tickets || 0; } catch (e) { return 0; } })();
 
     var html = '<div class="cloud-head">' +
-      '<div class="cloud-logo badge" aria-hidden="true">' + esc(emojiOf(me.title_badge, me.title_id) || '👤') + '</div>' +
+      '<div class="cloud-logo badge' + (t ? ' has-art ' + RARITY[t.rarity].cls : '') + '" aria-hidden="true">' +
+        (t ? titleIconHTML(t, 'cloud-logo-img') : '<span>👤</span>') +
+      '</div>' +
       '<h2>' + esc(me.nickname) + '</h2>' +
-      '<p class="cloud-sub">' + (t ? esc(t.emoji + ' ' + t.name) : '칭호 없음') + '</p>' +
+      '<p class="cloud-sub">' + (t
+        ? '<span class="cs-title ' + RARITY[t.rarity].cls + '">' + titleIconHTML(t, 'cs-title-ico') + esc(t.name) + '</span>'
+        : '칭호 없음') + '</p>' +
       '</div>';
 
     html += '<div class="cloud-tabs" role="tablist">' +
@@ -503,18 +534,29 @@
         '<button type="button" class="cloud-ghost" data-act="logout">로그아웃</button>' +
         '</div>';
     } else if (currentTab === 'titles') {
-      html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요.</p>';
+      var c = ctx();
+      var gotCollection = 0;
+      TITLES.forEach(function(ti){ if (progressOf(ti).done) gotCollection++; });
+      html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
+        '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
       html += '<div class="title-grid">';
       html += '<button type="button" class="title-chip clear' + (!me.title_id ? ' on' : '') + '" data-title="">' +
-        '<span class="tc-emoji">🚫</span><span class="tc-name">해제</span>' +
+        '<span class="tc-top"><span class="tc-emoji" aria-hidden="true">🚫</span></span>' +
+        '<span class="tc-name">해제</span>' +
         '<span class="tc-cond">칭호 없음</span></button>';
       TITLES.forEach(function(ti){
-        var open = unlocked(ti.id);
+        var pr = progressOf(ti);
+        var open = pr.done;
         var on = me.title_id === ti.id;
-        html += '<button type="button" class="title-chip' + (on ? ' on' : '') + (open ? '' : ' locked') + '" data-title="' + ti.id + '">' +
-          '<span class="tc-emoji">' + ti.emoji + '</span>' +
+        var rar = RARITY[ti.rarity] || RARITY.common;
+        html += '<button type="button" class="title-chip ' + rar.cls + (on ? ' on' : '') + (open ? '' : ' locked') + '" data-title="' + ti.id + '">' +
+          '<span class="tc-top">' + titleIconHTML(ti, 'tc-ico') +
+            '<span class="tc-rarity">' + (open ? rar.label : '🔒 ' + rar.label) + '</span></span>' +
           '<span class="tc-name">' + esc(ti.name) + '</span>' +
-          '<span class="tc-cond">' + (open ? esc(ti.cond) : '🔒 ' + esc(ti.cond)) + '</span>' +
+          '<span class="tc-cond">' + esc(ti.cond) + '</span>' +
+          (open ? '' :
+            '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
+            '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +
           '</button>';
       });
       html += '</div></div>';
@@ -542,7 +584,8 @@
         var id = btn.getAttribute('data-title') || '';
         if (id && !unlocked(id)) {
           var ti = titleById(id);
-          toast('🔒 ' + (ti ? ti.name + ' — ' + ti.cond : '아직 열리지 않았어요'));
+          var pr = progressOf(ti);
+          toast('🔒 ' + (ti ? ti.name + ' — ' + pr.text + ' (' + ti.cond + ')' : '아직 열리지 않았어요'));
           return;
         }
         if ((me.title_id || '') === id) { if (id) return; }
@@ -710,6 +753,135 @@
     if (!evTimer) evTimer = setInterval(nextEvent, 5000);
   }
 
+  /* ---------- 🏆 랭킹 ---------- */
+  var rankModal = null, rankBody = null, rankTab = 'dex', rankData = null, rankLoading = false;
+
+  function openRankings(tab){
+    rankModal = document.getElementById('rankModal');
+    rankBody = document.getElementById('rankBody');
+    if (!rankModal || !rankBody) return;
+    rankTab = tab || rankTab || 'dex';
+    rankModal.classList.remove('hidden');
+    requestAnimationFrame(function(){ rankModal.classList.add('on'); });
+    rankModal.setAttribute('aria-hidden', 'false');
+    renderRankings();
+    loadRankings();
+  }
+  function closeRankings(){
+    if (!rankModal) return;
+    rankModal.classList.remove('on');
+    rankModal.setAttribute('aria-hidden', 'true');
+    setTimeout(function(){ if (rankModal) rankModal.classList.add('hidden'); }, 220);
+  }
+  function loadRankings(){
+    if (!sb) {
+      rankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
+      renderRankings();
+      return;
+    }
+    rankLoading = true;
+    renderRankings();
+    var params = {};
+    if (me) { params.p_player_id = me.id; params.p_secret = me.token; }
+    rpc('get_rankings', params).then(function(r){
+      rankLoading = false;
+      rankData = r || { ok:false, error:'응답이 비어 있어요' };
+      renderRankings();
+    });
+  }
+  function rankMedal(n){
+    if (n === 1) return '<span class="rk-medal m1" aria-label="1위">🥇</span>';
+    if (n === 2) return '<span class="rk-medal m2" aria-label="2위">🥈</span>';
+    if (n === 3) return '<span class="rk-medal m3" aria-label="3위">🥉</span>';
+    return '<span class="rk-no">' + n + '</span>';
+  }
+  function rankBadge(r){
+    var t = r && r.title_id ? titleById(r.title_id) : null;
+    if (t) return titleIconHTML(t, 'rk-ico');
+    var em = (r && r.title_badge) ? String(r.title_badge).split(' ')[0] : '';
+    return '<span class="rk-ico rk-ico-emoji" aria-hidden="true">' + esc(em || '🐾') + '</span>';
+  }
+  function rankRow(r, kind){
+    var mine = !!(me && rankData && rankData.me && rankData.me.nickname === r.nickname);
+    var score = kind === 'potato'
+      ? '<b>' + (r.potato_total || 0) + '</b><small>개</small>'
+      : '<b>' + (r.dex_count || 0) + '</b><small>종</small>';
+    var sub = kind === 'potato'
+      ? '감자 알바'
+      : '시크릿 ' + (r.secret_count || 0) + '종';
+    return '<li class="rk-row rk-' + r.rank + (mine ? ' me' : '') + '">' +
+      rankMedal(r.rank) +
+      '<span class="rk-badge">' + rankBadge(r) + '</span>' +
+      '<span class="rk-who"><b class="rk-name">' + esc(r.nickname) + '</b><small class="rk-sub">' + esc(sub) + '</small></span>' +
+      '<span class="rk-score">' + score + '</span>' +
+      '</li>';
+  }
+  function renderRankings(){
+    if (!rankBody) return;
+    var html = '<div class="cloud-head rank-head">' +
+      '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
+      '<h2>클로 타운 랭킹</h2>' +
+      '<p class="cloud-sub">도감 수집 · 감자 알바 TOP 20' +
+        '<br><span class="rank-note">🏛️ 클로타운 시장은 순위에서 빠져요</span></p>' +
+      '</div>';
+    html += '<div class="cloud-tabs rank-tabs" role="tablist">' +
+      '<button type="button" class="ct-tab' + (rankTab === 'dex' ? ' on' : '') + '" data-rtab="dex" role="tab" aria-selected="' + (rankTab === 'dex') + '">📖 도감 수집</button>' +
+      '<button type="button" class="ct-tab' + (rankTab === 'potato' ? ' on' : '') + '" data-rtab="potato" role="tab" aria-selected="' + (rankTab === 'potato') + '">🥔 감자 알바</button>' +
+      '</div>';
+
+    if (rankLoading && !rankData) {
+      html += '<p class="rank-state">순위를 불러오는 중이에요…</p>';
+    } else if (!rankData || !rankData.ok) {
+      html += '<p class="rank-state">' + esc((rankData && rankData.error) || '순위를 불러오지 못했어요') +
+        '</p><button type="button" class="cloud-ghost rank-retry" data-rank="retry">다시 불러오기</button>';
+    } else {
+      var list = (rankTab === 'potato' ? rankData.potato : rankData.dex) || [];
+      if (!list.length) {
+        html += '<p class="rank-state">' + (rankTab === 'potato'
+          ? '아직 감자 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!'
+          : '아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!') + '</p>';
+      } else {
+        html += '<ol class="rk-list">';
+        list.forEach(function(r){ html += rankRow(r, rankTab); });
+        html += '</ol>';
+      }
+      html += '<div class="rk-me-wrap">';
+      if (rankData.me) {
+        var m = rankData.me;
+        if (rankTab === 'potato') {
+          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
+            '<b class="rk-me-rank">' + (m.potato_rank ? m.potato_rank + '위' : '순위 없음') + '</b>' +
+            '<span class="rk-me-score"><b>' + (m.potato_total || 0) + '</b>개</span></div>';
+        } else {
+          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
+            '<b class="rk-me-rank">' + (m.dex_rank ? m.dex_rank + '위' : '순위 없음') + '</b>' +
+            '<span class="rk-me-score"><b>' + (m.dex_count || 0) + '</b>종 · 시크릿 ' + (m.secret_count || 0) + '종</span></div>';
+        }
+      } else if (me) {
+        html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">이 계정은 랭킹에 표시되지 않아요</span></div>';
+      } else {
+        html += '<button type="button" class="rk-me rk-login" data-rank="login">' +
+          '<span class="rk-me-label">내 순위</span><span class="rk-me-score">로그인하면 내 순위도 볼 수 있어요 ›</span></button>';
+      }
+      html += '</div>';
+    }
+
+    rankBody.innerHTML = html;
+    rankBody.querySelectorAll('[data-rtab]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        rankTab = btn.getAttribute('data-rtab');
+        renderRankings();
+      });
+    });
+    rankBody.querySelectorAll('[data-rank]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var act = btn.getAttribute('data-rank');
+        if (act === 'retry') { loadRankings(); return; }
+        if (act === 'login') { closeRankings(); open('info'); }
+      });
+    });
+  }
+
   /* ---------- 초기화 ---------- */
   function init(){
     renderTopbar();
@@ -721,7 +893,17 @@
     if (mc) mc.addEventListener('click', close);
     var cm = document.getElementById('cloudModal');
     if (cm) cm.addEventListener('click', function(ev){ if (ev.target === cm) close(); });
-    document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && modal && modal.classList.contains('on')) close(); });
+    var rb = document.getElementById('btnRank');
+    if (rb) rb.addEventListener('click', function(){ openRankings('dex'); });
+    var rc = document.getElementById('rankClose');
+    if (rc) rc.addEventListener('click', closeRankings);
+    var rm = document.getElementById('rankModal');
+    if (rm) rm.addEventListener('click', function(ev){ if (ev.target === rm) closeRankings(); });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key !== 'Escape') return;
+      if (modal && modal.classList.contains('on')) close();
+      if (rankModal && rankModal.classList.contains('on')) closeRankings();
+    });
     startTicker();
   }
   onChange(renderTopbar);
@@ -730,10 +912,11 @@
     get account(){ return me; },
     isLoggedIn: function(){ return !!me; },
     open: open, close: close,
+    openRankings: openRankings, closeRankings: closeRankings,
     saveSoon: saveSoon, pushSave: pushSave,
     postPull: postPull,
     redeem: redeem, setTitle: setTitle,
-    titles: TITLES, unlocked: unlocked, ctx: ctx,
+    titles: TITLES, unlocked: unlocked, ctx: ctx, progressOf: progressOf, rarity: RARITY,
     onChange: onChange,
     _reloadTopbar: renderTopbar
   };
