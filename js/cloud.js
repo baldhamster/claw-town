@@ -811,6 +811,98 @@
   /* ---------- 🏆 랭킹 ---------- */
   var rankModal = null, rankBody = null, rankTab = 'dex', rankData = null, rankLoading = false;
 
+  var visit = null, visitRequest = 0, ownLikesRequest = 0;
+  function likeCount(value){ return Math.max(0, Math.floor(Number(value) || 0)); }
+  function isOwnRoom(nickname){
+    return !!(me && me.nickname.toLowerCase() === nickname.toLowerCase());
+  }
+  function getPublicMyRoom(nickname){
+    return rpc('get_public_myroom', {
+      p_nickname:nickname, p_viewer_nickname:me ? me.nickname : null
+    });
+  }
+  function toggleMyRoomLike(nickname, account){
+    // The RPC retains its declared parameter name, but authenticates the existing session token.
+    return rpc('toggle_myroom_like', {
+      p_target_nickname:nickname, p_viewer_nickname:account.nickname, p_password_hash:account.token
+    });
+  }
+  function renderVisitButton(){
+    if(!visit) return;
+    var btn = document.getElementById('mrVisitLike');
+    var mine = isOwnRoom(visit.nickname);
+    btn.textContent = (visit.liked ? '❤️ ' : '🤍 ') + visit.likes.toLocaleString('ko-KR');
+    btn.setAttribute('aria-label', mine ? '내 방이 받은 좋아요 ' + visit.likes + '개'
+      : (visit.liked ? '좋아요 취소' : '좋아요 누르기') + ' · ' + visit.likes + '개');
+    btn.setAttribute('aria-pressed',String(visit.liked));
+    btn.disabled = mine || visit.pending;
+  }
+  function loadVisit(nickname){
+    var request = ++visitRequest;
+    var account = me;
+    getPublicMyRoom(nickname).then(function(r){
+      if(request !== visitRequest || account !== me || rankModal.getAttribute('aria-hidden') === 'true') return;
+      if(r.ok === false || typeof r.nickname !== 'string'){
+        toast('지금은 마이룸을 구경할 수 없어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      var active = document.querySelector('.screen.active');
+      visit = { nickname:r.nickname, likes:likeCount(r.like_count), liked:!!r.liked_by_me,
+        returnScreen:active ? active.id.replace(/^screen-/,'') : 'town', tab:rankTab, pending:false };
+      var title = titleById(r.title_id);
+      document.getElementById('mrVisitTitle').textContent =
+        '🏠 ' + (title ? '[' + title.name + '] ' : '') + r.nickname + ' 님의 마이룸';
+      window.MyRoom.renderPublicRoom(r.myroom);
+      renderVisitButton();
+      closeRankings();
+      window.ClawTown.game.showScreen('myroom-visit');
+      document.getElementById('mrVisitBack').focus();
+    });
+  }
+  function returnFromVisit(){
+    if(!visit) return;
+    var previous = visit;
+    visit = null;
+    window.ClawTown.game.showScreen(previous.returnScreen);
+    openRankings(previous.tab);
+  }
+  function pressVisitLike(){
+    if(!visit || visit.pending || isOwnRoom(visit.nickname)) return;
+    if(!me){
+      toast('로그인한 유저만 하트를 누를 수 있어요!');
+      open('info');
+      return;
+    }
+    var room = visit, account = me;
+    room.pending = true;
+    renderVisitButton();
+    toggleMyRoomLike(room.nickname,account).then(function(r){
+      room.pending = false;
+      if(visit !== room) return;
+      if(me === account){
+        if(r.ok === false || typeof r.liked_by_me !== 'boolean' || r.like_count == null){
+          toast('지금은 하트를 변경할 수 없어요. 잠시 후 다시 시도해 주세요.');
+        } else {
+          room.likes = likeCount(r.like_count);
+          room.liked = r.liked_by_me;
+        }
+      }
+      renderVisitButton();
+    });
+  }
+  function renderOwnLikes(){
+    var node = document.getElementById('mrOwnLikes');
+    if(!node) return;
+    var request = ++ownLikesRequest, account = me;
+    node.hidden = true;
+    if(!account) return;
+    getPublicMyRoom(account.nickname).then(function(r){
+      if(request !== ownLikesRequest || me !== account || r.ok === false || r.like_count == null) return;
+      node.textContent = '❤️ 내 방이 받은 좋아요 ' + likeCount(r.like_count).toLocaleString('ko-KR') + '개';
+      node.hidden = false;
+    });
+  }
+
   function openRankings(tab){
     rankModal = document.getElementById('rankModal');
     rankBody = document.getElementById('rankBody');
@@ -826,7 +918,10 @@
     if (!rankModal) return;
     rankModal.classList.remove('on');
     rankModal.setAttribute('aria-hidden', 'true');
-    setTimeout(function(){ if (rankModal) rankModal.classList.add('hidden'); }, 220);
+    visitRequest++;
+    setTimeout(function(){
+      if (rankModal && rankModal.getAttribute('aria-hidden') === 'true') rankModal.classList.add('hidden');
+    }, 220);
   }
   function loadRankings(){
     if (!sb) {
@@ -858,29 +953,30 @@
   }
   function rankRow(r, kind){
     var mine = !!(me && rankData && rankData.me && rankData.me.nickname === r.nickname);
-    var score = kind === 'potato'
-      ? '<b>' + (r.potato_total || 0) + '</b><small>개</small>'
-      : '<b>' + (r.dex_count || 0) + '</b><small>종</small>';
-    var sub = kind === 'potato'
-      ? '감자 알바'
-      : '시크릿 ' + (r.secret_count || 0) + '종';
-    return '<li class="rk-row rk-' + r.rank + (mine ? ' me' : '') + '">' +
-      rankMedal(r.rank) +
+    var rank = likeCount(r.rank);
+    var score = kind === 'likes' ? '<b>' + likeCount(r.like_count) + '</b><small>개</small>'
+      : kind === 'potato' ? '<b>' + likeCount(r.potato_total) + '</b><small>개</small>'
+      : '<b>' + likeCount(r.dex_count) + '</b><small>종</small>';
+    var sub = kind === 'likes' ? '받은 좋아요' : kind === 'potato' ? '감자 알바'
+      : '시크릿 ' + likeCount(r.secret_count) + '종';
+    return '<li class="rk-row rk-' + rank + (mine ? ' me' : '') + '">' +
+      '<button type="button" class="rk-visit" data-visit="' + esc(r.nickname) + '" aria-label="' + esc(r.nickname) + ' 님의 마이룸 구경">' +
+      rankMedal(rank) +
       '<span class="rk-badge">' + rankBadge(r) + '</span>' +
       '<span class="rk-who"><b class="rk-name">' + esc(r.nickname) + '</b><small class="rk-sub">' + esc(sub) + '</small></span>' +
-      '<span class="rk-score">' + score + '</span>' +
-      '</li>';
+      '<span class="rk-score">' + score + '</span></button></li>';
   }
   function renderRankings(){
     if (!rankBody) return;
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>클로 타운 랭킹</h2>' +
-      '<p class="cloud-sub">도감 수집 · 감자 알바 TOP 20<br><span class="rank-note">칭호·닉네임·기록만 보여요</span></p>' +
+      '<p class="cloud-sub">도감 수집 · 감자 알바 · 마이룸 인기 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">' +
       '<button type="button" class="ct-tab' + (rankTab === 'dex' ? ' on' : '') + '" data-rtab="dex" role="tab" aria-selected="' + (rankTab === 'dex') + '">📖 도감 수집</button>' +
       '<button type="button" class="ct-tab' + (rankTab === 'potato' ? ' on' : '') + '" data-rtab="potato" role="tab" aria-selected="' + (rankTab === 'potato') + '">🥔 감자 알바</button>' +
+      '<button type="button" class="ct-tab' + (rankTab === 'likes' ? ' on' : '') + '" data-rtab="likes" role="tab" aria-selected="' + (rankTab === 'likes') + '">❤️ 마이룸 인기</button>' +
       '</div>';
 
     if (rankLoading && !rankData) {
@@ -889,10 +985,13 @@
       html += '<p class="rank-state">' + esc((rankData && rankData.error) || '순위를 불러오지 못했어요') +
         '</p><button type="button" class="cloud-ghost rank-retry" data-rank="retry">다시 불러오기</button>';
     } else {
-      var list = (rankTab === 'potato' ? rankData.potato : rankData.dex) || [];
+      var source = rankData[rankTab];
+      var list = Array.isArray(source) ? source : [];
+      if(rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
       if (!list.length) {
-        html += '<p class="rank-state">' + (rankTab === 'potato'
-          ? '아직 감자 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!'
+        html += '<p class="rank-state">' + (rankTab === 'likes'
+          ? (Array.isArray(source) ? '아직 마이룸 좋아요가 없어요' : '마이룸 인기 순위를 아직 불러올 수 없어요')
+          : rankTab === 'potato' ? '아직 감자 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!'
           : '아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!') + '</p>';
       } else {
         html += '<ol class="rk-list">';
@@ -902,7 +1001,12 @@
       html += '<div class="rk-me-wrap">';
       if (rankData.me) {
         var m = rankData.me;
-        if (rankTab === 'potato') {
+        if (rankTab === 'likes') {
+          var myLikeRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m.like_rank || m.likes_rank);
+          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
+            '<b class="rk-me-rank">' + (myLikeRank ? myLikeRank + '위' : '순위 없음') + '</b>' +
+            '<span class="rk-me-score"><b>' + likeCount(m.like_count) + '</b>개</span></div>';
+        } else if (rankTab === 'potato') {
           html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
             '<b class="rk-me-rank">' + (m.potato_rank ? m.potato_rank + '위' : '순위 없음') + '</b>' +
             '<span class="rk-me-score"><b>' + (m.potato_total || 0) + '</b>개</span></div>';
@@ -927,6 +1031,9 @@
         renderRankings();
       });
     });
+    rankBody.querySelectorAll('[data-visit]').forEach(function(btn){
+      btn.addEventListener('click',function(){ loadVisit(btn.getAttribute('data-visit')); });
+    });
     rankBody.querySelectorAll('[data-rank]').forEach(function(btn){
       btn.addEventListener('click', function(){
         var act = btn.getAttribute('data-rank');
@@ -939,6 +1046,24 @@
   /* ---------- 초기화 ---------- */
   function init(){
     renderTopbar();
+    document.getElementById('mrVisitBack').addEventListener('click',returnFromVisit);
+    document.getElementById('mrVisitLike').addEventListener('click',pressVisitLike);
+    document.addEventListener('claw:screen',function(e){
+      if(!e.detail) return;
+      if(e.detail.name === 'myroom') renderOwnLikes();
+      if(e.detail.name !== 'myroom-visit') visit = null;
+    });
+    onChange(function(){
+      if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
+      if(!visit) return;
+      var room = visit, account = me;
+      getPublicMyRoom(room.nickname).then(function(r){
+        if(visit !== room || me !== account || room.pending || r.ok === false || r.like_count == null) return;
+        room.likes = likeCount(r.like_count);
+        room.liked = !!r.liked_by_me;
+        renderVisitButton();
+      });
+    });
     var pb = document.getElementById('btnProfile');
     if (pb) pb.addEventListener('click', function(){ open('info'); });
     var cb = document.getElementById('btnCoupon');

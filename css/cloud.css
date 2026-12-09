@@ -357,3 +357,11 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .cloud-sub .cs-title.r-hidden{ border:1px solid #E99ABC; }
 .title-chip.r-hidden .tc-rarity{ background:#F5C5DA; color:#67354e; }
 .title-chip.r-hidden .tc-cond{ color:#78435c; }
+
+.rk-row .rk-visit{
+  display:flex; align-items:center; gap:9px;
+  width:100%; margin:0; padding:0; border:0; background:none; color:inherit;
+  font:inherit; text-align:left; cursor:pointer;
+}
+.rk-visit:focus-visible{ outline:2px solid var(--pink2); outline-offset:3px; border-radius:8px; }
+.rank-tabs{ flex-wrap:wrap; }
