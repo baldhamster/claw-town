@@ -25,6 +25,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261209H" />
 <link rel="stylesheet" href="css/myroom.css?v=20261209E" />
+<link rel="stylesheet" href="css/cloud.css?v=20261209A" />
 </head>
 <body>
 <header class="topbar">
@@ -65,6 +66,10 @@
       <b id="ticketNum">0</b>
     </span>
   </div>
+  <button id="btnProfile" class="cloud-nav" type="button" aria-label="로그인 / 회원가입" title="내 정보">
+    <span class="cn-badge" id="profileBadge" aria-hidden="true">👤</span><b id="profileName">로그인</b>
+  </button>
+  <button id="btnCoupon" class="iconbtn coupon-btn" type="button" aria-label="쿠폰" title="쿠폰">🎟️</button>
   <button id="btnMyRoom" class="myroom-nav" type="button" data-go="myroom" aria-label="마이룸 열기" title="마이룸">
     <span aria-hidden="true">🏠</span><b>마이룸</b>
   </button>
@@ -91,6 +96,11 @@
       <div class="bb-inner" id="bbInner"></div>
       <div class="bb-dots" id="bbDots"></div>
       <div class="bb-bar"><i id="bbBar"></i></div>
+    </div>
+
+    <div class="live-strip" id="liveStrip" hidden aria-live="polite">
+      <span class="ls-tag"><i aria-hidden="true"></i>LIVE</span>
+      <div class="ls-body" id="liveBody"><span class="ls-text" id="liveText"></span></div>
     </div>
 
     <div class="town-scene" id="townScene">
@@ -520,6 +530,13 @@
   </div>
 </div>
 
+<div id="cloudModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card cloud-card" role="dialog" aria-modal="true" aria-label="클로 타운 계정">
+    <button class="modal-close" id="cloudClose" aria-label="닫기">✕</button>
+    <div id="cloudBody"></div>
+  </div>
+</div>
+
 <script src="js/storage.js?v=20261208N"></script>
 <script src="js/data.js?v=20261209L"></script>
 <script src="js/art-kit.js?v=20261208N"></script>
@@ -533,5 +550,8 @@
 <script src="js/game.js?v=20261209K"></script>
 <script src="js/myroom-data.js?v=20261209G"></script>
 <script src="js/myroom.js?v=20261209E"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js?v=20261209A"></script>
+<script src="js/cloud.js?v=20261209A"></script>
 </body>
 </html>

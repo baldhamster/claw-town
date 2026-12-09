@@ -1,0 +1,208 @@
+/* =========================================================
+   cloud.css — 계정 · 칭호 · 쿠폰 · 실시간 전광판
+   기존 동화풍(둥근 모서리·파스텔·부드러운 그림자)에 맞춘다.
+   ========================================================= */
+
+/* ---------- 상단바 프로필 버튼 ---------- */
+.cloud-nav{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:8px 12px 8px 9px; border-radius:999px; cursor:pointer;
+  border:1.5px solid var(--line); background:var(--panel);
+  font-size:13px; font-weight:800; letter-spacing:-.02em; color:var(--ink);
+  box-shadow:0 3px 10px rgba(60,30,20,.14);
+  transition:transform .16s, box-shadow .16s, border-color .16s;
+  max-width:32vw;
+}
+.cloud-nav .cn-badge{ font-size:15px; line-height:1; }
+.cloud-nav b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:11ch; }
+.cloud-nav:hover{ transform:translateY(-2px); box-shadow:0 8px 18px rgba(60,30,20,.18); }
+.cloud-nav.on{ border-color:color-mix(in srgb, var(--pink) 55%, var(--line)); }
+html[data-theme="light"] .cloud-nav{ background:linear-gradient(150deg,#eef6ff,#dceafc); border-color:#bcd4ef; }
+
+/* 쿠폰 아이콘 버튼은 기존 .iconbtn 을 그대로 쓰되 이모지 크기만 */
+.iconbtn.coupon-btn{ font-size:16px; line-height:1; }
+.iconbtn.coupon-btn:hover{ transform:translateY(-2px) rotate(-6deg); }
+
+/* ---------- 실시간 전광판 ---------- */
+.live-strip{
+  display:flex; align-items:center; gap:8px;
+  margin:-4px 0 12px; padding:7px 12px 7px 9px;
+  border-radius:13px; border:1.5px solid var(--line);
+  background:linear-gradient(100deg, color-mix(in srgb, var(--cyan) 16%, transparent), transparent 72%), var(--panel);
+  box-shadow:var(--shadow); overflow:hidden;
+}
+.live-strip[hidden]{ display:none; }
+.ls-tag{
+  display:inline-flex; align-items:center; gap:4px; flex:0 0 auto;
+  font-size:9px; font-weight:900; letter-spacing:.1em; color:#fff;
+  background:linear-gradient(135deg,#ff5f95,#ff8fbc); padding:3px 7px; border-radius:6px;
+}
+.ls-tag i{ width:5px; height:5px; border-radius:50%; background:#fff; animation:lsPulse 1.6s infinite; }
+@keyframes lsPulse{ 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.35; transform:scale(.7);} }
+.ls-body{ flex:1 1 auto; min-width:0; }
+.ls-body.swap{ animation:lsSwap .45s ease; }
+@keyframes lsSwap{ from{ opacity:0; transform:translateX(10px);} to{ opacity:1; transform:none; } }
+.ls-text{
+  display:block; font-size:12.5px; font-weight:700; line-height:1.35; color:var(--ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+@media (max-width:640px){
+  .live-strip{ margin:-2px 0 10px; padding:6px 10px 6px 8px; border-radius:11px; }
+  .ls-text{ font-size:11.5px; }
+}
+
+/* ---------- 계정 모달 ---------- */
+.cloud-card{ width:min(430px,100%); }
+.cloud-head{ text-align:center; padding:2px 6px 12px; }
+.cloud-logo{
+  width:56px; height:56px; margin:0 auto 8px; border-radius:20px;
+  display:grid; place-items:center; font-size:27px; line-height:1;
+  background:linear-gradient(150deg, color-mix(in srgb, var(--pink) 30%, var(--panel2)), var(--panel));
+  border:1.5px solid var(--line); box-shadow:0 10px 22px rgba(240,80,130,.18);
+}
+.cloud-logo.badge{ border-radius:50%; }
+.cloud-head h2{ font-size:19px; letter-spacing:-.02em; margin:0; }
+.cloud-sub{ font-size:11.5px; color:var(--dim); margin:5px 0 0; line-height:1.5; }
+
+.cloud-tabs{
+  display:flex; gap:4px; padding:4px; margin-bottom:14px;
+  background:var(--panel); border:1.5px solid var(--line); border-radius:14px;
+}
+.ct-tab{
+  flex:1; padding:8px 6px; border:0; border-radius:11px; cursor:pointer;
+  background:transparent; color:var(--dim); font-size:12.5px; font-weight:800;
+  transition:background .18s, color .18s;
+}
+.ct-tab.on{ background:var(--panel2); color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+
+.cloud-form{ display:flex; flex-direction:column; gap:11px; }
+.cloud-form label{ display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:800; color:var(--dim); }
+.cloud-form input{
+  width:100%; padding:11px 13px; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+  font-size:14px; font-weight:600; font-family:inherit; outline:none;
+  transition:border-color .16s, box-shadow .16s;
+}
+.cloud-form input:focus{ border-color:var(--pink); box-shadow:0 0 0 3px color-mix(in srgb, var(--pink) 18%, transparent); }
+.cloud-form input.rc-input{ letter-spacing:.34em; text-transform:uppercase; font-weight:900; text-align:center; }
+.cloud-form input::placeholder{ color:var(--dim); opacity:.7; font-weight:600; letter-spacing:0; text-transform:none; }
+
+.cloud-submit{
+  margin-top:2px; padding:12px 16px; border:0; border-radius:14px; cursor:pointer;
+  font-family:inherit; font-size:14px; font-weight:900; color:#fff;
+  background:linear-gradient(140deg,#ff5f95,#e8507e);
+  box-shadow:0 10px 22px rgba(232,80,126,.32);
+  transition:transform .16s, box-shadow .16s, opacity .16s;
+}
+.cloud-submit:hover{ transform:translateY(-2px); box-shadow:0 14px 26px rgba(232,80,126,.4); }
+.cloud-submit:active{ transform:scale(.97); }
+.cloud-submit:disabled{ opacity:.6; transform:none; cursor:default; }
+
+.cloud-link{
+  display:block; width:100%; margin-top:10px; padding:6px; border:0; background:none; cursor:pointer;
+  font-family:inherit; font-size:12px; font-weight:800; color:var(--cyan);
+}
+.cloud-link.dim{ color:var(--dim); }
+.cloud-link:hover{ text-decoration:underline; }
+
+.cloud-err{
+  min-height:0; font-size:12px; font-weight:700; color:#ff7a90;
+  line-height:1.5; opacity:0; transition:opacity .18s; margin:0;
+}
+.cloud-err.on{ opacity:1; min-height:16px; }
+.cloud-note{ font-size:11px; color:var(--dim); line-height:1.6; margin:2px 0 0; }
+.cloud-warn{
+  font-size:11.5px; line-height:1.6; font-weight:800; color:#ffb05c;
+  background:color-mix(in srgb, #ffb05c 12%, transparent);
+  border:1px solid color-mix(in srgb, #ffb05c 34%, transparent);
+  border-radius:11px; padding:9px 11px; margin:0;
+}
+
+/* 내 정보 */
+.cloud-stats{ display:flex; gap:8px; margin-bottom:12px; }
+.cs-cell{
+  flex:1; padding:10px 12px; border-radius:14px;
+  border:1.5px solid var(--line); background:var(--panel); text-align:center;
+}
+.cs-cell small{ display:block; font-size:10px; font-weight:900; letter-spacing:.06em; color:var(--dim); margin-bottom:3px; }
+.cs-cell b{ font-size:17px; font-variant-numeric:tabular-nums; }
+.cloud-rows{ display:flex; flex-direction:column; gap:7px; }
+.cloud-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; padding:12px 14px; border-radius:13px; cursor:pointer;
+  border:1.5px solid var(--line); background:var(--panel);
+  font-family:inherit; font-size:13px; font-weight:800; color:var(--ink); text-align:left;
+}
+.cloud-row:hover{ border-color:color-mix(in srgb, var(--pink) 50%, var(--line)); }
+.cloud-row i{ font-style:normal; font-size:11.5px; font-weight:700; color:var(--dim); }
+.cloud-ghost{
+  display:block; width:100%; margin-top:16px; padding:11px; border-radius:13px; cursor:pointer;
+  border:1.5px solid var(--line); background:transparent;
+  font-family:inherit; font-size:12.5px; font-weight:800; color:var(--dim);
+}
+.cloud-ghost:hover{ color:#ff7a90; border-color:#ff7a90; }
+
+/* 칭호 */
+.title-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.title-chip{
+  position:relative; display:flex; flex-direction:column; gap:2px; align-items:flex-start;
+  padding:10px 11px; border-radius:14px; cursor:pointer; text-align:left;
+  border:1.5px solid var(--line); background:var(--panel);
+  font-family:inherit; color:var(--ink);
+  transition:transform .14s, border-color .14s, box-shadow .14s;
+}
+.title-chip:hover{ transform:translateY(-2px); }
+.title-chip .tc-emoji{ font-size:19px; line-height:1.15; }
+.title-chip .tc-name{ font-size:12.5px; font-weight:900; letter-spacing:-.01em; }
+.title-chip .tc-cond{ font-size:9.5px; font-weight:700; color:var(--dim); line-height:1.4; }
+.title-chip.on{
+  border-color:var(--pink);
+  background:linear-gradient(150deg, color-mix(in srgb, var(--pink) 16%, var(--panel)), var(--panel));
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--pink) 40%, transparent), 0 8px 18px rgba(255,79,150,.18);
+}
+.title-chip.on::after{
+  content:'장착'; position:absolute; right:8px; top:8px;
+  font-size:8.5px; font-weight:900; letter-spacing:.06em; color:#fff;
+  background:var(--pink); border-radius:999px; padding:2px 6px;
+}
+.title-chip.locked{ cursor:default; opacity:.62; }
+.title-chip.locked:hover{ transform:none; }
+.title-chip.locked .tc-name{ color:var(--dim); }
+.title-chip:disabled{ opacity:.5; }
+
+/* 쿠폰 */
+.coupon-form{ flex-direction:row; gap:8px; align-items:stretch; }
+.coupon-input{ flex:1 1 auto; min-width:0; letter-spacing:.08em; text-transform:uppercase; font-weight:800; }
+.coupon-form .cloud-submit{ margin:0; padding:0 18px; flex:0 0 auto; white-space:nowrap; }
+.coupon-ok{ margin-top:12px; }
+.coupon-ok .co-title{
+  font-size:13.5px; font-weight:900; text-align:center;
+  padding:12px; border-radius:14px;
+  background:linear-gradient(150deg, color-mix(in srgb, var(--yellow) 22%, var(--panel)), var(--panel));
+  border:1.5px solid color-mix(in srgb, var(--yellow) 50%, var(--line));
+}
+.coupon-ok .co-reward{ display:flex; gap:8px; justify-content:center; margin-top:8px; }
+.coupon-ok .co-reward span{
+  font-size:12px; font-weight:900; padding:6px 11px; border-radius:999px;
+  border:1.5px solid var(--line); background:var(--panel);
+}
+.co-coin{ color:var(--yellow); }
+.co-ticket{ color:var(--cyan); }
+
+/* 로그인 완료 */
+.cloud-done{ text-align:center; padding:26px 8px 18px; }
+.cloud-done .cd-emoji{ font-size:44px; line-height:1; }
+.cloud-done h2{ font-size:18px; margin:12px 0 6px; }
+.cloud-done p{ font-size:12px; color:var(--dim); }
+
+@media (max-width:640px){
+  .cloud-nav{ padding:7px 9px; }
+  .cloud-nav b{ display:none; }
+  .cloud-nav .cn-badge{ font-size:16px; }
+  .title-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .cloud-head h2{ font-size:17.5px; }
+}
+@media (max-width:380px){
+  .title-chip .tc-cond{ font-size:9px; }
+  .cloud-card{ padding:18px 16px; }
+}

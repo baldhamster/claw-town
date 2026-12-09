@@ -1071,6 +1071,10 @@
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
     saveProfile(); savePit(); updateWallet();
+    /* ★★★ 이상은 실시간 전광판으로 (로그인 + 닉네임이 있을 때만 서버가 받아 준다) */
+    if(def.stars >= 3 && window.ClawCloud){
+      try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}
+    }
     if(had === 0){
       confetti();
       openWinModal(def, source);
@@ -3412,6 +3416,15 @@
       if(S.coins < n) return false;
       S.coins -= n; saveProfile(); updateWallet(); return true;
     },
+    /* 쿠폰 등으로 들어온 코인·티켓을 바로 반영 (계정 동기화도 함께) */
+    addCurrency: function(coins, tickets){
+      var c = Math.max(0, Math.floor(coins || 0));
+      var t = Math.max(0, Math.floor(tickets || 0));
+      if(!c && !t) return;
+      S.coins += c; S.tickets += t;
+      saveProfile(); updateWallet();
+    },
+    refreshWallet: function(){ saveProfile(); updateWallet(); },
     makeThumb: function(id, size){ return makeThumb(id, size); },
     toast: toast,
     sfx: function(name){ SND.play(name); },
