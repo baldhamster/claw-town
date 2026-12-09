@@ -98,6 +98,7 @@
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
+    collectionClaims: {}, collectionCompleted: {},
     mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -109,12 +110,37 @@
       /* 예전 저장값에는 발견 기록이 따로 없으니 보유분으로 채운다 */
       Object.keys(S.got).forEach(function(k){ if(S.got[k] > 0) S.found[k] = true; });
     }
+    S.collectionClaims = Object.assign({}, S.collectionClaims);
+    S.collectionCompleted = Object.assign({}, S.collectionCompleted);
     if(!S.lastCoin) S.lastCoin = Date.now();
     if(!MACHINE_BY[S.machine] || MACHINE_BY[S.machine].locked) S.machine = 'a1';
     if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'light';
   })();
+  var Collections = window.ClawCollections;
+  function reconcileCollectionClaims(){
+    var saved = Store.get('profile', null) || {};
+    Object.assign(S.collectionCompleted, saved.collectionCompleted || {});
+    Object.keys(saved.collectionClaims || {}).forEach(function(id){
+      if(S.collectionClaims[id]) return;
+      var coins = saved.collectionClaims[id];
+      if(!Number.isSafeInteger(coins) || coins <= 0) return;
+      S.collectionClaims[id] = coins;
+      creditCollectionCoins(coins);
+    });
+  }
+  function creditCollectionCoins(coins){
+    S.coins += coins;
+    // Compatible with the activity progress fields when those titles are installed.
+    if(Number.isSafeInteger(S.coinsEarned)) S.coinsEarned += coins;
+  }
   function saveProfile(){
-    try { Store.set('profile', S); } catch(e){}
+    try {
+      reconcileCollectionClaims();
+      Collections.remember(S);
+      var saved = Store.set('profile', S);
+      if(saved) updateCollectionBadges();
+      return saved;
+    } catch(e){ return false; }
   }
 
   /* ---------- 소리 — WebAudio로 만드는 짧은 효과음 (외부 파일 없음) ---------- */
@@ -2296,7 +2322,7 @@
     $('winDex').addEventListener('click', function(){ closeModal(); showScreen('dex'); });
   }
 
-  function openDetail(def, revealName){
+  function openDetail(def, revealName, showMachines){
     var owned = S.got[def.id] || 0;
     var found = foundOf(def.id);
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
@@ -2309,13 +2335,33 @@
           ' · 보유 ' + owned + '개</div>' +
         (found
           ? '<p>' + def.desc + '</p><div class="dd-tip">💡 ' + (def.tip || '') + '</div>'
-          : '<p>아직 만나지 못한 인형이에요. ' + machineNameOf(def.id) + '에서 만날 수 있어요.</p>') +
+          : '<p>아직 만나지 못한 인형이에요.' + (showMachines ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
+        (showMachines ? '<div id="ddMachines" class="collection-machine-links"></div>' : '') +
       '</div>'
     );
     var art = $('ddArt');
     var cv = art.appendChild(document.createElement('canvas'));
     renderDollInto(cv, def.id, 190);
-    if(!found && !revealName) cv.style.filter = 'brightness(.35) grayscale(1)';
+    if(!found && (!revealName || showMachines)) cv.style.filter = 'brightness(.35) grayscale(1)';
+    if(showMachines){
+      Collections.machineIds(def.id).forEach(function(id){
+        var m = MACHINE_BY[id];
+        var available = seasonOpen(m) && (m.cat !== 'theme' || themeLiveIds()[id]);
+        var b = el('button','mini');
+        b.type = 'button';
+        b.textContent = m.name + (available ? ' 가기' : ' · 지금은 닫혀 있어요');
+        b.disabled = !available;
+        b.addEventListener('click',function(){
+          if(!seasonOpen(m) || (m.cat === 'theme' && !themeLiveIds()[id])){
+            toast('지금은 이 기계가 닫혀 있어요');
+            return;
+          }
+          closeModal();
+          enterMachine(id);
+        });
+        $('ddMachines').appendChild(b);
+      });
+    }
   }
 
   function machineNameOf(id){
@@ -2411,11 +2457,168 @@
     });
   }
 
+  var collectionCategory = 'all';
+  var collectionExpanded = false;
+  var collectionClaimPending = false;
+
+  function updateCollectionBadges(){
+    var rewards = Object.keys(Collections.claim(S,'rewards').claims).length;
+    var special = Object.keys(Collections.claim(S,'special').claims).length;
+    var counts = { dexRewardBadge:rewards, dexSpecialBadge:special };
+    Object.keys(counts).forEach(function(id){
+      var badge = $(id);
+      if(!badge) return;
+      badge.hidden = !counts[id];
+      badge.textContent = counts[id];
+    });
+    document.querySelectorAll('.dex-reward-dot').forEach(function(dot){
+      dot.hidden = !(rewards + special);
+    });
+  }
+
+  function collectReward(tab,id){
+    if(collectionClaimPending) return;
+    collectionClaimPending = true;
+    function collect(){
+      reconcileCollectionClaims();
+      var result = Collections.claim(S,tab,id);
+      if(!result.coins){ updateWallet(); renderDex(); return; }
+      Object.assign(S.collectionClaims,result.claims);
+      creditCollectionCoins(result.coins);
+      if(!saveProfile()){
+        creditCollectionCoins(-result.coins);
+        Object.keys(result.claims).forEach(function(key){ delete S.collectionClaims[key]; });
+        toast('보상을 저장하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      updateWallet(); renderDex();
+      SND.play('win');
+      toast('수집 보상 · +' + result.coins.toLocaleString('ko-KR') + ' 코인!');
+    }
+    var task = navigator.locks
+      ? navigator.locks.request('claw-town-collection-claims',collect)
+      : Promise.resolve().then(collect);
+    task.catch(function(){ toast('보상을 저장하지 못했어요. 다시 시도해 주세요.'); })
+      .finally(function(){ collectionClaimPending = false; });
+  }
+
+  function collectionButton(label,handler,enabled){
+    var b = el('button',enabled ? 'btn primary' : 'btn');
+    b.type = 'button';
+    b.textContent = label;
+    b.disabled = !enabled;
+    if(enabled) b.addEventListener('click',handler);
+    return b;
+  }
+  function collectionArt(id,size,locked){
+    var art = makeThumb(id,size, {sil:locked});
+    if(locked) art.classList.add('collection-silhouette');
+    return art;
+  }
+  function renderCollectionCard(group,pr,tab){
+    var card = el('article','collection-card' + (pr.ready ? ' ready' : ''));
+    var heading = el('h4','',group.name);
+    card.appendChild(heading);
+    if(group.machine){
+      var representative = group.members.find(function(id){ return DOLLS_BY[id].grade !== 'secret'; });
+      var header = el('div','collection-machine-art');
+      if(representative) header.appendChild(collectionArt(representative,62,false));
+      var badge = el('span','collection-title-badge');
+      badge.style.backgroundPosition = (group.badge%4)*100/3 + '% ' + Math.floor(group.badge/4)*50 + '%';
+      badge.setAttribute('role','img');
+      badge.setAttribute('aria-label',group.title);
+      header.appendChild(badge);
+      header.appendChild(el('span','','전설 · '+group.title));
+      card.appendChild(header);
+    } else if(group.members){
+      var row = el('div','collection-members');
+      group.members.forEach(function(id){
+        var doll = DOLLS_BY[id], found = foundOf(id), masked = !found && doll.grade === 'secret';
+        var item = el(masked ? 'span' : 'button','collection-member');
+        item.appendChild(collectionArt(id,52,!found));
+        var label = el('small');
+        label.textContent = masked ? '???' : doll.name;
+        item.appendChild(label);
+        if(!masked){
+          item.type = 'button';
+          item.addEventListener('click',function(){ openDetail(doll,true,true); });
+        }
+        row.appendChild(item);
+      });
+      card.appendChild(row);
+    }
+    var percent = Math.round(pr.count/pr.goal*100);
+    var line = el('div','collection-progress-label',pr.count+'/'+pr.goal+' · '+percent+'%');
+    var meter = el('progress','collection-progress');
+    meter.value = pr.count; meter.max = pr.goal;
+    meter.setAttribute('aria-label',group.name+' 진행률');
+    card.appendChild(line);
+    card.appendChild(meter);
+    var bottom = el('div','collection-card-footer');
+    bottom.appendChild(el('b','',group.coins.toLocaleString('ko-KR')+' 코인'));
+    bottom.appendChild(collectionButton(pr.claimed ? '수집 완료 ✓' : pr.ready ? '보상 받기' : '수집 진행 중',
+      function(){ collectReward(tab,group.id); },pr.ready));
+    card.appendChild(bottom);
+    return card;
+  }
+
+  function renderCollections(tab){
+    var host = $('collectionWrap'), total = Collections.total(S);
+    var groups = Collections.groups(tab).map(function(group){
+      return {group:group,pr:Collections.progress(S,group,total)};
+    });
+    function show(list,parent){
+      var grid = el('div','collection-grid');
+      list.slice().sort(function(a,b){ return Number(b.pr.ready)-Number(a.pr.ready); }).forEach(function(entry){
+        grid.appendChild(renderCollectionCard(entry.group,entry.pr,tab));
+      });
+      parent.appendChild(grid);
+    }
+    host.innerHTML = '';
+    var top = el('div','collection-toolbar');
+    var ready = groups.filter(function(x){ return x.pr.ready; }).length;
+    var special = tab === 'special';
+    top.appendChild(el('h3','',special
+      ? '특별 컬렉션 '+groups.filter(function(x){ return x.pr.complete; }).length+'/'+groups.length+' 완성'
+      : '전체 도감 '+total+'종 수집'));
+    top.appendChild(collectionButton('모두 받기'+(ready ? ' · '+ready : ''),function(){ collectReward(tab); },ready>0));
+    host.appendChild(top);
+    if(special){
+      var filters = el('div','dex-filters');
+      Object.keys(Object.assign({all:'전체'},Collections.categories)).forEach(function(id){
+        var b = el('button','dfilter'+(id === collectionCategory ? ' on' : ''),Collections.categories[id] || '전체');
+        b.type = 'button';
+        b.setAttribute('aria-pressed',id === collectionCategory ? 'true' : 'false');
+        b.addEventListener('click',function(){ collectionCategory=id; renderCollections(tab); });
+        filters.appendChild(b);
+      });
+      host.appendChild(filters);
+      show(groups.filter(function(x){ return collectionCategory === 'all' || x.group.category === collectionCategory; }),host);
+      return;
+    }
+    var tiers = groups.filter(function(x){ return !x.group.machine; });
+    var next = tiers.find(function(x){ return !x.pr.complete; });
+    var readyTier = tiers.find(function(x){ return x.pr.ready; });
+    show([readyTier,next].filter(Boolean),host);
+    var details = el('details','collection-milestones');
+    details.open = collectionExpanded;
+    details.addEventListener('toggle',function(){ collectionExpanded=details.open; });
+    details.appendChild(el('summary','','전체 도감 보상 목록'));
+    show(tiers,details);
+    host.appendChild(details);
+    host.appendChild(el('h3','collection-group-heading','기계별 컬렉션'));
+    show(groups.filter(function(x){ return x.group.machine; }),host);
+  }
+
   function renderDex(){
     var isSwap = (dexTab === 'swap');
-    if($('dexFilters')) $('dexFilters').hidden = isSwap;
-    if($('dexGrid')) $('dexGrid').hidden = isSwap;
-    if($('swapWrap')) $('swapWrap').hidden = !isSwap;
+    var isCollection = dexTab === 'rewards' || dexTab === 'special';
+    $('dexFilters').hidden = dexTab !== 'all';
+    $('dexGrid').hidden = dexTab !== 'all';
+    $('swapWrap').hidden = !isSwap;
+    $('collectionWrap').hidden = !isCollection;
+    updateCollectionBadges();
+    if(isCollection){ renderCollections(dexTab); return; }
     if(isSwap){ renderSwap(); return; }
     if($('dexSummary')) $('dexSummary').textContent = '';
 
