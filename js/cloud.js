@@ -69,6 +69,9 @@
     /* ── 마이룸 (내 방 꾸미기) ──
        metric 'furniture'     : 기본 자취방(starter_*)을 뺀 보유 가구 수
        themeId               : 그 테마 12종을 모두 보유하면 해금 (배치 여부와 무관)
+                               ※ 미출시 테마 3종의 themeId 는 임시 id — 테마를 만들 때
+                                 ROOM_THEMES 에 같은 id(moonlight_observatory · magic_dorm · forest_cabin)
+                                 로 등록해야 칭호와 연결된다.
        metric 'displayPlaced': 대형 진열장 + 특별 진열대에 실제로 진열된 인형 수
        soon                  : 미출시 테마 — 데이터·아이콘·DB에는 넣고 화면에서는 숨긴다 */
     { id:'myroom',            name:'인테리어 장인',   icon:'myroom.png',            emoji:'🏠', category:'myroom', rarity:'common',    metric:'furniture', goal:3,   unit:'개', cond:'가구 3개 구매 · 기본 가구 제외' },
@@ -326,8 +329,19 @@
     try { mr = Store.get('myroom', null) || {}; } catch (e) { mr = {}; }
     var owned = mr.owned || {}, plush = mr.plush || {};
     var items = (window.MyRoomData && window.MyRoomData.ROOM_ITEMS) || [];
+    var themeList = (window.MyRoomData && window.MyRoomData.ROOM_THEMES) || [];
     var byId = {}, themes = {}, k;
     items.forEach(function(it){ byId[it.id] = it; });
+    /* 테마 완성은 인테리어 컬렉션만 센다.
+       · 기본 자취방(starter_room) 제외
+       · 소원의 분수 보상 가구(wish_fountain)는 테마가 아니라 가구 보상이므로 제외
+       · 아직 아이템이 없는 '새로운 방'(soon) 제외 */
+    var themeIds = {};
+    themeList.forEach(function(th){
+      if (!th.id || th.id === 'starter_room' || th.soon) return;
+      themes[th.id] = { own:0, total:0 };
+      themeIds[th.id] = true;
+    });
     var furniture = 0;
     for (k in owned) {
       var it = byId[k];
@@ -339,10 +353,9 @@
       (plush[slot] || []).forEach(function(d){ if (d) placed++; });
     });
     items.forEach(function(it){
-      if (!it.theme || it.theme === 'starter_room') return;
-      var t = themes[it.theme] || (themes[it.theme] = { own:0, total:0 });
-      t.total++;
-      if (owned[it.id]) t.own++;
+      if (!it.theme || !themeIds[it.theme]) return;
+      themes[it.theme].total++;
+      if (owned[it.id]) themes[it.theme].own++;
     });
     var themeDone = 0;
     for (k in themes) if (themes[k].total && themes[k].own >= themes[k].total) themeDone++;
