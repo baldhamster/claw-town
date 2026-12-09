@@ -819,8 +819,7 @@
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>클로 타운 랭킹</h2>' +
-      '<p class="cloud-sub">도감 수집 · 감자 알바 TOP 20' +
-        '<br><span class="rank-note">🏛️ 클로타운 시장은 순위에서 빠져요</span></p>' +
+      '<p class="cloud-sub">도감 수집 · 감자 알바 TOP 20<br><span class="rank-note">칭호·닉네임·기록만 보여요</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">' +
       '<button type="button" class="ct-tab' + (rankTab === 'dex' ? ' on' : '') + '" data-rtab="dex" role="tab" aria-selected="' + (rankTab === 'dex') + '">📖 도감 수집</button>' +
