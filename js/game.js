@@ -706,7 +706,7 @@
         if(e.pointerType === 'mouse' && e.button !== 0) return;
         evDrag = { x:e.clientX, dx:0 };
         evSwiped = false;
-        try { e.target.closest('.tw-ev-slide').setPointerCapture(e.pointerId); } catch(err){}
+        try { viewport.setPointerCapture(e.pointerId); } catch(err){}
         track.classList.add('dragging');
         evPaused = true;
       });
