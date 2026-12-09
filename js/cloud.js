@@ -349,7 +349,6 @@
       return {cur:p.count,goal:p.goal,done:p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
         text:p.count+' / '+p.goal+'종'};
     }
-    }
     var c = ctx();
     var cur = Math.max(0, Number(c[t.metric]) || 0);
     var goal = Math.max(1, Number(t.goal) || 1);
