@@ -278,14 +278,11 @@
       <b>어느 기계부터 돌려 볼까요?</b>
       <small>상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.</small>
     </div>
-    <button type="button" class="panel push-entry" data-go="push">
-      <span><b>푸른 바다 친구들</b><small>푸쉬 뽑기 · 상시 이용 · 바다 친구 13종</small></span>
-      <span aria-hidden="true">→</span>
-    </button>
+    <div id="pushEntries"></div>
     <div class="lobby-sections" id="lobbyGrid"></div>
   </section>
 
-  <section id="screen-push" class="screen push-screen" aria-labelledby="pushTitle">
+  <section id="screen-push" class="screen push-screen" data-push-machine="aquarium" aria-labelledby="pushTitle">
     <div class="room-head">
       <button type="button" class="back" data-go="lobby">← 뽑기방</button>
       <h2 id="pushTitle" class="screen-title">푸른 바다 친구들</h2>
@@ -650,7 +647,8 @@
 
 <script src="js/storage.js?v=20261208N"></script>
 <script src="js/data.js?v=20261209Wish"></script>
-<script src="js/aquarium-data.js?v=2"></script>
+<script src="js/push-machine.js?v=4"></script>
+<script src="js/aquarium-data.js?v=3"></script>
 <script src="js/wish-data.js?v=1"></script>
 <script src="js/art-kit.js?v=20261208N"></script>
 <script src="js/art-cats.js?v=20261208N"></script>
@@ -661,15 +659,14 @@
 <script src="js/art-m6.js?v=20261208N"></script>
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/hidden-titles.js?v=20261209PR6"></script>
-<script src="js/collections.js?v=20261209Wish"></script>
-<script src="js/push-machine.js?v=3"></script>
-<script src="js/game.js?v=20261209AquariumTitle"></script>
+<script src="js/collections.js?v=20261209PR11"></script>
+<script src="js/game.js?v=20261209PR11"></script>
 <script src="js/myroom-data.js?v=20261209Wish"></script>
 <script src="js/myroom.js?v=20261209Wish"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
 <script src="js/cloud.js?v=20261209PR11"></script>
 <script src="js/wish-fountain.js?v=1"></script>
-<script src="js/push-screen.js?v=3"></script>
+<script src="js/push-screen.js?v=4"></script>
 </body>
 </html>

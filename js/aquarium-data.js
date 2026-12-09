@@ -1,5 +1,11 @@
 (function(){
   'use strict';
+  /* =========================================================
+     aquarium-data.js — 푸쉬 뽑기 테마 '푸른 바다 친구들'
+     · 인형 13종과 판에 놓이는 자리(layouts)만 이 파일이 정한다.
+     · 엔진·판정은 js/push-machine.js 가 맡고, 여기서는 기계 하나를 등록만 한다.
+       새 테마를 더할 때는 이 파일을 복사해 def 의 id·name·dolls·layouts 만 바꾸면 된다.
+     ========================================================= */
   var dolls = [
     ['aqua_octopus','말랑 문어','easy',1,59,70,'여덟 개의 다리로 장난을 치는 능글맞은 문어. 가끔 모르는 척하는 데 아주 능숙해요.'],
     ['aqua_starfish','복숭아 불가사리','easy',1,57,63,'햇살처럼 밝은 웃음을 가진 불가사리. 바닷속 친구들을 웃게 만드는 것이 특기예요.'],
@@ -26,10 +32,15 @@
     return {id:row[0],name:row[1],grade:row[2],stars:row[3],desc:row[6],source:'aquarium',
       img:'assets/dolls/'+row[0]+'.png',imgScale:2.14};
   }));
-  window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',layouts:layouts,
+  var ids = layouts.map(function(item){ return item.id; });
+  window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',source:'aquarium',
+    note:'푸쉬 뽑기 · 상시 이용 · 바다 친구 13종',
+    dolls:ids,layouts:layouts,
     title:{id:'aquarium_master',name:'바다가 품은 아이',icon:'title_aquarium_master.png',
       category:'collection',rarity:'legendary',cond:'푸른 바다 친구들 인형 13종 모두 수집',
       desc:'푸른 바다의 작은 친구들을 모두 만난 당신. 깊은 바닷속에 간직되어 있던 가장 아름다운 진주를 선물할게요. 언제나 바다의 사랑과 행운이 함께하기를.',
-      machineGroup:{id:'aquarium',members:layouts.map(function(item){return item.id;})}}
+      machineGroup:{id:'aquarium',members:ids}}
   };
+  /* 푸쉬 뽑기 등록소에 이 기계를 붙인다 (push-machine.js 가 먼저 로드된다) */
+  if(window.ClawPushMachines) window.ClawPushMachines.register(window.ClawAquarium);
 })();
