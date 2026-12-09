@@ -176,7 +176,7 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
 .tw-hall:focus-visible img{ outline:2.5px solid var(--pink2); outline-offset:4px; border-radius:10px; }
 
 .tw-fountain{
-  position:absolute; left:50%; bottom:3.4%; transform:translateX(-50%);
+  position:absolute; left:50%; bottom:6.3%; transform:translateX(-50%);
   width:40%; z-index:5; padding:0; border:0; background:none; cursor:pointer;
   transition:transform .22s cubic-bezier(.2,.8,.2,1), filter .22s;
   -webkit-tap-highlight-color:transparent;
@@ -188,15 +188,17 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
 .tw-fountain:focus-visible img{ outline:2.5px solid var(--pink2); outline-offset:4px; border-radius:50%; }
 
 /* ---------- 마을 건물 3채 ---------- */
+/* 건물 바닥이 분홍 돌바닥 광장에 닿도록(울타리·언덕 아래) 내리고,
+   아트 아래쪽은 돌바닥에 부드럽게 녹아들게 페이드 + 접지 그림자를 준다. */
 .tw-shops{
-  position:absolute; left:0; right:0; bottom:32.5%; z-index:3;
+  position:absolute; left:0; right:0; bottom:39.6%; z-index:3;
   display:flex; align-items:flex-end; justify-content:center;
   gap:1.2%; padding:0 2.4%;
 }
 .tw-shops .shop{
   position:relative; flex:0 1 auto; width:31%;
   border:0; background:none; padding:0; cursor:pointer;
-  display:flex; flex-direction:column; align-items:center; gap:5px;
+  display:block;
   transition:transform .22s cubic-bezier(.2,.8,.2,1), filter .22s;
   -webkit-tap-highlight-color:transparent;
 }
@@ -205,16 +207,27 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
 .tw-shops .shop:focus-visible .shop-plate{ outline:2.5px solid var(--pink2); outline-offset:3px; }
 .tw-shops .shop:hover{ transform:translateY(-5px); }
 .tw-shops .shop:active{ transform:translateY(-1px) scale(.99); }
-.tw-shops .shop-art{ display:block; width:100%; }
+/* 식당 아트의 옛 margin-bottom 보정은 세 채 바닥선을 어긋나게 해 여기서 무효화 */
+.tw-shops .shop-diner{ margin-bottom:0; }
+.tw-shops .shop-art{ display:block; width:100%; position:relative; z-index:0; }
+.tw-shops .shop-art::after{
+  content:""; position:absolute; z-index:-1; left:6%; right:6%;
+  bottom:-1%; height:8%; border-radius:50%;
+  background:radial-gradient(ellipse at 50% 45%, rgba(146,80,108,.34) 0%, rgba(146,80,108,.15) 52%, rgba(146,80,108,0) 76%);
+  pointer-events:none;
+}
 .tw-shops .shop-art img{
   display:block; width:100%; height:auto;
-  filter:drop-shadow(0 10px 12px rgba(120,60,90,.24));
+  filter:drop-shadow(0 10px 12px rgba(120,60,90,.22));
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 92.5%,rgba(0,0,0,.5) 97.5%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 92.5%,rgba(0,0,0,.5) 97.5%,rgba(0,0,0,0) 100%);
   transition:filter .22s;
 }
 .tw-shops .shop:hover .shop-art img{ filter:drop-shadow(0 14px 16px rgba(120,60,90,.3)) drop-shadow(0 0 14px rgba(255,190,220,.55)); }
 .tw-shops .shop-plate{
-  position:relative; display:inline-flex; flex-direction:column; align-items:center; gap:1px;
-  width:100%; padding:5px 8px 6px; border-radius:13px;
+  position:absolute; top:100%; left:0; right:0; margin-top:5px;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  padding:5px 8px 6px; border-radius:13px;
   background:linear-gradient(180deg,#fffdf8 0%,#fff0e2 100%);
   border:2px solid #f3c3b2;
   box-shadow:0 3px 0 rgba(206,140,150,.42), 0 7px 14px rgba(120,60,90,.16);
@@ -238,10 +251,11 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
   font-size:clamp(8.4px,.5vw + 6.4px,10.4px); font-weight:800; color:#a0747c;
   line-height:1.22; word-break:keep-all;
 }
+/* 이름표는 위 라인에 매달려 아래가 자유롭고(시안과 같이), 설명이 두 줄인 곳만 두 줄로 */
 .tw-shops .shop-sub .sub-part{ display:inline; }
+.tw-shops .shop-sub:has(.sub-dot) .sub-part{ display:block; }
+.tw-shops .shop-sub .sub-dot{ display:none; }
 @media (max-width: 600px){
-  .tw-shops .shop-sub .sub-part{ display:block; }
-  .tw-shops .shop-sub .sub-dot{ display:none; }
   .tw-shops .shop-plate{ padding:4px 5px 5px; min-height:44px; justify-content:center; }
   .tw-shops .shop-plate::before{ top:-5px; height:5px; }
   .tw-shops .shop-sub{ font-size:8px; line-height:1.16; }
