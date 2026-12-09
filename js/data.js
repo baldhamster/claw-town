@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 111종 · 기계 7대(상시3·테마3·시즌1) · 전광판
+   data.js — 클로 타운 오리지널 인형 127종 · 기계 7대(상시3·테마3·시즌1) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -692,7 +692,105 @@
       img:'assets/dolls/xmas_angel.png', imgScale:2.06,
       c:{body:'#fff8f2',top:'#ffffff',dark:'#e8d8cc',belly:'#ffffff',accent:'#e8c58c',accent2:'#fff3e4',eye:'#7a5a4a',blush:'#f4b0b8'},
       desc:'크리스마스의 가장 고요한 밤에 찾아오는 작은 천사. 황금빛 별에 따뜻한 축복을 담아 세상에 선물해요.',
-      tip:'후광이 머리 위에 떠 있어 집게가 후광만 집어요' }
+      tip:'후광이 머리 위에 떠 있어 집게가 후광만 집어요' },
+
+    /* ───────── 기계 2차 확장 · 먹거리·마을관 신규 16종 ───────── */
+    { id:'food_banana', name:'바나나', grade:'easy', stars:1, weight:0.94, size:0.99, grip:0.78,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/food_banana.png', imgScale:2.06,
+      c:{body:'#fbe3b0',top:'#fef3dc',dark:'#f5c563',belly:'#fff6dd',accent:'#d9a13a',accent2:'#8a5a2a',eye:'#6b4a26',blush:'#f6c2a0'},
+      desc:'껍질을 살짝 벗은 폭신폭신한 바나나. 한입 베어 물고 싶지만 먹으면 안 돼요!',
+      tip:'껍질이 활짝 벗겨져 집게가 껍질만 물고 놓쳐요' },
+    { id:'food_avocado', name:'아보카도', grade:'easy', stars:1, weight:0.98, size:1.00, grip:0.76,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/food_avocado.png', imgScale:2.06,
+      c:{body:'#cfe08a',top:'#e8f0b4',dark:'#6f9448',belly:'#f7f0c8',accent:'#a2673a',accent2:'#5d7f3a',eye:'#4a3a22',blush:'#e8b4a0'},
+      desc:'커다란 갈색 씨앗을 품은 말랑한 아보카도예요.',
+      tip:'동그란 씨앗이 무거워 앞쪽으로 기울어요' },
+    { id:'food_fried_egg', name:'계란후라이', grade:'easy', stars:1, weight:0.92, size:0.99, grip:0.78,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/food_fried_egg.png', imgScale:2.06,
+      c:{body:'#fdf6ec',top:'#ffffff',dark:'#f7e0c4',belly:'#ffffff',accent:'#fbc53a',accent2:'#f2a12e',eye:'#4a3a22',blush:'#f6c2a8'},
+      desc:'노릇노릇한 노른자가 매력적인 폭신한 계란후라이. 오늘의 아침 메뉴는 정해졌네요.',
+      tip:'납작해서 집게가 흰자 가장자리만 스쳐요' },
+    { id:'food_pretzel', name:'프레첼', grade:'easy', stars:1, weight:0.96, size:1.02, grip:0.76,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/food_pretzel.png', imgScale:2.06,
+      c:{body:'#e8a259',top:'#f9c07c',dark:'#b96a2c',belly:'#f7d9a8',accent:'#fffaf0',accent2:'#8a4a1c',eye:'#4a2c18',blush:'#e8a088'},
+      desc:'꼬불꼬불 재미있는 모양에 작은 소금 알갱이가 콕콕 박혀 있어요.',
+      tip:'가운데 뚫린 구멍으로 집게가 쏙 빠져요' },
+    { id:'food_croissant_fox', name:'크로와상 여우', grade:'mid', stars:2, weight:1.06, size:1.03, grip:0.66,
+      cog:{x:0.04,y:0.08},
+      img:'assets/dolls/food_croissant_fox.png', imgScale:2.06,
+      c:{body:'#f2b978',top:'#fbd9b4',dark:'#cf8a45',belly:'#fdeedd',accent:'#e8875a',accent2:'#fff2e0',eye:'#6b4426',blush:'#f0a89c'},
+      desc:'갓 구운 크로와상을 닮은 풍성한 꼬리. 고소한 버터 향기가 날 것만 같아요.',
+      tip:'풍성한 크로와상 꼬리가 무거워 뒤로 쏠려요' },
+    { id:'food_bubbletea_bear', name:'버블티 곰돌이', grade:'mid', stars:2, weight:1.08, size:1.02, grip:0.68,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/food_bubbletea_bear.png', imgScale:2.06,
+      c:{body:'#e8bd96',top:'#f7dcc2',dark:'#b9855c',belly:'#fbe8d6',accent:'#f6a8bc',accent2:'#7a4a2c',eye:'#4a3020',blush:'#f0a0a8'},
+      desc:'달콤한 밀크티에서 목욕하는 게 취미인 곰돌이. 타피오카 펄을 무척 좋아해요.',
+      tip:'컵 아래로 펄이 가라앉아 무게가 아래로 쏠려요' },
+    { id:'food_hotteok_squirrel', name:'호떡 다람쥐', grade:'mid', stars:2, weight:1.04, size:1.03, grip:0.70,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/food_hotteok_squirrel.png', imgScale:2.06,
+      c:{body:'#e0a86e',top:'#f5cfa4',dark:'#b47a42',belly:'#fde8cc',accent:'#d9772e',accent2:'#8a5a34',eye:'#4a2c18',blush:'#f0a292'},
+      desc:'도토리보다 따끈한 호떡을 좋아하는 다람쥐. 아무에게도 나눠주지 않을 거래요.',
+      tip:'호떡 시럽이 끈적해 집게가 붙잡기 어려워요' },
+    { id:'food_grapes', name:'포도송이', grade:'mid', stars:2, weight:1.02, size:1.02, grip:0.72,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/food_grapes.png', imgScale:2.06,
+      c:{body:'#b98ec9',top:'#d9b4e4',dark:'#8f6aa0',belly:'#efe0f2',accent:'#8fb85a',accent2:'#6a4a78',eye:'#4a3050',blush:'#e8a8b8'},
+      desc:'알알이 영글어 더욱 폭신한 보랏빛 포도송이예요.',
+      tip:'알알이 볼록해 집게가 송이 사이로 미끄러져요' },
+    { id:'food_pancake_cat', name:'팬케이크 고양이', grade:'mid', stars:2, weight:1.10, size:1.04, grip:0.68,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/food_pancake_cat.png', imgScale:2.06,
+      c:{body:'#f7d9a8',top:'#fdf0dc',dark:'#dfa868',belly:'#fff6e6',accent:'#f2a83a',accent2:'#e86a6a',eye:'#6b4a2a',blush:'#f4b0b4'},
+      desc:'따뜻한 팬케이크 위에서 낮잠을 자는 고양이. 달콤한 시럽 꿈을 꾸고 있답니다.',
+      tip:'시럽이 접시까지 흘러 아래로 미끄러워요' },
+    { id:'food_egg_sushi_chick', name:'계란초밥 병아리', grade:'mid', stars:2, weight:1.00, size:1.02, grip:0.72,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/food_egg_sushi_chick.png', imgScale:2.06,
+      c:{body:'#fbe08a',top:'#fff0b8',dark:'#e0b84e',belly:'#fffaf0',accent:'#f7c14a',accent2:'#3a3a34',eye:'#4a3a1a',blush:'#f4b09a'},
+      desc:'폭신한 밥알과 노란 계란으로 이루어진 작은 병아리. 검은 김띠가 잘 어울려요.',
+      tip:'매끈한 김띠가 미끄러워 옆으로 잘 흘러요' },
+    { id:'food_milk_cat', name:'딸기우유팩 고양이', grade:'hard', stars:3, weight:1.08, size:1.05, grip:0.62,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/food_milk_cat.png', imgScale:2.06,
+      c:{body:'#fbdce2',top:'#fff2f4',dark:'#f2b8c4',belly:'#fffafa',accent:'#fe8a94',accent2:'#8fb8d0',eye:'#5a4a40',blush:'#f4a3b4'},
+      desc:'딸기우유팩을 자기만의 작은 집으로 삼은 고양이. 좀처럼 밖으로 나오지 않아요.',
+      tip:'팩 모서리가 각져 집게가 각을 잡기 어려워요' },
+    { id:'food_cherry_twins', name:'체리 쌍둥이', grade:'hard', stars:3, weight:1.04, size:1.06, grip:0.58,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/food_cherry_twins.png', imgScale:2.06,
+      c:{body:'#fba9a8',top:'#fdd0d0',dark:'#e07f80',belly:'#fde4e2',accent:'#e8506e',accent2:'#7a9c4a',eye:'#5a2a34',blush:'#f4889c'},
+      desc:'장난꾸러기와 얌전한 친구가 만났어요. 성격은 달라도 언제나 함께랍니다.',
+      tip:'두 송이가 한 몸이라 무게가 한쪽으로 쏠려요' },
+    { id:'food_star_churros', name:'별빛 츄러스', grade:'hard', stars:3, weight:1.02, size:1.08, grip:0.60,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/food_star_churros.png', imgScale:2.06,
+      c:{body:'#e8a868',top:'#f9cfa0',dark:'#c07a3a',belly:'#fde4c4',accent:'#f2a0bc',accent2:'#f6c85a',eye:'#6b4426',blush:'#f0a8b0'},
+      desc:'밤하늘의 별을 닮은 달콤한 츄러스. 분홍 리본으로 예쁘게 꾸몄어요.',
+      tip:'별 모양 뾰족한 끝에 집게가 걸리기만 해요' },
+    { id:'food_honey_bear', name:'꿀단지 아기곰', grade:'hard', stars:3, weight:1.14, size:1.02, grip:0.64,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/food_honey_bear.png', imgScale:2.06,
+      c:{body:'#e8b06e',top:'#f7cf9c',dark:'#c0824a',belly:'#fde8c8',accent:'#f2b63a',accent2:'#fff2d8',eye:'#4a3020',blush:'#f0a89a'},
+      desc:'꿀단지에 푹 빠져버린 아기곰. 머리 위에는 작은 꿀벌 친구도 있어요.',
+      tip:'꿀이 뚝뚝 흘러 단지가 미끌미끌해요' },
+    { id:'food_tangerine_duck', name:'귤껍질 오리', grade:'hard', stars:3, weight:1.06, size:1.04, grip:0.64,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/food_tangerine_duck.png', imgScale:2.06,
+      c:{body:'#f9c24e',top:'#ffe08a',dark:'#e08a2a',belly:'#fff2cc',accent:'#f28a2e',accent2:'#8fb85a',eye:'#4a3a1a',blush:'#f4ad84'},
+      desc:'귤껍질로 만든 특별한 옷을 입은 오리. 상큼한 귤 향기를 따라가면 만날 수 있어요.',
+      tip:'귤껍질 옷이 두툼해 무게가 아래로 쏠려요' },
+    { id:'food_royal_tea_rabbit', name:'로열 밀크티 토끼', grade:'secret', stars:4, weight:1.06, size:1.08, grip:0.54,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/food_royal_tea_rabbit.png', imgScale:2.06,
+      c:{body:'#fbe8d8',top:'#fffaf4',dark:'#e8c8b0',belly:'#ffffff',accent:'#f2a8b8',accent2:'#e8c060',eye:'#6b4a44',blush:'#f4aeb8'},
+      desc:'장미가 피어나는 정원에서 특별한 티타임을 준비하는 토끼. 아주 운이 좋은 날에만 만날 수 있답니다.',
+      tip:'주전자 손잡이에만 집게가 걸려 자꾸 놓쳐요' }
   ];
 
   /* =========================================================
@@ -723,14 +821,18 @@
         { tag:'TIP', emoji:'🧶', title:'한 판에 14마리', body:'새로고침마다 34종 중 14마리가 랜덤으로 채워져요', tint:'#3fa9dc' }
       ] },
 
-    /* ───────── 상시 2 · 먹거리·마을관 (15) ───────── */
+    /* ───────── 상시 2 · 먹거리·마을관 (31) ───────── */
     { id:'a2', cat:'always', icon:'rice', emoji:'🍙', name:'먹거리·마을관', short:'먹거리·마을',
       tint:'#ffc49a', roof:'#e07a3a',
       dolls:['choux_fish','redbean_fish','kimbap_chick','cake_bear','tteokbokki','melon_frog',
              'eggroll_puppy','takoyaki_octo',
              'golden_potato_fairy','claw_raccoon_boss','king_potato','billboard_robot','coin_fairy',
-             'strawberry_cat','mochi_bear'],
-      blurb:'분식·디저트와 마을 친구 15종',
+             'strawberry_cat','mochi_bear',
+             'food_banana','food_avocado','food_fried_egg','food_pretzel',
+             'food_croissant_fox','food_bubbletea_bear','food_hotteok_squirrel','food_grapes',
+             'food_pancake_cat','food_egg_sushi_chick','food_milk_cat','food_cherry_twins',
+             'food_star_churros','food_honey_bear','food_tangerine_duck','food_royal_tea_rabbit'],
+      blurb:'분식·디저트와 마을 친구 31종',
       banners:[
         { tag:'EAT', emoji:'🍡', title:'먹거리·마을관', body:'떡꼬치 인형과 집게 너구리 사장님이 한자리에', tint:'#e0663a' },
         { tag:'TIP', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형이에요', tint:'#a273ff' }
@@ -937,7 +1039,7 @@
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 1 · 마을 친구 111명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 1 · 마을 친구 127명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
     { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
@@ -966,7 +1068,7 @@
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 도감엔 111종 그대로', tint:'#7a68c0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 도감엔 127종 그대로', tint:'#7a68c0' },
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 

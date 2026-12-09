@@ -641,7 +641,7 @@
   /* 테마 뽑기 — 1시간마다 LIVE 2대가 바뀐다.
      기준은 기기 시각·시간대가 아니라 UTC epoch 시간(ms/3600000)이다.
      그래서 어느 폰·어느 나라에서 접속해도 같은 시각에 같은 2대가 열린다.
-     로비에는 이 2대만 보이고, 도감에는 111종 전체가 그대로 남는다. */
+     로비에는 이 2대만 보이고, 도감에는 127종 전체가 그대로 남는다. */
   function themeHourSlot(){ return Math.floor(Date.now() / 3600000); }
   function themeLiveIds(){
     var themes = MACHINES.filter(function(m){ return m.cat === 'theme' && !m.locked; });
