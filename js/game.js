@@ -335,49 +335,8 @@
   }
 
   /* =========================================================
-     마을 · 전광판
+     마을
      ========================================================= */
-  var bbIndex = 0, bbTimer = null;
-
-  /* 마을 게시판 아이콘 — OS 이모지 대신 쓰는 자체 SVG */
-  var BB_ICONS = {
-    town: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 11.2 12 3.4l9.4 7.8" fill="none" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10.2v9.4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9.4" fill="#fff2e4" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><rect x="9.4" y="14" width="5.2" height="6.6" rx="1.2" fill="#ff9ec6" stroke="#8a4f56" stroke-width="1.5"/></svg>',
-    claw: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6v6.2" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2.2" width="4" height="3" rx="1.4" fill="#b8a4d8" stroke="#8a4f56" stroke-width="1.4"/><path d="M9 9.2c-3 3-3.6 6.4-1.4 8.4M15 9.2c3 3 3.6 6.4 1.4 8.4" fill="none" stroke="#f5477b" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.8" fill="#ffcf5c" stroke="#8a4f56" stroke-width="1.3"/></svg>',
-    bowl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 12.6h15.2a7.6 6.4 0 0 1-7.6 6.2 7.6 6.4 0 0 1-7.6-6.2z" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.4 12.2h17.2" stroke="#8a4f56" stroke-width="2" stroke-linecap="round"/><path d="M8.2 9.4c0-2 1.8-2 1.8-4M12.4 9.4c0-2 1.8-2 1.8-4M16.2 9.4c0-2 1.8-2 1.8-4" fill="none" stroke="#f5477b" stroke-width="1.7" stroke-linecap="round"/></svg>',
-    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffc7d8" stroke="#8a4f56" stroke-width="1.7"/><circle cx="12" cy="12" r="6" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.4"/><circle cx="12" cy="12" r="3" fill="#f5477b"/><circle cx="12" cy="12" r="1.1" fill="#fff6ea"/></svg>',
-    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.5 6.2 6.6.4-5.2 4.3 1.7 6.4-5.6-3.7-5.6 3.7 1.7-6.4L2.9 9.4l6.6-.4z" fill="#ffe08a" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-  };
-
-  function renderBillboard(){
-    var s = DATA.BILLBOARD_SLIDES[bbIndex % DATA.BILLBOARD_SLIDES.length];
-    var inner = $('bbInner');
-    inner.innerHTML =
-      '<span class="bb-tag">' + s.tag + '</span>' +
-      '<span class="bb-ico">' + (BB_ICONS[s.icon] || BB_ICONS.town) + '</span>' +
-      '<span class="bb-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
-    inner.style.setProperty('--bb-tint', s.tint);
-    inner.classList.remove('swap');
-    void inner.offsetWidth;
-    inner.classList.add('swap');
-    var dots = $('bbDots');
-    dots.innerHTML = '';
-    DATA.BILLBOARD_SLIDES.forEach(function(_, i){
-      dots.appendChild(el('i', i === bbIndex % DATA.BILLBOARD_SLIDES.length ? 'on' : ''));
-    });
-    var bar = $('bbBar');
-    bar.classList.remove('run');
-    void bar.offsetWidth;
-    bar.classList.add('run');
-  }
-  function startBillboard(){
-    renderBillboard();
-    if(bbTimer) clearInterval(bbTimer);
-    bbTimer = setInterval(function(){
-      bbIndex = (bbIndex + 1) % DATA.BILLBOARD_SLIDES.length;
-      renderBillboard();
-    }, ROT_MS);
-  }
-
   function renderTown(){
     var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
     $('townCollected').textContent = collected + ' / ' + DOLLS.length;
@@ -3367,7 +3326,6 @@
     applyTheme(S.theme);
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
-    startBillboard();
     renderTown();
     renderMenu();
     loadMachine();          /* 첫 화면이 마을이어도 기계 상태는 준비 */

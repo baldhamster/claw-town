@@ -282,51 +282,10 @@ main{ max-width:1120px; margin:0 auto; padding:8px clamp(12px,3vw,24px) 64px; }
 .screen.active{ display:block; }
 @keyframes screenIn{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:none; } }
 
-/* ---------- 전광판 (슬림 마을 게시판) ---------- */
-.billboard{
-  position:relative; overflow:hidden;
-  border-radius:15px; border:1.5px solid var(--line);
-  background:
-    linear-gradient(100deg, color-mix(in srgb, var(--bb-tint, var(--pink)) 20%, transparent), transparent 70%),
-    var(--panel);
-  box-shadow:var(--shadow);
-  padding:8px 12px 10px;
-  margin-bottom:12px;
-}
-.bb-inner{ display:flex; align-items:center; gap:8px; position:relative; padding-right:52px; }
-.bb-inner.swap{ animation:bbSwap .5s ease; }
-@keyframes bbSwap{ from{ opacity:0; transform:translateX(12px);} to{ opacity:1; transform:none; } }
-.bb-tag{
-  font-size:9px; font-weight:900; letter-spacing:.1em;
-  padding:4px 7px; border-radius:6px; color:#fff; flex:0 0 auto;
-  background:var(--bb-tint, var(--pink));
-  box-shadow:0 0 12px color-mix(in srgb, var(--bb-tint, var(--pink)) 45%, transparent);
-  white-space:nowrap;
-}
-.bb-ico{
-  width:26px; height:26px; flex:0 0 auto; display:grid; place-items:center;
-  border-radius:9px; background:color-mix(in srgb, var(--bb-tint, var(--pink)) 18%, var(--panel2));
-  border:1px solid color-mix(in srgb, var(--bb-tint, var(--pink)) 30%, transparent);
-}
-.bb-ico svg{ width:17px; height:17px; display:block; }
-.bb-text{ display:flex; flex-direction:column; gap:1px; min-width:0; flex:1; }
-.bb-text b{ font-size:13px; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bb-text small{ color:var(--dim); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bb-dots{ position:absolute; right:12px; top:50%; transform:translateY(-50%); display:flex; gap:4px; }
-.bb-dots i{
-  width:5px; height:5px; border-radius:50%; background:var(--line);
-  transition:background .3s, width .3s;
-}
-.bb-dots i.on{ width:15px; border-radius:99px; background:var(--pink2); }
-.bb-bar{ position:absolute; left:0; right:0; bottom:0; height:2.5px; background:rgba(255,255,255,.08); }
-.bb-bar i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--pink),var(--cyan)); }
-.bb-bar i.run{ animation:bbRun 30s linear forwards; }
-@keyframes bbRun{ from{ width:0; } to{ width:100%; } }
-
 /* ---------- 마을 풍경 ---------- */
 .town-scene{
   position:relative; isolation:isolate; overflow:hidden;
-  aspect-ratio:2.18 / 1;
+  aspect-ratio:2 / 1;
   border-radius:26px;
   border:1.5px solid var(--scene-line);
   background:linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 46%, var(--sky3) 100%);
@@ -396,7 +355,7 @@ html[data-theme="dark"] svg.stars g{ animation:twinkle 5.5s ease-in-out infinite
 .path{
   position:absolute; left:50%; bottom:0; width:44%; height:30%; transform:translateX(-50%); z-index:3;
   background:linear-gradient(180deg, var(--path1) 0%, var(--path2) 100%);
-  clip-path:polygon(41% 0, 59% 0, 100% 100%, 0 100%);
+  clip-path:polygon(42% 0, 58% 0, 88% 100%, 12% 100%);
 }
 
 .town-sign{
@@ -1375,15 +1334,7 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .iconbtn{ width:34px; height:34px; }
   .iconbtn .ico{ width:17px; height:17px; }
 
-  .billboard{ padding:7px 10px 9px; border-radius:13px; margin-bottom:10px; }
-  .bb-inner{ padding-right:42px; gap:7px; }
-  .bb-ico{ width:23px; height:23px; border-radius:7px; }
-  .bb-ico svg{ width:15px; height:15px; }
-  .bb-text b{ font-size:12.5px; }
-  .bb-text small{ font-size:10.5px; }
-  .bb-tag{ font-size:8.5px; padding:3px 6px; }
-
-  .town-scene{ aspect-ratio:1.15 / 1; border-radius:20px; margin-bottom:12px; }
+  .town-scene{ aspect-ratio:1.25 / 1; border-radius:20px; margin-bottom:12px; }
   .town-sign{ top:2.4%; padding:5px 14px 6px; border-radius:12px; border-width:1.8px;
     box-shadow:0 4px 0 var(--sign-shadow), 0 10px 18px rgba(40,16,30,.2); }
   .town-sign::before, .town-sign::after{ top:-10px; height:10px; }
@@ -1445,4 +1396,28 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .hud-row{ gap:5px; }
   .hud-item b{ font-size:12.5px; }
   .pool-strip{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+
+/* 마을에 흩날리는 꽃잎 */
+.town-petals{ position:absolute; inset:0; z-index:4; overflow:hidden; pointer-events:none; }
+.town-petals i{
+  position:absolute; top:var(--petal-top); left:var(--petal-left);
+  width:8px; height:5px; border-radius:80% 20% 70% 35%;
+  background:linear-gradient(135deg,#fff0f5,#eb92b5);
+  box-shadow:0 1px 2px #83415d26;
+  animation:petal-fall 12s linear infinite;
+  animation-delay:var(--petal-delay);
+}
+.town-petals i:nth-child(1){ --petal-top:14%; --petal-left:9%; --petal-delay:-2s; }
+.town-petals i:nth-child(2){ --petal-top:6%; --petal-left:24%; --petal-delay:-6s; }
+.town-petals i:nth-child(3){ --petal-top:24%; --petal-left:68%; --petal-delay:-4s; }
+.town-petals i:nth-child(4){ --petal-top:12%; --petal-left:79%; --petal-delay:-8s; }
+.town-petals i:nth-child(5){ --petal-top:34%; --petal-left:88%; --petal-delay:-10s; }
+@keyframes petal-fall{
+  0%{ transform:translate(0,-14px) rotate(-25deg); opacity:0; }
+  18%,76%{ opacity:.9; }
+  100%{ transform:translate(80px,110px) rotate(200deg); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce){
+  .town-petals i{ animation:none; }
 }

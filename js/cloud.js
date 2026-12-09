@@ -335,12 +335,12 @@
     var name = document.getElementById('profileName');
     if (me) {
       var t = me.title_id ? titleById(me.title_id) : null;
-      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '<span aria-hidden="true">👤</span>';
+      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';
       name.textContent = me.nickname;
       btn.classList.add('on');
       btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
     } else {
-      if (badge) badge.innerHTML = '<span aria-hidden="true">👤</span>';
+      if (badge) badge.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';
       name.textContent = '로그인';
       btn.classList.remove('on');
       btn.setAttribute('aria-label', '로그인 / 회원가입');
@@ -707,11 +707,8 @@
       josa(e.doll_name, '을', '를') + ' 뽑았어요!';
   }
   function paintTicker(){
-    var strip = document.getElementById('liveStrip');
     var text = document.getElementById('liveText');
-    if (!strip || !text) return;
-    if (!events.length) { strip.hidden = true; return; }
-    strip.hidden = false;
+    if (!text || !events.length) return;
     var e = events[evIndex % events.length];
     text.textContent = liveLine(e);
     var body = document.getElementById('liveBody');

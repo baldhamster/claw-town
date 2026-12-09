@@ -1062,20 +1062,10 @@
   };
 
   /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
-  var BILLBOARD_SLIDES = [
-    { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
-    { id:'refill', tag:'TIP', icon:'claw', title:'기계 3대 · 10분마다 새 인형', body:'상시 뽑기는 한 판에 12~14마리가 랜덤으로 채워져요', tint:'#2f8fd8' },
-    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
-    { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
-    { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 도감엔 127종 그대로', tint:'#7a68c0' },
-    { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
-  ];
-
   window.CLAW_DATA = {
     DOLLS: D, MACHINES: M, CATEGORIES: CATEGORIES,
     TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU,
-    BUFFS: BUFFS, BILLBOARD_SLIDES: BILLBOARD_SLIDES,
+    BUFFS: BUFFS,
     ROTATION: { rotateIntervalMs: 30000 },
     MACHINE_REFILL_MS: 10*60*1000,
     MACHINE_TARGET: 12,
