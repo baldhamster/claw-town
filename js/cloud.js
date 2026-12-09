@@ -35,7 +35,8 @@
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
     rare:      { label:'희귀', cls:'r-rare' },
-    legendary: { label:'전설', cls:'r-legend' }
+    legendary: { label:'전설', cls:'r-legend' },
+    hidden:    { label:'히든', cls:'r-hidden' }
   };
   var TITLES = [
     /* ── 수집 (도감) ── */
@@ -50,11 +51,24 @@
     { id:'secret5',      name:'기적을 모으는 자', icon:'secret5.png',      emoji:'✨', category:'collection', rarity:'rare',      metric:'secretKinds', goal:5,   unit:'종', cond:'시크릿 인형 5종 수집' },
     { id:'secret10',     name:'행운의 지배자',   icon:'secret10.png',     emoji:'🍀', category:'collection', rarity:'legendary', metric:'secretKinds', goal:10,  unit:'종', cond:'시크릿 인형 10종 수집' },
     /* ── 활동 ── */
-    { id:'potato',       name:'감자 장인',       icon:'', emoji:'🥔', category:'activity', rarity:'common',   metric:'potatoTotal', goal:10, unit:'개', cond:'감자 알바 누적 10개' },
+    { id:'potato', name:'감자 장인', icon:'potato.png', emoji:'🥔', category:'activity', rarity:'common', metric:'potatoTotal', goal:10, unit:'개', cond:'감자 누적 10개 깎기' },
+    { id:'potato_farmer', name:'감자 농장주', icon:'potato_farmer.png', emoji:'🥔', category:'activity', rarity:'uncommon', metric:'potatoTotal', goal:100, unit:'개', cond:'감자 누적 100개 깎기' },
+    { id:'potato_tycoon', name:'감자 재벌', icon:'potato_tycoon.png', emoji:'🥔', category:'activity', rarity:'legendary', metric:'potatoTotal', goal:1000, unit:'개', cond:'감자 누적 1,000개 깎기' },
+    { id:'coin_earner', name:'티끌 모아 태산', icon:'coin_earner.png', emoji:'🪙', category:'activity', rarity:'uncommon', metric:'coinsEarned', goal:1000, unit:'코인', cond:'누적 1,000코인 획득' },
+    { id:'coin_rich', name:'클로타운 부자', icon:'coin_rich.png', emoji:'💰', category:'activity', rarity:'rare', metric:'peakCoins', goal:5000, unit:'코인', cond:'5,000코인 동시 보유' },
+    { id:'coin_spender', name:'마을의 큰손', icon:'coin_spender.png', emoji:'👛', category:'activity', rarity:'legendary', metric:'coinsSpent', goal:10000, unit:'코인', cond:'누적 10,000코인 소비' },
+    { id:'claw_addict', name:'집게 중독자', icon:'claw_addict.png', emoji:'🕹️', category:'activity', rarity:'uncommon', metric:'tries', goal:100, unit:'회', cond:'누적 뽑기 100회' },
+    { id:'claw_god', name:'집게의 신', icon:'claw_god.png', emoji:'🕹️', category:'activity', rarity:'legendary', metric:'tries', goal:1000, unit:'회', cond:'누적 뽑기 1,000회' },
+    { id:'lucky', name:'행운의 손', icon:'lucky.png', emoji:'🎟️', category:'activity', rarity:'common', metric:'couponsUsed', goal:1, unit:'회', cond:'쿠폰 1회 사용' },
+    { id:'shift_veteran', name:'성실한 마을 주민', icon:'shift_veteran.png', emoji:'📋', category:'activity', rarity:'rare', metric:'shiftsCompleted', goal:50, unit:'회', cond:'알바 50회 완료' },
+    { id:'doll_merchant', name:'인형 상인', icon:'doll_merchant.png', emoji:'🧸', category:'activity', rarity:'rare', metric:'dollsSold', goal:100, unit:'개', cond:'인형 누적 100개 판매' },
+    { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
     { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
-    { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' },
-    { id:'lucky',        name:'행운의 손',       icon:'', emoji:'🎟️', category:'activity', rarity:'uncommon', metric:'couponsUsed', goal:1,  unit:'회', cond:'쿠폰 1회 이상 사용' }
-  ];
+    { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' }
+  ].concat(window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
+    return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
+      machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
+  }));
   function titleById(id){
     for (var i=0;i<TITLES.length;i++) if (TITLES[i].id === id) return TITLES[i];
     return null;
@@ -67,6 +81,10 @@
   }
   /* 칭호 아이콘 — 일러스트가 있으면 그림, 없으면 기존 이모지 */
   function titleIconHTML(t, cls){
+    if(t && t.machineGroup){
+      var pos = (t.badge%4)*100/3 + '% ' + Math.floor(t.badge/4)*50 + '%';
+      return '<span class="collection-title-badge ' + (cls || 'ti-ico') + '" style="background-position:' + pos + '" aria-hidden="true"></span>';
+    }
     if (t && t.icon) return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + t.icon + '" alt="" loading="lazy" decoding="async">';
     return '<span class="' + (cls || 'ti-emoji') + '" aria-hidden="true">' + esc((t && t.emoji) || '') + '</span>';
   }
@@ -111,6 +129,7 @@
   function pushSave(){
     if (!me) return Promise.resolve();
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    var account = me;
     var st = snapshot();
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 0;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
@@ -118,12 +137,13 @@
       p_player_id: me.id, p_secret: me.token,
       p_coins: coins, p_tickets: tickets, p_state: st
     }).then(function(r){
-      if (r && r.ok && r.player) {
+      if (me === account && r && r.ok && r.player) {
         me.nickname = r.player.nickname || me.nickname;
         me.title_id = r.player.title_id;
         me.title_badge = r.player.title_badge;
         saveAcc();
       }
+      return r;
     });
   }
   function saveSoon(){
@@ -220,7 +240,17 @@
 
   function setTitle(id){
     if (!me) return Promise.resolve({ ok:false, error:'로그인이 필요해요' });
-    return rpc('set_player_title', { p_player_id: me.id, p_secret: me.token, p_title_id: id || '' }).then(function(r){
+    var account = me;
+    var title = titleById(id);
+    // 진행도가 기기 세이브에 담기는 칭호는 장착 전에 한 번 저장한다.
+    var ready = title && (title.machineGroup || title.category === 'hidden' || (title.category === 'activity' && title.icon))
+      ? pushSave() : Promise.resolve({ ok:true });
+    return ready.then(function(saved){
+      if (!saved || !saved.ok) return saved || { ok:false, error:'진행도를 저장하지 못했어요' };
+      if (me !== account) return { ok:false, error:'계정이 바뀌었어요. 다시 시도해 주세요' };
+      return rpc('set_player_title', { p_player_id: account.id, p_secret: account.token, p_title_id: id || '' });
+    }).then(function(r){
+      if (me !== account) return { ok:false, error:'계정이 바뀌었어요' };
       if (!r.ok) return r;
       me.title_id = r.title_id;
       me.title_badge = r.title_badge;
@@ -236,7 +266,7 @@
       me.coupons_used = r.coupons_used || 0;
       saveAcc();
       var g = window.ClawTown && window.ClawTown.game;
-      if (g && g.addCurrency) g.addCurrency(r.coins || 0, r.tickets || 0);
+      if (g && g.addCurrency) g.addCurrency(r.coins || 0, r.tickets || 0, 'coupon');
       emit();
       return r;
     });
@@ -298,7 +328,10 @@
     });
     return {
       dollKinds: kinds, secretKinds: secret, secretOwned: secret, xmasOwned: xmas,
-      potatoTotal: prof.potatoTotal || 0,
+      potatoTotal: prof.potatoTotal || 0, tries: prof.tries || 0,
+      coinsEarned: prof.coinsEarned || 0, coinsSpent: prof.coinsSpent || 0,
+      peakCoins: Math.max(prof.peakCoins || 0, prof.coins || 0),
+      shiftsCompleted: prof.shiftsCompleted || 0, dollsSold: prof.dollsSold || 0,
       furniture: furnitureCount(),
       couponsUsed: (me && me.coupons_used) || 0
     };
@@ -306,6 +339,16 @@
   /* 칭호별 진행도 — 미획득 칭호에도 그대로 보여 준다 */
   function progressOf(t){
     if (!t) return { cur:0, goal:1, done:false, text:'' };
+    if(t.category === 'hidden'){
+      var profile = Store.get('profile', null) || {};
+      var hidden = profile.hiddenTitles && profile.hiddenTitles.unlocked;
+      return { done:!!(hidden && hidden[t.id]), cur:0, goal:1, pct:0, text:'' };
+    }
+    if(t.machineGroup){
+      var p = window.ClawCollections.progress(Store.get('profile', null) || {},t.machineGroup,0);
+      return {cur:p.count,goal:p.goal,done:p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
+        text:p.count+' / '+p.goal+'종'};
+    }
     var c = ctx();
     var cur = Math.max(0, Number(c[t.metric]) || 0);
     var goal = Math.max(1, Number(t.goal) || 1);
@@ -540,14 +583,25 @@
       var c = ctx();
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
         '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
+      var normalTitles = TITLES.filter(function(t){ return t.category !== 'hidden'; });
+      var hiddenTitles = window.ClawHiddenTitles.titles;
+      function tally(titles){
+        var count = titles.filter(function(t){ return unlocked(t.id); }).length;
+        return count + ' / ' + titles.length + ' · ' + Math.round(count * 100 / titles.length) + '%';
+      }
+      html += '<h3 class="title-section-heading">일반 칭호 <small>' + tally(normalTitles) + '</small></h3>';
       html += '<div class="title-grid">';
       html += '<button type="button" class="title-chip clear' + (!me.title_id ? ' on' : '') + '" data-title="">' +
         '<span class="tc-top"><span class="tc-emoji" aria-hidden="true">🚫</span></span>' +
         '<span class="tc-name">해제</span>' +
         '<span class="tc-cond">칭호 없음</span></button>';
-      TITLES.forEach(function(ti){
+      function titleCard(ti){
         var pr = progressOf(ti);
         var open = pr.done;
+        if(ti.category === 'hidden' && !open){
+          html += '<div class="title-chip r-hidden locked"><span class="tc-top"><span class="tc-emoji" aria-hidden="true">?</span></span><span class="tc-name">???</span></div>';
+          return;
+        }
         var on = me.title_id === ti.id;
         var rar = RARITY[ti.rarity] || RARITY.common;
         html += '<button type="button" class="title-chip ' + rar.cls + (on ? ' on' : '') + (open ? '' : ' locked') + '" data-title="' + ti.id + '">' +
@@ -559,7 +613,11 @@
             '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
             '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +
           '</button>';
-      });
+      }
+      normalTitles.forEach(titleCard);
+      html += '</div><h3 class="title-section-heading">히든 <small>' + tally(hiddenTitles) + '</small></h3>';
+      html += '<div class="title-grid">';
+      hiddenTitles.forEach(titleCard);
       html += '</div></div>';
     } else {
       html += '<div class="cloud-pane">' +

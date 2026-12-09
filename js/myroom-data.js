@@ -93,6 +93,10 @@
       season:{ start:'12-01', end:'12-31', label:'12월 시즌 한정' },
       intro:'하얀 눈이 소복하게 쌓인 작은 마을에 크리스마스가 찾아왔어요. 따뜻한 코코아와 반짝이는 불빛, 소중한 인형들과 함께 잊지 못할 겨울을 만들어 보세요.',
       cover:'assets/myroom/christmas_village_cover.jpg' },
+    { id:'acorn_cottage', name:'도토리 오두막', emoji:'🌰',
+      sub:'도토리와 버섯, 따뜻한 원목 가구가 가득한 숲속 작은 오두막',
+      note:'인테리어 컬렉션 03 · 12종 · 총 1,550코인', accent:'#c78a4c', total:1550,
+      cover:'assets/myroom/acorn_cottage_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -319,6 +323,36 @@
       glass:{ left:5.5, top:0.5, w:89, h:67 },
       desc:'가장 소중한 인형과 함께 아름다운 겨울의 순간을 영원히 간직할 수 있는 마법의 유리구슬.' }
   );
+
+  /* 인테리어 컬렉션 03 · 도토리 오두막 */
+  [
+    { id:'acorn_clock', slot:'wall_left', name:'도토리 벽시계', price:70, w:242, h:382 },
+    { id:'acorn_shelf', slot:'main_display', name:'숲속 원목 진열장', price:280, w:381, h:509,
+      plushSlots:[ { x:34, y:53, w:22 }, { x:66, y:53, w:22 },
+                   { x:34, y:37.5, w:22 }, { x:66, y:37.5, w:22 },
+                   { x:34, y:22.5, w:22 }, { x:66, y:22.5, w:22 } ] },
+    { id:'acorn_bed', slot:'rest_area', name:'다람쥐의 낮잠 침대', price:230, w:461, h:450 },
+    { id:'acorn_window', slot:'wall_right', name:'숲속 오두막 창문', price:90, w:416, h:356,
+      night:'assets/myroom/acorn_window_night.png' },
+    { id:'acorn_chest', slot:'decor_left', name:'도토리 보물 상자', price:50, w:357, h:263 },
+    { id:'acorn_table', slot:'table', name:'나무 그루터기 테이블', price:120, w:445, h:380 },
+    { id:'acorn_slippers', slot:'decor_center', name:'다람쥐 슬리퍼', price:50, w:311, h:197 },
+    { id:'acorn_lamp', slot:'decor_right', name:'버섯 무드등', price:70, w:213, h:334,
+      nightGlows:[ { x:50, y:44, r:30 } ] },
+    { id:'acorn_background', slot:'background', name:'오두막의 크림 벽지', price:230, w:1536, h:1024,
+      kind:'bg', nightTint:'soft' },
+    { id:'acorn_floor', slot:'floor', name:'허니 오크 마루', price:120, w:1536, h:1024,
+      kind:'bg', nightTint:'soft' },
+    { id:'acorn_rug', slot:'rug', name:'참나무잎 러그', price:70, w:435, h:253 },
+    { id:'acorn_display', slot:'special_display', name:'숲속 유리돔 진열대', price:170, w:275, h:356,
+      plushSlots:[ { x:50, y:44, w:55 } ],
+      glass:{ left:17, top:10, w:66, h:49 } }
+  ].forEach(function(it){
+    it.theme = 'acorn_cottage';
+    it.img = 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    if(it.kind !== 'bg') it.place = placeForItem(it.slot, it.w, it.h, it.id);
+    ROOM_ITEMS.push(it);
+  });
 
   var ITEM_BY = {};
   ROOM_ITEMS.forEach(function(it){ ITEM_BY[it.id] = it; });
