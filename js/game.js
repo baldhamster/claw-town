@@ -101,7 +101,7 @@
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
-    mute: false, lastCoin: 0, version: 1
+    mute: false, bgm: true, lastCoin: 0, version: 1
   };
   (function loadProfile(){
     var p = Store.get('profile', null);
@@ -122,6 +122,9 @@
     if(!S.lastCoin) S.lastCoin = Date.now();
     if(!MACHINE_BY[S.machine] || MACHINE_BY[S.machine].locked) S.machine = 'a1';
     if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'light';
+    /* 천장이 28 → 15로 내려갔다 — 예전 저장값이 더 쌓여 있으면 다음 시도에 바로 확정 */
+    S.pity = Math.min(PITY_MAX, Math.max(0, Math.floor(S.pity || 0)));
+    if(typeof S.bgm !== 'boolean') S.bgm = true;
   })();
   function changeCoins(amount, track){
     // Capture the pre-spend balance for profiles created before peakCoins existed.
@@ -326,49 +329,30 @@
     } catch(e){ return false; }
   }
 
-  /* ---------- 소리 — WebAudio로 만드는 짧은 효과음 (외부 파일 없음) ---------- */
+  /* ---------- 소리 — WebAudio로 합성하는 효과음·배경음악 (js/audio.js, 외부 파일 없음) ---------- */
   var SND = {
-    ctx: null, enabled: S.mute !== true,
-    ensure: function(){
-      if(this.ctx) return this.ctx;
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC) return null;
-      try { this.ctx = new AC(); } catch(e){ return null; }
-      return this.ctx;
-    },
-    tone: function(freq, dur, type, gain, when){
-      if(!this.enabled) return;
-      var c = this.ensure();
-      if(!c) return;
-      if(c.state === 'suspended'){ try { c.resume(); } catch(e){} }
-      var t0 = c.currentTime + (when || 0);
-      var o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine';
-      o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain || 0.06, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(c.destination);
-      o.start(t0); o.stop(t0 + dur + 0.03);
-    },
-    play: function(name){
-      if(!this.enabled) return;
-      if(name === 'drop'){ this.tone(520, .12, 'triangle', .05); this.tone(300, .20, 'sine', .04, .05); }
-      else if(name === 'win'){ [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ SND.tone(f, .26, 'sine', .055, i*.09); }); }
-      else if(name === 'slip'){ this.tone(190, .22, 'sawtooth', .03); }
-      else if(name === 'ticket'){ this.tone(700, .09, 'square', .03); this.tone(950, .12, 'square', .026, .07); }
-      else if(name === 'tap'){ this.tone(880, .05, 'sine', .028); }
-    },
-    setEnabled: function(v){
-      this.enabled = !!v;
-      if(!v){ if(this.ctx && this.ctx.state === 'running'){ try { this.ctx.suspend(); } catch(e){} } }
-      else {
-        var c = this.ensure();
-        if(c && c.state === 'suspended'){ try { c.resume(); } catch(e){} }
-        this.play('tap');
-      }
+    get enabled(){ return window.ClawAudio ? window.ClawAudio.enabled : false; },
+    get bgm(){ return window.ClawAudio ? window.ClawAudio.bgmEnabled : false; },
+    play: function(name, opt){ if(window.ClawAudio) window.ClawAudio.sfx(name, opt); },
+    setEnabled: function(v){ if(window.ClawAudio) window.ClawAudio.setMaster(v); },
+    setBgm: function(v){ if(window.ClawAudio) window.ClawAudio.setBgm(v); },
+    scene: function(name){ if(window.ClawAudio) window.ClawAudio.setScene(name); },
+    tension: function(power){ if(window.ClawAudio) window.ClawAudio.setTension(power); },
+    motor: function(on){ if(!window.ClawAudio) return; if(on) window.ClawAudio.motor(); else window.ClawAudio.motorStop(); },
+    /* 저장된 설정(전체 음소거·배경음악)을 오디오 모듈에 그대로 알린다 */
+    apply: function(){
+      if(!window.ClawAudio) return;
+      window.ClawAudio.init({ master: S.mute !== true, bgm: S.bgm !== false });
     }
   };
+  /* 인형 등급 → 획득 효과음 (일반 두 음 / 희귀 종소리 / 시크릿 팡파르) */
+  function winSfx(def){
+    if(!def) return 'gotCommon';
+    var stars = def.stars || 0;
+    if(stars >= 4 || def.grade === 'secret') return 'gotSecret';
+    if(stars === 3 || def.grade === 'hard') return 'gotRare';
+    return 'gotCommon';
+  }
   function renderSoundBtn(){
     var b = $('btnSound');
     if(!b) return;
@@ -377,10 +361,32 @@
     b.classList.toggle('off', !SND.enabled);
   }
   function toggleSound(){
-    S.mute = SND.enabled;      /* 켜져 있으면 끄고, 꺼져 있으면 켠다 */
-    SND.setEnabled(!SND.enabled);
+    var on = !SND.enabled;
+    S.mute = !on;              /* 켜져 있으면 끄고, 꺼져 있으면 켠다 */
+    SND.setEnabled(on);
     saveProfile();
     renderSoundBtn();
+    renderBgmBtn();
+    if(on) SND.play('tap');
+  }
+  function renderBgmBtn(){
+    var b = $('btnBgm');
+    if(!b) return;
+    var on = SND.enabled && SND.bgm;
+    b.classList.toggle('off', !SND.bgm);
+    b.setAttribute('aria-pressed', SND.bgm ? 'true' : 'false');
+    b.setAttribute('aria-label', SND.bgm ? '배경음악 끄기' : '배경음악 켜기');
+    b.title = SND.bgm ? '배경음악 끄기' : '배경음악 켜기';
+    var t = b.querySelector('small');
+    if(t) t.textContent = SND.bgm ? '음악' : '음악 꺼짐';
+  }
+  function toggleBgm(){
+    var on = !SND.bgm;
+    S.bgm = on;
+    SND.setBgm(on);
+    saveProfile();
+    renderBgmBtn();
+    if(on) SND.play('tap');
   }
 
   /* 음식 버프 — 한 판 시작할 때마다 1판씩 소모 */
@@ -406,6 +412,7 @@
   var T = 0, lastTs = 0, currentScreen = 'town';
   var lobbyHourSlot = null;   /* 로비에 그려 둔 테마 로테이션 시각(UTC epoch hour) */
   var carryTapCount = 0, carryTapAt = 0;
+  var motorOn = false;        /* 크레인 모터음이 울리는 중인지 */
   var attemptWon = false;
   var particles = [];
   var dpr = 1;
@@ -839,6 +846,9 @@
       savePit();
     }
     currentScreen = name;
+    if(motorOn){ SND.motor(false); motorOn = false; }
+    SND.tension(0);
+    SND.scene(name === 'town' ? 'town' : (name === 'push' ? 'push' : 'room'));
     document.querySelectorAll('.screen').forEach(function(sec){
       sec.classList.toggle('active', sec.id === 'screen-' + name);
     });
@@ -981,6 +991,7 @@
 
   function resetCrane(){
     var g = world.geo;
+    if(motorOn){ SND.motor(false); motorOn = false; }
     claw.x = (g.pitL + g.pitR) / 2;
     claw.y = g.railY + g.baseR*0.85;
     claw.tx = null; claw.vx = 0; claw.speed = 0; claw.prevSpeed = 0;
@@ -1026,13 +1037,36 @@
      그래서 어느 폰·어느 나라에서 접속해도 같은 시각에 같은 2대가 열린다.
      로비에는 이 2대만 보이고, 도감에는 127종 전체가 그대로 남는다. */
   function themeHourSlot(){ return Math.floor(Date.now() / 3600000); }
+  /* 클로타운 시장 계정은 테마 기계를 전부 볼 수 있다 (운영·검수용).
+     일반 유저·비로그인은 아래처럼 세계 공통 1시간 2대만 보인다. */
+  function isMayorAccount(){
+    var acc = window.ClawCloud && window.ClawCloud.account;
+    return !!(acc && acc.nickname === '클로타운 시장');
+  }
+  /* 테마 기계 풀 — 크레인 테마 3대 + 푸쉬 테마(푸른 바다 친구들 등)를 함께 센다.
+     푸쉬 뽑기도 테마 뽑기라서 같은 1시간 2대 로테이션에 들어간다. */
+  function pushLobbyDefs(){
+    var reg = window.ClawPushMachines;
+    if(!reg) return [];
+    return reg.ids().map(function(id){ return reg.get(id); }).filter(Boolean);
+  }
+  function themePool(){
+    var pool = [];
+    MACHINES.forEach(function(m){ if(m.cat === 'theme' && !m.locked) pool.push(m.id); });
+    pushLobbyDefs().forEach(function(d){ pool.push(d.id); });
+    return pool;
+  }
   function themeLiveIds(){
-    var themes = MACHINES.filter(function(m){ return m.cat === 'theme' && !m.locked; });
+    var pool = themePool();
     var out = {};
-    if(themes.length < 2) return out;
-    var i = themeHourSlot() % themes.length;
-    out[themes[i].id] = true;
-    out[themes[(i+1) % themes.length].id] = true;
+    if(pool.length < 2) return out;
+    if(isMayorAccount()){
+      pool.forEach(function(id){ out[id] = true; });
+      return out;
+    }
+    var i = themeHourSlot() % pool.length;
+    out[pool[i]] = true;
+    out[pool[(i+1) % pool.length]] = true;
     return out;
   }
 
@@ -1097,6 +1131,42 @@
     return card;
   }
 
+  function pushRefillRemain(id){
+    var st = pushBoard(id), eng = pushEngine(id);
+    if(!st || !eng) return 0;
+    return Math.max(0, eng.refillMs - (Date.now() - (st.refillAt || 0)));
+  }
+
+  /* 푸쉬 테마 기계도 로비에서 같은 모양의 카드로 보여 준다 */
+  function pushMachineCard(def){
+    var pool = (def.dolls || []).map(function(id){ return DOLLS_BY[id]; }).filter(Boolean);
+    var owned = pool.filter(function(d){ return foundOf(d.id); }).length;
+    var rem = pushRefillRemain(def.id);
+    var card = el('button', 'machine-card is-theme is-push');
+    card.type = 'button';
+    card.style.setProperty('--tint', '#3fa9d8');
+    card.setAttribute('data-go', 'push');
+    card.setAttribute('data-push-machine', def.id);
+    card.setAttribute('aria-label', def.name + ' 푸쉬 뽑기 화면으로');
+    card.innerHTML =
+      '<span class="mc-badges"><span class="mc-live">LIVE</span><span class="mc-push">푸쉬</span></span>' +
+      '<span class="mc-head">' +
+        '<span class="mc-ico" aria-hidden="true">🐠</span>' +
+        '<span class="mc-name"><b>' + def.name + '</b><small>' + (def.note || '푸쉬 뽑기 · 테마') + '</small></span>' +
+      '</span>' +
+      '<span class="mc-strip"></span>' +
+      '<span class="mc-foot">' +
+        '<span class="mc-count">모은 친구 <b>' + owned + '</b> / ' + pool.length + '</span>' +
+        '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-push-mid="' + def.id + '">' +
+          (rem <= 0 ? '새 친구 준비됨' : '새 친구까지 ' + fmtClock(rem)) + '</span>' +
+      '</span>';
+    var slots = card.querySelectorAll('.mc-strip');
+    var strip = slots[0];
+    pool.slice().sort(function(a, b){ return (b.stars || 0) - (a.stars || 0); }).slice(0, 3)
+      .forEach(function(d){ strip.appendChild(makeThumb(d.id, 76)); });
+    return card;
+  }
+
   function renderLobby(){
     var host = $('lobbyGrid');
     if(!host) return;
@@ -1104,16 +1174,28 @@
 
     var live = themeLiveIds();
     lobbyHourSlot = themeHourSlot();
+    var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
+    var themeCount = themePool().length;
     if($('lobbySub')) $('lobbySub').textContent =
-      '상시 ' + MACHINES.filter(function(m){ return m.cat === 'always'; }).length +
-      ' · 테마 ' + Object.keys(live).length +
+      '상시 ' + alwaysCount +
+      ' · 테마 ' + themeCount +
       ' · 시즌 · 마을 친구 ' + DOLLS.length + '명';
 
     (DATA.CATEGORIES || []).forEach(function(cat){
-      var machines = MACHINES.filter(function(m){
-        return m.cat === cat.id && (cat.id !== 'theme' || !!live[m.id]);
-      });
-      if(!machines.length) return;
+      var cards = [];
+      if(cat.id === 'theme'){
+        MACHINES.forEach(function(m){
+          if(m.cat === 'theme' && !m.locked && live[m.id]) cards.push(machineCard(m, true));
+        });
+        pushLobbyDefs().forEach(function(def){
+          if(live[def.id]) cards.push(pushMachineCard(def));
+        });
+      } else {
+        MACHINES.filter(function(m){ return m.cat === cat.id; }).forEach(function(m){
+          cards.push(machineCard(m, !!live[m.id]));
+        });
+      }
+      if(!cards.length) return;
       var sec = el('section', 'lobby-sec sec-' + cat.id);
       var head = el('div', 'lsec-head');
       head.innerHTML = '<b>' + cat.emoji + ' ' + cat.name + '</b>' +
@@ -1121,7 +1203,7 @@
         '<span class="lsec-line" aria-hidden="true"></span>';
       sec.appendChild(head);
       var grid = el('div', 'lobby-grid');
-      machines.forEach(function(m){ grid.appendChild(machineCard(m, !!live[m.id])); });
+      cards.forEach(function(card){ grid.appendChild(card); });
       sec.appendChild(grid);
       host.appendChild(sec);
     });
@@ -1136,6 +1218,13 @@
     }
     var els = document.querySelectorAll('.mc-refill');
     for(var i=0;i<els.length;i++){
+      var pid = els[i].getAttribute('data-push-mid');
+      if(pid){
+        var prem = pushRefillRemain(pid);
+        els[i].textContent = prem <= 0 ? '새 친구 준비됨' : '새 친구까지 ' + fmtClock(prem);
+        els[i].classList.toggle('ready', prem <= 0);
+        continue;
+      }
       var mid = els[i].getAttribute('data-mid');
       if(!mid) continue;
       var rem = refillRemainFor(mid);
@@ -1283,7 +1372,7 @@
     changeCoins(-1, true); S.tries++; S.streak++;
     firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
     pullPending = true;
-    SND.play('drop');
+    SND.motor(true); motorOn = true;
     consumeBuff();
     saveProfile(); updateWallet();
 
@@ -1356,6 +1445,7 @@
         bb.vx += dir*rnd(120,220); bb.vy -= rnd(20,70); bb.av += dir*rnd(2,6);
         dust(bb.x, bb.y + bb.r*0.4, 4);
       }
+      SND.play('clawMiss');
       return;
     }
     var def = d.def;
@@ -1392,6 +1482,7 @@
     d.held = true; d.touched = true; d.vx = 0; d.vy = 0; d.av = 0;
     world.wake(d);
     dust(d.x, d.y + d.r*0.4, 5);
+    SND.play('grab');            /* 집게가 닫히며 잡는 순간 — 경쾌한 딱 */
     claw.hold.tiltVel = (willSlip && !guaranteed)
       ? (dd >= 0 ? 1 : -1)*rnd(1.8, 3.2)
       : rnd(-0.5, 0.5) + (off > 0.22 ? Math.sign(dd - claw.x)*1.0 : 0);
@@ -1413,6 +1504,7 @@
       world.dropping.push({ id: b.id, x: b.x, y: b.y, vy: 60, rot: b.ang, spin: rnd(-4,4) });
       world.pit = world.pit.filter(function(x){ return x !== b; });
       savePit();
+      SND.play('chute');         /* 출구로 떨어질 때 — 폭신한 퐁 */
       winDoll(b, 'pull');
       return;
     }
@@ -1453,7 +1545,7 @@
     attemptWon = true;
     Hidden.acquire(Hidden.state(S), def, pullPending && firstPull);
     recordPullResult(true);
-    SND.play(def.grade === 'hard' || def.grade === 'secret' ? 'win' : 'tap');
+    SND.play(winSfx(def));       /* 일반 두 음 / 희귀 종소리 / 시크릿 팡파르 */
     var had = S.got[def.id] || 0;
     S.got[def.id] = had + 1;
     S.found[def.id] = true;
@@ -1682,6 +1774,7 @@
     var won = world.collectChute();
     if(won.length){
       for(var wi=0;wi<won.length;wi++){
+        SND.play('chute');
         winDoll(won[wi], 'roll');
         toast('어?! 굴러서 배출구로 들어갔어요! 🎉');
       }
@@ -1753,6 +1846,7 @@
     }
 
     /* 단계 진행 */
+    if(phase !== 'descend' && motorOn){ SND.motor(false); motorOn = false; }   /* 모터는 내려가는 동안만 */
     var speed = g.H * 1.05;
     if(phase === 'descend'){
       var cc = world.findContact(claw.x);
@@ -4064,6 +4158,8 @@
     $('btnTicket').addEventListener('click', useTicket);
     $('btnSound').addEventListener('click', toggleSound);
     renderSoundBtn();
+    if($('btnBgm')) $('btnBgm').addEventListener('click', toggleBgm);
+    renderBgmBtn();
     document.querySelectorAll('.dex-tab').forEach(function(b){
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
@@ -4119,6 +4215,7 @@
       hidden.jobStreak = 0;
     }
     applyTheme(S.theme);
+    SND.apply();               /* 저장된 음소거·배경음악 설정 */
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
     renderEvents();
@@ -4143,6 +4240,10 @@
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
+    /* 로그인/로그아웃으로 시장 계정이 바뀌면 로비의 테마 목록도 다시 그린다 */
+    if(window.ClawCloud && window.ClawCloud.onChange){
+      window.ClawCloud.onChange(function(){ if(currentScreen === 'lobby') renderLobby(); });
+    }
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -4194,7 +4295,9 @@
     checkHiddenRoom: function(room, starter){ if(checkHidden(room, starter)) saveProfile(); },
     makeThumb: function(id, size){ return makeThumb(id, size); },
     toast: toast,
-    sfx: function(name){ SND.play(name); },
+    sfx: function(name, opt){ SND.play(name, opt); },
+    tension: function(power){ SND.tension(power); },
+    winSfx: winSfx,
     dollById: function(id){ return DOLLS_BY[id] || null; },
     /* 보유 인형 — 실제로 뽑아서 S.got 에 쌓인 수량만 */
     ownedDolls: function(){

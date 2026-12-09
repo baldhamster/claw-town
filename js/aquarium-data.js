@@ -34,7 +34,7 @@
   }));
   var ids = layouts.map(function(item){ return item.id; });
   window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',source:'aquarium',
-    note:'푸쉬 뽑기 · 상시 이용 · 바다 친구 13종',
+    note:'푸쉬 뽑기 · 테마 · 바다 친구 13종',
     dolls:ids,layouts:layouts,
     title:{id:'aquarium_master',name:'바다가 품은 아이',icon:'title_aquarium_master.png',
       category:'collection',rarity:'legendary',cond:'푸른 바다 친구들 인형 13종 모두 수집',

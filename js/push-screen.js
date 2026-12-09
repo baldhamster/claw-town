@@ -35,6 +35,14 @@
     setLine(guide,next.angle,engine().reach(next.power));
     setLine(rod,next.angle,24);
     handle.style.setProperty('--handle-y',(B.y+next.power*22)/B.h*100+'%');
+    /* 당기는 동안 장력음 — 살짝 피치가 올라간다 */
+    var g=game();
+    if(g && g.tension) g.tension(busy ? 0 : next.power);
+  }
+  function sfx(name,delay){
+    var g=game(); if(!g || !g.sfx) return;
+    if(delay) setTimeout(function(){ g.sfx(name); },delay);
+    else g.sfx(name);
   }
   function placePrize(board,fall){
     prize.style.left=board.x/B.w*100+'%';
@@ -83,6 +91,7 @@
     if(busy || !active() || input.power<.2) return;
     busy=true;
     handle.disabled=true;
+    if(game() && game().tension) game().tension(0);
     var epoch=visit;
     try{
       var shot=navigator.locks
@@ -92,7 +101,17 @@
       if(shot.error){status.textContent=shot.error;return;}
       guide.classList.remove('visible');
       var animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      game().sfx(shot.won ? 'win' : 'tap');
+      /* 막대가 뻗는 소리는 항상, 맞았을 때만 톡, 턱에 걸렸으면 툭 */
+      sfx('rod');
+      if(shot.won){
+        sfx('pong');
+        var got=game().dollById(shot.id);
+        sfx(game().winSfx ? game().winSfx(got) : 'gotCommon',260);
+      } else if(shot.hit){
+        sfx('tok');
+        var stuck=shot.next && Math.abs(shot.next.y-B.edge)<0.9;
+        if(stuck) sfx('tuk',90);
+      }
       if(animate){
         setLine(rod,input.angle,shot.rodLength);
         await delay(130);
@@ -223,6 +242,7 @@
       visit++;
       drag=null;
       clearInterval(timer);
+      if(e.detail.name!=='push' && game() && game().tension) game().tension(0);
       if(e.detail.name==='push'){
         status.textContent='';render();clock();refill(false);
         timer=setInterval(function(){

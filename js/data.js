@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 127종 · 기계 7대(상시3·테마3·시즌1) · 전광판
+   data.js — 클로 타운 오리지널 인형 146종 · 기계 8대(상시3·테마4·시즌1) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -794,12 +794,12 @@
   ];
 
   /* =========================================================
-     기계 배치 — 상시 3대 · 테마 3대(1시간마다 2대 로테이션) · 시즌 1대(🎄 산타의 선물 공방)
+     기계 배치 — 상시 3대 · 테마 4대(크레인 3 + 푸쉬 1, 1시간마다 2대 로테이션) · 시즌 1대(🎄 산타의 선물 공방)
      인형 id는 절대 바뀌지 않으므로 저장된 도감 진행도는 그대로 남는다.
      ========================================================= */
   var CATEGORIES = [
     { id:'always', emoji:'🎪', name:'상시 뽑기', sub:'언제나 열려 있어요 · 3대' },
-    { id:'theme',  emoji:'🎭', name:'테마 뽑기', sub:'1시간마다 두 대씩 교체 · LIVE' },
+    { id:'theme',  emoji:'🎭', name:'테마 뽑기', sub:'크레인·푸쉬 4대 중 1시간마다 두 대씩 · LIVE' },
     { id:'season', emoji:'🎄', name:'시즌 뽑기', sub:'그때만 열리는 한정 기계' }
   ];
 
@@ -838,7 +838,7 @@
         { tag:'TIP', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형이에요', tint:'#a273ff' }
       ] },
 
-    /* ───────── 상시 3 · 자연·판타지관 (12) ───────── */
+    /* ───────── 상시 3관 · 자연·판타지관 (12) ───────── */
     { id:'a3', cat:'always', icon:'sparkle', emoji:'✨', name:'자연·판타지관', short:'자연·판타지',
       tint:'#a8c8ff', roof:'#5a7fd0',
       dolls:['cloud_sheep','star_ghost','crescent_cat','thunder_dragon','rainbow_jelly','aurora_fox',
@@ -847,7 +847,7 @@
       blurb:'날씨·밤하늘과 판타지 친구 12종',
       banners:[
         { tag:'NIGHT', icon:'moon', title:'자연·판타지관의 비밀', body:'오로라 여우는 아주 낮은 확률로 나타나요', tint:'#5a7fd0' },
-        { tag:'TIP', emoji:'✨', title:'시크릿을 노린다면', body:'28번 놓치면 다음 뽑기는 확정이에요', tint:'#8a5ad0' }
+        { tag:'TIP', emoji:'✨', title:'시크릿을 노린다면', body:'15번 놓치면 다음 뽑기는 확정이에요', tint:'#8a5ad0' }
       ] },
 
     /* ───────── 테마 1 · 디저트 왕국 (12) ───────── */
@@ -1039,7 +1039,7 @@
   ];
 
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 3 · 시즌 1 · 마을 친구 127명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 4 · 시즌 1 · 마을 친구 146명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
     { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
@@ -1064,11 +1064,11 @@
   /* 마을 게시판 — 30초마다 한 장씩 넘어간다 */
   var BILLBOARD_SLIDES = [
     { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
-    { id:'refill', tag:'TIP', icon:'claw', title:'기계 3대 · 10분마다 새 인형', body:'상시 뽑기는 한 판에 12~14마리가 랜덤으로 채워져요', tint:'#2f8fd8' },
+    { id:'refill', tag:'TIP', icon:'claw', title:'기계 3대 · 10분마다 새 인형', body:'상시 크레인은 한 판에 12~14마리가 랜덤으로 채워져요', tint:'#2f8fd8' },
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
-    { id:'pity', tag:'TIP', icon:'target', title:'28번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
+    { id:'pity', tag:'TIP', icon:'target', title:'15번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 도감엔 127종 그대로', tint:'#7a68c0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 도감엔 146종 그대로', tint:'#7a68c0' },
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 
@@ -1090,12 +1090,12 @@
       image:'assets/ui/banner-night.jpg',
       bg:'linear-gradient(110deg,#efe6ff 0%,#f7f1ff 60%,#fff4fa 100%)',
       action:{ theme:'dark' } },
-    { id:'claw', title:'상시 3대 · 테마 3대 · 시즌 1대',
-      desc:'10분마다 새 인형이 채워지고, 1시간마다 테마 기계가 바뀌어요',
+    { id:'claw', title:'상시 3대 · 테마 4대 · 시즌 1대',
+      desc:'10분마다 새 인형이 채워지고, 1시간마다 테마 2대가 바뀌어요',
       image:'assets/ui/banner-claw.jpg',
       bg:'linear-gradient(110deg,#ffe1ec 0%,#fff3f8 55%,#fff9f0 100%)',
       action:{ go:'lobby' } },
-    { id:'pity', title:'28번 놓치면 다음은 확정!',
+    { id:'pity', title:'15번 놓치면 다음은 확정!',
       desc:'집게가 인형을 꼭 잡아 출구까지 데려가요',
       image:'assets/ui/banner-pity.jpg',
       bg:'linear-gradient(110deg,#ece3ff 0%,#f6f1ff 55%,#fff6fb 100%)',
@@ -1127,7 +1127,7 @@
     '📢 클로 타운에 오신 걸 환영해요! 마을 친구들을 모아 보세요',
     '💡 집게 중심을 인형 무게중심에 맞추면 성공률이 올라가요',
     '🎟️ 초기화 티켓은 식당에서 35코인으로 살 수 있어요',
-    '🕹️ 상시 3대 · 테마 3대 · 시즌 1대, 10분마다 새 인형이 채워져요',
+    '🕹️ 상시 3대 · 테마 4대 · 시즌 1대, 10분마다 새 인형이 채워져요',
     '🥔 감자 깎기 알바로 코인을 모아 보세요 — 황금 감자는 +5 코인',
     '🪄 마을 분수에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
@@ -1144,7 +1144,7 @@
     COIN_REFILL_MS: 10*60*1000,
     COIN_REFILL_AMOUNT: 8,
     COIN_CAP: 60,
-    PITY_MAX: 28,
+    PITY_MAX: 15,
     COIN_VALUE: { easy:3, mid:5, hard:8, secret:15 },
     GRADE: {
       easy:   { label:'노멀', cls:'normal' },

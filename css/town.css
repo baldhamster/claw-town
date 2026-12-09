@@ -51,6 +51,7 @@ html[data-theme="light"] .tool-btn{ background:#fffaf7; border-color:#f7c9db; bo
 .tool-ico{ display:grid; place-items:center; width:19px; height:19px; font-size:16px; line-height:1; }
 .tool-ico .ico{ width:19px; height:19px; display:none; }
 .theme-btn .ico-moon{ display:block; }
+.bgm-btn .ico-music{ display:block; }
 .theme-btn.is-light .ico-moon{ display:none; }
 .theme-btn.is-light .ico-sun{ display:block; }
 
@@ -407,3 +408,13 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
   .tw-ev-track{ transition:none; }
   .ts-cell.pop{ animation:none; }
 }
+
+/* ---------- 배경음악 토글 (상단 도구 버튼) ---------- */
+.bgm-btn{ position:relative; }
+.bgm-btn.off{ opacity:.55; }
+.bgm-btn.off .tool-ico{ position:relative; }
+.bgm-btn.off .tool-ico::after{
+  content:''; position:absolute; left:-1px; right:-1px; top:50%; height:2px;
+  margin-top:-1px; border-radius:2px; background:#a05478; transform:rotate(-38deg);
+}
+.bgm-btn.off small{ color:#a05478; }

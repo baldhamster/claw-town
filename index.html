@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#fff4f9" />
 <title>클로 타운 · 인형 뽑기 마을</title>
-<meta name="description" content="상시 3대·테마 3대·시즌으로 나뉜 인형 뽑기방과 마을 식당, 감자 깎기 알바가 있는 작은 마을 게임. 마을 친구 127명을 모아 보세요." />
+<meta name="description" content="상시 3대·테마 4대·시즌으로 나뉜 인형 뽑기방과 마을 식당, 감자 깎기 알바가 있는 작은 마을 게임. 마을 친구 146명을 모아 보세요." />
 <!-- 공유 카드 (카카오톡·X·인스타) — 절대 URL 이어야 미리보기가 뜬다 -->
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://baldhamster.github.io/claw-town/" />
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="css/myroom.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/collections.css?v=20261209PR6" />
 <link rel="stylesheet" href="css/cloud.css?v=20261209AquariumTitle" />
-<link rel="stylesheet" href="css/town.css?v=20261209PR6" />
+<link rel="stylesheet" href="css/town.css?v=20261209SFX" />
 <link rel="stylesheet" href="css/push-machine.css?v=3" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=3" />
 </head>
@@ -115,6 +115,16 @@
       </span>
       <small id="themeName">낮</small>
     </button>
+    <button id="btnBgm" class="tool-btn bgm-btn" type="button" aria-label="배경음악 끄기" title="배경음악 끄기" aria-pressed="true">
+      <span class="tool-ico" aria-hidden="true">
+        <svg class="ico ico-music" viewBox="0 0 24 24">
+          <path d="M9.4 17.4V6.6l8.4-1.9v10.6" fill="none" stroke="#8a5f9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="7" cy="17.6" rx="2.6" ry="2.2" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>
+          <ellipse cx="15.4" cy="15.4" rx="2.6" ry="2.2" fill="#ffb8d8" stroke="#a05478" stroke-width="1.3"/>
+        </svg>
+      </span>
+      <small>음악</small>
+    </button>
   </div>
 </header>
 
@@ -153,7 +163,7 @@
           </span>
           <span class="shop-plate">
             <b class="shop-name">인형 뽑기방</b>
-            <small class="shop-sub">상시 3 · 테마 3 · 시즌 1 · 마을 친구 127명</small>
+            <small class="shop-sub">상시 3 · 테마 4 · 시즌 1 · 마을 친구 146명</small>
           </span>
         </button>
 
@@ -217,7 +227,7 @@
             <path d="M7 9.4h2.6M7 12.4h2.6M14.4 9.4H17M14.4 12.4H17" stroke="#c0798e" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
         </span>
-        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal">127종</b>
+        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal">146종</b>
         <span class="more-arrow" aria-hidden="true">→</span>
       </button>
     </div>
@@ -272,13 +282,12 @@
     <div class="room-head">
       <button class="back" data-go="town">← 마을</button>
       <h2 class="screen-title">인형 뽑기방</h2>
-      <span class="diner-sub" id="lobbySub">상시 3 · 테마 3 · 시즌 · 마을 친구 127명</span>
+      <span class="diner-sub" id="lobbySub">상시 3 · 테마 4 · 시즌 · 마을 친구 146명</span>
     </div>
     <div class="lobby-lead">
       <b>어느 기계부터 돌려 볼까요?</b>
       <small>상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.</small>
     </div>
-    <div id="pushEntries"></div>
     <div class="lobby-sections" id="lobbyGrid"></div>
   </section>
 
@@ -353,7 +362,7 @@
         <div class="panel hud">
           <div class="hud-row">
             <div class="hud-item"><small>코인</small><b id="hudCoin">0</b></div>
-            <div class="hud-item"><small>연속 놓침</small><b id="hudPity">0 / 28</b></div>
+            <div class="hud-item"><small>연속 놓침</small><b id="hudPity">0 / 15</b></div>
             <div class="hud-item"><small>리필</small><b id="hudRefill">10:00</b></div>
           </div>
           <div class="pity-meter"><i id="pityFill"></i></div>
@@ -375,7 +384,7 @@
             <li>집게 <b>중심</b>을 인형 <b>무게중심</b>에 맞추면 성공률이 올라가요.</li>
             <li>가벼운 노멀은 잘 잡히고, 레어·시크릿은 털에 묻혀 잘 미끄러져요.</li>
             <li>출구에서 먼 곳에서 잡을수록 더 멀리 끌고 와요. 대신 무거운 인형은 힘이 빨리 빠져요.</li>
-            <li>28번 연속 놓치면 다음 뽑기는 <b>확정</b>!</li>
+            <li>15번 연속 놓치면 다음 뽑기는 <b>확정</b>!</li>
           </ul>
         </div>
       </aside>
@@ -660,13 +669,14 @@
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/hidden-titles.js?v=20261209PR6"></script>
 <script src="js/collections.js?v=20261209PR11"></script>
-<script src="js/game.js?v=20261209PR11"></script>
+<script src="js/audio.js?v=20261209SFX"></script>
+<script src="js/game.js?v=20261209SFX"></script>
 <script src="js/myroom-data.js?v=20261209Wish"></script>
 <script src="js/myroom.js?v=20261209Wish"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
 <script src="js/cloud.js?v=20261209PR11"></script>
 <script src="js/wish-fountain.js?v=1"></script>
-<script src="js/push-screen.js?v=4"></script>
+<script src="js/push-screen.js?v=20261209SFX"></script>
 </body>
 </html>
