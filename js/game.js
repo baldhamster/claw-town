@@ -431,7 +431,6 @@
       if(b.desc) body.appendChild(el('small', '', b.desc));
       slide.appendChild(body);
       if(b.icon) slide.appendChild(el('span', 'tw-ev-icon', b.icon));
-      slide.appendChild(el('span', 'tw-ev-frame'));
       slide.addEventListener('click', function(){
         if(evSwiped){ evSwiped = false; return; }
         runBannerAction(b);
