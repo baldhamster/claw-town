@@ -49,7 +49,7 @@
     rug:             { cx:33.0, bottom:1.2,  width:36 },      /* 중앙 아래 러그 */
     special_display: { cx:80.3, bottom:0.8,  area:170 }       /* 오른쪽 아래 진열대 */
   };
-  var FLOOR_LINE = 60;                       /* .mr-wall 높이 60% = 벽/바닥 경계선 */
+  var FLOOR_LINE = 40;                       /* 벽/바닥 경계선 — .mr-wall 높이 60% 이므로 아래에서부터 40% */
   /* 벽 슬롯이지만 실제로는 바닥에 서는 물건 — 바닥선을 벽/바닥 경계에 맞춘다 */
   var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE };
 
@@ -263,7 +263,7 @@
 
     { id:'xmas_bell_tower', slot:'wall_right', theme:'christmas_village', name:'성탄의 종탑', price:210,
       img:'assets/myroom/xmas_bell_tower.png?v=20261209F', w:433, h:486,
-      place:{ left:55.22, bottom:60.0, w:31.55 },
+      place:{ left:55.22, bottom:40.0, w:31.55 },
       nightGlows:[ { x:50, y:9, r:8 }, { x:50, y:45, r:13 } ],
       nightAura:true,
       desc:'크리스마스가 찾아오는 순간, 온 마을에 아름다운 종소리를 울려 퍼뜨리는 작은 종탑.' },
