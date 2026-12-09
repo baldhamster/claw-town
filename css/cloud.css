@@ -365,3 +365,6 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 }
 .rk-visit:focus-visible{ outline:2px solid var(--pink2); outline-offset:3px; border-radius:8px; }
 .rank-tabs{ flex-wrap:wrap; }
+
+.tc-desc{ display:block; font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
+.collection-aquarium-title{ width:34px; height:34px; object-fit:contain; }

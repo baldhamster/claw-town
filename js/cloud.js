@@ -87,7 +87,7 @@
     { id:'myroom_dept100',    name:'가구 백화점',     icon:'myroom_dept100.png',    emoji:'🏬', category:'myroom', rarity:'legendary', metric:'furniture', goal:100, unit:'개', cond:'가구 100개 구매 · 기본 가구 제외' },
     { id:'myroom_dream5',     name:'꿈꾸던 집',       icon:'myroom_dream5.png',     emoji:'🏡', category:'myroom', rarity:'legendary', metric:'themeDone', goal:5,   unit:'종', cond:'테마 5종 완성 · 기본 자취방 제외' },
     { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
-  ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
+  ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
   }));
@@ -103,7 +103,7 @@
   }
   /* 칭호 아이콘 — 일러스트가 있으면 그림, 없으면 기존 이모지 */
   function titleIconHTML(t, cls){
-    if(t && t.machineGroup){
+    if(t && t.machineGroup && !t.icon){
       var pos = (t.badge%4)*100/3 + '% ' + Math.floor(t.badge/4)*50 + '%';
       return '<span class="collection-title-badge ' + (cls || 'ti-ico') + '" style="background-position:' + pos + '" aria-hidden="true"></span>';
     }
@@ -411,7 +411,7 @@
     }
     if(t.machineGroup){
       var p = window.ClawCollections.progress(Store.get('profile', null) || {},t.machineGroup,0);
-      return {cur:p.count,goal:p.goal,done:p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
+      return {cur:p.count,goal:p.goal,done:!!p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
         text:p.count+' / '+p.goal+'종'};
     }
     if(t.themeId){
@@ -682,6 +682,7 @@
             '<span class="tc-rarity">' + (open ? rar.label : '🔒 ' + rar.label) + '</span></span>' +
           '<span class="tc-name">' + esc(ti.name) + '</span>' +
           '<span class="tc-cond">' + esc(ti.cond) + '</span>' +
+          (open && ti.desc ? '<span class="tc-desc">' + esc(ti.desc) + '</span>' : '') +
           (open ? '' :
             '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
             '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +

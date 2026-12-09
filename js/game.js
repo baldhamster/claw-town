@@ -100,7 +100,7 @@
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
-    hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
+    pushMachine: null, aquariumPush: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -164,6 +164,67 @@
     // Compatible with the activity progress fields when those titles are installed.
     if(Number.isSafeInteger(S.coinsEarned)) S.coinsEarned += coins;
   }
+  function pushBoard(){
+    return window.ClawPushModel.normalize(S.aquariumPush);
+  }
+  function refreshPush(force){
+    var model = window.ClawPushModel;
+    var board = pushBoard();
+    var saved = Store.get('profile',null);
+    if(saved && model.normalize(saved.aquariumPush).revision !== board.revision){
+      return {error:'다른 탭의 진행 기록이 있어요. 새로고침 후 이어서 해 주세요.'};
+    }
+    if(force && S.tickets<=0) return {error:'기계 초기화 티켓이 없어요'};
+    var next = model.refresh(board,Date.now(),force);
+    if(next === board) return {board:board,changed:false};
+    var account = window.ClawCloud && window.ClawCloud.account;
+    reconcileWish(account ? account.id : null);
+    if(force && S.tickets<=0) return {error:'기계 초기화 티켓이 없어요'};
+    var profile = Object.assign({},S,{aquariumPush:next,tickets:S.tickets-(force ? 1 : 0)});
+    if(!Store.set('profile',profile)) return {error:'새 판을 저장하지 못했어요.'};
+    Object.assign(S,profile);
+    updateWallet();
+    return {board:next,changed:true};
+  }
+  function playPush(aim){
+    var refresh = refreshPush(false);
+    if(refresh.error) return refresh;
+    if(refresh.changed) return {error:'새 인형이 채워졌어요. 다시 조준해 주세요.'};
+    reconcileCollectionClaims();
+    var account = window.ClawCloud && window.ClawCloud.account;
+    reconcileWish(account ? account.id : null);
+    var model = window.ClawPushModel;
+    var board = refresh.board;
+    var shot = model.resolve(board,aim);
+    if(!shot) return {error:'손잡이를 아래로 더 당겨 보세요.'};
+    if(S.coins<1) return {error:'코인이 없어요 · 마을 식당에서 코인을 벌 수 있어요'};
+    var next = Object.assign({},S,{
+      aquariumPush:shot.next, coins:S.coins-1, coinsSpent:S.coinsSpent+1, tries:S.tries+1,
+      peakCoins:Math.max(S.peakCoins,S.coins), got:Object.assign({},S.got),found:Object.assign({},S.found),
+      hiddenTitles:S.hiddenTitles ? JSON.parse(JSON.stringify(S.hiddenTitles)) : null,
+      collectionCompleted:Object.assign({},S.collectionCompleted)
+    });
+    var hidden = Hidden.state(next);
+    var first = Hidden.beginPull(hidden,Date.now());
+    Hidden.result(hidden,shot.won);
+    if(shot.won){
+      var doll = DOLLS_BY[shot.id];
+      Hidden.acquire(hidden,doll,first);
+      next.got[doll.id] = (next.got[doll.id] || 0)+1;
+      next.found[doll.id] = true;
+    }
+    var room = Store.get('myroom',null), data = window.MyRoomData;
+    var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
+    Collections.remember(next);
+    if(!Store.set('profile',next)) return {error:'뽑기 결과를 저장하지 못했어요. 다시 시도해 주세요.'};
+    Object.assign(S,next);
+    updateWallet();
+    updateCollectionBadges();
+    if(unlocked) toast('숨겨진 칭호를 발견했어요!');
+    if(shot.won && doll.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(doll.name,doll.stars);
+    return shot;
+  }
+
   var Wish = window.ClawWishData;
   function wishState(owner){
     return Wish.normalize(owner ? (S.wishOwner === owner ? S.wishFountain : null) : S.wishGuest) || Wish.initial();
@@ -2414,10 +2475,10 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : '') +
+        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : def.source === 'aquarium' ? '<p>획득처 · 푸른 바다 친구들</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p><div class="dd-tip">💡 ' + (def.tip || '') + '</div>'
-          : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
+          : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || def.source === 'aquarium' ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
         (showMachines ? '<div id="ddMachines" class="collection-machine-links"></div>' : '') +
       '</div>'
     );
@@ -2426,6 +2487,12 @@
     renderDollInto(cv, def.id, 190);
     if(!found && (!revealName || showMachines)) cv.style.filter = 'brightness(.35) grayscale(1)';
     if(showMachines){
+      if(def.source === 'aquarium'){
+        var pushLink = el('button','mini','푸른 바다 친구들 가기');
+        pushLink.type = 'button';
+        pushLink.addEventListener('click',function(){ closeModal();showScreen('push'); });
+        $('ddMachines').appendChild(pushLink);
+      }
       Collections.machineIds(def.id).forEach(function(id){
         var m = MACHINE_BY[id];
         var available = seasonOpen(m) && (m.cat !== 'theme' || themeLiveIds()[id]);
@@ -2447,6 +2514,7 @@
   }
 
   function machineNameOf(id){
+    if(DOLLS_BY[id] && DOLLS_BY[id].source === 'aquarium') return window.ClawAquarium.name;
     for(var i=0;i<MACHINES.length;i++){
       if(MACHINES[i].pool.some(function(d){ return d.id === id; })) return MACHINES[i].name;
     }
@@ -2775,12 +2843,17 @@
     specialSection.appendChild(filters);
     specialSection.appendChild(specialCards);
     host.appendChild(specialSection);
-    var wishGroup = {id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})};
-    var wishProgress = Collections.progress(S,wishGroup,total);
-    var wishSection = el('section','collection-milestone-block wish-collection');
-    wishSection.appendChild(el('h3','','소원의 분수'));
+    var aqua = window.ClawAquarium;
+    renderSourceCollection(host,{id:aqua.id,name:aqua.name,members:aqua.title.machineGroup.members,title:aqua.title});
+    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})});
+  }
+  function renderSourceCollection(host,group){
+    var progress = Collections.progress(S,group,0);
+    var section = el('section','collection-milestone-block wish-collection');
+    section.appendChild(el('h3','',group.name));
     var shelf = el('div','wish-collection-grid');
-    Wish.dolls.forEach(function(d){
+    group.members.forEach(function(id){
+      var d = DOLLS_BY[id];
       var found = foundOf(d.id), masked = !found && d.grade === 'secret';
       var item = el(masked ? 'span' : 'button','collection-member');
       item.appendChild(collectionArt(d.id,64,!found));
@@ -2789,13 +2862,23 @@
       item.appendChild(name);
       if(!masked){
         item.type='button';
-        item.addEventListener('click',function(){ openDetail(d,true); });
+        item.addEventListener('click',function(){ openDetail(d,true,d.source === 'aquarium'); });
       }
       shelf.appendChild(item);
     });
-    wishSection.appendChild(shelf);
-    wishSection.appendChild(collectionProgress(wishGroup,wishProgress));
-    host.appendChild(wishSection);
+    section.appendChild(shelf);
+    section.appendChild(collectionProgress(group,progress));
+    if(group.title){
+      var label = el('div','collection-machine-art');
+      var badge = document.createElement('img');
+      badge.className = 'collection-aquarium-title';
+      badge.src = 'assets/titles/'+group.title.icon;
+      badge.alt = '';
+      label.appendChild(badge);
+      label.appendChild(el('span','',group.title.name + (progress.complete ? ' · 해금 완료' : ' · 13종 수집 보상')));
+      section.appendChild(label);
+    }
+    host.appendChild(section);
   }
 
   function renderDex(){
@@ -2816,7 +2899,7 @@
 
     var filters = $('dexFilters');
     filters.innerHTML = '';
-    var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(
+    var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }, { id:'aquarium', label:'푸른 바다 친구들' }].concat(
       MACHINES.filter(function(m){ return !m.locked && m.pool.length; }).map(function(m){
         return { id:m.id, label:(m.emoji ? m.emoji + ' ' : '') + m.short };
       })
@@ -2830,6 +2913,7 @@
     var list = DOLLS.filter(function(d){
       if(dexFilter === 'all') return true;
       if(dexFilter === 'owned') return foundOf(d.id);
+      if(dexFilter === 'aquarium') return d.source === 'aquarium';
       var m = MACHINE_BY[dexFilter];
       return m && m.pool.indexOf(d) >= 0;
     });
@@ -4004,6 +4088,9 @@
     dolls: DOLLS,
     drawDollAt: drawDollAt,
     showScreen: showScreen,
+    playPush: playPush,
+    pushState: pushBoard,
+    refreshPush: refreshPush,
     openModal: openModal, closeModal: closeModal,
     wishState: wishState,
     reconcileGuestWish: function(){ reconcileWish(null); updateWallet(); },
