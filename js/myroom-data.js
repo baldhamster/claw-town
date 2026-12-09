@@ -97,6 +97,9 @@
       sub:'도토리와 버섯, 따뜻한 원목 가구가 가득한 숲속 작은 오두막',
       note:'인테리어 컬렉션 03 · 12종 · 총 1,550코인', accent:'#c78a4c', total:1550,
       cover:'assets/myroom/acorn_cottage_cover.jpg' },
+    { id:'pearl_palace', name:'바닷속 진주 궁전', emoji:'🐚',
+      sub:'깊고 푸른 바닷속, 진주와 자개로 만들어진 나만의 작은 궁전. 반짝이는 물결과 함께 아름다운 바다의 꿈을 꾸어 보세요.',
+      note:'상시 인테리어 컬렉션 · 12종', accent:'#55babb', total:1550 },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -365,6 +368,30 @@
     ITEM_BY[it.id] = it;
     return it;
   }
+
+  [
+    { id:'pearl_clock', slot:'wall_left', name:'진주 물결 벽시계', price:70, w:384, h:462 },
+    { id:'pearl_shelf', slot:'main_display', name:'산호빛 궁전 진열장', price:280, w:357, h:512,
+      plushSlots:[ {x:33,y:57,w:20}, {x:67,y:57,w:20}, {x:33,y:40,w:20},
+                   {x:67,y:40,w:20}, {x:33,y:24,w:20}, {x:67,y:24,w:20} ] },
+    { id:'pearl_bed', slot:'rest_area', name:'진주 공주의 조개 침대', price:230, w:488, h:435 },
+    { id:'pearl_window', slot:'wall_right', name:'바다 너머의 창', price:90, w:504, h:514,
+      img:'assets/myroom/pearl_window_day.png', night:'assets/myroom/pearl_window_night.png' },
+    { id:'pearl_box', slot:'decor_left', name:'잠든 바다의 보물함', price:50, w:409, h:361 },
+    { id:'pearl_table', slot:'table', name:'자개 티파티 테이블', price:120, w:512, h:211 },
+    { id:'pearl_accessory', slot:'decor_center', name:'꼬마 불가사리 슬리퍼', price:50, w:331, h:258 },
+    { id:'pearl_lamp', slot:'decor_right', name:'꿈꾸는 해파리 조명', price:70, w:213, h:415,
+      nightGlows:[ {x:50,y:20,r:23} ] },
+    { id:'pearl_wallpaper', slot:'background', name:'물빛 궁전 벽지', price:230, kind:'bg', nightTint:'soft' },
+    { id:'pearl_floor', slot:'floor', name:'달빛 자개 바닥', price:120, kind:'bg', nightTint:'soft' },
+    { id:'pearl_rug', slot:'rug', name:'푸른 물결 러그', price:70, w:512, h:251 },
+    { id:'pearl_display', slot:'special_display', name:'바다의 보석 왕좌', price:170, w:289, h:445,
+      plushSlots:[ {x:50,y:39,w:53} ] }
+  ].forEach(function(it){
+    it.theme = 'pearl_palace';
+    it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    registerItem(it);
+  });
 
   window.ClawWishData.furniture.forEach(registerItem);
 
