@@ -161,7 +161,7 @@
       b.className='panel push-entry';
       b.setAttribute('data-go','push');
       b.setAttribute('data-push-machine',def.id);
-      b.innerHTML='<span><b>'+esc(def.name)+'</b><small>'+esc(def.note || '푸쉬 뽑기 · 상시 이용')+'</small></span>'+
+      b.innerHTML='<span><b>'+esc(def.name)+'</b><small>'+esc(def.note || '푸쉬 뽑기 · 테마')+'</small></span>'+
         '<span aria-hidden="true">→</span>';
       host.appendChild(b);
     });
