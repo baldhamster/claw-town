@@ -14,7 +14,7 @@
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, sfxBus = null, bgmBus = null, comp = null;
   var enabled = true, bgmOn = true, unlocked = false;
-  var masterLevel = 0.9, sfxLevel = 0.55;
+  var masterLevel = 0.95, sfxLevel = 0.85;
   var noiseBuf = null;
   var motor = null, tension = null;
 
@@ -232,7 +232,7 @@
       lfo.connect(lfoGain); lfoGain.connect(o1.frequency);
       f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 0.9;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.05, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.034, t + 0.06);
       o1.connect(f); o2.connect(f); f.connect(g); g.connect(sfxBus);
       o1.start(t); o2.start(t); lfo.start(t);
       motor = { o1:o1, o2:o2, lfo:lfo, g:g };
@@ -306,7 +306,7 @@
     push: { bpm:60, pattern:[0,-1,-1,2,-1,1,-1,-1], boxGain:0.036, padGain:0.045, sparkle:0.22,
       bars:[ ['D4','F4','A4','C5'], ['B3','D4','F4','A4'], ['G3','B3','D4','F4'], ['A3','C4','E4','G4'] ] }
   };
-  var BG_ON_LEVEL = 0.17;
+  var BG_ON_LEVEL = 0.5;
   var scene = 'town', trackName = null, schedTimer = null, nextStepTime = 0, stepIndex = 0;
 
   function startBgm(){
@@ -449,6 +449,8 @@
     get state(){ return ctx ? ctx.state : 'none'; },
     get scene(){ return scene; },
     get track(){ return trackName; },
-    get ctx(){ return ctx; }
+    get ctx(){ return ctx; },
+    /* 검수용 — 실제로 소리가 흐르는지 분석기로 재볼 수 있게 버스만 내준다 */
+    get bus(){ return { master:master, sfx:sfxBus, bgm:bgmBus }; }
   };
 })();
