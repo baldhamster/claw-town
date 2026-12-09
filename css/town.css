@@ -76,6 +76,8 @@ html[data-theme="light"] .tool-btn{ background:#fffaf7; border-color:#f7c9db; bo
   content:""; position:absolute; inset:0; z-index:1;
   background:linear-gradient(90deg, rgba(255,250,252,.94) 0%, rgba(255,250,252,.8) 34%, rgba(255,250,252,.25) 66%, rgba(255,250,252,0) 100%);
 }
+.tw-ev-slide.has-copy::before, .tw-ev-slide.has-copy .tw-ev-body{ display:none; }
+.tw-ev-slide.has-copy .tw-ev-img{ opacity:1; }
 .tw-ev-body{
   position:relative; z-index:2; display:flex; flex-direction:column; gap:2px;
   padding:0 16% 0 7.5%; max-width:78%;

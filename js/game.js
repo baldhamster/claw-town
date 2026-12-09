@@ -613,6 +613,7 @@
     track.innerHTML = '';
     list.forEach(function(b, i){
       var slide = el('button', 'tw-ev-slide' + (b.image ? ' has-img' : ''));
+      if(b.imageHasText) slide.classList.add('has-copy');
       slide.type = 'button';
       slide.setAttribute('data-ev', String(i));
       slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + b.title + (b.desc ? ' — ' + b.desc : ''));
@@ -673,6 +674,12 @@
 
   function runBannerAction(b){
     var a = (b && b.action) || {};
+    if(a.roomTheme && window.MyRoom){
+      window.MyRoom.ui.interiorTab = 'theme';
+      window.MyRoom.ui.themePreview = a.roomTheme;
+      showScreen('myroom-interior');
+      return;
+    }
     if(a.machine){ enterMachine(a.machine); return; }
     if(a.theme){
       applyTheme(a.theme === 'light' ? 'light' : 'dark');
@@ -699,7 +706,7 @@
         if(e.pointerType === 'mouse' && e.button !== 0) return;
         evDrag = { x:e.clientX, dx:0 };
         evSwiped = false;
-        try { viewport.setPointerCapture(e.pointerId); } catch(err){}
+        try { e.target.closest('.tw-ev-slide').setPointerCapture(e.pointerId); } catch(err){}
         track.classList.add('dragging');
         evPaused = true;
       });

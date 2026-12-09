@@ -1080,6 +1080,10 @@
        · 코드 텍스트형 : image 없이 bg(그라데이션)·icon 만으로 만든다
      action 은 { go:'화면이름' } / { machine:'기계id' } / { theme:'light'|'dark' } */
   var EVENT_BANNERS = [
+    { id:'pearl-palace', title:'마이룸 신규 테마 · 바닷속 진주 궁전',
+      desc:'진주빛 가구 12종으로 꾸미는 나만의 방 · 전체 미리보기',
+      image:'assets/ui/banner-pearl-palace.jpg', imageHasText:true,
+      action:{ roomTheme:'pearl_palace' } },
     { id:'welcome', title:'클로 타운에 오신 걸 환영해요',
       desc:'인형 뽑기방 · 마을 식당 · 마이룸이 모인 작은 마을',
       image:'assets/ui/banner-day.jpg',
