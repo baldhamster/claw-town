@@ -19,6 +19,10 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 .wish-heading,.wish-step{ display:flex; align-items:center; gap:8px; }
 .wish-heading{ justify-content:space-between; }
 .wish-heading h3{ margin:0; font-size:15px; }
+/* 받을 보상이 없을 때 숨김 — 공통 .btn 의 display 가 hidden 을 덮지 않게 */
+.wish-screen [hidden]{ display:none !important; }
+.wish-heading .btn.primary{ flex:none; padding:7px 12px; font-size:12px; border-radius:10px;
+  box-shadow:0 3px 0 #b8781a, 0 6px 14px rgba(242,166,58,.26); }
 .wish-milestones{ position:relative; max-height:320px; overflow:auto; margin:8px 0 0; padding:0; list-style:none; }
 .wish-step{ min-height:50px; padding:5px 6px; border-bottom:1px solid var(--line); }
 .wish-step.ready{ background:color-mix(in srgb,#a081c6 13%,var(--panel)); }
@@ -29,10 +33,15 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 .wish-ticket{ display:grid; place-items:center; }
 .wish-step-state,.wish-step button{ flex:none; font-size:11px; }
 .wish-next p{ margin:8px 0 4px; }
-.wish-progress{ display:block; width:100%; accent-color:#a58aca; height:9px; }
+.wish-progress{ display:block; width:100%; height:9px; accent-color:#a58aca;
+  -webkit-appearance:none; appearance:none; border:0; border-radius:99px; overflow:hidden;
+  background:color-mix(in srgb,#a081c6 18%,var(--panel2,#f4ecfa)); }
+.wish-progress::-webkit-progress-bar{ background:transparent; }
+.wish-progress::-webkit-progress-value{ background:linear-gradient(90deg,#c9aae8,#a58aca); border-radius:99px; }
+.wish-progress::-moz-progress-bar{ background:linear-gradient(90deg,#c9aae8,#a58aca); border-radius:99px; }
 .wish-next .wish-rewards{ margin-top:5px; }
 .wish-popup{
-  text-align:center; padding:clamp(24px,7vw,44px) clamp(20px,6vw,42px);
+  text-align:center; padding:clamp(34px,10vw,56px) clamp(20px,6vw,42px) clamp(26px,7vw,46px);
   background:url('../assets/ui/wish_reward_frame.png') center/100% 100% no-repeat;
 }
 .wish-popup h2{ font-size:clamp(16px,4.2vw,23px); margin:0; }
