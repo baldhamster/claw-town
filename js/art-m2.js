@@ -149,7 +149,7 @@ ART.otter_baby = function(c, col){
   if(!s) hl(c, -0.05, -0.70, 0.18, 0.09, -0.35, 0.20);
 };
 
-/* 비숑 — 구름 곱슬털, 분홍 리본 */
+/* 리본 생쥐 — 새하얀 털, 동그란 귀, 빨간 리본 */
 ART.bichon = function(c, col){
   var s = col.sil;
   var F = [col.top, col.body, col.dark], B = col.belly;

@@ -107,11 +107,11 @@
       c:{body:'#8a5f42',top:'#ab7c58',dark:'#68452e',belly:'#f2ddc0',accent:'#3a2618',accent2:'#c9a06a',eye:'#241a12',blush:'#e0957a'},
       desc:'배를 위로 하고 누워 조개껍데기를 가슴에 올린 아기 수달. 젖은 듯 반질한 갈색 털에 크림색 얼굴과 배, 동그란 귀와 수염이 앙증맞아요. 앞발로 조개를 꼭 붙잡고 신나서 웃고 있어요.',
       tip:'납작하게 누워 있어 집게가 배를 못 물고 흘러내려요' },
-    { id:'bichon', name:'비숑', grade:'hard', stars:3, weight:1.10, size:1.06, grip:0.56,
+    { id:'bichon', name:'리본 생쥐', grade:'hard', stars:3, weight:1.10, size:1.06, grip:0.56,
       cog:{x:0.00,y:-0.02},
       img:'assets/dolls/bichon.png', imgScale:2.06,
       c:{body:'#fdfbf7',top:'#ffffff',dark:'#e3dcd2',belly:'#ffffff',accent:'#3a3038',accent2:'#e9b7c2',eye:'#2c2430',blush:'#f4b6bd'},
-      desc:'구름처럼 뽀글뽀글한 하얀 곱슬 털이 온몸을 감싼 비숑. 털 사이로 새까만 단추 눈과 분홍 코가 쏙 박혀 있고, 목엔 분홍 리본을 달았어요. 볼 털이 복슬복슬하게 부풀어 있어요.',
+      desc:'빨간 리본을 매고 다니는 새하얀 생쥐. 작고 동그란 귀가 자랑이랍니다.',
       tip:'곱슬털이 공기처럼 가벼워 집게에 털만 잡혀요' },
     { id:'redpanda', name:'레서판다', grade:'hard', stars:3, weight:1.12, size:1.06, grip:0.62,
       cog:{x:0.00,y:0.06},
@@ -753,6 +753,8 @@
        다른 테마 기계도 같은 방식으로 입힌다. */
     { id:'t1', cat:'theme', icon:'cake', name:'디저트 왕국', short:'디저트 왕국',
       tint:'#F5A9C4', roof:'#E86A85',
+      /* 표시 배율 — 상시 기관(동물 친구관) 인형과 보이는 키·면적을 맞춘 실측값 */
+      imgBoost:1.10,
       dolls:['strawberry_mochi_rabbit','custard_pudding_duck','choco_cornet_hedgehog','blueberry_macaron_cat',
              'melonpan_turtle','cotton_candy_sheep','donut_panda','peach_tart_fox',
              'strawberry_crepe_otter','creamsoda_seal','choco_cake_bear','strawberry_parfait_princess'],
@@ -795,6 +797,7 @@
     /* ───────── 테마 2 · 꿈나라 친구들 (13) ───────── */
     { id:'t2', cat:'theme', icon:'moon', emoji:'🌙', name:'꿈나라 친구들', short:'꿈나라 친구들',
       tint:'#B8A5E8', roof:'#7a68c0',
+      imgBoost:1.18,
       dolls:['blanket_hamster','pillow_rabbit','sleepy_penguin','star_candy_bear','pajama_otter',
              'dream_cloud_sheep','dream_eater_tapir','crescent_fox','lullaby_musicbox_cat',
              'dream_butterfly_cat','sleeping_baby_dragon','milkyway_dream_fairy','dreamcatcher_owl'],
@@ -837,6 +840,7 @@
     /* ───────── 테마 3 · 마법학교 (13) ───────── */
     { id:'t3', cat:'theme', icon:'wand', emoji:'🪄', name:'마법학교', short:'마법학교',
       tint:'#8f7ac0', roof:'#4a3670',
+      imgBoost:1.16,
       dolls:['apprentice_wizard_cat','magic_candle_ghost','potion_slime','broomstick_hamster',
              'spellbook_owl','baby_mandragora','flame_baby_dragon','crystal_ball_rabbit',
              'magic_key_ferret','rose_witch_bear','cauldron_octopus','ancient_crystal_dragon',
@@ -881,6 +885,7 @@
     { id:'s1', cat:'season', icon:'gift', emoji:'🎄', name:'산타의 선물 공방', short:'산타 공방',
       key:'christmas_workshop',
       tint:'#C85A54', roof:'#A83F42',
+      imgBoost:1.05,
       /* 시즌 운영 기간 — 날짜만 바꾸면 열고 닫힌다. 끝나도 인형·도감·판매·진열은 그대로 남는다. */
       season:{ start:'2026-12-01T00:00:00+09:00', end:'2027-01-01T00:00:00+09:00',
                label:'12월 한정 · 12.01 ~ 12.31' },

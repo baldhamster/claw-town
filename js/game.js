@@ -19,18 +19,21 @@
     m.pool = (m.dolls || []).map(function(id){ return DOLLS_BY[id]; }).filter(Boolean);
     MACHINE_BY[m.id] = m;
   });
-  /* 테마 기계(디저트·꿈나라·마법학교) 인형은 그림 여백이 커서 작아 보인다.
+  /* 테마·시즌 기계 인형은 그림 여백이 커서 작아 보인다.
      도감 id·물리·확률은 그대로 두고 표시 배율만 올려 기본 인형과 체감 크기를 맞춘다.
+     기계별 배율은 data.js MACHINES[].imgBoost (상시 기관 인형의 보이는 키·면적과 실측 비교).
      날개·깃털이 넓은 종은 과하게 겹치지 않게 상한을 낮춘다. */
-  var THEME_IMG_BOOST = 1.15;
-  var THEME_IMG_BOOST_CAP = {
+  var IMG_BOOST_CAP = {
     guardian_phoenix:1.07, ancient_crystal_dragon:1.08, dreamcatcher_owl:1.02,
     baby_mandragora:1.03, strawberry_parfait_princess:1.06,
     sleeping_baby_dragon:1.10, lullaby_musicbox_cat:1.10, star_candy_bear:1.10
   };
   MACHINES.forEach(function(m){
-    if(m.cat !== 'theme') return;
-    m.pool.forEach(function(d){ d.imgBoost = THEME_IMG_BOOST_CAP[d.id] || THEME_IMG_BOOST; });
+    if(!m.imgBoost) return;
+    m.pool.forEach(function(d){
+      if(d.imgBoost) return;
+      d.imgBoost = IMG_BOOST_CAP[d.id] || m.imgBoost;
+    });
   });
   var ROT_MS = DATA.ROTATION.rotateIntervalMs;
   var REFILL_MS = DATA.MACHINE_REFILL_MS;
