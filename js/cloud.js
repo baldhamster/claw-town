@@ -65,7 +65,7 @@
     { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
     { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
     { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' }
-  ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
+  ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
   }));
@@ -81,7 +81,7 @@
   }
   /* 칭호 아이콘 — 일러스트가 있으면 그림, 없으면 기존 이모지 */
   function titleIconHTML(t, cls){
-    if(t && t.machineGroup){
+    if(t && t.machineGroup && !t.icon){
       var pos = (t.badge%4)*100/3 + '% ' + Math.floor(t.badge/4)*50 + '%';
       return '<span class="collection-title-badge ' + (cls || 'ti-ico') + '" style="background-position:' + pos + '" aria-hidden="true"></span>';
     }
@@ -357,7 +357,7 @@
     }
     if(t.machineGroup){
       var p = window.ClawCollections.progress(Store.get('profile', null) || {},t.machineGroup,0);
-      return {cur:p.count,goal:p.goal,done:p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
+      return {cur:p.count,goal:p.goal,done:!!p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
         text:p.count+' / '+p.goal+'종'};
     }
     var c = ctx();
@@ -620,6 +620,7 @@
             '<span class="tc-rarity">' + (open ? rar.label : '🔒 ' + rar.label) + '</span></span>' +
           '<span class="tc-name">' + esc(ti.name) + '</span>' +
           '<span class="tc-cond">' + esc(ti.cond) + '</span>' +
+          (open && ti.desc ? '<span class="tc-desc">' + esc(ti.desc) + '</span>' : '') +
           (open ? '' :
             '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
             '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +

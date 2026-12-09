@@ -2844,7 +2844,7 @@
     specialSection.appendChild(specialCards);
     host.appendChild(specialSection);
     var aqua = window.ClawAquarium;
-    renderSourceCollection(host,{id:aqua.id,name:aqua.name,members:aqua.layouts.map(function(d){return d.id;})});
+    renderSourceCollection(host,{id:aqua.id,name:aqua.name,members:aqua.title.machineGroup.members,title:aqua.title});
     renderSourceCollection(host,{id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})});
   }
   function renderSourceCollection(host,group){
@@ -2868,6 +2868,16 @@
     });
     section.appendChild(shelf);
     section.appendChild(collectionProgress(group,progress));
+    if(group.title){
+      var label = el('div','collection-machine-art');
+      var badge = document.createElement('img');
+      badge.className = 'collection-aquarium-title';
+      badge.src = 'assets/titles/'+group.title.icon;
+      badge.alt = '';
+      label.appendChild(badge);
+      label.appendChild(el('span','',group.title.name + (progress.complete ? ' · 해금 완료' : ' · 13종 수집 보상')));
+      section.appendChild(label);
+    }
     host.appendChild(section);
   }
 

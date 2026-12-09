@@ -26,5 +26,10 @@
     return {id:row[0],name:row[1],grade:row[2],stars:row[3],desc:row[6],source:'aquarium',
       img:'assets/dolls/'+row[0]+'.png',imgScale:2.14};
   }));
-  window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',layouts:layouts};
+  window.ClawAquarium = {id:'aquarium',name:'푸른 바다 친구들',layouts:layouts,
+    title:{id:'aquarium_master',name:'바다가 품은 아이',icon:'title_aquarium_master.png',
+      category:'collection',rarity:'legendary',cond:'푸른 바다 친구들 인형 13종 모두 수집',
+      desc:'푸른 바다의 작은 친구들을 모두 만난 당신. 깊은 바닷속에 간직되어 있던 가장 아름다운 진주를 선물할게요. 언제나 바다의 사랑과 행운이 함께하기를.',
+      machineGroup:{id:'aquarium',members:layouts.map(function(item){return item.id;})}}
+  };
 })();
