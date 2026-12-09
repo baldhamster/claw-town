@@ -60,7 +60,7 @@
     c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
     c.closePath();
   }
-  function mouthChamfer(){
+  function mouthCorner(){
     return Math.max(0, Math.min(B.corner || 0, Math.min(B.gapL - B.left, B.right - B.gapR)));
   }
   /* 출구 턱 한쪽 — 구멍 밖 위 가장자리를 막는 벽 블록 + 테두리와 같은 고무 범퍼 */
@@ -138,7 +138,7 @@
     c.stroke();
 
     /* ---------- 출구 통 — 위쪽 가운데 구멍(gapL~gapR)만 뚫려 있다 ---------- */
-    var cr = mouthChamfer();
+    var cr = mouthCorner();
     /* 통로 뒤쪽 판 — 구멍 안쪽이 어두운 유리 통으로 보이게 */
     var cg = c.createLinearGradient(0, 0, 0, B.top+6);
     cg.addColorStop(0, '#050f1e');
@@ -169,7 +169,7 @@
     c.moveTo(B.w/2, 8); c.lineTo(B.w/2-5, 16); c.lineTo(B.w/2+5, 16);
     c.closePath(); c.fill();
 
-    /* 출구 양옆 턱 — 위 가장자리를 막는 단단한 벽(사선 + 평평) */
+    /* 출구 양옆 턱 — 위 가장자리를 막는 단단한 벽(둥근 모서리 + 평평) */
     drawLip(c, -1, cr);
     drawLip(c, 1, cr);
 
