@@ -333,15 +333,18 @@
     if (!btn) return;
     var badge = document.getElementById('profileBadge');
     var name = document.getElementById('profileName');
+    var ttl = document.getElementById('profileTitle');
     if (me) {
       var t = me.title_id ? titleById(me.title_id) : null;
-      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '<span aria-hidden="true">👤</span>';
+      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '';
       name.textContent = me.nickname;
+      if (ttl) { ttl.textContent = t ? t.name : ''; ttl.hidden = !t; }
       btn.classList.add('on');
       btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
     } else {
-      if (badge) badge.innerHTML = '<span aria-hidden="true">👤</span>';
+      if (badge) badge.innerHTML = '';
       name.textContent = '로그인';
+      if (ttl) { ttl.textContent = ''; ttl.hidden = true; }
       btn.classList.remove('on');
       btn.setAttribute('aria-label', '로그인 / 회원가입');
     }
@@ -706,20 +709,17 @@
     return '🎉 ' + badge + (e.nickname || '누군가') + '님이 ' + star + ' ' + (e.doll_name || '인형') +
       josa(e.doll_name, '을', '를') + ' 뽑았어요!';
   }
+  /* 마을 소식 전광판(game.js 의 setMarquee)으로 실제 소식만 넘긴다.
+     소식이 없으면 null → 게임 팁·공지가 흐른다. (가상 유저 활동은 만들지 않는다) */
+  var lastMarquee = null;
   function paintTicker(){
-    var strip = document.getElementById('liveStrip');
-    var text = document.getElementById('liveText');
-    if (!strip || !text) return;
-    if (!events.length) { strip.hidden = true; return; }
-    strip.hidden = false;
-    var e = events[evIndex % events.length];
-    text.textContent = liveLine(e);
-    var body = document.getElementById('liveBody');
-    if (body) {
-      body.classList.remove('swap');
-      void body.offsetWidth;
-      body.classList.add('swap');
-    }
+    var ui = window.ClawTown;
+    if (!ui || typeof ui.setMarquee !== 'function') return;
+    var list = events.length ? events.slice(0, 4).map(liveLine) : null;
+    var key = list ? list.join('|') : '';
+    if (key === lastMarquee) return;
+    lastMarquee = key;
+    ui.setMarquee(list);
   }
   function nextEvent(){ if (!events.length) return; evIndex = (evIndex + 1) % events.length; paintTicker(); }
   function addEvent(e){
@@ -748,7 +748,6 @@
         })
         .subscribe();
     } catch (e) {}
-    if (!evTimer) evTimer = setInterval(nextEvent, 5000);
   }
 
   /* ---------- 🏆 랭킹 ---------- */

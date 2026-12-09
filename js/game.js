@@ -97,7 +97,7 @@
   /* ---------- 저장 프로필 ---------- */
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
-    got: {}, found: {}, machine: 'a1', theme: 'dark', buff: null, potatoTotal: 0,
+    got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -111,7 +111,7 @@
     }
     if(!S.lastCoin) S.lastCoin = Date.now();
     if(!MACHINE_BY[S.machine] || MACHINE_BY[S.machine].locked) S.machine = 'a1';
-    if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'dark';
+    if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'light';
   })();
   function saveProfile(){
     try { Store.set('profile', S); } catch(e){}
@@ -337,45 +337,216 @@
   /* =========================================================
      마을 · 전광판
      ========================================================= */
-  var bbIndex = 0, bbTimer = null;
+  /* =========================================================
+     마을 이벤트 슬라이드 배너
+     — 자동 순환 · 좌우 버튼 · 인디케이터 점 · 터치 스와이프
+     ========================================================= */
+  var EV_MS = 6000;
+  var evIndex = 0, evTimer = null, evPaused = false, evDrag = null, evSwiped = false;
+  var evReduced = false;
+  try { evReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e){}
 
-  /* 마을 게시판 아이콘 — OS 이모지 대신 쓰는 자체 SVG */
-  var BB_ICONS = {
-    town: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 11.2 12 3.4l9.4 7.8" fill="none" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10.2v9.4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9.4" fill="#fff2e4" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><rect x="9.4" y="14" width="5.2" height="6.6" rx="1.2" fill="#ff9ec6" stroke="#8a4f56" stroke-width="1.5"/></svg>',
-    claw: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6v6.2" stroke="#8a4f56" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2.2" width="4" height="3" rx="1.4" fill="#b8a4d8" stroke="#8a4f56" stroke-width="1.4"/><path d="M9 9.2c-3 3-3.6 6.4-1.4 8.4M15 9.2c3 3 3.6 6.4 1.4 8.4" fill="none" stroke="#f5477b" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.8" fill="#ffcf5c" stroke="#8a4f56" stroke-width="1.3"/></svg>',
-    bowl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 12.6h15.2a7.6 6.4 0 0 1-7.6 6.2 7.6 6.4 0 0 1-7.6-6.2z" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.4 12.2h17.2" stroke="#8a4f56" stroke-width="2" stroke-linecap="round"/><path d="M8.2 9.4c0-2 1.8-2 1.8-4M12.4 9.4c0-2 1.8-2 1.8-4M16.2 9.4c0-2 1.8-2 1.8-4" fill="none" stroke="#f5477b" stroke-width="1.7" stroke-linecap="round"/></svg>',
-    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffc7d8" stroke="#8a4f56" stroke-width="1.7"/><circle cx="12" cy="12" r="6" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.4"/><circle cx="12" cy="12" r="3" fill="#f5477b"/><circle cx="12" cy="12" r="1.1" fill="#fff6ea"/></svg>',
-    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.5 6.2 6.6.4-5.2 4.3 1.7 6.4-5.6-3.7-5.6 3.7 1.7-6.4L2.9 9.4l6.6-.4z" fill="#ffe08a" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-  };
-
-  function renderBillboard(){
-    var s = DATA.BILLBOARD_SLIDES[bbIndex % DATA.BILLBOARD_SLIDES.length];
-    var inner = $('bbInner');
-    inner.innerHTML =
-      '<span class="bb-tag">' + s.tag + '</span>' +
-      '<span class="bb-ico">' + (BB_ICONS[s.icon] || BB_ICONS.town) + '</span>' +
-      '<span class="bb-text"><b>' + s.title + '</b><small>' + s.body + '</small></span>';
-    inner.style.setProperty('--bb-tint', s.tint);
-    inner.classList.remove('swap');
-    void inner.offsetWidth;
-    inner.classList.add('swap');
-    var dots = $('bbDots');
-    dots.innerHTML = '';
-    DATA.BILLBOARD_SLIDES.forEach(function(_, i){
-      dots.appendChild(el('i', i === bbIndex % DATA.BILLBOARD_SLIDES.length ? 'on' : ''));
+  function bannerList(){
+    if(DATA.EVENT_BANNERS && DATA.EVENT_BANNERS.length) return DATA.EVENT_BANNERS;
+    return (DATA.BILLBOARD_SLIDES || []).map(function(x){
+      return { id:x.id, title:x.title, desc:x.body, bg:'linear-gradient(110deg,#ffe6f1,#fff4f9)' };
     });
-    var bar = $('bbBar');
-    bar.classList.remove('run');
-    void bar.offsetWidth;
-    bar.classList.add('run');
   }
-  function startBillboard(){
-    renderBillboard();
-    if(bbTimer) clearInterval(bbTimer);
-    bbTimer = setInterval(function(){
-      bbIndex = (bbIndex + 1) % DATA.BILLBOARD_SLIDES.length;
-      renderBillboard();
-    }, ROT_MS);
+
+  function renderEvents(){
+    var track = $('evTrack'), dots = $('evDots');
+    if(!track) return;
+    var list = bannerList();
+    track.innerHTML = '';
+    list.forEach(function(b, i){
+      var slide = el('button', 'tw-ev-slide' + (b.image ? ' has-img' : ''));
+      slide.type = 'button';
+      slide.setAttribute('data-ev', String(i));
+      slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + b.title + (b.desc ? ' — ' + b.desc : ''));
+      slide.style.setProperty('--ev-bg', b.bg || 'linear-gradient(110deg,#ffe6f1,#fff4f9)');
+      if(b.image){
+        var im = document.createElement('img');
+        im.className = 'tw-ev-img'; im.src = b.image; im.alt = ''; im.decoding = 'async';
+        slide.appendChild(im);
+      }
+      var body = el('span', 'tw-ev-body');
+      body.appendChild(el('b', '', b.title));
+      if(b.desc) body.appendChild(el('small', '', b.desc));
+      slide.appendChild(body);
+      if(b.icon) slide.appendChild(el('span', 'tw-ev-icon', b.icon));
+      slide.appendChild(el('span', 'tw-ev-frame'));
+      slide.addEventListener('click', function(){
+        if(evSwiped){ evSwiped = false; return; }
+        runBannerAction(b);
+      });
+      track.appendChild(slide);
+    });
+    if(dots){
+      dots.innerHTML = '';
+      list.forEach(function(_, i){
+        var d = document.createElement('i');
+        d.setAttribute('data-ev-dot', String(i));
+        d.setAttribute('role', 'tab');
+        d.setAttribute('aria-label', (i + 1) + '번째 이벤트');
+        dots.appendChild(d);
+      });
+    }
+    paintEvents();
+  }
+
+  function paintEvents(){
+    var track = $('evTrack'); if(!track) return;
+    var n = bannerList().length || 1;
+    evIndex = ((evIndex % n) + n) % n;
+    track.style.transform = 'translateX(' + (-evIndex * 100) + '%)';
+    var dots = $('evDots');
+    if(dots){
+      Array.prototype.forEach.call(dots.children, function(d, i){
+        var on = i === evIndex;
+        d.className = on ? 'on' : '';
+        d.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+  }
+
+  function restartEventTimer(){
+    if(evTimer){ clearInterval(evTimer); evTimer = null; }
+    if(evReduced) return;
+    evTimer = setInterval(function(){
+      if(evPaused || document.hidden) return;
+      evIndex++; paintEvents();
+    }, EV_MS);
+  }
+  function goEvent(step){ evIndex += step; paintEvents(); restartEventTimer(); }
+
+  function runBannerAction(b){
+    var a = (b && b.action) || {};
+    if(a.machine){ enterMachine(a.machine); return; }
+    if(a.theme){
+      applyTheme(a.theme === 'light' ? 'light' : 'dark');
+      toast(a.theme === 'light' ? '☀️ 낮 마을로 바꿨어요' : '🌙 밤 마을로 바꿨어요');
+      return;
+    }
+    if(a.go && a.go !== 'town'){ showScreen(a.go); return; }
+    if(b && b.id === 'fountain'){ toast('🪄 소원의 분수는 지금 준비 중이에요! 곧 소원을 빌 수 있어요'); return; }
+    toast('🌸 클로 타운에 오신 걸 환영해요');
+  }
+
+  function bindEvents(){
+    var viewport = $('evViewport'), track = $('evTrack');
+    if($('evPrev')) $('evPrev').addEventListener('click', function(){ goEvent(-1); });
+    if($('evNext')) $('evNext').addEventListener('click', function(){ goEvent(1); });
+    var dots = $('evDots');
+    if(dots) dots.addEventListener('click', function(e){
+      var d = e.target && e.target.getAttribute ? e.target.getAttribute('data-ev-dot') : null;
+      if(d === null) return;
+      evIndex = parseInt(d, 10) || 0;
+      paintEvents(); restartEventTimer();
+    });
+    if(viewport && track){
+      viewport.addEventListener('pointerdown', function(e){
+        if(e.pointerType === 'mouse' && e.button !== 0) return;
+        evDrag = { x:e.clientX, dx:0 };
+        evSwiped = false;
+        try { viewport.setPointerCapture(e.pointerId); } catch(err){}
+        track.classList.add('dragging');
+        evPaused = true;
+      });
+      viewport.addEventListener('pointermove', function(e){
+        if(!evDrag) return;
+        evDrag.dx = e.clientX - evDrag.x;
+        track.style.transform = 'translateX(calc(' + (-evIndex * 100) + '% + ' + evDrag.dx + 'px))';
+      });
+      function endDrag(){
+        if(!evDrag) return;
+        var dx = evDrag.dx;
+        evDrag = null;
+        track.classList.remove('dragging');
+        evPaused = false;
+        evSwiped = Math.abs(dx) > 8;
+        if(Math.abs(dx) > 38) evIndex += dx < 0 ? 1 : -1;
+        paintEvents();
+        restartEventTimer();
+      }
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('pointerleave', function(){ if(evDrag) endDrag(); });
+    }
+    restartEventTimer();
+  }
+
+  /* =========================================================
+     마을 소식 전광판 — 오른쪽에서 왼쪽으로 흐르는 한 줄
+     실제 소식(cloud.js live_events)이 없으면 게임 팁·공지를 보여 준다
+     ========================================================= */
+  function setMarquee(items){
+    var track = $('twMqTrack');
+    if(!track) return;
+    var lines = (items && items.length) ? items : (DATA.MARQUEE_TIPS || []);
+    var text = lines.join('   ✦   ');
+    var all = track.querySelectorAll('.tw-mq-line');
+    if(!all.length){ track.innerHTML = '<span class="tw-mq-line"></span>'; all = track.querySelectorAll('.tw-mq-line'); }
+    all[0].textContent = text;
+    if(all.length < 2){
+      var clone = el('span', 'tw-mq-line');
+      clone.setAttribute('aria-hidden', 'true');
+      track.appendChild(clone);
+      all = track.querySelectorAll('.tw-mq-line');
+    }
+    all[1].textContent = text;
+    var sr = $('twMqSr');
+    if(sr) sr.textContent = text;
+    var win = track.parentNode;
+    track.classList.remove('is-short');
+    track.style.removeProperty('--mq-dur');
+    requestAnimationFrame(function(){
+      var w = all[0].scrollWidth || 0;
+      var vw = (win && win.clientWidth) || 1;
+      if(w <= vw + 24){
+        track.classList.add('is-short');
+      } else {
+        track.style.setProperty('--mq-dur', Math.max(12, Math.round(w / 52)) + 's');
+      }
+    });
+  }
+
+  /* =========================================================
+     마을 날씨 연출 — 낮엔 벚꽃잎, 밤엔 별
+     ========================================================= */
+  function buildWeatherFx(){
+    var pet = $('twPetals');
+    if(pet && !pet.children.length){
+      var kinds = ['petal-1', 'petal-2', 'petal-3', 'petal-4'];
+      var small = (window.innerWidth || 390) < 520;
+      var count = small ? 12 : 18;
+      for(var i = 0; i < count; i++){
+        var d = el('span', 'pte');
+        d.style.setProperty('--x', (Math.random() * 104 - 2).toFixed(1) + '%');
+        d.style.setProperty('--s', (8 + Math.random() * 13).toFixed(1) + 'px');
+        d.style.setProperty('--d', (11 + Math.random() * 11).toFixed(1) + 's');
+        d.style.setProperty('--dl', (-Math.random() * 20).toFixed(1) + 's');
+        d.style.setProperty('--sw', (Math.round(Math.random() * 44 - 22)) + 'px');
+        d.style.setProperty('--po', (0.62 + Math.random() * 0.36).toFixed(2));
+        var im = document.createElement('img');
+        im.src = 'assets/ui/' + kinds[i % kinds.length] + '.png';
+        im.alt = ''; im.decoding = 'async';
+        d.appendChild(im);
+        pet.appendChild(d);
+      }
+    }
+    var sky = $('twSky');
+    if(sky && !sky.children.length){
+      var n = (window.innerWidth || 390) < 520 ? 16 : 26;
+      for(var j = 0; j < n; j++){
+        var st = document.createElement('i');
+        st.style.left = (Math.random() * 98).toFixed(1) + '%';
+        st.style.top = (Math.random() * 60).toFixed(1) + '%';
+        st.style.setProperty('--s', (1.6 + Math.random() * 2.2).toFixed(1) + 'px');
+        st.style.setProperty('--d', (2.4 + Math.random() * 3.4).toFixed(1) + 's');
+        st.style.setProperty('--dl', (-Math.random() * 4).toFixed(1) + 's');
+        sky.appendChild(st);
+      }
+    }
   }
 
   function renderTown(){
@@ -405,43 +576,47 @@
         '<span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
     }
 
-    /* 마을 친구들 — 도감에서 매번 랜덤 6명을 뽑아 3×2로 */
+    renderTownFriends(false);
+  }
+
+  /* 마을 친구들 — 도감에서 랜덤 6명을 뽑아 3×2로 */
+  function renderTownFriends(animate){
     var sg = $('townShowGrid');
-    if(sg){
-      sg.innerHTML = '';
-      var pool = DOLLS.slice();
-      for(var pi = pool.length - 1; pi > 0; pi--){
-        var rj = Math.floor(Math.random() * (pi + 1));
-        var tmp = pool[pi]; pool[pi] = pool[rj]; pool[rj] = tmp;
-      }
-      pool.slice(0, 6).forEach(function(d2){
-        var cell2 = el('div', 'ts-cell');
-        cell2.setAttribute('role', 'button');
-        cell2.tabIndex = 0;
-        cell2.setAttribute('aria-label', d2.name + ' 도감에서 보기');
-        var thumb = el('div', 'ts-thumb');
-        thumb.appendChild(makeThumb(d2.id, 160));
-        cell2.appendChild(thumb);
-        var body = el('div', 'ts-body');
-        body.appendChild(el('b', '', d2.name));
-        var meta = el('span', 'ts-meta');
-        meta.appendChild(el('small', '', stars5(d2.stars)));
-        var gr = DATA.GRADE[d2.grade] || DATA.GRADE.mid;
-        meta.appendChild(el('i', 'ts-grade', gr.label));
-        body.appendChild(meta);
-        cell2.appendChild(body);
-        cell2.appendChild(el('span', 'ts-arrow', '›'));
-        cell2.addEventListener('click', function(){ openDetail(d2, true); });
-        cell2.addEventListener('keydown', function(e){
-          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDetail(d2, true); }
-        });
-        sg.appendChild(cell2);
-      });
-      var totalEl = $('townShowTotal');
-      if(totalEl) totalEl.textContent = DOLLS.length + '종';
-      var hintEl = $('townShowHint');
-      if(hintEl) hintEl.textContent = '랜덤 6명';
+    if(!sg) return;
+    sg.innerHTML = '';
+    var pool = DOLLS.slice();
+    for(var pi = pool.length - 1; pi > 0; pi--){
+      var rj = Math.floor(Math.random() * (pi + 1));
+      var tmp = pool[pi]; pool[pi] = pool[rj]; pool[rj] = tmp;
     }
+    pool.slice(0, 6).forEach(function(d2, idx){
+      var cell2 = el('div', 'ts-cell' + (animate ? ' pop' : ''));
+      if(animate) cell2.style.animationDelay = (idx * 45) + 'ms';
+      cell2.setAttribute('role', 'button');
+      cell2.tabIndex = 0;
+      cell2.setAttribute('aria-label', d2.name + ' 도감에서 보기');
+      var thumb = el('div', 'ts-thumb');
+      thumb.appendChild(makeThumb(d2.id, 160));
+      cell2.appendChild(thumb);
+      var body = el('div', 'ts-body');
+      body.appendChild(el('b', '', d2.name));
+      var meta = el('span', 'ts-meta');
+      meta.appendChild(el('small', '', stars5(d2.stars)));
+      var gr = DATA.GRADE[d2.grade] || DATA.GRADE.mid;
+      meta.appendChild(el('i', 'ts-grade', gr.label));
+      body.appendChild(meta);
+      cell2.appendChild(body);
+      cell2.appendChild(el('span', 'ts-arrow', '›'));
+      cell2.addEventListener('click', function(){ openDetail(d2, true); });
+      cell2.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDetail(d2, true); }
+      });
+      sg.appendChild(cell2);
+    });
+    var totalEl = $('townShowTotal');
+    if(totalEl) totalEl.textContent = DOLLS.length + '종';
+    var hintEl = $('townShowHint');
+    if(hintEl) hintEl.textContent = '랜덤 6명';
   }
 
   /* =========================================================
@@ -3221,6 +3396,7 @@
     document.documentElement.setAttribute('data-theme', mode);
     S.theme = mode; saveProfile();
     $('themeBtn').classList.toggle('is-light', mode === 'light');
+    if($('themeName')) $('themeName').textContent = mode === 'light' ? '낮' : '밤';
     var meta = document.querySelector('meta[name="theme-color"]');
     if(meta) meta.setAttribute('content', mode === 'light' ? '#fff8ee' : '#120b22');
     try { document.dispatchEvent(new CustomEvent('claw:theme', { detail:{ mode:mode } })); } catch(err){}
@@ -3331,6 +3507,18 @@
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
+    if($('btnFountain')) $('btnFountain').addEventListener('click', function(){
+      toast('🪄 소원의 분수는 지금 준비 중이에요! 곧 소원을 빌 수 있어요');
+    });
+    if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
+      if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('dex');
+      else toast('🏆 명예의 광장은 잠시 후에 다시 열어 주세요');
+    });
+    if($('btnShowRefresh')) $('btnShowRefresh').addEventListener('click', function(){
+      renderTownFriends(true);
+      var btn = $('btnShowRefresh');
+      btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin');
+    });
     $('btnPotato').addEventListener('click', startPotato);
     $('btnThrow').addEventListener('click', throwPotato);
 
@@ -3367,7 +3555,10 @@
     applyTheme(S.theme);
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
-    startBillboard();
+    renderEvents();
+    bindEvents();
+    buildWeatherFx();
+    setMarquee(null);
     renderTown();
     renderMenu();
     loadMachine();          /* 첫 화면이 마을이어도 기계 상태는 준비 */
@@ -3392,6 +3583,8 @@
   else init();
 
   /* 콘솔·테스트용 최소 공개 API (읽기 위주) */
+  window.ClawTown.setMarquee = setMarquee;
+  window.ClawTown.refreshFriends = function(){ renderTownFriends(true); };
   window.ClawTown.game = {
     state: S,
     world: world,

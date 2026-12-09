@@ -1072,10 +1072,65 @@
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 
+  /* =========================================================
+     마을 메인 화면 — 이벤트 배너 · 전광판 기본 소식
+     =========================================================
+     배너 하나는 아래 두 모양을 모두 지원한다.
+       · 이미지 완성형 : image 를 넣으면 그림 위에 제목·설명이 얹힌다
+       · 코드 텍스트형 : image 없이 bg(그라데이션)·icon 만으로 만든다
+     action 은 { go:'화면이름' } / { machine:'기계id' } / { theme:'light'|'dark' } */
+  var EVENT_BANNERS = [
+    { id:'welcome', title:'클로 타운에 오신 걸 환영해요',
+      desc:'인형 뽑기방 · 마을 식당 · 마이룸이 모인 작은 마을',
+      image:'assets/ui/banner-day.jpg',
+      bg:'linear-gradient(110deg,#ffe6f1 0%,#fff4f9 60%,#fff8ec 100%)',
+      action:{ go:'town' } },
+    { id:'night', title:'밤이 되면 마을에 별이 내려와요',
+      desc:'낮·밤 버튼으로 마을의 시간을 바꿔 보세요',
+      image:'assets/ui/banner-night.jpg',
+      bg:'linear-gradient(110deg,#efe6ff 0%,#f7f1ff 60%,#fff4fa 100%)',
+      action:{ theme:'dark' } },
+    { id:'claw', title:'상시 3대 · 테마 3대 · 시즌 1대',
+      desc:'10분마다 새 인형이 채워지고, 1시간마다 테마 기계가 바뀌어요',
+      icon:'🕹️', bg:'linear-gradient(110deg,#ffe1ec 0%,#fff3f8 55%,#fff9f0 100%)',
+      action:{ go:'lobby' } },
+    { id:'pity', title:'28번 놓치면 다음은 확정!',
+      desc:'집게가 인형을 꼭 잡아 출구까지 데려가요',
+      icon:'🎯', bg:'linear-gradient(110deg,#ece3ff 0%,#f6f1ff 55%,#fff6fb 100%)',
+      action:{ go:'lobby' } },
+    { id:'diner', title:'돈까스 특식과 감자 깎기 알바',
+      desc:'한 끼 먹고 집게 힘을 올리고, 알바로 코인을 모아요',
+      icon:'🍛', bg:'linear-gradient(110deg,#ffeccc 0%,#fff7e6 55%,#fffdf6 100%)',
+      action:{ go:'diner' } },
+    { id:'dex', title:'마을 친구 127명 도감',
+      desc:'모은 친구를 확인하고 빈 칸을 채워 보세요',
+      icon:'📖', bg:'linear-gradient(110deg,#dff2ff 0%,#f0faff 55%,#fbfdff 100%)',
+      action:{ go:'dex' } },
+    { id:'myroom', title:'내 방을 꾸며 보세요',
+      desc:'가구와 인형으로 마이룸을 채우는 재미',
+      icon:'🏠', bg:'linear-gradient(110deg,#e2f7e8 0%,#f2fcf5 55%,#fbfffc 100%)',
+      action:{ go:'myroom' } },
+    { id:'fountain', title:'소원의 분수는 준비 중이에요',
+      desc:'곧 광장의 고양이 분수에서 소원을 빌 수 있어요',
+      icon:'🪄', bg:'linear-gradient(110deg,#ffe7f6 0%,#f7f0ff 55%,#eef8ff 100%)',
+      action:{ go:'town' } }
+  ];
+
+  /* 실제 소식(live_events)이 없을 때 전광판에 흐르는 게임 팁·공지 */
+  var MARQUEE_TIPS = [
+    '📢 클로 타운에 오신 걸 환영해요! 마을 친구 127명을 모아 보세요',
+    '💡 집게 중심을 인형 무게중심에 맞추면 성공률이 올라가요',
+    '🎟️ 초기화 티켓은 식당에서 35코인으로 살 수 있어요',
+    '🕹️ 상시 3대 · 테마 3대 · 시즌 1대, 10분마다 새 인형이 채워져요',
+    '🥔 감자 깎기 알바로 코인을 모아 보세요 — 황금 감자는 +5 코인',
+    '🪄 소원의 분수는 지금 준비 중이에요'
+  ];
+
   window.CLAW_DATA = {
     DOLLS: D, MACHINES: M, CATEGORIES: CATEGORIES,
     TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU,
     BUFFS: BUFFS, BILLBOARD_SLIDES: BILLBOARD_SLIDES,
+    EVENT_BANNERS: EVENT_BANNERS, MARQUEE_TIPS: MARQUEE_TIPS,
     ROTATION: { rotateIntervalMs: 30000 },
     MACHINE_REFILL_MS: 10*60*1000,
     MACHINE_TARGET: 12,
