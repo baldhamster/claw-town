@@ -99,7 +99,8 @@
       cover:'assets/myroom/acorn_cottage_cover.jpg' },
     { id:'pearl_palace', name:'바닷속 진주 궁전', emoji:'🐚',
       sub:'깊고 푸른 바닷속, 진주와 자개로 만들어진 나만의 작은 궁전. 반짝이는 물결과 함께 아름다운 바다의 꿈을 꾸어 보세요.',
-      note:'상시 인테리어 컬렉션 · 12종', accent:'#55babb', total:1550 },
+      note:'상시 인테리어 컬렉션 · 12종', accent:'#55babb', total:1550,
+      cover:'assets/myroom/pearl_palace_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
