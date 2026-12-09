@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://baldhamster.github.io/claw-town/sitemap.xml
