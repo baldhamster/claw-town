@@ -68,8 +68,20 @@
       S.welcome = !!p.welcome;
     }
   }
-  function save(){
-    try { Store.set(KEY, S); } catch(e){}
+  function save(starterReturned){
+    try { Store.set(KEY, S); } catch(e){ return; }
+    game().checkHiddenRoom(S, starterReturned);
+  }
+
+  function starterComplete(layout){
+    var starter = defaultLayout();
+    return D.ROOM_SLOTS.every(function(slot){ return layout[slot.id] === starter[slot.id]; });
+  }
+  function returnedToStarter(wasStarter){
+    if(wasStarter || !starterComplete(S.layout)) return false;
+    return D.ROOM_ITEMS.filter(function(it){
+      return it.theme !== 'starter_room' && S.owned[it.id];
+    }).length >= 30;
   }
 
   /* 최초 입장 — starter_room 12종 무료 지급 + 12슬롯 자동 적용 */
@@ -737,9 +749,10 @@
   function applyItem(it){
     if(!it) return;
     if(!S.owned[it.id]){ toast('아직 보유하지 않은 가구예요'); return; }
+    var wasStarter = starterComplete(S.layout);
     S.layout[it.slot] = it.id;
     if(D.slotById(it.slot).plush) fitPlush(it.slot);
-    save();
+    save(returnedToStarter(wasStarter));
     game().sfx && game().sfx('tap');
     toast('「' + it.name + '」 적용했어요');
     resetPreview();
@@ -773,11 +786,12 @@
     var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
     var ownItems = items.filter(function(it){ return S.owned[it.id]; });
     if(!ownItems.length){ toast('이 테마의 가구를 아직 가지고 있지 않아요'); return; }
+    var wasStarter = starterComplete(S.layout);
     ownItems.forEach(function(it){
       S.layout[it.slot] = it.id;
       if(D.slotById(it.slot).plush) fitPlush(it.slot);
     });
-    save();
+    save(returnedToStarter(wasStarter));
     resetPreview();
     renderInterior();
     toast('「' + (D.themeById(themeId)||{}).name + '」 ' + ownItems.length + '종을 한 번에 적용했어요');

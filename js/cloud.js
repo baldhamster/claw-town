@@ -35,7 +35,8 @@
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
     rare:      { label:'희귀', cls:'r-rare' },
-    legendary: { label:'전설', cls:'r-legend' }
+    legendary: { label:'전설', cls:'r-legend' },
+    hidden:    { label:'히든', cls:'r-hidden' }
   };
   var TITLES = [
     /* ── 수집 (도감) ── */
@@ -64,7 +65,7 @@
     { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
     { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
     { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' }
-  ];
+  ].concat(window.ClawHiddenTitles.titles);
   function titleById(id){
     for (var i=0;i<TITLES.length;i++) if (TITLES[i].id === id) return TITLES[i];
     return null;
@@ -235,7 +236,7 @@
     var account = me;
     var title = titleById(id);
     // Activity progress is part of save_player's snapshot.
-    var ready = title && title.category === 'activity' && title.icon ? pushSave() : Promise.resolve({ ok:true });
+    var ready = title && (title.category === 'hidden' || (title.category === 'activity' && title.icon)) ? pushSave() : Promise.resolve({ ok:true });
     return ready.then(function(saved){
       if (!saved || !saved.ok) return saved || { ok:false, error:'진행도를 저장하지 못했어요' };
       if (me !== account) return { ok:false, error:'계정이 바뀌었어요. 다시 시도해 주세요' };
@@ -329,6 +330,11 @@
   /* 칭호별 진행도 — 미획득 칭호에도 그대로 보여 준다 */
   function progressOf(t){
     if (!t) return { cur:0, goal:1, done:false, text:'' };
+    if(t.category === 'hidden'){
+      var profile = Store.get('profile', null) || {};
+      var hidden = profile.hiddenTitles && profile.hiddenTitles.unlocked;
+      return { done:!!(hidden && hidden[t.id]) };
+    }
     var c = ctx();
     var cur = Math.max(0, Number(c[t.metric]) || 0);
     var goal = Math.max(1, Number(t.goal) || 1);
@@ -560,14 +566,25 @@
       var c = ctx();
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
         '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
+      var normalTitles = TITLES.filter(function(t){ return t.category !== 'hidden'; });
+      var hiddenTitles = window.ClawHiddenTitles.titles;
+      function tally(titles){
+        var count = titles.filter(function(t){ return unlocked(t.id); }).length;
+        return count + ' / ' + titles.length + ' · ' + Math.round(count * 100 / titles.length) + '%';
+      }
+      html += '<h3 class="title-section-heading">일반 칭호 <small>' + tally(normalTitles) + '</small></h3>';
       html += '<div class="title-grid">';
       html += '<button type="button" class="title-chip clear' + (!me.title_id ? ' on' : '') + '" data-title="">' +
         '<span class="tc-top"><span class="tc-emoji" aria-hidden="true">🚫</span></span>' +
         '<span class="tc-name">해제</span>' +
         '<span class="tc-cond">칭호 없음</span></button>';
-      TITLES.forEach(function(ti){
+      function titleCard(ti){
         var pr = progressOf(ti);
         var open = pr.done;
+        if(ti.category === 'hidden' && !open){
+          html += '<div class="title-chip r-hidden locked"><span class="tc-top"><span class="tc-emoji" aria-hidden="true">?</span></span><span class="tc-name">???</span></div>';
+          return;
+        }
         var on = me.title_id === ti.id;
         var rar = RARITY[ti.rarity] || RARITY.common;
         html += '<button type="button" class="title-chip ' + rar.cls + (on ? ' on' : '') + (open ? '' : ' locked') + '" data-title="' + ti.id + '">' +
@@ -579,7 +596,11 @@
             '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
             '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +
           '</button>';
-      });
+      }
+      normalTitles.forEach(titleCard);
+      html += '</div><h3 class="title-section-heading">히든 <small>' + tally(hiddenTitles) + '</small></h3>';
+      html += '<div class="title-grid">';
+      hiddenTitles.forEach(titleCard);
       html += '</div></div>';
     } else {
       html += '<div class="cloud-pane">' +
