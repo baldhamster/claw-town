@@ -28,7 +28,8 @@
 <link rel="stylesheet" href="css/collections.css?v=20261209PR6" />
 <link rel="stylesheet" href="css/cloud.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/town.css?v=20261209PR6" />
-<link rel="stylesheet" href="css/push-machine.css?v=2" />
+<link rel="stylesheet" href="css/push-machine.css?v=3" />
+<link rel="stylesheet" href="css/wish-fountain.css?v=3" />
 </head>
 <body>
 <header class="topbar">
@@ -178,8 +179,9 @@
       </div>
 
       <!-- 소원의 분수 -->
-      <button class="tw-fountain" id="btnFountain" type="button" aria-label="소원의 분수 — 준비 중">
+      <button class="tw-fountain" id="btnFountain" type="button" aria-label="소원의 분수">
         <img src="assets/ui/fountain-cat.png" width="403" height="235" alt="소원의 분수" draggable="false" />
+        <span class="fountain-reward-badge" id="fountainRewardBadge" aria-label="받을 수 있는 소원 보상" hidden></span>
       </button>
     </div>
 
@@ -277,7 +279,7 @@
       <small>상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.</small>
     </div>
     <button type="button" class="panel push-entry" data-go="push">
-      <span><b>푸쉬 뽑기</b><small>손잡이를 당겼다 놓아 인형을 밀어 보세요</small></span>
+      <span><b>푸른 바다 친구들</b><small>푸쉬 뽑기 · 상시 이용 · 바다 친구 13종</small></span>
       <span aria-hidden="true">→</span>
     </button>
     <div class="lobby-sections" id="lobbyGrid"></div>
@@ -286,7 +288,7 @@
   <section id="screen-push" class="screen push-screen" aria-labelledby="pushTitle">
     <div class="room-head">
       <button type="button" class="back" data-go="lobby">← 뽑기방</button>
-      <h2 id="pushTitle" class="screen-title">푸쉬 뽑기</h2>
+      <h2 id="pushTitle" class="screen-title">푸른 바다 친구들</h2>
       <button type="button" class="back ghost" data-go="dex">📖 도감</button>
     </div>
     <div class="panel push-cabinet">
@@ -304,6 +306,7 @@
         </div>
       </div>
       <div class="push-info"><b id="pushDoll"></b><span>1코인 / 1회</span></div>
+      <div class="push-info"><small id="pushRefill"></small><button type="button" id="pushTicket" class="mini">초기화 티켓</button></div>
       <progress id="pushPower" max="1" value="0" aria-label="밀기 힘"></progress>
       <p id="pushStatus" role="status"></p>
       <p id="pushInstructions">손잡이를 아래로 당겨 힘을, 좌우로 기울여 방향을 정한 뒤 놓으세요.</p>
@@ -542,6 +545,32 @@
   </section>
 
   <!-- ================= 🏠 마이룸 ================= -->
+  <section id="screen-wish-fountain" class="screen wish-screen" aria-labelledby="wishTitle">
+    <div class="room-head">
+      <button class="back" type="button" data-go="town">← 마을</button>
+      <h2 class="screen-title" id="wishTitle">소원의 분수</h2>
+    </div>
+    <div class="panel wish-hero" id="wishHero">
+      <div class="wish-scene" aria-hidden="true">
+        <img class="wish-fountain-art" src="assets/ui/fountain-cat.png" alt="">
+        <img class="wish-fx wish-fx-coin" src="assets/ui/wish_coin.png" alt="">
+        <img class="wish-fx wish-fx-ripple" src="assets/ui/wish_ripple.png" alt="">
+        <img class="wish-fx wish-fx-stars" src="assets/ui/wish_sparkles.png" alt="">
+      </div>
+      <p id="wishPrompt">오늘은 어떤 소원을 빌까?</p>
+      <button id="wishMake" class="wish-make" type="button"><span id="wishMakeLabel">소원 빌기 · 무료</span></button>
+      <small id="wishReset"></small>
+    </div>
+    <div class="panel wish-panel">
+      <div class="wish-heading"><h3>누적 소원 횟수</h3><b id="wishTotal">0회</b></div>
+      <div id="wishNext" class="wish-next"></div>
+    </div>
+    <div class="panel wish-panel">
+      <div class="wish-heading"><h3>누적 소원 보상</h3><button class="btn primary" type="button" id="wishClaimAll" hidden>모두 받기</button></div>
+      <ol id="wishMilestones" class="wish-milestones"></ol>
+    </div>
+  </section>
+
   <section id="screen-myroom" class="screen mr-screen">
     <div class="mr-head" id="mrHeadMain"></div>
     <p id="mrOwnLikes" class="mr-own-likes" hidden></p>
@@ -620,7 +649,9 @@
 </div>
 
 <script src="js/storage.js?v=20261208N"></script>
-<script src="js/data.js?v=20261209PR6"></script>
+<script src="js/data.js?v=20261209Wish"></script>
+<script src="js/aquarium-data.js?v=1"></script>
+<script src="js/wish-data.js?v=1"></script>
 <script src="js/art-kit.js?v=20261208N"></script>
 <script src="js/art-cats.js?v=20261208N"></script>
 <script src="js/art-m2.js?v=20261208N"></script>
@@ -630,14 +661,15 @@
 <script src="js/art-m6.js?v=20261208N"></script>
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/hidden-titles.js?v=20261209PR6"></script>
-<script src="js/collections.js?v=20261209PR6"></script>
-<script src="js/push-machine.js?v=1"></script>
-<script src="js/game.js?v=20261209Push"></script>
-<script src="js/myroom-data.js?v=20261209Acorn"></script>
-<script src="js/myroom.js?v=20261209RoomVisits"></script>
+<script src="js/collections.js?v=20261209Wish"></script>
+<script src="js/push-machine.js?v=3"></script>
+<script src="js/game.js?v=20261209Aquarium"></script>
+<script src="js/myroom-data.js?v=20261209Wish"></script>
+<script src="js/myroom.js?v=20261209Wish"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
-<script src="js/cloud.js?v=20261209RoomVisits"></script>
-<script src="js/push-screen.js?v=1"></script>
+<script src="js/cloud.js?v=20261209Wish"></script>
+<script src="js/wish-fountain.js?v=1"></script>
+<script src="js/push-screen.js?v=3"></script>
 </body>
 </html>

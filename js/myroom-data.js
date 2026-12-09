@@ -366,6 +366,8 @@
     return it;
   }
 
+  window.ClawWishData.furniture.forEach(registerItem);
+
   window.MyRoomData = {
     STAGE_AR: STAGE_AR,
     ROOM_SLOTS: ROOM_SLOTS,
