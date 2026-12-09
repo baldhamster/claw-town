@@ -15,7 +15,6 @@
   var machineId=null;
 
   function registry(){ return window.ClawPushMachines; }
-  function machine(){ return registry() ? registry().get(machineId) : null; }
   function engine(){ return Model.engine(machineId); }
   function game(){ return window.ClawTown.game; }
   function active(){ return !!screen && screen.classList.contains('active'); }
