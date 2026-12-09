@@ -505,7 +505,7 @@
     } else if (currentTab === 'titles') {
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요.</p>';
       html += '<div class="title-grid">';
-      html += '<button type="button" class="title-chip' + (!me.title_id ? ' on' : '') + '" data-title="">' +
+      html += '<button type="button" class="title-chip clear' + (!me.title_id ? ' on' : '') + '" data-title="">' +
         '<span class="tc-emoji">🚫</span><span class="tc-name">해제</span>' +
         '<span class="tc-cond">칭호 없음</span></button>';
       TITLES.forEach(function(ti){
