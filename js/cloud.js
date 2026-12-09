@@ -91,6 +91,12 @@
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
   }));
+  /* 같은 칭호가 두 번 들어가지 않게 — 푸른 바다 친구들처럼 ClawAquarium.title 과
+     기계 목록(ClawCollections.machines) 양쪽에서 오는 칭호는 앞의 정의(아이콘·설명 포함)를 남긴다. */
+  TITLES = TITLES.filter(function(t,i){
+    for(var k=0;k<i;k++) if(TITLES[k].id === t.id) return false;
+    return true;
+  });
   function titleById(id){
     for (var i=0;i<TITLES.length;i++) if (TITLES[i].id === id) return TITLES[i];
     return null;

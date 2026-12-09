@@ -10,7 +10,9 @@
      · 알까기 규칙
        - 아래 손잡이(퍽)를 뒤로 당겨 각도·세기를 정하고 놓으면 퍽이 발사된다.
        - 퍽↔인형, 인형↔인형(연쇄), 벽, 범퍼(턱) 모두 원 충돌로 튕긴다.
-       - 위쪽 출구 구멍으로 중심이 넘어간 인형은 획득. 한 판에 2~4마리가 놓인다.
+       - 위쪽 가운데 좁은 출구 구멍(gapL~gapR)으로 중심이 넘어간 인형은 획득.
+         출구 양옆 위 가장자리는 단단한 턱(둥근 모서리 + 평평)이라 빗맞으면 튕겨 돌아온다.
+       - 한 판에 2~4마리가 놓인다.
        - 판이 멈추면 살아남은 인형 위치를 그대로 저장해 다음 시도에 이어진다.
      · 이 파일은 DOM 을 쓰지 않는다. 그래서 Node 에서 그대로 돌려
        밸런스(승률·판 길이)를 재볼 수 있다.
@@ -19,16 +21,57 @@
   var BOARD = {
     w:320, h:362,
     left:8, right:312, top:44, bottom:354,   /* 안쪽 벽 */
-    gapL:8, gapR:312,                        /* 출구 — 위쪽 전체가 뚫린 출구 통 */
+    gapL:93, gapR:227,                       /* 출구 구멍 — 위쪽 가운데 134px(약 42%)만 뚫린다 */
+    corner:52,                               /* 출구 양옆 위 모서리를 둥글게 깎는 반지름(인형이 끼지 않는다) */
     launch:{x:160, y:322},                   /* 퍽 출발점 */
     puckR:15,
-    /* 테마가 위 모서리를 사선 턱으로 자르고 싶을 때 넣는다(기본은 없음).
+    /* 테마가 위 모서리를 더 자르고 싶을 때 넣는다(기본은 없음).
        벽처럼 튕기고, 안쪽이 볼록해서 인형이 끼는 사각지대가 생기지 않는다. */
     ramps:[],
     chute:{y:18},                            /* 출구 통 뒤쪽 벽(퍽만 여기서 튕긴다) */
     /* 범퍼(턱) — 아래 양옆에서 빗나간 퍽을 흘려 보내는 두 기둥 */
     pegs:[{x:52,y:296,r:10},{x:268,y:296,r:10}]
   };
+
+  /* 출구 턱 — 위쪽 가운데 구멍(=> gapL~gapR)만 열고 양옆은 단단한 벽으로 막는다.
+     · 위 모서리(gapL/gapR 바깥)는 둥근 턱(corner 반지름)으로 깎는다. 접선이 옆벽·평평한 턱과
+       매끄럽게 이어져서 인형이 모서리에 끼지 않고 벽을 타고 흘러나온다(사각지대 방지).
+     · 출구 통 안쪽 벽은 위로 곧게 서서 퍽·인형이 통로를 벗어나지 않게 한다. */
+  var mouthCache = {key:'', list:[]};
+  function mouthCorner(){
+    return Math.max(0, Math.min(num(BOARD.corner,0),
+      Math.min(BOARD.gapL - BOARD.left, BOARD.right - BOARD.gapR)));
+  }
+  function mouthWalls(){
+    var cr = mouthCorner();
+    var key = [BOARD.left,BOARD.right,BOARD.top,BOARD.gapL,BOARD.gapR,BOARD.chute.y,cr].join(',');
+    if(mouthCache.key === key) return mouthCache.list;
+    var list = [];
+    var SEG = 7;
+    function arc(cx, cy, a0, a1){
+      var px = cx + cr*Math.cos(a0), py = cy + cr*Math.sin(a0);
+      for(var i=1;i<=SEG;i++){
+        var a = a0 + (a1-a0)*i/SEG;
+        var nx = cx + cr*Math.cos(a), ny = cy + cr*Math.sin(a);
+        list.push({x1:px, y1:py, x2:nx, y2:ny});
+        px = nx; py = ny;
+      }
+    }
+    /* 왼쪽 위 모서리 — (left, top+cr) → (left+cr, top) */
+    if(cr > 0) arc(BOARD.left+cr, BOARD.top+cr, Math.PI, Math.PI*1.5);
+    list.push({x1:BOARD.left+cr, y1:BOARD.top, x2:BOARD.gapL, y2:BOARD.top});      /* 왼쪽 평평한 턱 */
+    list.push({x1:BOARD.gapR, y1:BOARD.top, x2:BOARD.right-cr, y2:BOARD.top});     /* 오른쪽 평평한 턱 */
+    if(cr > 0) arc(BOARD.right-cr, BOARD.top+cr, Math.PI*1.5, Math.PI*2);          /* 오른쪽 위 모서리 */
+    list.push({x1:BOARD.gapL, y1:BOARD.top, x2:BOARD.gapL, y2:BOARD.chute.y});     /* 출구 통 왼벽 */
+    list.push({x1:BOARD.gapR, y1:BOARD.top, x2:BOARD.gapR, y2:BOARD.chute.y});     /* 출구 통 오른벽 */
+    mouthCache = {key:key, list:list};
+    return mouthCache.list;
+  }
+  /* 그 x 자리 위쪽 턱의 높이 — 구멍 안이면 null(막는 벽이 없다) */
+  function lipTopAt(x){
+    if(x > BOARD.gapL && x < BOARD.gapR) return null;
+    return BOARD.top;
+  }
   var REFILL_MS = (window.CLAW_DATA && window.CLAW_DATA.MACHINE_REFILL_MS) || 10*60*1000;
   var MAX_DOLLS = 4;
   var STEP = 1/120, FRAME = 1/60, MAX_T = 5.2;
@@ -37,9 +80,10 @@
   var TUNE = {
     puckMass:1.9, puckFriction:0.86, wallRestitution:0.54,
     dollFriction:2.95, wallDollRestitution:0.34,
+    lipRestitution:0.42,                     /* 출구 턱 반발 — 빗맞은 인형이 살짝 튕겨 돌아온다 */
     hitRestitution:0.66, bumpRestitution:0.44, pegRestitution:0.62,
     stopSpeed:7, launchMin:360, launchMax:1080,
-    settleSpeed:26
+    settleSpeed:26, mouthTip:0.95
   };
 
   var clamp = function(v,min,max){ return Math.max(min,Math.min(max,v)); };
@@ -222,22 +266,32 @@
           b.y = BOARD.bottom - b.r;
           if(b.vy > 0){ mark('wall',b.x,b.y, b.vy/900); b.vy = -b.vy*e; b.vx *= 0.95; }
         }
-        /* 위 모서리 사선 턱 — 인형이 끼지 않고 출구 쪽으로 흘러간다 */
+        /* 출구 턱 — 출구 구멍 양옆의 단단한 벽. 여기 맞은 인형은 아래로 튕겨 돌아온다 */
+        var lipE = TUNE.lipRestitution;
+        var mw = mouthWalls();
+        for(var m=0;m<mw.length;m++){
+          /* 통로 안쪽 벽은 퍽에만 — 인형은 구멍에 들어가면 그대로 떨어진다 */
+          if(!b.isPuck && mw[m].x1 === mw[m].x2 && mw[m].y1 === BOARD.top) continue;
+          var mv = resolveSegment(b, mw[m].x1, mw[m].y1, mw[m].x2, mw[m].y2, lipE);
+          if(mv) mark('wall',b.x,b.y,mv/900);
+        }
+        /* 테마가 넣은 사선 턱 — 인형이 끼지 않고 출구 쪽으로 흘러간다 */
         for(var i=0;i<BOARD.ramps.length;i++){
           var rp = BOARD.ramps[i];
           var rv = resolveSegment(b, rp.x1, rp.y1, rp.x2, rp.y2, e);
           if(rv) mark('wall',b.x,b.y,rv/900);
         }
-        /* 출구 통 — 인형은 그냥 떨어지고, 퍽만 뒤쪽 벽에서 튕겨 돌아온다 */
-        if(b.isPuck){
-          if(b.y - b.r < BOARD.chute.y){
-            b.y = BOARD.chute.y + b.r;
-            if(b.vy < 0){ mark('wall',b.x,b.y, -b.vy/900); b.vy = -b.vy*e; b.vx *= 0.95; }
-          }
-          if(b.y < BOARD.top){
-            if(b.x < BOARD.gapL + b.r){ b.x = BOARD.gapL + b.r; if(b.vx < 0) b.vx = -b.vx*e; }
-            if(b.x > BOARD.gapR - b.r){ b.x = BOARD.gapR - b.r; if(b.vx > 0) b.vx = -b.vx*e; }
-          }
+        /* 출구 통 뒤쪽 벽 — 퍽만 여기서 튕겨 돌아온다 */
+        if(b.isPuck && b.y - b.r < BOARD.chute.y){
+          b.y = BOARD.chute.y + b.r;
+          if(b.vy < 0){ mark('wall',b.x,b.y, -b.vy/900); b.vy = -b.vy*e; b.vx *= 0.95; }
+        }
+        /* 턱을 뚫고 넘어간 물체(깊은 겹침)는 판 안으로 되돌린다 */
+        var ty = lipTopAt(b.x);
+        if(ty != null && b.y < ty - 0.5){
+          b.y = ty + b.r;
+          if(b.vy < 0) b.vy = -b.vy*e*0.6;
+          b.vx *= 0.7;
         }
       }
 
@@ -275,10 +329,10 @@
           }
           walls(b);
         });
-        /* 출구 위로 넘어간 인형 — 위쪽은 전부 출구 통이라 어디서든 떨어진다 */
+        /* 출구 구멍 위로 넘어간 인형 — 무게중심이 턱을 넘고 구멍 안쪽이면 떨어진다 */
         dolls.forEach(function(d){
           if(!d.alive) return;
-          if(d.y < BOARD.top + d.r*0.45){
+          if(d.x > BOARD.gapL && d.x < BOARD.gapR && d.y < BOARD.top + d.r*TUNE.mouthTip){
             d.alive = false;
             d.y = BOARD.top;
             won.push({id:d.id, slot:d.slot, x:d.x, y:d.y, t:+t.toFixed(3)});

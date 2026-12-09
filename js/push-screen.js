@@ -60,6 +60,54 @@
     c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
     c.closePath();
   }
+  function mouthChamfer(){
+    return Math.max(0, Math.min(B.corner || 0, Math.min(B.gapL - B.left, B.right - B.gapR)));
+  }
+  /* 출구 턱 한쪽 — 구멍 밖 위 가장자리를 막는 벽 블록 + 테두리와 같은 고무 범퍼 */
+  function drawLip(c, side, cr){
+    c.save();
+    /* 1) 벽 뒤쪽 판 — 기계 안쪽(어두운 벽체) */
+    c.beginPath();
+    if(side < 0){
+      c.moveTo(0, 0); c.lineTo(B.gapL, 0); c.lineTo(B.gapL, B.top); c.lineTo(B.left+cr, B.top);
+      if(cr > 0) c.arc(B.left+cr, B.top+cr, cr, Math.PI*1.5, Math.PI, true);
+      c.lineTo(0, B.top+cr);
+    } else {
+      c.moveTo(B.w, 0); c.lineTo(B.gapR, 0); c.lineTo(B.gapR, B.top); c.lineTo(B.right-cr, B.top);
+      if(cr > 0) c.arc(B.right-cr, B.top+cr, cr, Math.PI*1.5, Math.PI*2, false);
+      c.lineTo(B.w, B.top+cr);
+    }
+    c.closePath();
+    var lg = c.createLinearGradient(0, 0, 0, B.top+cr);
+    lg.addColorStop(0, '#0a1526');
+    lg.addColorStop(.55, '#0e2338');
+    lg.addColorStop(1, '#123149');
+    c.fillStyle = lg;
+    c.fill();
+    /* 2) 벽 — 옆·아래 테두리와 같은 고무 범퍼 (그 안쪽에 살짝 그늘) */
+    c.beginPath();
+    if(side < 0){
+      c.moveTo(B.gapL, 0); c.lineTo(B.gapL, B.top); c.lineTo(B.left+cr, B.top);
+      if(cr > 0) c.arc(B.left+cr, B.top+cr, cr, Math.PI*1.5, Math.PI, true);
+    } else {
+      c.moveTo(B.gapR, 0); c.lineTo(B.gapR, B.top); c.lineTo(B.right-cr, B.top);
+      if(cr > 0) c.arc(B.right-cr, B.top+cr, cr, Math.PI*1.5, Math.PI*2, false);
+    }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(2,8,18,.45)';
+    c.lineWidth = 11;
+    c.stroke();
+    c.strokeStyle = 'rgba(247,220,232,.95)';
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.55)';
+    c.lineWidth = 2.2;
+    c.stroke();
+    c.strokeStyle = 'rgba(120,74,110,.32)';
+    c.lineWidth = 1.2;
+    c.stroke();
+    c.restore();
+  }
   function drawField(){
     var c = ctx;
     c.save();
@@ -89,24 +137,26 @@
     roundRect(c, B.left+3, B.top+3, B.right-B.left-6, B.bottom-B.top-6, 10);
     c.stroke();
 
-    /* 출구 통 — 위쪽 전체가 뚫려 있다 */
+    /* ---------- 출구 통 — 위쪽 가운데 구멍(gapL~gapR)만 뚫려 있다 ---------- */
+    var cr = mouthChamfer();
+    /* 통로 뒤쪽 판 — 구멍 안쪽이 어두운 유리 통으로 보이게 */
     var cg = c.createLinearGradient(0, 0, 0, B.top+6);
-    cg.addColorStop(0, '#091b31');
-    cg.addColorStop(.62, '#123a5f');
-    cg.addColorStop(1, '#1f6190');
+    cg.addColorStop(0, '#050f1e');
+    cg.addColorStop(.55, '#0d2b4a');
+    cg.addColorStop(1, '#2f86b0');
     c.fillStyle = cg;
     c.fillRect(0, 0, B.w, B.top+2);
     var sg = c.createLinearGradient(0, 8, 0, B.top);
-    sg.addColorStop(0, 'rgba(0,0,0,.42)');
+    sg.addColorStop(0, 'rgba(0,0,0,.45)');
     sg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = sg;
     c.fillRect(0, 0, B.w, B.top);
-    /* 입구 테두리 빛 */
-    var eg = c.createLinearGradient(0, B.top-10, 0, B.top+3);
-    eg.addColorStop(0, 'rgba(180,240,255,0)');
-    eg.addColorStop(1, 'rgba(190,245,255,.42)');
+    /* 구멍 입구 — 판의 빛이 통로로 스며들 듯 위로 부드럽게 사라진다 */
+    var eg = c.createLinearGradient(0, B.top-34, 0, B.top);
+    eg.addColorStop(0, 'rgba(150,236,255,0)');
+    eg.addColorStop(1, 'rgba(150,236,255,.30)');
     c.fillStyle = eg;
-    c.fillRect(0, B.top-10, B.w, 13);
+    c.fillRect(B.gapL, B.top-34, B.gapR-B.gapL, 34);
     /* 출구 표시 */
     c.fillStyle = 'rgba(226,247,255,.66)';
     c.font = '700 12px system-ui,sans-serif';
@@ -119,25 +169,29 @@
     c.moveTo(B.w/2, 8); c.lineTo(B.w/2-5, 16); c.lineTo(B.w/2+5, 16);
     c.closePath(); c.fill();
 
-    /* 테두리 벽 — 고무 범퍼 */
+    /* 출구 양옆 턱 — 위 가장자리를 막는 단단한 벽(사선 + 평평) */
+    drawLip(c, -1, cr);
+    drawLip(c, 1, cr);
+
+    /* 테두리 벽 — 고무 범퍼 (위쪽은 출구 턱이 맡는다) */
     c.lineCap = 'round';
     c.strokeStyle = 'rgba(247,220,232,.95)';
     c.lineWidth = 7;
     c.beginPath();
-    c.moveTo(B.left, B.top+3); c.lineTo(B.left, B.bottom);
-    c.lineTo(B.right, B.bottom); c.lineTo(B.right, B.top+3);
+    c.moveTo(B.left, B.top+cr); c.lineTo(B.left, B.bottom);
+    c.lineTo(B.right, B.bottom); c.lineTo(B.right, B.top+cr);
     c.stroke();
     c.strokeStyle = 'rgba(255,255,255,.55)';
     c.lineWidth = 2.2;
     c.beginPath();
-    c.moveTo(B.left-1.4, B.top+4); c.lineTo(B.left-1.4, B.bottom-1.4);
-    c.lineTo(B.right-1.4, B.bottom-1.4); c.lineTo(B.right-1.4, B.top+4);
+    c.moveTo(B.left-1.4, B.top+cr+1); c.lineTo(B.left-1.4, B.bottom-1.4);
+    c.lineTo(B.right-1.4, B.bottom-1.4); c.lineTo(B.right-1.4, B.top+cr+1);
     c.stroke();
     c.strokeStyle = 'rgba(120,74,110,.32)';
     c.lineWidth = 1.2;
     c.beginPath();
-    c.moveTo(B.left+3.8, B.top+3); c.lineTo(B.left+3.8, B.bottom);
-    c.lineTo(B.right-3.8, B.bottom); c.lineTo(B.right-3.8, B.top+3);
+    c.moveTo(B.left+3.8, B.top+cr); c.lineTo(B.left+3.8, B.bottom);
+    c.lineTo(B.right-3.8, B.bottom); c.lineTo(B.right-3.8, B.top+cr);
     c.stroke();
 
     /* 범퍼 기둥 */

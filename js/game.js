@@ -2949,10 +2949,18 @@
     card.appendChild(body);
     if(group.machine){
       var award = el('div','collection-machine-art');
-      var badge = el('span','collection-title-badge');
-      badge.style.backgroundPosition = (group.badge%4)*100/3 + '% ' + Math.floor(group.badge/4)*50 + '%';
-      badge.setAttribute('aria-hidden','true');
-      award.appendChild(badge);
+      if(group.icon){
+        var icon = document.createElement('img');
+        icon.className = 'collection-machine-badge';
+        icon.src = 'assets/titles/'+group.icon;
+        icon.alt = '';
+        award.appendChild(icon);
+      } else {
+        var badge = el('span','collection-title-badge');
+        badge.style.backgroundPosition = (group.badge%4)*100/3 + '% ' + Math.floor(group.badge/4)*50 + '%';
+        badge.setAttribute('aria-hidden','true');
+        award.appendChild(badge);
+      }
       award.appendChild(el('span','','전설 · '+group.title));
       card.appendChild(award);
     }

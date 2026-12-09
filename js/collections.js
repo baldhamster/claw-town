@@ -29,6 +29,19 @@
     return {id:'machine:'+row[0],machine:row[0],name:m.name,coins:row[1],
       titleId:'collection_'+row[0],title:row[2],badge:index,members:pools.get(row[0]) || []};
   });
+  /* 푸쉬 뽑기 테마 기계도 '기계별 컬렉션' 보상에 들어간다 (예: 푸른 바다 친구들) */
+  if(window.ClawPushMachines) window.ClawPushMachines.ids().forEach(function(id){
+    var def = window.ClawPushMachines.get(id);
+    if(!def || !def.title || !def.title.id) return;
+    if(machines.some(function(g){ return g.titleId === def.title.id; })) return;
+    var members = (def.title.machineGroup && def.title.machineGroup.members) || def.dolls || [];
+    if(!members.length) return;
+    machines.push({
+      id:'machine:'+def.id, machine:def.id, name:def.name, coins:120,
+      titleId:def.title.id, title:def.title.name, icon:def.title.icon || '',
+      members:members
+    });
+  });
   var categories = { animal:'동물', food:'먹거리', color:'색상', story:'이야기' };
   // Unresolved designs stay unpublished until the corresponding released IDs are confirmed.
   var special = [
