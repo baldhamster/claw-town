@@ -99,7 +99,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
-    mute: false, lastCoin: 0, version: 1
+    hiddenTitles: null, mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
     var p = Store.get('profile', null);
@@ -122,7 +122,29 @@
     if(track && amount > 0) S.coinsEarned += amount;
     if(track && amount < 0) S.coinsSpent -= amount;
   }
+  var Hidden = window.ClawHiddenTitles;
+  var hiddenNotice = null;
+  var pullPending = false, firstPull = false;
+  function checkHidden(room, starter){
+    room = room || Store.get('myroom', null);
+    var data = window.MyRoomData;
+    room = room && data ? Object.assign({}, room, {itemById:data.itemById}) : null;
+    if(!Hidden.check(S, room, DOLLS_BY, starter)) return false;
+    if(hiddenNotice === null){
+      hiddenNotice = setTimeout(function(){
+        hiddenNotice = null;
+        toast('숨겨진 칭호를 발견했어요!');
+      }, 250);
+    }
+    return true;
+  }
+  function recordPullResult(won){
+    if(!pullPending) return;
+    Hidden.result(Hidden.state(S), won);
+    pullPending = false;
+  }
   function saveProfile(){
+    checkHidden();
     try { Store.set('profile', S); } catch(e){}
   }
 
@@ -635,6 +657,7 @@
     if(currentScreen === 'room' && name !== 'room' && phase !== 'idle'){
       /* 뽑기 도중에 나가면 잡고 있던 인형을 내려놓고 정리한다 */
       if(claw.hold) releaseHold('slip');
+      recordPullResult(false); saveProfile();
       phase = 'idle'; claw.open = 1;
       claw.y = world.geo.railY + world.geo.baseR*0.85;
       savePit();
@@ -1082,6 +1105,8 @@
     if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
     if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
     changeCoins(-1, true); S.tries++; S.streak++;
+    firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
+    pullPending = true;
     SND.play('drop');
     consumeBuff();
     saveProfile(); updateWallet();
@@ -1236,6 +1261,7 @@
     document.getElementById('cabHint').innerHTML = '← → 이동 · <b>뽑기</b> · 복귀 중 2번 탭하면 정지';
     if(!win){
       if(attemptWon){ updateHud(); return; }
+      recordPullResult(false);
       S.pity = Math.min(PITY_MAX, S.pity + 1);
       saveProfile(); updateHud();
       SND.play('slip');
@@ -1249,6 +1275,8 @@
     var def = b.def || DOLLS_BY[b.id];
     if(!def) return;
     attemptWon = true;
+    Hidden.acquire(Hidden.state(S), def, pullPending && firstPull);
+    recordPullResult(true);
     SND.play(def.grade === 'hard' || def.grade === 'secret' ? 'win' : 'tap');
     var had = S.got[def.id] || 0;
     S.got[def.id] = had + 1;
@@ -3271,6 +3299,8 @@
       stopPotato();
       return;
     }
+    Hidden.state(S).jobActive = true;
+    saveProfile();
     POT.active = true; POT.left = 45; POT.earned = 0; POT.complete = false;
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
@@ -3287,10 +3317,15 @@
   function stopPotato(completed){
     if(!POT.active) return;
     POT.active = false;
+    var hidden = Hidden.state(S);
+    hidden.jobActive = false;
     if(completed){
       S.shiftsCompleted++;
-      saveProfile();
+      hidden.jobStreak++;
+    } else {
+      hidden.jobStreak = 0;
     }
+    saveProfile();
     clearInterval(POT.timer); POT.timer = null;
     stopPotLoop();
     $('btnPotatoLabel').textContent = '알바 시작';
@@ -3422,6 +3457,7 @@
      ========================================================= */
   function tickCoins(){
     var now = Date.now();
+    if(document.visibilityState !== 'hidden' && Hidden.visit(Hidden.state(S), now)) saveProfile();
     var el2 = now - (S.lastCoin || now);
     if(el2 >= DATA.COIN_REFILL_MS){
       var cycles = Math.min(30, Math.floor(el2 / DATA.COIN_REFILL_MS));
@@ -3567,6 +3603,11 @@
      시작
      ========================================================= */
   function init(){
+    var hidden = Hidden.state(S);
+    if(hidden.jobActive){
+      hidden.jobActive = false;
+      hidden.jobStreak = 0;
+    }
     applyTheme(S.theme);
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
@@ -3633,6 +3674,7 @@
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
+    checkHiddenRoom: function(room, starter){ if(checkHidden(room, starter)) saveProfile(); },
     makeThumb: function(id, size){ return makeThumb(id, size); },
     toast: toast,
     sfx: function(name){ SND.play(name); },
