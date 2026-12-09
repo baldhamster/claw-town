@@ -67,7 +67,10 @@
   }
   function total(profile){ return released.filter(function(id){ return found(profile,id); }).length; }
   function groups(tab){
-    return tab === 'special' ? special.filter(isVisible) : milestones.concat(machines.filter(isVisible));
+    var machineGroups = machines.filter(isVisible);
+    var specialGroups = special.filter(isVisible);
+    if(tab === 'special') return specialGroups;
+    return milestones.concat(machineGroups, tab === 'all' ? specialGroups : []);
   }
   function remember(profile){
     machines.filter(isVisible).forEach(function(group){
