@@ -1,8 +1,9 @@
 /* =========================================================
    myroom-data.js — 🏠 마이룸 데이터
-   ROOM_SLOTS (고정 12슬롯) · ROOM_ITEMS (가구·소품) · ROOM_THEMES (테마)
+   ROOM_SLOTS (고정 12슬롯) · SLOT_ANCHORS (슬롯 고정 자리) · ROOM_ITEMS (가구·소품) · ROOM_THEMES (테마)
    새 테마는 ROOM_THEMES 에 한 줄, 새 아이템은 ROOM_ITEMS 에 한 줄만 추가하면
    상점·미리보기·적용·테마 탭이 그대로 동작한다.
+   같은 슬롯 아이템은 모두 SLOT_ANCHORS 의 같은 자리·같은 체감 크기를 쓴다(믹스매치).
    ========================================================= */
 (function(){
   'use strict';
@@ -27,6 +28,47 @@
     { id:'rug',            no:'11', name:'러그',         cat:'rug',       group:'prop',   layer:5 },
     { id:'special_display',no:'12', name:'특별 진열대',  cat:'special',   group:'storage',layer:6, plush:1 }
   ];
+
+  /* ---------- 슬롯 고정 자리 (표준 배치) ----------
+     같은 슬롯에 들어가는 모든 테마 아이템이 이 자리 하나를 공유한다.
+     그림 비율이 달라도 중심 x·바닥선이 같고 체감 면적이 비슷해, 테마를 섞어도
+     서로 겹치거나 붕 뜨지 않는다.
+       cx     : 그림 가로 중심 (%)          bottom : 그림 바닥선 (%)
+       area   : 목표 그림 면적(가로×세로, %) — 비율이 달라도 크기를 맞춘다
+       width  : 목표 그림 가로 폭 (%)        window : .mr-window 고정 틀(aspect 380/290)에 담기는 창
+     ※ background·floor 는 자리 대신 화면을 가득 채운다. */
+  var SLOT_ANCHORS = {
+    wall_left:       { cx:10.0, bottom:74.5, area:132 },      /* 왼쪽 위 벽 — 시계·리스 */
+    main_display:    { cx:24.0, bottom:33.0, area:1240 },     /* 왼쪽 중간 진열장 */
+    rest_area:       { cx:68.5, bottom:5.0,  width:36 },      /* 오른쪽 뒤 침대·썰매 */
+    wall_right:      { cx:71.0, bottom:68.0, area:620, window:true },  /* 오른쪽 벽 창 */
+    decor_left:      { cx:7.6,  bottom:2.0,  area:200 },      /* 왼쪽 아래 구석 */
+    table:           { cx:34.0, bottom:6.0,  area:480 },      /* 러그 위 테이블 */
+    decor_center:    { cx:60.0, bottom:1.0,  area:145 },      /* 중앙 아래 소품 */
+    decor_right:     { cx:92.8, bottom:2.5,  area:220 },      /* 오른쪽 끝 스탠드·트리 */
+    rug:             { cx:33.0, bottom:1.2,  width:36 },      /* 중앙 아래 러그 */
+    special_display: { cx:80.3, bottom:0.8,  area:170 }       /* 오른쪽 아래 진열대 */
+  };
+  var FLOOR_LINE = 60;                       /* .mr-wall 높이 60% = 벽/바닥 경계선 */
+  /* 벽 슬롯이지만 실제로는 바닥에 서는 물건 — 바닥선을 벽/바닥 경계에 맞춘다 */
+  var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE };
+
+  function round2(n){ return Math.round(n * 100) / 100; }
+
+  /* 투명 여백이 없는 그림(w×h)을 슬롯 표준 자리에 앉히는 place 계산 */
+  function placeForItem(slotId, w, h, id){
+    var a = SLOT_ANCHORS[slotId];
+    if(!a || !w || !h) return null;
+    var bottom = (id && SLOT_GROUND[id] != null) ? SLOT_GROUND[id] : a.bottom;
+    if(a.window){
+      var ch = Math.sqrt(a.area * 1.2 / (w / h));      /* 그림 높이(무대 %) */
+      var pw = ch / ((290 / 380) * 1.2);               /* 창 틀 폭 */
+      return { left: round2(a.cx - pw / 2), bottom: bottom, w: round2(pw) };
+    }
+    if(a.width != null) return { left: round2(a.cx - a.width / 2), bottom: bottom, w: a.width };
+    var pw2 = Math.sqrt(a.area / (1.2 * h / w));
+    return { left: round2(a.cx - pw2 / 2), bottom: bottom, w: round2(pw2) };
+  }
 
   /* ---------- 카테고리 필터 ---------- */
   var ROOM_GROUPS = [
@@ -62,45 +104,45 @@
   var ROOM_ITEMS = [
     { id:'starter_clock', slot:'wall_left', theme:'starter_room', name:'오래된 벽시계', price:0,
       img:'assets/myroom/starter_clock.png', w:281, h:291,
-      place:{ left:3.5, bottom:82.8, w:13 },
+      place:{ left:4.85, bottom:74.5, w:10.31 },
       desc:'똑딱똑딱, 이사 온 날부터 걸려 있던 시계' },
 
     { id:'starter_shelf', slot:'main_display', theme:'starter_room', name:'골판지 박스 진열장', price:0,
       img:'assets/myroom/starter_shelf.png', w:407, h:352,
-      place:{ left:8, bottom:36, w:34 },
+      place:{ left:6.72, bottom:33.0, w:34.57 },
       /* 진열 자리 — 이미지 안 좌표(%): x 중심, y 아래에서부터, w 가로 */
       plushSlots:[ { x:38, y:93, w:24 }, { x:41.5, y:72, w:22 }, { x:91.5, y:42, w:15 } ],
       desc:'이삿짐을 쌓아 만든 진열장 · 인형 3명' },
 
     { id:'starter_bed', slot:'rest_area', theme:'starter_room', name:'낡은 매트리스', price:0,
       img:'assets/myroom/starter_bed.png', w:371, h:266,
-      place:{ left:52, bottom:5, w:44 },
+      place:{ left:50.5, bottom:5.0, w:36.0 },
       desc:'누우면 삐걱거리지만 포근한 매트리스' },
 
     { id:'starter_window', slot:'wall_right', theme:'starter_room', name:'작은 자취방 창문', price:0,
       img:'assets/myroom/starter_window.png', night:'assets/myroom/starter_window_night.png',
       w:380, h:290,
-      place:{ left:56, bottom:72.9, w:30 },
+      place:{ left:57.99, bottom:68.0, w:26.02 },
       desc:'낮에는 마을이, 밤에는 별이 보이는 창' },
 
     { id:'starter_moving_box', slot:'decor_left', theme:'starter_room', name:'정리 못 한 이삿짐', price:0,
       img:'assets/myroom/starter_moving_box.png', w:331, h:271,
-      place:{ left:2, bottom:2, w:15 },
+      place:{ left:0.47, bottom:2.0, w:14.27 },
       desc:'아직 뜯지 못한 상자 · 언젠가 정리할 거예요' },
 
     { id:'starter_table', slot:'table', theme:'starter_room', name:'접이식 밥상', price:0,
       img:'assets/myroom/starter_table.png', w:408, h:267,
-      place:{ left:30, bottom:6, w:22 },
+      place:{ left:21.63, bottom:6.0, w:24.74 },
       desc:'밥도 먹고 인형도 앉히는 낮은 밥상' },
 
     { id:'starter_slippers', slot:'decor_center', theme:'starter_room', name:'고양이 슬리퍼', price:0,
       img:'assets/myroom/starter_slippers.png', w:346, h:234,
-      place:{ left:62, bottom:1, w:14 },
+      place:{ left:53.32, bottom:1.0, w:13.37 },
       desc:'발을 넣으면 고양이가 웃는 슬리퍼' },
 
     { id:'starter_lamp', slot:'decor_right', theme:'starter_room', name:'오래된 스탠드', price:0,
       img:'assets/myroom/starter_lamp.png', w:239, h:330,
-      place:{ left:86, bottom:32, w:12 },
+      place:{ left:87.04, bottom:2.5, w:11.52 },
       nightGlow:{ x:50, y:16, r:46 },
       desc:'밤이 되면 노랗게 켜지는 스탠드' },
 
@@ -114,12 +156,12 @@
 
     { id:'starter_rug', slot:'rug', theme:'starter_room', name:'낡은 발매트', price:0,
       img:'assets/myroom/starter_rug.png', w:462, h:199,
-      place:{ left:22, bottom:2, w:38 },
+      place:{ left:15.0, bottom:1.2, w:36.0 },
       desc:'보들보들, 발이 편한 러그' },
 
     { id:'starter_display', slot:'special_display', theme:'starter_room', name:'나만의 보물 상자', price:0,
       img:'assets/myroom/starter_display.png', w:309, h:254,
-      place:{ left:77, bottom:0.5, w:14 },
+      place:{ left:73.74, bottom:0.8, w:13.13 },
       plushSlots:[ { x:52, y:50, w:46 } ],
       desc:'제일 아끼는 인형을 올려 두는 상자 · 인형 1명' }
   ];
@@ -130,12 +172,12 @@
   ROOM_ITEMS.push(
     { id:'strawberry_clock', slot:'wall_left', theme:'strawberry_cottage', name:'딸기잼 벽시계', price:70,
       img:'assets/myroom/strawberry_clock.png', w:294, h:467,
-      place:{ left:2.5, bottom:75.5, w:10.8 },
+      place:{ left:5.78, bottom:74.43, w:8.41 },
       desc:'달콤한 딸기잼처럼 행복한 순간들을 차곡차곡 담아주는 벽시계.' },
 
     { id:'strawberry_shelf', slot:'main_display', theme:'strawberry_cottage', name:'딸기우유 찬장', price:280,
       img:'assets/myroom/strawberry_shelf.png', w:396, h:532,
-      place:{ left:9, bottom:33, w:28 },
+      place:{ left:9.99, bottom:33.0, w:28.02 },
       /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
       plushSlots:[ { x:36, y:56, w:34 }, { x:67.5, y:56, w:34 },
                    { x:36, y:37.3, w:34 }, { x:67.5, y:37.3, w:34 },
@@ -144,33 +186,33 @@
 
     { id:'strawberry_bed', slot:'rest_area', theme:'strawberry_cottage', name:'딸기구름 침대', price:230,
       img:'assets/myroom/strawberry_bed.png?v=20261209F', w:525, h:472,
-      place:{ left:58, bottom:4, w:38 },
+      place:{ left:50.5, bottom:4.83, w:37.5 },
       desc:'딸기우유빛 구름 위에 누운 듯 포근한 꿈을 선물하는 침대.' },
 
     { id:'strawberry_window', slot:'wall_right', theme:'strawberry_cottage', name:'딸기밭 너머 창문', price:90,
       img:'assets/myroom/strawberry_window.png?v=20261209F', night:'assets/myroom/strawberry_window_night.png',
       w:473, h:442,
-      place:{ left:38.5, bottom:52, w:29 },
+      place:{ left:56.6, bottom:68.0, w:28.79 },
       desc:'창문을 열면 달콤한 딸기 향기가 바람을 타고 들어올 것만 같다.' },
 
     { id:'strawberry_basket', slot:'decor_left', theme:'strawberry_cottage', name:'갓 따온 딸기 바구니', price:50,
       img:'assets/myroom/strawberry_basket.png', w:430, h:436,
-      place:{ left:0.5, bottom:1.5, w:12 },
+      place:{ left:1.13, bottom:2.0, w:12.94 },
       desc:'아침 햇살을 머금은 싱그러운 딸기를 한가득 담았다.' },
 
     { id:'strawberry_table', slot:'table', theme:'strawberry_cottage', name:'딸기 티파티', price:120,
       img:'assets/myroom/strawberry_table.png?v=20261209F', w:553, h:432,
-      place:{ left:22, bottom:9, w:25 },
+      place:{ left:22.69, bottom:5.9, w:22.63 },
       desc:'향긋한 차와 달콤한 케이크가 함께하는 행복한 오후.' },
 
     { id:'strawberry_slippers', slot:'decor_center', theme:'strawberry_cottage', name:'폭신폭신 토끼 슬리퍼', price:50,
       img:'assets/myroom/strawberry_slippers.png', w:498, h:320,
-      place:{ left:50, bottom:1, w:12 },
+      place:{ left:53.09, bottom:0.93, w:13.82 },
       desc:'지친 하루를 마치고 집에 돌아왔을 때 가장 먼저 반겨주는 폭신한 토끼 슬리퍼.' },
 
     { id:'strawberry_lamp', slot:'decor_right', theme:'strawberry_cottage', name:'딸기꽃 스탠드', price:70,
       img:'assets/myroom/strawberry_lamp.png?v=20261209F', w:321, h:527,
-      place:{ left:53, bottom:5, w:9.5 },
+      place:{ left:87.52, bottom:2.42, w:10.63 },
       nightGlow:{ x:32, y:58, r:42 },
       desc:'어두운 밤이면 작은 딸기꽃이 따뜻한 빛을 피워낸다.' },
 
@@ -184,12 +226,12 @@
 
     { id:'strawberry_rug', slot:'rug', theme:'strawberry_cottage', name:'딸기 한 조각', price:70,
       img:'assets/myroom/strawberry_rug.png', w:549, h:383,
-      place:{ left:17, bottom:1, w:36 },
+      place:{ left:14.87, bottom:1.04, w:36.26 },
       desc:'커다란 딸기 위에 올라선 듯 폭신하고 달콤한 러그.' },
 
     { id:'strawberry_display', slot:'special_display', theme:'strawberry_cottage', name:'생크림 케이크 받침대', price:170,
       img:'assets/myroom/strawberry_display.png', w:480, h:623,
-      place:{ left:87, bottom:0.5, w:12 },
+      place:{ left:75.08, bottom:0.8, w:10.45 },
       plushSlots:[ { x:54, y:55, w:58 } ],
       desc:'가장 소중한 인형을 세상에서 가장 달콤한 보물로 만들어주는 진열대.' }
   );
@@ -202,12 +244,12 @@
   ROOM_ITEMS.push(
     { id:'xmas_wreath', slot:'wall_left', theme:'christmas_village', name:'성탄절 리스', price:160,
       img:'assets/myroom/xmas_wreath.png', w:475, h:439,
-      place:{ left:9.8, bottom:71.5, w:9.2 },
+      place:{ left:4.55, bottom:74.5, w:10.91 },
       desc:'행복과 행운을 기원하는 작은 겨울 장식. 황금빛 방울이 크리스마스의 시작을 알려줘요.' },
 
     { id:'xmas_shelf', slot:'main_display', theme:'christmas_village', name:'산타의 장난감 가게', price:630,
       img:'assets/myroom/xmas_shelf.png', w:447, h:497,
-      place:{ left:3, bottom:27, w:30 },
+      place:{ left:8.76, bottom:33.0, w:30.49 },
       /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
       plushSlots:[ { x:33.5, y:49.5, w:30 }, { x:64, y:49.5, w:30 },
                    { x:33.5, y:32, w:30 }, { x:64, y:32, w:30 },
@@ -216,38 +258,38 @@
 
     { id:'xmas_sleigh', slot:'rest_area', theme:'christmas_village', name:'루돌프의 썰매', price:530,
       img:'assets/myroom/xmas_sleigh.png', w:472, h:339,
-      place:{ left:45, bottom:5, w:24 },
+      place:{ left:50.5, bottom:5.0, w:36.0 },
       desc:'선물 배달을 마친 루돌프가 잠시 쉬어가는 썰매. 폭신한 담요 속에서 따뜻한 겨울을 보내세요.' },
 
     { id:'xmas_bell_tower', slot:'wall_right', theme:'christmas_village', name:'성탄의 종탑', price:210,
       img:'assets/myroom/xmas_bell_tower.png?v=20261209F', w:433, h:486,
-      place:{ left:79.5, bottom:21, w:17 },
+      place:{ left:55.22, bottom:60.0, w:31.55 },
       nightGlows:[ { x:50, y:9, r:8 }, { x:50, y:45, r:13 } ],
       nightAura:true,
       desc:'크리스마스가 찾아오는 순간, 온 마을에 아름다운 종소리를 울려 퍼뜨리는 작은 종탑.' },
 
     { id:'xmas_gifts', slot:'decor_left', theme:'christmas_village', name:'선물 꾸러미', price:130,
       img:'assets/myroom/xmas_gifts.png?v=20261209F', w:518, h:400,
-      place:{ left:0.5, bottom:2, w:11 },
+      place:{ left:0.02, bottom:2.0, w:14.92 },
       nightGlows:[ { x:74, y:44, r:14 } ],
       nightAura:true,
       desc:'정성스럽게 묶은 리본마다 누군가를 향한 따뜻한 마음이 담겨 있어요.' },
 
     { id:'xmas_cocoa_stall', slot:'table', theme:'christmas_village', name:'따뜻한 코코아 노점', price:270,
       img:'assets/myroom/xmas_cocoa_stall.png?v=20261209F', w:465, h:415,
-      place:{ left:12, bottom:2, w:22 },
+      place:{ left:23.41, bottom:6.0, w:21.22 },
       nightGlows:[ { x:23, y:19, r:7 }, { x:44, y:17, r:7 }, { x:64, y:17, r:7 }, { x:82, y:20, r:7 } ],
       nightAura:true,
       desc:'달콤한 코코아와 마시멜로가 기다리는 작은 가게. 추운 겨울에도 마음만큼은 따뜻해진답니다.' },
 
     { id:'xmas_snowman', slot:'decor_center', theme:'christmas_village', name:'꼬마 눈사람', price:130,
       img:'assets/myroom/xmas_snowman.png', w:395, h:437,
-      place:{ left:35, bottom:1, w:9 },
+      place:{ left:54.77, bottom:1.0, w:10.45 },
       desc:'첫눈이 내리던 날 태어난 작은 친구. 봄이 오지 않았으면 좋겠대요.' },
 
     { id:'xmas_tree', slot:'decor_right', theme:'christmas_village', name:'별빛 크리스마스트리', price:190,
       img:'assets/myroom/xmas_tree.png', w:423, h:466,
-      place:{ left:74.5, bottom:3, w:12.5 },
+      place:{ left:86.35, bottom:2.5, w:12.9 },
       nightGlows:[ { x:46, y:30, r:11 }, { x:62, y:36, r:10 }, { x:40, y:42, r:11 },
                    { x:64, y:52, r:10 }, { x:38, y:60, r:10 }, { x:56, y:66, r:10 } ],
       nightAura:true,
@@ -266,12 +308,12 @@
 
     { id:'xmas_rug', slot:'rug', theme:'christmas_village', name:'성탄절의 온기', price:160,
       img:'assets/myroom/xmas_rug.png', w:785, h:341,
-      place:{ left:69, bottom:0.5, w:21 },
+      place:{ left:15.0, bottom:1.2, w:36.0 },
       desc:'따뜻한 마음을 한 땀 한 땀 엮어 만든 눈꽃무늬 러그.' },
 
     { id:'xmas_snowglobe', slot:'special_display', theme:'christmas_village', name:'크리스마스 스노우볼', price:370,
       img:'assets/myroom/xmas_snowglobe.png', w:456, h:476,
-      place:{ left:85.2, bottom:0.5, w:12 },
+      place:{ left:74.48, bottom:0.8, w:11.65 },
       plushSlots:[ { x:50, y:33, w:50 } ],
       /* 유리구슬 앞면 반사광 — 인형 앞에 얇게 덮어 구슬 속에 들어간 것처럼 */
       glass:{ left:5.5, top:0.5, w:89, h:67 },
@@ -284,6 +326,7 @@
   /* 새 테마·아이템을 나중에 붙일 때 쓰는 등록 지점 (data.js 를 고칠 수 없을 때) */
   function registerItem(it){
     if(!it || !it.id || ITEM_BY[it.id]) return ITEM_BY[it.id] || null;
+    if(!it.place && SLOT_ANCHORS[it.slot]) it.place = placeForItem(it.slot, it.w, it.h, it.id) || it.place;
     ROOM_ITEMS.push(it);
     ITEM_BY[it.id] = it;
     return it;
@@ -292,6 +335,9 @@
   window.MyRoomData = {
     STAGE_AR: STAGE_AR,
     ROOM_SLOTS: ROOM_SLOTS,
+    SLOT_ANCHORS: SLOT_ANCHORS,
+    FLOOR_LINE: FLOOR_LINE,
+    placeForItem: placeForItem,
     ROOM_GROUPS: ROOM_GROUPS,
     ROOM_THEMES: ROOM_THEMES,
     ROOM_ITEMS: ROOM_ITEMS,
