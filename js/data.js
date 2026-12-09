@@ -1105,7 +1105,7 @@
       image:'assets/ui/banner-diner.jpg',
       bg:'linear-gradient(110deg,#ffeccc 0%,#fff7e6 55%,#fffdf6 100%)',
       action:{ go:'diner' } },
-    { id:'dex', title:'마을 친구 127명 도감',
+    { id:'dex', title:'마을 친구들 도감',
       desc:'모은 친구를 확인하고 빈 칸을 채워 보세요',
       image:'assets/ui/banner-dex.jpg',
       bg:'linear-gradient(110deg,#dff2ff 0%,#f0faff 55%,#fbfdff 100%)',
@@ -1115,21 +1115,21 @@
       image:'assets/ui/banner-myroom.jpg',
       bg:'linear-gradient(110deg,#e2f7e8 0%,#f2fcf5 55%,#fbfffc 100%)',
       action:{ go:'myroom' } },
-    { id:'fountain', title:'소원의 분수는 준비 중이에요',
-      desc:'곧 광장의 고양이 분수에서 소원을 빌 수 있어요',
+    { id:'fountain', title:'소원의 분수',
+      desc:'매일 무료로 소원을 빌고 보상을 받아 보세요',
       image:'assets/ui/banner-fountain.jpg',
       bg:'linear-gradient(110deg,#ffe7f6 0%,#f7f0ff 55%,#eef8ff 100%)',
-      action:{ go:'town' } }
+      action:{ go:'wish-fountain' } }
   ];
 
   /* 실제 소식(live_events)이 없을 때 전광판에 흐르는 게임 팁·공지 */
   var MARQUEE_TIPS = [
-    '📢 클로 타운에 오신 걸 환영해요! 마을 친구 127명을 모아 보세요',
+    '📢 클로 타운에 오신 걸 환영해요! 마을 친구들을 모아 보세요',
     '💡 집게 중심을 인형 무게중심에 맞추면 성공률이 올라가요',
     '🎟️ 초기화 티켓은 식당에서 35코인으로 살 수 있어요',
     '🕹️ 상시 3대 · 테마 3대 · 시즌 1대, 10분마다 새 인형이 채워져요',
     '🥔 감자 깎기 알바로 코인을 모아 보세요 — 황금 감자는 +5 코인',
-    '🪄 소원의 분수는 지금 준비 중이에요'
+    '🪄 마을 분수에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
 
   window.CLAW_DATA = {

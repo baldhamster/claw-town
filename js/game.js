@@ -99,6 +99,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
+    wishGuest: null, wishFountain: null, wishOwner: null,
     hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     mute: false, lastCoin: 0, version: 1
   };
@@ -163,10 +164,55 @@
     // Compatible with the activity progress fields when those titles are installed.
     if(Number.isSafeInteger(S.coinsEarned)) S.coinsEarned += coins;
   }
+  var Wish = window.ClawWishData;
+  function wishState(owner){
+    return Wish.normalize(owner ? (S.wishOwner === owner ? S.wishFountain : null) : S.wishGuest) || Wish.initial();
+  }
+  function wishProfile(next,owner){
+    var old = wishState(owner);
+    if(old.totalWishes > next.totalWishes || old.coinCredits > next.coinCredits ||
+      old.ticketCredits > next.ticketCredits || old.claimedMilestones.some(function(id){ return !next.claimedMilestones.includes(id); })){
+      return null;
+    }
+    var coins = next.coinCredits - old.coinCredits;
+    var gamestate = Object.assign({},S,{
+      got:Object.assign({},S.got),found:Object.assign({},S.found),
+      coins:S.coins+coins,tickets:S.tickets+next.ticketCredits-old.ticketCredits,
+      coinsEarned:S.coinsEarned+coins,peakCoins:Math.max(S.peakCoins,S.coins+coins)
+    });
+    Wish.awards(next,'doll').forEach(function(r){
+      gamestate.got[r.id] = Math.max(1,gamestate.got[r.id] || 0);
+      gamestate.found[r.id] = true;
+    });
+    if(owner){ gamestate.wishOwner=owner; gamestate.wishFountain=next; }
+    else gamestate.wishGuest=next;
+    return gamestate;
+  }
+  function reconcileWish(owner){
+    var saved = Store.get('profile',null);
+    if(!saved) return;
+    var cached = owner ? (saved.wishOwner === owner && saved.wishFountain) : saved.wishGuest;
+    var next = cached && Wish.normalize(cached);
+    var update = next && wishProfile(next,owner);
+    if(update) Object.assign(S,update);
+  }
+  function applyWishState(state,owner){
+    reconcileWish(owner);
+    var next = wishProfile(state,owner);
+    if(!next || !Store.set('profile',next)) return false;
+    Object.assign(S,next);
+    updateWallet();
+    updateCollectionBadges();
+    if(window.ClawFountain) window.ClawFountain.updateBadge();
+    return true;
+  }
+
   function saveProfile(){
     checkHidden();
     try {
       reconcileCollectionClaims();
+      var account = window.ClawCloud && window.ClawCloud.account;
+      reconcileWish(account ? account.id : null);
       Collections.remember(S);
       var saved = Store.set('profile', S);
       if(saved) updateCollectionBadges();
@@ -484,7 +530,6 @@
       return;
     }
     if(a.go && a.go !== 'town'){ showScreen(a.go); return; }
-    if(b && b.id === 'fountain'){ toast('🪄 소원의 분수는 지금 준비 중이에요! 곧 소원을 빌 수 있어요'); return; }
     toast('🌸 클로 타운에 오신 걸 환영해요');
   }
 
@@ -640,7 +685,7 @@
     var sg = $('townShowGrid');
     if(!sg) return;
     sg.innerHTML = '';
-    var pool = DOLLS.slice();
+    var pool = DOLLS.filter(function(d){ return d.source !== 'wish'; });
     for(var pi = pool.length - 1; pi > 0; pi--){
       var rj = Math.floor(Math.random() * (pi + 1));
       var tmp = pool[pi]; pool[pi] = pool[rj]; pool[rj] = tmp;
@@ -2369,9 +2414,10 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
+        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p><div class="dd-tip">💡 ' + (def.tip || '') + '</div>'
-          : '<p>아직 만나지 못한 인형이에요.' + (showMachines ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
+          : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
         (showMachines ? '<div id="ddMachines" class="collection-machine-links"></div>' : '') +
       '</div>'
     );
@@ -2428,7 +2474,7 @@
   /* 같은 인형을 코인으로 바꾼다 — 도감 발견 기록은 그대로 남는다 */
   function exchangeDoll(id, n){
     var d = DOLLS_BY[id];
-    if(!d) return;
+    if(!d || d.source === 'wish') return;
     var have = S.got[id] || 0;
     var cnt = (n === 'all') ? have : Math.min(have, 1);
     if(cnt <= 0){ toast('바꿀 인형이 없어요'); return; }
@@ -2444,6 +2490,7 @@
   function exchangeAll(){
     var total = 0, count = 0;
     DOLLS.forEach(function(d){
+      if(d.source === 'wish') return;
       var have = S.got[d.id] || 0;
       if(have > 0){
         total += coinValueOf(d) * have;
@@ -2464,7 +2511,7 @@
     var list = $('swapList');
     if(!list) return;
     list.innerHTML = '';
-    var rows = DOLLS.filter(function(d){ return (S.got[d.id] || 0) > 0; });
+    var rows = DOLLS.filter(function(d){ return d.source !== 'wish' && (S.got[d.id] || 0) > 0; });
     var total = 0, count = 0;
     rows.forEach(function(d){ total += coinValueOf(d) * S.got[d.id]; count += S.got[d.id]; });
     if($('dexSummary')) $('dexSummary').textContent = count ? (count + '개 교환 가능') : '교환할 인형 없음';
@@ -2728,6 +2775,27 @@
     specialSection.appendChild(filters);
     specialSection.appendChild(specialCards);
     host.appendChild(specialSection);
+    var wishGroup = {id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})};
+    var wishProgress = Collections.progress(S,wishGroup,total);
+    var wishSection = el('section','collection-milestone-block wish-collection');
+    wishSection.appendChild(el('h3','','소원의 분수'));
+    var shelf = el('div','wish-collection-grid');
+    Wish.dolls.forEach(function(d){
+      var found = foundOf(d.id), masked = !found && d.grade === 'secret';
+      var item = el(masked ? 'span' : 'button','collection-member');
+      item.appendChild(collectionArt(d.id,64,!found));
+      var name = el('small');
+      name.textContent = masked ? '???' : d.name;
+      item.appendChild(name);
+      if(!masked){
+        item.type='button';
+        item.addEventListener('click',function(){ openDetail(d,true); });
+      }
+      shelf.appendChild(item);
+    });
+    wishSection.appendChild(shelf);
+    wishSection.appendChild(collectionProgress(wishGroup,wishProgress));
+    host.appendChild(wishSection);
   }
 
   function renderDex(){
@@ -3847,7 +3915,7 @@
     });
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
     if($('btnFountain')) $('btnFountain').addEventListener('click', function(){
-      toast('🪄 소원의 분수는 지금 준비 중이에요! 곧 소원을 빌 수 있어요');
+      showScreen('wish-fountain');
     });
     if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
       if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('dex');
@@ -3936,6 +4004,10 @@
     dolls: DOLLS,
     drawDollAt: drawDollAt,
     showScreen: showScreen,
+    openModal: openModal, closeModal: closeModal,
+    wishState: wishState,
+    reconcileGuestWish: function(){ reconcileWish(null); updateWallet(); },
+    applyWishState: applyWishState,
     startDrop: startDrop,
     useTicket: useTicket,
     startPotato: startPotato,

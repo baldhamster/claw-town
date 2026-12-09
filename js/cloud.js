@@ -65,7 +65,7 @@
     { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
     { id:'myroom',       name:'인테리어 장인',   icon:'', emoji:'🏠', category:'activity', rarity:'common',   metric:'furniture',   goal:3,  unit:'개', cond:'마이룸 가구 3개 이상 구매 (기본 가구 제외)' },
     { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' }
-  ].concat(window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
+  ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
   }));
@@ -121,8 +121,10 @@
   /* ---------- 저장 스냅숏 / 동기화 ---------- */
   var saveTimer = null;
   function snapshot(){
+    var gameSnapshot = Store.get('profile', null) || {};
+    delete gameSnapshot.wishGuest;
     return {
-      game: Store.get('profile', null) || {},
+      game: gameSnapshot,
       myroom: Store.get('myroom', null) || {}
     };
   }
@@ -172,7 +174,10 @@
     var applied = false;
     if (!state || typeof state !== 'object') return false;
     if (state.game && typeof state.game === 'object' && Object.keys(state.game).length) {
-      origSet('profile', state.game); applied = true;
+      var guest = (Store.get('profile',null) || {}).wishGuest;
+      var game = Object.assign({},state.game,{wishGuest:guest || null});
+      if(me && game.wishFountain) game.wishOwner=me.id;
+      origSet('profile', game); applied = true;
     }
     if (state.myroom && typeof state.myroom === 'object' && Object.keys(state.myroom).length) {
       origSet('myroom', state.myroom); applied = true;
@@ -339,6 +344,12 @@
   /* 칭호별 진행도 — 미획득 칭호에도 그대로 보여 준다 */
   function progressOf(t){
     if (!t) return { cur:0, goal:1, done:false, text:'' };
+    if(t.category === 'wish'){
+      var state = window.ClawFountain.state();
+      var cur = Math.min(state.totalWishes,t.goal);
+      return {cur:cur,goal:t.goal,done:state.claimedMilestones.includes('wish_'+t.goal),
+        pct:Math.round(cur/t.goal*100),text:cur+' / '+t.goal+'회'};
+    }
     if(t.category === 'hidden'){
       var profile = Store.get('profile', null) || {};
       var hidden = profile.hiddenTitles && profile.hiddenTitles.unlocked;
@@ -1087,8 +1098,16 @@
   }
   onChange(renderTopbar);
 
+  function fountainRequest(action,id){
+    if(!me) return Promise.resolve({ok:false,error:'로그인이 필요해요'});
+    var params = {p_player_id:me.id,p_secret:me.token};
+    if(action === 'claim') params.p_milestone_id = id || null;
+    return rpc({status:'get_wish_fountain',wish:'make_fountain_wish',claim:'claim_wish_milestones'}[action],params);
+  }
+
   window.ClawCloud = {
     get account(){ return me; },
+    fountainRequest: fountainRequest,
     isLoggedIn: function(){ return !!me; },
     open: open, close: close,
     openRankings: openRankings, closeRankings: closeRankings,
