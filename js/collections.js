@@ -5,8 +5,13 @@
   var pools = new Map(DATA.MACHINES.filter(function(m){ return !m.locked; }).map(function(m){
     return [m.id,Array.from(new Set(m.dolls.filter(function(id){ return dolls.has(id); })))];
   }));
+  var pushSources = {};
+  if(window.ClawPushMachines) window.ClawPushMachines.ids().forEach(function(id){
+    var def = window.ClawPushMachines.get(id);
+    pushSources[(def && def.source) || id] = true;
+  });
   var released = Array.from(new Set(Array.from(pools.values()).flat().concat(
-    DATA.DOLLS.filter(function(d){return d.source === 'wish';}).map(function(d){return d.id;})
+    DATA.DOLLS.filter(function(d){return d.source === 'wish' || !!pushSources[d.source];}).map(function(d){return d.id;})
   )));
   var releasedSet = new Set(released);
   var milestones = [
