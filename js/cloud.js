@@ -466,11 +466,22 @@
 
   /* ---------- 모달 ---------- */
   var modal = null, body = null, currentTab = 'info';
+  /* 첫 진입 환영 로그인 창 — 한 번 닫으면 이번 접속(새로고침 포함) 동안 다시 띄우지 않는다 */
+  var WELCOME_KEY = 'clawWelcomeLoginClosed';
+  var welcomeMode = false;
 
-  function open(tab){
+  function welcomeClosed(){
+    try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markWelcomeClosed(){
+    try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+  }
+
+  function open(tab, opts){
     modal = document.getElementById('cloudModal');
     body = document.getElementById('cloudBody');
     if (!modal || !body) return;
+    welcomeMode = !!(opts && opts.welcome) && !me;
     modal.classList.remove('hidden');
     requestAnimationFrame(function(){ modal.classList.add('on'); });
     modal.setAttribute('aria-hidden', 'false');
@@ -479,6 +490,7 @@
   }
   function close(){
     if (!modal) return;
+    if (welcomeMode) { markWelcomeClosed(); welcomeMode = false; }
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden', 'true');
     setTimeout(function(){ if (modal) modal.classList.add('hidden'); }, 220);
@@ -492,9 +504,24 @@
       '</div>';
   }
 
+  /* 첫 진입 환영 헤드 — 닉네임만 만들면 뭐가 좋은지 짧게 */
+  function welcomeHead(){
+    return '<div class="cloud-head cloud-welcome-head">' +
+      '<div class="cloud-logo" aria-hidden="true">🎪</div>' +
+      '<h2>클로 타운에 온 걸 환영해요!</h2>' +
+      '<p class="cloud-sub">닉네임만 만들면 이런 것들을 바로 쓸 수 있어요</p>' +
+      '<ul class="cloud-perks">' +
+        '<li><span aria-hidden="true">☁️</span><b>클라우드 저장</b><small>기기를 바꿔도 이어서</small></li>' +
+        '<li><span aria-hidden="true">🏆</span><b>명예의 광장 랭킹</b><small>친구들과 순위 경쟁</small></li>' +
+        '<li><span aria-hidden="true">⛲</span><b>소원의 분수</b><small>소원 빌고 선물 받기</small></li>' +
+        '<li><span aria-hidden="true">💗</span><b>마이룸 좋아요</b><small>내 방을 자랑하고 구경</small></li>' +
+      '</ul>' +
+      '</div>';
+  }
+
   function renderAuth(mode, note){
     currentTab = mode;
-    var html = authHead();
+    var html = welcomeMode ? welcomeHead() : authHead();
     html += '<div class="cloud-tabs" role="tablist">' +
       '<button type="button" class="ct-tab' + (mode === 'login' ? ' on' : '') + '" data-auth="login">로그인</button>' +
       '<button type="button" class="ct-tab' + (mode === 'signup' ? ' on' : '') + '" data-auth="signup">회원가입</button>' +
@@ -532,6 +559,9 @@
         '<button type="button" class="cloud-link" data-auth="signup">처음이에요 · 회원가입</button>' +
         '<button type="button" class="cloud-link dim" data-auth="reset">비밀번호 찾기</button>';
     }
+    if (welcomeMode) {
+      html += '<button type="button" class="cloud-skip" data-skip="welcome">로그인 없이 먼저 해볼게요</button>';
+    }
     body.innerHTML = html;
     bindAuth();
     var first = body.querySelector('input');
@@ -556,6 +586,9 @@
         var to = btn.getAttribute('data-auth');
         renderAuth(to);
       });
+    });
+    body.querySelectorAll('[data-skip]').forEach(function(btn){
+      btn.addEventListener('click', close);
     });
     var form = document.getElementById('cloudForm');
     if (!form) return;
@@ -1161,6 +1194,12 @@
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
     startTicker();
+    /* 첫 진입 환영 로그인 창 — 비로그인 + 이번 접속에 닫은 적 없을 때 1회만 */
+    setTimeout(function(){
+      if (me || welcomeMode || welcomeClosed()) return;
+      if (modal && modal.classList.contains('on')) return;
+      open('login', { welcome: true });
+    }, 700);
   }
   onChange(renderTopbar);
 
@@ -1173,6 +1212,7 @@
 
   window.ClawCloud = {
     get account(){ return me; },
+    getNickname: function(){ return me ? (me.nickname || '') : ''; },
     fountainRequest: fountainRequest,
     isLoggedIn: function(){ return !!me; },
     open: open, close: close,

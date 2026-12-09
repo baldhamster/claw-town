@@ -111,6 +111,34 @@ html[data-theme="light"] .cloud-nav{ background:linear-gradient(150deg,#eef6ff,#
 }
 .cloud-err.on{ opacity:1; min-height:16px; }
 .cloud-note{ font-size:11px; color:var(--dim); line-height:1.6; margin:2px 0 0; }
+
+/* ---------- 첫 진입 환영 로그인 창 ---------- */
+.cloud-welcome-head h2{ font-size:18px; }
+.cloud-perks{
+  list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:7px;
+  margin:12px 0 2px; padding:0;
+}
+.cloud-perks li{
+  display:flex; flex-direction:column; gap:1px; padding:8px 10px;
+  border-radius:12px; border:1.5px solid var(--line); text-align:left;
+  background:color-mix(in srgb, var(--panel2) 70%, transparent);
+}
+.cloud-perks li span{ font-size:15px; line-height:1.2; }
+.cloud-perks li b{ font-size:11.5px; font-weight:900; letter-spacing:-.01em; }
+.cloud-perks li small{ font-size:9.5px; font-weight:700; color:var(--dim); }
+.cloud-skip{
+  display:block; width:100%; margin-top:12px; padding:11px 14px; cursor:pointer;
+  border-radius:14px; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+  font-family:inherit; font-size:13px; font-weight:900; letter-spacing:-.01em;
+  transition:transform .16s, border-color .16s, background .16s;
+}
+.cloud-skip:hover{ transform:translateY(-2px); border-color:var(--pink); }
+.cloud-skip:active{ transform:scale(.98); }
+@media (max-width:380px){
+  .cloud-perks{ gap:6px; }
+  .cloud-perks li{ padding:7px 8px; }
+  .cloud-perks li small{ display:none; }
+}
 .cloud-warn{
   font-size:11.5px; line-height:1.6; font-weight:800; color:#ffb05c;
   background:color-mix(in srgb, #ffb05c 12%, transparent);
