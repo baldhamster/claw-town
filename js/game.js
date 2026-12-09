@@ -98,6 +98,7 @@
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'dark', buff: null, potatoTotal: 0,
+    coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -113,6 +114,14 @@
     if(!MACHINE_BY[S.machine] || MACHINE_BY[S.machine].locked) S.machine = 'a1';
     if(S.theme !== 'light' && S.theme !== 'dark') S.theme = 'dark';
   })();
+  function changeCoins(amount, track){
+    // Capture the pre-spend balance for profiles created before peakCoins existed.
+    S.peakCoins = Math.max(S.peakCoins, S.coins);
+    S.coins += amount;
+    S.peakCoins = Math.max(S.peakCoins, S.coins);
+    if(track && amount > 0) S.coinsEarned += amount;
+    if(track && amount < 0) S.coinsSpent -= amount;
+  }
   function saveProfile(){
     try { Store.set('profile', S); } catch(e){}
   }
@@ -897,7 +906,7 @@
     }
     if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
     if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
-    S.coins--; S.tries++; S.streak++;
+    changeCoins(-1, true); S.tries++; S.streak++;
     SND.play('drop');
     consumeBuff();
     saveProfile(); updateWallet();
@@ -2178,7 +2187,8 @@
     var gain = coinValueOf(d) * cnt;
     S.got[id] = have - cnt;
     S.found[id] = true;
-    S.coins += gain;
+    changeCoins(gain, true);
+    S.dollsSold += cnt;
     saveProfile(); updateWallet(); updateHud();
     toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인');
     renderDex();
@@ -2195,7 +2205,8 @@
       }
     });
     if(!count){ toast('바꿀 인형이 없어요'); return; }
-    S.coins += total;
+    changeCoins(total, true);
+    S.dollsSold += count;
     saveProfile(); updateWallet(); updateHud();
     toast('인형 ' + count + '개 교환 · +' + total + ' 코인');
     renderDex();
@@ -2366,7 +2377,7 @@
 
   function buyMenu(it){
     if(S.coins < it.price){ toast('코인이 모자라요 · 감자 알바로 코인을 벌어 보세요'); return; }
-    S.coins -= it.price;
+    changeCoins(-it.price, true);
     if(it.kind === 'ticket'){
       S.tickets++;
       toast('🎟️ 초기화 티켓을 받았어요 · 뽑기방에서 사용');
@@ -3067,7 +3078,7 @@
   function completePotato(){
     POT.complete = true;
     var gain = POT.kind === 'golden' ? 5 : 1;
-    S.coins += gain;
+    changeCoins(gain, true);
     S.potatoTotal++;
     POT.earned += gain;
     saveProfile(); updateWallet(); renderMenu();
@@ -3094,13 +3105,17 @@
     clearInterval(POT.timer);
     POT.timer = setInterval(function(){
       POT.left -= 1;
-      if(POT.left <= 0){ stopPotato(); return; }
+      if(POT.left <= 0){ stopPotato(true); return; }
       $('potatoShift').textContent = '영업 중 · 0:' + String(POT.left).padStart(2,'0');
     }, 1000);
   }
-  function stopPotato(){
+  function stopPotato(completed){
     if(!POT.active) return;
     POT.active = false;
+    if(completed){
+      S.shiftsCompleted++;
+      saveProfile();
+    }
     clearInterval(POT.timer); POT.timer = null;
     stopPotLoop();
     $('btnPotatoLabel').textContent = '알바 시작';
@@ -3237,7 +3252,7 @@
       S.lastCoin = (S.lastCoin || now) + cycles*DATA.COIN_REFILL_MS;
       var gain = Math.min(cycles*DATA.COIN_REFILL_AMOUNT, Math.max(0, DATA.COIN_CAP - S.coins));
       if(gain > 0){
-        S.coins += gain;
+        changeCoins(gain, true);
         toast('🪙 코인 +' + gain + ' 충전됐어요');
       }
       saveProfile(); updateWallet();
@@ -3414,14 +3429,14 @@
       n = Math.max(0, Math.floor(n || 0));
       if(!n) return true;
       if(S.coins < n) return false;
-      S.coins -= n; saveProfile(); updateWallet(); return true;
+      changeCoins(-n, true); saveProfile(); updateWallet(); return true;
     },
     /* 쿠폰 등으로 들어온 코인·티켓을 바로 반영 (계정 동기화도 함께) */
-    addCurrency: function(coins, tickets){
+    addCurrency: function(coins, tickets, source){
       var c = Math.max(0, Math.floor(coins || 0));
       var t = Math.max(0, Math.floor(tickets || 0));
       if(!c && !t) return;
-      S.coins += c; S.tickets += t;
+      changeCoins(c, source === 'coupon'); S.tickets += t;
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
