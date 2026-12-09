@@ -754,7 +754,7 @@
     { id:'t1', cat:'theme', icon:'cake', name:'디저트 왕국', short:'디저트 왕국',
       tint:'#F5A9C4', roof:'#E86A85',
       /* 표시 배율 — 상시 기관(동물 친구관) 인형과 보이는 키·면적을 맞춘 실측값 */
-      imgBoost:1.03,
+      imgBoost:1.10,
       dolls:['strawberry_mochi_rabbit','custard_pudding_duck','choco_cornet_hedgehog','blueberry_macaron_cat',
              'melonpan_turtle','cotton_candy_sheep','donut_panda','peach_tart_fox',
              'strawberry_crepe_otter','creamsoda_seal','choco_cake_bear','strawberry_parfait_princess'],
@@ -797,7 +797,7 @@
     /* ───────── 테마 2 · 꿈나라 친구들 (13) ───────── */
     { id:'t2', cat:'theme', icon:'moon', emoji:'🌙', name:'꿈나라 친구들', short:'꿈나라 친구들',
       tint:'#B8A5E8', roof:'#7a68c0',
-      imgBoost:1.07,
+      imgBoost:1.10,
       dolls:['blanket_hamster','pillow_rabbit','sleepy_penguin','star_candy_bear','pajama_otter',
              'dream_cloud_sheep','dream_eater_tapir','crescent_fox','lullaby_musicbox_cat',
              'dream_butterfly_cat','sleeping_baby_dragon','milkyway_dream_fairy','dreamcatcher_owl'],
@@ -840,7 +840,7 @@
     /* ───────── 테마 3 · 마법학교 (13) ───────── */
     { id:'t3', cat:'theme', icon:'wand', emoji:'🪄', name:'마법학교', short:'마법학교',
       tint:'#8f7ac0', roof:'#4a3670',
-      imgBoost:1.07,
+      imgBoost:1.10,
       dolls:['apprentice_wizard_cat','magic_candle_ghost','potion_slime','broomstick_hamster',
              'spellbook_owl','baby_mandragora','flame_baby_dragon','crystal_ball_rabbit',
              'magic_key_ferret','rose_witch_bear','cauldron_octopus','ancient_crystal_dragon',
@@ -885,7 +885,7 @@
     { id:'s1', cat:'season', icon:'gift', emoji:'🎄', name:'산타의 선물 공방', short:'산타 공방',
       key:'christmas_workshop',
       tint:'#C85A54', roof:'#A83F42',
-      imgBoost:1.11,
+      imgBoost:1.10,
       /* 시즌 운영 기간 — 날짜만 바꾸면 열고 닫힌다. 끝나도 인형·도감·판매·진열은 그대로 남는다. */
       season:{ start:'2026-12-01T00:00:00+09:00', end:'2027-01-01T00:00:00+09:00',
                label:'12월 한정 · 12.01 ~ 12.31' },
