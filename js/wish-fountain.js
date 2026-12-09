@@ -1,0 +1,202 @@
+(function(){
+  'use strict';
+  var Data = window.ClawWishData;
+  var busy = '', timer = null, clockOffset = 0, opening = 0;
+  function $(id){ return document.getElementById(id); }
+  function game(){ return window.ClawTown.game; }
+  function owner(){ var account = window.ClawCloud.account; return account ? account.id : null; }
+  function state(){ return game().wishState(owner()); }
+  function active(){ return $('screen-wish-fountain').classList.contains('active'); }
+  function now(){ return Date.now() + clockOffset; }
+  function element(tag,className,label){
+    var node = document.createElement(tag);
+    if(className) node.className = className;
+    if(label) node.textContent = label;
+    return node;
+  }
+  function image(src,className){
+    var img=element('img',className);
+    img.src=src;
+    img.alt='';
+    img.decoding='async';
+    return img;
+  }
+  function rewardInfo(r,conceal){
+    if(r.type === 'coin') return {name:r.amount.toLocaleString('ko-KR')+'코인',img:'assets/ui/wish_coin.png'};
+    if(r.type === 'resetTicket') return {name:'초기화 티켓 '+r.amount+'장'};
+    var item={doll:Data.dolls,furniture:Data.furniture,title:Data.titles}[r.type].find(function(entry){return entry.id===r.id;});
+    if(conceal && item.grade==='secret') return {name:'시크릿 인형'};
+    return {name:item.name,img:r.type==='title' ? 'assets/titles/'+item.icon : item.img};
+  }
+  function rewardLine(rewards,conceal){
+    var row=element('span','wish-rewards');
+    rewards.forEach(function(reward){
+      var info=rewardInfo(reward,conceal);
+      var item=element('span','wish-reward');
+      item.appendChild(info.img ? image(info.img,'wish-thumb') : element('span','wish-ticket',reward.type==='resetTicket' ? '🎟️' : '✦'));
+      item.appendChild(element('span','',info.name));
+      row.appendChild(item);
+    });
+    return row;
+  }
+  function updateBadge(){ $('fountainRewardBadge').hidden = !Data.ready(state()).length; }
+  function updateClock(){
+    var t=now(), current=state(), done=!!(current.lastWishDate && current.lastWishDate>=Data.date(t));
+    var btn=$('wishMake');
+    btn.disabled=!!busy || done;
+    $('wishMakeLabel').textContent=busy==='wish' ? '소원을 전하는 중…' : done ? '오늘의 소원 완료' : '소원 빌기 · 무료';
+    $('wishPrompt').textContent=done ? '오늘의 소원이 별빛에 닿았어요.' : '오늘은 어떤 소원을 빌까?';
+    var remaining=Math.max(0,Math.ceil((Data.midnight(t)-t)/1000));
+    var hh=String(Math.floor(remaining/3600)).padStart(2,'0');
+    var mm=String(Math.floor(remaining%3600/60)).padStart(2,'0');
+    var ss=String(remaining%60).padStart(2,'0');
+    $('wishReset').textContent=done ? '다음 소원까지 '+hh+':'+mm+':'+ss+' · 한국 시간 기준' : '하루에 한 번, 한국 시간 자정에 다시 열려요.';
+  }
+  function render(reveal){
+    updateBadge();
+    if(!active()) return;
+    updateClock();
+    var current=state(), count=current.totalWishes, steps=Data.milestones;
+    var index=steps.findIndex(function(m){return m.count>count;});
+    $('wishTotal').textContent=count.toLocaleString('ko-KR')+'회';
+    $('wishNext').replaceChildren();
+    if(index<0){
+      $('wishNext').appendChild(element('p','','모든 누적 소원 보상을 달성했어요!'));
+    } else {
+      var target=steps[index], from=index ? steps[index-1].count : 0;
+      $('wishNext').appendChild(element('p','','다음 보상까지 '+(target.count-count)+'회 남았어요!'));
+      var progress=element('progress','wish-progress');
+      progress.max=target.count-from;progress.value=count-from;
+      progress.setAttribute('aria-label',count+'/'+target.count+'회');
+      $('wishNext').appendChild(progress);
+      $('wishNext').appendChild(element('small','',count+' / '+target.count+'회'));
+      $('wishNext').appendChild(rewardLine(target.rewards,true));
+    }
+    var pending=Data.ready(current);
+    var batch=$('wishClaimAll');
+    batch.hidden=!pending.length;
+    batch.disabled=!!busy;
+    var list=$('wishMilestones'), position=list.scrollTop, focus=null;
+    list.replaceChildren();
+    steps.forEach(function(m){
+      var claimed=current.claimedMilestones.includes(m.id), eligible=count>=m.count && !claimed;
+      var row=element('li','wish-step'+(eligible ? ' ready' : ''));
+      row.appendChild(element('b','wish-count',m.count+'회'));
+      row.appendChild(rewardLine(m.rewards,!claimed && !eligible));
+      if(eligible){
+        var btn=element('button','mini','받기');
+        btn.type='button';btn.disabled=!!busy;
+        btn.setAttribute('aria-label',m.count+'회 보상 받기');
+        btn.addEventListener('click',function(){ request('claim',m.id); });
+        row.appendChild(btn);
+      } else row.appendChild(element('small','wish-step-state',claimed ? '✓ 수령 완료' : count+'/'+m.count));
+      if(!focus && (eligible || (!pending.length && index>=0 && m===steps[index]))) focus=row;
+      list.appendChild(row);
+    });
+    list.scrollTop=reveal && focus ? focus.offsetTop : position;
+  }
+  function popup(reward,total){
+    game().openModal('<div class="wish-popup"></div>');
+    var body=$('modalBody').querySelector('.wish-popup');
+    body.appendChild(element('h2','','소원이 이루어졌어요!'));
+    body.appendChild(rewardLine([reward],false));
+    body.appendChild(element('p','','오늘도 행운이 함께하기를!'));
+    if(Data.milestones.some(function(m){return m.count===total;})){
+      body.appendChild(element('p','','누적 '+total+'회 달성! 새로운 보상을 받을 수 있어요.'));
+    }
+    var ok=element('button','btn primary','확인');
+    ok.type='button';ok.addEventListener('click',game().closeModal);
+    body.appendChild(ok);
+    ok.focus();
+  }
+  function validReward(reward){
+    return reward && Data.daily.some(function(r){return r.type===reward.type && r.amount===reward.amount;});
+  }
+  function storeResponse(r,account){
+    if(!r || !r.state || typeof r.state!=='object') return null;
+    var updated=Data.normalize(r.state);
+    if(!updated || !game().applyWishState(updated,account)) return null;
+    if(account && Number.isFinite(r.serverNow)) clockOffset=r.serverNow-Date.now();
+    return updated;
+  }
+  function localMutation(action,id){
+    function mutate(){
+      game().reconcileGuestWish();
+      var current=game().wishState(null);
+      var result=action==='wish' ? Data.localWish(current,Date.now(),Math.random()) : Data.localClaim(current,id);
+      if(!result) return {ok:false,error:action==='wish'?'오늘의 소원을 이미 빌었어요.':'받을 수 있는 보상이 없어요.'};
+      return result;
+    }
+    function commit(){
+      var r=mutate();
+      if(r.ok===false) return r;
+      return storeResponse(r,null) ? Object.assign({committed:true},r) : {ok:false,error:'기기에 보상을 저장하지 못했어요.'};
+    }
+    return navigator.locks ? navigator.locks.request('claw-town-guest-wish',commit) : Promise.resolve().then(commit);
+  }
+  async function request(action,id){
+    if(busy) return;
+    var account=owner(), epoch=opening;
+    busy=action;
+    render(false);
+    try {
+      var r=account ? await window.ClawCloud.fountainRequest(action,id) : await localMutation(action,id);
+      if(owner()!==account) return;
+      var updated=r.committed ? r.state : storeResponse(r,account);
+      if(r.ok===false || !updated){
+        if(active()) game().toast(r.error || '보상을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      if(action==='wish' && validReward(r.reward) && active() && epoch===opening){
+        var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if(!reduced){
+          $('wishHero').classList.add('wishing');
+          await new Promise(function(resolve){setTimeout(resolve,1650);});
+        }
+        if(active() && epoch===opening) popup(r.reward,updated.totalWishes);
+      } else if(action==='claim' && active()) {
+        game().toast('누적 소원 보상을 받았어요!');
+      }
+    } catch(e){
+      if(active()) game().toast('연결을 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      $('wishHero').classList.remove('wishing');
+      busy='';
+      render(false);
+    }
+  }
+  async function load(){
+    var account=owner(), epoch=opening;
+    if(!account){ game().reconcileGuestWish(); render(true);return; }
+    if(busy){render(true);return;}
+    busy='status';
+    render(true);
+    try{
+      var r=await window.ClawCloud.fountainRequest('status');
+      if(owner()!==account) return;
+      if((r.ok===false || !storeResponse(r,account)) && active() && opening===epoch) game().toast('소원 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      busy='';
+      render(true);
+    }
+  }
+  function init(){
+    $('wishMake').addEventListener('click',function(){request('wish');});
+    $('wishClaimAll').addEventListener('click',function(){request('claim');});
+    document.addEventListener('claw:screen',function(e){
+      opening++;
+      clearInterval(timer);
+      if(e.detail.name!=='wish-fountain'){updateBadge();return;}
+      load();
+      timer=setInterval(updateClock,1000);
+    });
+    window.ClawCloud.onChange(function(){ clockOffset=0; if(active()) load();else updateBadge(); });
+    updateBadge();
+  }
+
+  window.ClawFountain={state:state,updateBadge:updateBadge,ownsFurniture:function(id){
+    return Data.awards(state(),'furniture').some(function(r){return r.id===id;});
+  }};
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();

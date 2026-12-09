@@ -5,7 +5,9 @@
   var pools = new Map(DATA.MACHINES.filter(function(m){ return !m.locked; }).map(function(m){
     return [m.id,Array.from(new Set(m.dolls.filter(function(id){ return dolls.has(id); })))];
   }));
-  var released = Array.from(new Set(Array.from(pools.values()).flat()));
+  var released = Array.from(new Set(Array.from(pools.values()).flat().concat(
+    DATA.DOLLS.filter(function(d){return d.source === 'wish';}).map(function(d){return d.id;})
+  )));
   var releasedSet = new Set(released);
   var milestones = [
     [5,10],[10,20],[20,30],[30,50],[50,80],[75,100],[100,150],[125,200],

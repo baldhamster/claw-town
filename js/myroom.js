@@ -546,8 +546,12 @@
     host.innerHTML = bar + cards;
   }
 
+  function ownsItem(it){
+    if(!it.rewardOnly) return !!S.owned[it.id];
+    return window.ClawFountain.ownsFurniture(it.id);
+  }
   function itemState(it){
-    if(!S.owned[it.id]) return 'new';
+    if(!ownsItem(it)) return 'new';
     if(S.layout[it.slot] === it.id) return 'applied';
     return 'owned';
   }
@@ -564,7 +568,7 @@
     });
     var sel = D.itemById(UI.pickerSel);
     var st = sel ? itemState(sel) : null;
-    var owned = sel ? !!S.owned[sel.id] : false;
+    var owned = sel ? ownsItem(sel) : false;
     var enough = sel ? coins() >= (sel.price || 0) : false;
     var closed = sel ? seasonClosedFor(sel) : false;
 
@@ -583,7 +587,7 @@
           '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
-          '<span class="mr-item-price">' + (it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+          '<span class="mr-item-price">' + (it.rewardOnly ? '소원의 분수' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
         '</button>';
     }).join('');
 
@@ -612,6 +616,7 @@
           ? '<button class="mr-btn-primary" type="button" data-mr="apply"' +
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
+          : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 분수 보상</button>'
           : '<button class="mr-btn-buy" type="button" data-mr="buy"' +
               (!sel || !enough || closed ? ' disabled' : '') + '>' +
               (closed ? '시즌 한정 · 지금은 구매할 수 없어요'
@@ -748,7 +753,7 @@
 
   function applyItem(it){
     if(!it) return;
-    if(!S.owned[it.id]){ toast('아직 보유하지 않은 가구예요'); return; }
+    if(!ownsItem(it)){ toast('아직 보유하지 않은 가구예요'); return; }
     var wasStarter = starterComplete(S.layout);
     S.layout[it.slot] = it.id;
     if(D.slotById(it.slot).plush) fitPlush(it.slot);
@@ -761,7 +766,8 @@
 
   function buyItem(it){
     if(!it || UI.busy) return;
-    if(S.owned[it.id]){ applyItem(it); return; }
+    if(ownsItem(it)){ applyItem(it); return; }
+    if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 살 수 없어요');
       return;

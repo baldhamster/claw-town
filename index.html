@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/collections.css?v=20261209PR6" />
 <link rel="stylesheet" href="css/cloud.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/town.css?v=20261209PR6" />
+<link rel="stylesheet" href="css/wish-fountain.css?v=1" />
 </head>
 <body>
 <header class="topbar">
@@ -177,8 +178,9 @@
       </div>
 
       <!-- 소원의 분수 -->
-      <button class="tw-fountain" id="btnFountain" type="button" aria-label="소원의 분수 — 준비 중">
+      <button class="tw-fountain" id="btnFountain" type="button" aria-label="소원의 분수">
         <img src="assets/ui/fountain-cat.png" width="403" height="235" alt="소원의 분수" draggable="false" />
+        <span class="fountain-reward-badge" id="fountainRewardBadge" aria-label="받을 수 있는 소원 보상" hidden></span>
       </button>
     </div>
 
@@ -509,6 +511,32 @@
   </section>
 
   <!-- ================= 🏠 마이룸 ================= -->
+  <section id="screen-wish-fountain" class="screen wish-screen" aria-labelledby="wishTitle">
+    <div class="room-head">
+      <button class="back" type="button" data-go="town">← 마을</button>
+      <h2 class="screen-title" id="wishTitle">소원의 분수</h2>
+    </div>
+    <div class="panel wish-hero" id="wishHero">
+      <div class="wish-scene" aria-hidden="true">
+        <img class="wish-fountain-art" src="assets/ui/fountain-cat.png" alt="">
+        <img class="wish-fx wish-fx-coin" src="assets/ui/wish_coin.png" alt="">
+        <img class="wish-fx wish-fx-ripple" src="assets/ui/wish_ripple.png" alt="">
+        <img class="wish-fx wish-fx-stars" src="assets/ui/wish_sparkles.png" alt="">
+      </div>
+      <p id="wishPrompt">오늘은 어떤 소원을 빌까?</p>
+      <button id="wishMake" class="wish-make" type="button"><span id="wishMakeLabel">소원 빌기 · 무료</span></button>
+      <small id="wishReset"></small>
+    </div>
+    <div class="panel wish-panel">
+      <div class="wish-heading"><h3>누적 소원 횟수</h3><b id="wishTotal">0회</b></div>
+      <div id="wishNext" class="wish-next"></div>
+    </div>
+    <div class="panel wish-panel">
+      <div class="wish-heading"><h3>누적 소원 보상</h3><button class="btn primary" type="button" id="wishClaimAll" hidden>모두 받기</button></div>
+      <ol id="wishMilestones" class="wish-milestones"></ol>
+    </div>
+  </section>
+
   <section id="screen-myroom" class="screen mr-screen">
     <div class="mr-head" id="mrHeadMain"></div>
     <p id="mrOwnLikes" class="mr-own-likes" hidden></p>
@@ -587,7 +615,8 @@
 </div>
 
 <script src="js/storage.js?v=20261208N"></script>
-<script src="js/data.js?v=20261209PR6"></script>
+<script src="js/data.js?v=20261209Wish"></script>
+<script src="js/wish-data.js?v=1"></script>
 <script src="js/art-kit.js?v=20261208N"></script>
 <script src="js/art-cats.js?v=20261208N"></script>
 <script src="js/art-m2.js?v=20261208N"></script>
@@ -597,12 +626,13 @@
 <script src="js/art-m6.js?v=20261208N"></script>
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/hidden-titles.js?v=20261209PR6"></script>
-<script src="js/collections.js?v=20261209PR6"></script>
-<script src="js/game.js?v=20261209PR6"></script>
-<script src="js/myroom-data.js?v=20261209Acorn"></script>
-<script src="js/myroom.js?v=20261209RoomVisits"></script>
+<script src="js/collections.js?v=20261209Wish"></script>
+<script src="js/game.js?v=20261209Wish"></script>
+<script src="js/myroom-data.js?v=20261209Wish"></script>
+<script src="js/myroom.js?v=20261209Wish"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
-<script src="js/cloud.js?v=20261209RoomVisits"></script>
+<script src="js/cloud.js?v=20261209Wish"></script>
+<script src="js/wish-fountain.js?v=1"></script>
 </body>
 </html>
