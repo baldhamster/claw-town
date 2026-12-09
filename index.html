@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/collections.css?v=20261209PR6" />
 <link rel="stylesheet" href="css/cloud.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/town.css?v=20261209PR6" />
+<link rel="stylesheet" href="css/push-machine.css?v=1" />
 </head>
 <body>
 <header class="topbar">
@@ -275,7 +276,37 @@
       <b>어느 기계부터 돌려 볼까요?</b>
       <small>상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.</small>
     </div>
+    <button type="button" class="panel push-entry" data-go="push">
+      <span><b>푸쉬 뽑기</b><small>손잡이를 당겼다 놓아 인형을 밀어 보세요</small></span>
+      <span aria-hidden="true">→</span>
+    </button>
     <div class="lobby-sections" id="lobbyGrid"></div>
+  </section>
+
+  <section id="screen-push" class="screen push-screen" aria-labelledby="pushTitle">
+    <div class="room-head">
+      <button type="button" class="back" data-go="lobby">← 뽑기방</button>
+      <h2 id="pushTitle" class="screen-title">푸쉬 뽑기</h2>
+      <button type="button" class="back ghost" data-go="dex">📖 도감</button>
+    </div>
+    <div class="panel push-cabinet">
+      <div id="pushStage" class="push-stage">
+        <div class="push-exit" aria-hidden="true">출구</div>
+        <div class="push-lip push-lip-left" aria-hidden="true"></div>
+        <div class="push-lip push-lip-right" aria-hidden="true"></div>
+        <div id="pushPrize" class="push-prize"></div>
+        <svg class="push-overlay" viewBox="0 0 320 396" aria-hidden="true">
+          <line id="pushGuide" x1="160" y1="306" x2="160" y2="144" />
+          <line id="pushRod" x1="160" y1="306" x2="160" y2="282" />
+        </svg>
+        <button type="button" class="push-handle" id="pushHandle" aria-label="밀기 손잡이" aria-describedby="pushInstructions">↕</button>
+      </div>
+      <div class="push-info"><b id="pushDoll"></b><span>1코인 / 1회</span></div>
+      <progress id="pushPower" max="1" value="0" aria-label="밀기 힘"></progress>
+      <p id="pushStatus" role="status"></p>
+      <p id="pushInstructions">손잡이를 아래로 당겨 힘을, 좌우로 기울여 방향을 정한 뒤 놓으세요.</p>
+      <p class="push-keys">키보드 방향키로 조준·힘 조절, Enter로 밀기</p>
+    </div>
   </section>
 
   <!-- ================= 뽑기 화면 ================= -->
@@ -598,11 +629,13 @@
 <script src="js/physics.js?v=20261208N"></script>
 <script src="js/hidden-titles.js?v=20261209PR6"></script>
 <script src="js/collections.js?v=20261209PR6"></script>
-<script src="js/game.js?v=20261209PR6"></script>
+<script src="js/push-machine.js?v=1"></script>
+<script src="js/game.js?v=20261209Push"></script>
 <script src="js/myroom-data.js?v=20261209Acorn"></script>
 <script src="js/myroom.js?v=20261209RoomVisits"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
 <script src="js/cloud.js?v=20261209RoomVisits"></script>
+<script src="js/push-screen.js?v=1"></script>
 </body>
 </html>

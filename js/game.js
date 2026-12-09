@@ -99,7 +99,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
-    hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
+    pushMachine: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     mute: false, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -163,6 +163,44 @@
     // Compatible with the activity progress fields when those titles are installed.
     if(Number.isSafeInteger(S.coinsEarned)) S.coinsEarned += coins;
   }
+  function playPush(aim){
+    reconcileCollectionClaims();
+    var model = window.ClawPushModel;
+    var board = model.normalize(S.pushMachine);
+    var saved = Store.get('profile',null);
+    if(saved && model.normalize(saved.pushMachine).revision !== board.revision){
+      return {error:'다른 탭의 진행 기록이 있어요. 새로고침 후 이어서 해 주세요.'};
+    }
+    var shot = model.resolve(board,aim);
+    if(!shot) return {error:'손잡이를 아래로 더 당겨 보세요.'};
+    if(S.coins<1) return {error:'코인이 없어요 · 마을 식당에서 코인을 벌 수 있어요'};
+    var next = Object.assign({},S,{
+      pushMachine:shot.next, coins:S.coins-1, coinsSpent:S.coinsSpent+1, tries:S.tries+1,
+      peakCoins:Math.max(S.peakCoins,S.coins), got:Object.assign({},S.got),found:Object.assign({},S.found),
+      hiddenTitles:S.hiddenTitles ? JSON.parse(JSON.stringify(S.hiddenTitles)) : null,
+      collectionCompleted:Object.assign({},S.collectionCompleted)
+    });
+    var hidden = Hidden.state(next);
+    var first = Hidden.beginPull(hidden,Date.now());
+    Hidden.result(hidden,shot.won);
+    if(shot.won){
+      var doll = DOLLS_BY[shot.id];
+      Hidden.acquire(hidden,doll,first);
+      next.got[doll.id] = (next.got[doll.id] || 0)+1;
+      next.found[doll.id] = true;
+    }
+    var room = Store.get('myroom',null), data = window.MyRoomData;
+    var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
+    Collections.remember(next);
+    if(!Store.set('profile',next)) return {error:'뽑기 결과를 저장하지 못했어요. 다시 시도해 주세요.'};
+    Object.assign(S,next);
+    updateWallet();
+    updateCollectionBadges();
+    if(unlocked) toast('숨겨진 칭호를 발견했어요!');
+    if(shot.won && doll.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(doll.name,doll.stars);
+    return shot;
+  }
+
   function saveProfile(){
     checkHidden();
     try {
@@ -3936,6 +3974,8 @@
     dolls: DOLLS,
     drawDollAt: drawDollAt,
     showScreen: showScreen,
+    playPush: playPush,
+    pushState: function(){ return window.ClawPushModel.normalize(S.pushMachine); },
     startDrop: startDrop,
     useTicket: useTicket,
     startPotato: startPotato,
