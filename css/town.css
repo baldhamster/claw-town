@@ -252,7 +252,7 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
   line-height:1.22; word-break:keep-all;
 }
 /* 이름표는 위 라인에 매달려 아래가 자유롭고(시안과 같이), 설명이 두 줄인 곳만 두 줄로 */
-.tw-shops .shop-sub .sub-part{ display:inline; }
+.tw-shops .shop-sub .sub-part{ display:inline; white-space:nowrap; }
 .tw-shops .shop-sub:has(.sub-dot) .sub-part{ display:block; }
 .tw-shops .shop-sub .sub-dot{ display:none; }
 @media (max-width: 600px){
