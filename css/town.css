@@ -387,6 +387,12 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
 
 @media (prefers-reduced-motion: reduce){
   .tw-petals .pte, .tw-sky i, .tw-mq-track{ animation:none !important; }
+  /* 움직임을 줄일 때는 첫 소식을 세워 두고, 손으로 밀어서 읽는다 */
+  .tw-mq-track{ white-space:nowrap; }
+  .tw-mq-line{ padding-right:0; }
+  .tw-mq-track .tw-mq-line + .tw-mq-line{ display:none; }
+  .tw-mq-window{ overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .tw-mq-window::-webkit-scrollbar{ display:none; }
   .tw-petals .pte{ display:none; }
   .tw-ev-track{ transition:none; }
   .ts-cell.pop{ animation:none; }
