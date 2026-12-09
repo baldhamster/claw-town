@@ -372,7 +372,6 @@
   function renderBgmBtn(){
     var b = $('btnBgm');
     if(!b) return;
-    var on = SND.enabled && SND.bgm;
     b.classList.toggle('off', !SND.bgm);
     b.setAttribute('aria-pressed', SND.bgm ? 'true' : 'false');
     b.setAttribute('aria-label', SND.bgm ? '배경음악 끄기' : '배경음악 켜기');
