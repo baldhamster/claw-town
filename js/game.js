@@ -827,7 +827,10 @@
     var clawSub = document.querySelector('[data-place="clawroom"] .shop-sub');
     if(clawSub){
       var cntCat = function(cat){
-        return MACHINES.filter(function(m){ return m.cat === cat; }).length;
+        var n = MACHINES.filter(function(m){ return m.cat === cat; }).length;
+        /* 푸쉬 뽑기(푸른 바다 친구들 등)도 테마 뽑기라서 같은 대수로 센다 */
+        if(cat === 'theme') n += pushLobbyDefs().length;
+        return n;
       };
       clawSub.innerHTML = '<span class="sub-part">상시 ' + cntCat('always') + ' · 테마 ' + cntCat('theme') +
         ' · 시즌 ' + cntCat('season') + '</span><i class="sub-dot"> · </i>' +
@@ -1074,12 +1077,12 @@
   }
 
   /* =========================================================
-     뽑기방 로비 — 상시 3대 · 테마 4대(크레인 3 + 푸쉬 1) · 시즌 1대
+     뽑기방 로비 — 상시 3대 · 테마 5대(크레인 4 + 푸쉬 1) · 시즌 1대
      ========================================================= */
   /* 테마 뽑기 — 1시간마다 LIVE 2대가 바뀐다.
      기준은 기기 시각·시간대가 아니라 UTC epoch 시간(ms/3600000)이다.
      그래서 어느 폰·어느 나라에서 접속해도 같은 시각에 같은 2대가 열린다.
-     로비에는 이 2대만 보이고, 도감에는 127종 전체가 그대로 남는다. */
+     로비에는 이 2대만 보이고, 도감에는 159종 전체가 그대로 남는다. */
   function themeHourSlot(){ return Math.floor(Date.now() / 3600000); }
   /* 클로타운 시장 계정은 테마 기계를 전부 볼 수 있다 (운영·검수용).
      일반 유저·비로그인은 아래처럼 세계 공통 1시간 2대만 보인다. */
@@ -1087,7 +1090,7 @@
     var acc = window.ClawCloud && window.ClawCloud.account;
     return !!(acc && acc.nickname === '클로타운 시장');
   }
-  /* 테마 기계 풀 — 크레인 테마 3대 + 푸쉬 테마(푸른 바다 친구들 등)를 함께 센다.
+  /* 테마 기계 풀 — 크레인 테마 4대 + 푸쉬 테마(푸른 바다 친구들 등)를 함께 센다.
      푸쉬 뽑기도 테마 뽑기라서 같은 1시간 2대 로테이션에 들어간다. */
   function pushLobbyDefs(){
     var reg = window.ClawPushMachines;
@@ -1603,7 +1606,13 @@
     if(saved && firstDiscovery && window.ClawCloud){
       Collections.machines.forEach(function(group){
         if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
-          window.ClawCloud.postCollection(group.name);
+          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
+          var pushed = window.ClawCloud.pushSave && window.ClawCloud.pushSave();
+          if(pushed && pushed.then){
+            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
+          } else if(window.ClawCloud.postCollection){
+            window.ClawCloud.postCollection(group.name);
+          }
         }
       });
     }

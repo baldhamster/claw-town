@@ -43,7 +43,7 @@
     });
   });
   DATA.MACHINES.forEach(function(m){
-    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id)},m.collection));
+    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || []},m.collection));
   });
   var categories = { animal:'동물', food:'먹거리', color:'색상', story:'이야기' };
   // Unresolved designs stay unpublished until the corresponding released IDs are confirmed.
