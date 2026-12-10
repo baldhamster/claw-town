@@ -1215,6 +1215,12 @@
       if(request !== visitRequest || account !== me) return;
       if(fromRank && rankModal && rankModal.getAttribute('aria-hidden') === 'true') return;
       if(r.ok === false || typeof r.nickname !== 'string'){
+        if(opts.invite){
+          window.ClawTown.game.showScreen('town');
+          var connectionError = /서버에 연결|서버에 연결하지|응답이 비어/.test(r.error || '');
+          toast(connectionError ? r.error : '해당 유저의 마이룸을 찾을 수 없어요');
+          return;
+        }
         toast('지금은 마이룸을 구경할 수 없어요. 잠시 후 다시 시도해 주세요.');
         return;
       }
@@ -1266,16 +1272,19 @@
       renderVisitButton();
     });
   }
+  var ownLikesReady = Promise.resolve(0);
   function renderOwnLikes(){
     var node = document.getElementById('mrOwnLikes');
     if(!node) return;
     var request = ++ownLikesRequest, account = me;
     node.hidden = true;
+    ownLikesReady = Promise.resolve(0);
     if(!account) return;
-    getPublicMyRoom(account.nickname).then(function(r){
+    ownLikesReady = getPublicMyRoom(account.nickname).then(function(r){
       if(request !== ownLikesRequest || me !== account || r.ok === false || r.like_count == null) return;
       node.textContent = '❤️ 내 방이 받은 좋아요 ' + likeCount(r.like_count).toLocaleString('ko-KR') + '개';
       node.hidden = false;
+      return likeCount(r.like_count);
     });
   }
 
@@ -1460,6 +1469,11 @@
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
     startTicker();
+    var invitedRoom = new URLSearchParams(location.search).get('room');
+    if(invitedRoom && invitedRoom.trim()){
+      window.ClawTown.cloud.visitMyRoom(invitedRoom.trim(), {invite:true, returnScreen:'town'});
+      return;
+    }
     /* 첫 진입 환영 로그인 창 — 비로그인 + 이번 접속에 닫은 적 없을 때 1회만 */
     setTimeout(function(){
       if (me || welcomeMode || welcomeClosed()) return;
@@ -1476,8 +1490,9 @@
     return rpc({status:'get_wish_fountain',wish:'make_fountain_wish',claim:'claim_wish_milestones'}[action],params);
   }
 
-  window.ClawCloud = {
+  window.ClawTown.cloud = window.ClawCloud = {
     get account(){ return me; },
+    ownRoomLikes: function(){ return ownLikesReady; },
     getNickname: function(){ return me ? (me.nickname || '') : ''; },
     fountainRequest: fountainRequest,
     isLoggedIn: function(){ return !!me; },
