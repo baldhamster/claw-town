@@ -224,21 +224,6 @@ html[data-theme="dark"] .mail-tab.on{ background:rgba(255,255,255,.12); box-shad
 .mail-primary:disabled{ opacity:.6; cursor:default; transform:none; }
 .mail-primary span[aria-hidden]{ font-size:15px; }
 
-/* ---------- 특수 재화 보관함 ---------- */
-.mail-vault{
-  margin-bottom:12px; padding:11px 13px 12px; border-radius:16px;
-  border:1.5px solid color-mix(in srgb, var(--mp-violet) 34%, var(--mp-line));
-  background:
-    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--mp-violet) 16%, transparent), transparent 70%),
-    var(--mp-card);
-  box-shadow:var(--mp-shadow-sm);
-}
-.mv-head{ display:flex; align-items:center; gap:7px; margin-bottom:8px; }
-.mv-ico{ width:22px; height:22px; display:grid; place-items:center; }
-.mv-ico svg{ width:22px; height:22px; display:block; }
-.mv-head b{ font-size:12px; font-weight:900; color:var(--mp-ink); letter-spacing:-.01em; }
-.mv-head small{ font-size:9.5px; font-weight:700; color:var(--mp-ink-dim); }
-
 /* ---------- 보상 칩 ---------- */
 .mail-chips{ display:flex; flex-wrap:wrap; gap:6px; }
 .mc{

@@ -80,13 +80,6 @@
       '<path d="M28 21.6v9" stroke="#d9739a" stroke-width="1.3" stroke-dasharray="1.8 1.8"/>' +
       '<circle cx="24" cy="35" r="1.6" fill="#ffb8d2"/></svg>';
   }
-  function vaultIcon(){
-    return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M4 8.2h16v9.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#fff3dc" stroke="#d0a06a" stroke-width="1.6"/>' +
-      '<path d="M4 8.2 6.4 4.6h11.2L20 8.2" fill="#ffe7c6" stroke="#d0a06a" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M10 11.4h4v3h-4z" fill="#ffd7e6" stroke="#d9739a" stroke-width="1.3"/></svg>';
-  }
-
   /* ---------- 날짜 ---------- */
   function mailDate(iso){
     if (!iso) return '';
@@ -170,22 +163,6 @@
     if (!out) return opts && opts.empty ? '<span class="mc mc-none">보상 없이 마음을 전하는 편지</span>' : '';
     return '<div class="mail-chips">' + out + '</div>';
   }
-  function vaultChips(vouchers){
-    var keys = vouchers ? Object.keys(vouchers) : [];
-    if (!keys.length) return '';
-    var inner = keys.map(function(k){
-      var v = vouchers[k] || {};
-      var amt = typeof v === 'number' ? v : Number(v.amount || 0);
-      if (!amt) return '';
-      return '<span class="mc mc-item"><i class="mc-ico" aria-hidden="true">' + esc(v.icon || '🎁') + '</i>' +
-        '<span>' + esc(v.name || k) + '</span><b>×' + num(amt) + '</b></span>';
-    }).join('');
-    if (!inner) return '';
-    return '<div class="mail-vault">' +
-      '<div class="mv-head"><span class="mv-ico" aria-hidden="true">' + vaultIcon() + '</span>' +
-      '<b>내 특수 재화</b><small>우편으로 받은 선물이에요</small></div>' +
-      '<div class="mail-chips">' + inner + '</div></div>';
-  }
 
   /* ---------- 머리 · 탭 ---------- */
   function head(){
@@ -250,7 +227,8 @@
         '</div>';
     }
 
-    var html = vaultChips(M.vouchers);
+    /* 내 특수 재화는 '내 정보' 모달로 옮겼다 — 우편함은 편지와 보상 수령만 */
+    var html = '';
     if (M.pending) {
       html += '<div class="mail-sum">' +
         '<span class="ms-ico" aria-hidden="true">🎁</span>' +
@@ -543,11 +521,20 @@
     if (typeof r.pending === 'number') M.pending = r.pending;
     if (typeof r.badge === 'number') M.badge = r.badge;
     else M.badge = M.unread + M.pending;
-    if (r.vouchers && typeof r.vouchers === 'object') M.vouchers = r.vouchers;
+    if (r.vouchers && typeof r.vouchers === 'object') setVouchers(r.vouchers);
     if (r.admin !== undefined) M.admin = r.admin;
     M.loaded = true;
     M.error = '';
     return true;
+  }
+  /* 우편함이 받은 최신 특수 재화 — 게임 세이브와 같은 값을 보게 맞춰 둔다.
+     그래야 수령 직후 '내 정보'를 열어도 바로 최신으로 보인다. */
+  function setVouchers(v){
+    M.vouchers = v;
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      if (g && g.state) g.state.vouchers = v;
+    } catch (e) {}
   }
   function updateBadge(){
     var btn = $('btnMail'), badge = $('mailBadge');

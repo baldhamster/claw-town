@@ -692,6 +692,62 @@
     });
   }
 
+  /* ---------- 내 특수 재화 (우편으로 받은 가구 교환권 등) ----------
+     값은 이 기기의 게임 세이브(game.state.vouchers)가 최신이다.
+     우편함에서 받은 직후에도 바로 반영되도록 매번 새로 읽는다. */
+  function myVouchers(){
+    var src = null;
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      var st = (g && g.state) || {};
+      if (st.vouchers && typeof st.vouchers === 'object') src = st.vouchers;
+      if (!src) {
+        var saved = Store.get('profile', null) || {};
+        if (saved.vouchers && typeof saved.vouchers === 'object') src = saved.vouchers;
+      }
+    } catch (e) { src = null; }
+    var list = [];
+    Object.keys(src || {}).forEach(function(k){
+      var v = src[k];
+      var amt = typeof v === 'number' ? v : Number((v && v.amount) || 0);
+      if (!(amt > 0)) return;
+      list.push({
+        key: k,
+        name: String((v && v.name) || k),
+        icon: String((v && v.icon) || '🎁'),
+        amount: amt
+      });
+    });
+    return list;
+  }
+  function vaultArt(){
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4 8.2h16v9.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#fff3dc" stroke="#c9a2d8" stroke-width="1.6"/>' +
+      '<path d="M4 8.2 6.4 4.6h11.2L20 8.2" fill="#ffe7f2" stroke="#c9a2d8" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M10 11.4h4v3h-4z" fill="#ffd7ea" stroke="#d9739a" stroke-width="1.3"/>' +
+      '<circle cx="18.4" cy="5.2" r="1.5" fill="#ffe9a8"/></svg>';
+  }
+  function voucherCard(){
+    var list = myVouchers();
+    var html = '<section class="cv-vault" aria-label="내 특수 재화">' +
+      '<div class="cv-head"><span class="cv-ico" aria-hidden="true">' + vaultArt() + '</span>' +
+        '<span class="cv-title"><b>내 특수 재화</b><small>우편으로 받은 선물이에요</small></span></div>';
+    if (!list.length) {
+      html += '<div class="cv-empty"><span class="cv-empty-ico" aria-hidden="true">🎁</span>' +
+        '<span class="cv-empty-txt"><b>아직 받은 특수 재화가 없어요</b>' +
+        '<small>우편함에서 선물을 받으면 여기에 모여요</small></span></div>';
+    } else {
+      html += '<ul class="cv-grid' + (list.length === 1 ? ' solo' : '') + '">' + list.map(function(it){
+        return '<li class="cv-item">' +
+          '<span class="cv-badge" aria-hidden="true">' + esc(it.icon) + '</span>' +
+          '<span class="cv-name">' + esc(it.name) + '</span>' +
+          '<b class="cv-amt">×' + it.amount.toLocaleString('ko-KR') + '</b>' +
+          '</li>';
+      }).join('') + '</ul>';
+    }
+    return html + '</section>';
+  }
+
   function renderProfile(tab){
     currentTab = tab || 'info';
     var t = me.title_id ? titleById(me.title_id) : null;
@@ -721,6 +777,7 @@
           '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
           '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
         '</div>' +
+        voucherCard() +
         '<div class="cloud-rows">' +
           '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
           '<button type="button" class="cloud-row" data-sub="pw"><span>비밀번호 변경</span><i>›</i></button>' +
