@@ -399,7 +399,7 @@
   function referralCard(){
     return '<section id="referralGift" class="referral-gift">' +
       '<h3>🎁 추천인 선물</h3><p>친구가 내 닉네임으로 가입하면 둘 다 우편함으로 보너스 선물을 받아요!</p>' +
-      '<p>한 사람당 200코인 · 가구 교환권 1장</p>' +
+      '<p>추천인과 친구 모두 150코인 · 우편함으로 도착해요</p>' +
       '<button type="button" class="cloud-ghost" id="copyReferral">추천 초대 링크 복사</button>' +
       (me.referrer_nickname ? '<p>추천인: ' + esc(me.referrer_nickname) + ' (선물 지급 완료)</p>' :
         '<form class="cloud-form" id="referralClaim"><label>추천인 닉네임 입력<input name="referrer" required maxlength="10" autocomplete="off" value="' +
@@ -795,7 +795,7 @@
         '<label>복구코드 (4자리)<input name="rc" type="text" maxlength="4" autocomplete="off" placeholder="영문·숫자 4자리" class="rc-input"></label>' +
         '<p class="cloud-warn">⚠️ 복구코드를 잊어버리면 비밀번호를 절대 찾을 수 없으니 꼭 기억해 두세요!</p>' +
         '<label>추천인 닉네임 (선택)<input name="referrer" type="text" maxlength="10" autocomplete="off" value="' + esc(referralCandidate) + '"></label>' +
-        '<p class="cloud-note">추천인을 등록하면 두 사람 모두 200코인과 가구 교환권 1장을 우편으로 받아요.</p>' +
+        '<p class="cloud-note">추천인을 등록하면 두 사람 모두 150코인을 우편으로 받아요.</p>' +
         '<p class="cloud-note">지금 이 기기의 코인·도감·마이룸이 그대로 계정에 저장돼요.</p>' +
         '<div class="cloud-err" id="cloudErr" role="alert"></div>' +
         '<button class="cloud-submit" type="submit">회원가입</button>' +
