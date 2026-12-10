@@ -104,6 +104,9 @@
     vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
+  /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.
+     (S 는 loadProfile 이 곧바로 덮어쓰므로 그 전에 떠 둔다) */
+  var DEFAULT_PROFILE = JSON.stringify(S);
   (function loadProfile(){
     var p = Store.get('profile', null);
     if(p && typeof p === 'object'){
@@ -4376,6 +4379,26 @@
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
+    /* 로그아웃 — 이 기기에 남은 계정 세이브를 버리고 게스트 기본값으로 되돌린다.
+       · 메모리 사본(S)만 되돌리고 저장소에는 쓰지 않는다. 저장소의 계정 세이브는
+         cloud 쪽(logout)이 지우므로, '한 번도 놀지 않은 새 기기'와 같은 상태가 된다.
+       · 소리·테마는 계정이 아니라 기기 설정이라 그대로 남긴다.
+       (이걸 하지 않으면 로그아웃 뒤 메모리에 남은 이전 계정의 코인이 다음 저장에 실린다) */
+    resetToGuest: function(){
+      var prefs = { mute: S.mute === true, bgm: S.bgm !== false, theme: S.theme === 'dark' ? 'dark' : 'light' };
+      var k;
+      for(k in S) if(Object.prototype.hasOwnProperty.call(S, k)) delete S[k];
+      Object.assign(S, JSON.parse(DEFAULT_PROFILE));
+      S.mute = prefs.mute; S.bgm = prefs.bgm; S.theme = prefs.theme;
+      S.lastCoin = Date.now();
+      applyTheme(S.theme);
+      updateWallet();
+      updateCollectionBadges();
+      renderRoomChrome();
+      loadMachine();
+      if(currentScreen === 'room') renderBanner(false);
+      return true;
+    },
     /* 클라우드 세이브를 이 기기에 적용한 뒤 — 메모리 사본(S)을 저장소에서 다시 읽는다.
        다시 읽지 않으면 다음 saveProfile() 이 복원한 진행도를 옛(새 기기의 초기) 진행도로 되돌린다. */
     reloadFromStore: function(){

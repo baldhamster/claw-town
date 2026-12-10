@@ -12,6 +12,13 @@
   var Store = window.ClawTown.storage;
   var CFG = window.CLAW_SUPABASE || {};
   var ACC_KEY = 'account';
+  /* 이 기기의 profile·myroom 이 **누구의** 세이브인지 적어 두는 표식(계정 id).
+     로그아웃을 거치지 않은 예외 경로로 다른 계정의 세이브가 남아 있어도,
+     그 세이브가 새로 로그인한 계정으로 병합(Math.max 포함)되지 않게 하는 가드의 근거다. */
+  var OWNER_KEY = 'saveOwner';
+  /* 계정에 종속된 로컬 저장 키 — 로그아웃하면 함께 비운다 */
+  var ACCOUNT_KEYS = ['profile', 'myroom'];
+  var ACCOUNT_PREFIXES = ['pit:', 'refill:'];   /* 기계별 진행 중인 판·리필 시각 */
   var sb = null;
   try {
     if (window.supabase && CFG.url && CFG.anonKey) {
@@ -152,6 +159,37 @@
   }
   function saveAcc(){ Store.set(ACC_KEY, me); }
 
+  /* ---------- 이 기기 세이브의 주인 ---------- */
+  function localOwner(){
+    try {
+      var v = Store.get(OWNER_KEY, '');
+      return typeof v === 'string' ? v : '';
+    } catch (e) { return ''; }
+  }
+  function setLocalOwner(id){
+    try { if (id) Store.set(OWNER_KEY, String(id)); else Store.del(OWNER_KEY); } catch (e) {}
+  }
+  /* 계정에 종속된 로컬 저장을 전부 비운다 (기기 설정 firstVisit 등은 그대로) */
+  function dropLocalSave(accountId){
+    ACCOUNT_KEYS.forEach(function(k){ Store.del(k); });
+    ACCOUNT_PREFIXES.forEach(function(p){
+      Store.keys(p).forEach(function(k){ Store.del(p + k); });
+    });
+    if (accountId) Store.del('referrer:' + accountId);   /* 서버에서 다시 받아 오는 값 */
+    setLocalOwner('');
+  }
+  /* 이 기기를 '한 번도 놀지 않은 새 기기'처럼 되돌린다 — 저장소와 메모리 사본 둘 다.
+     로그아웃과, 다른 계정 세이브가 남은 기기로 로그인할 때 쓴다. */
+  function resetDeviceSave(accountId){
+    dropLocalSave(accountId);
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      if (g && g.resetToGuest) g.resetToGuest();
+      else reseedModules();
+    } catch (e) { reseedModules(); }
+    try { if (window.MyRoom && window.MyRoom.reloadFromStore) window.MyRoom.reloadFromStore(); } catch (e) {}
+  }
+
   /* ---------- 저장 스냅숏 / 동기화 ---------- */
   var saveTimer = null;
 
@@ -177,6 +215,8 @@
   }
   /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다 */
   if (me) markSynced();
+  /* 이 표식이 없던 시절에 저장된 기기도, 계정이 남아 있으면 그 계정 것으로 본다 */
+  if (me) setLocalOwner(me.id);
 
   function snapshot(){
     var gameSnapshot = Store.get('profile', null) || {};
@@ -190,6 +230,9 @@
     if (!me) return Promise.resolve();
     /* 아직 이 계정의 서버 상태를 이 기기에 적용하지 않았다면 올리지 않는다 */
     if (!saveAllowed()) return Promise.resolve({ ok:false, skipped:'waiting-restore' });
+    /* 이 기기에 세이브 자체가 없으면(로그아웃 직후 등) 빈 지갑을 올리지 않는다 */
+    var local = Store.get('profile', null);
+    if (!local || typeof local !== 'object') return Promise.resolve({ ok:false, skipped:'no-local-save' });
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     var account = me;
     var st = snapshot();
@@ -282,6 +325,20 @@
     origSet('profile', Object.assign({}, local, { coins: coins, tickets: tickets }));
     return true;
   }
+  /* 아직 아무것도 하지 않은 기기 세이브인지 — 시작 코인·티켓 0 그대로이고 도감 기록이 없다.
+     이런 세이브에는 지킬 진행도가 없으므로 지갑을 계정 값과 견주지 않고(병합하지 않고) 계정 값만 쓴다.
+     (로그아웃 직후나 새 기기의 '빈 상태'가 다른 계정 지갑에 시작 코인 20개를 얹지 않게) */
+  function pristineGuestSave(game){
+    if (!game || typeof game !== 'object') return true;
+    var start = Number(window.CLAW_DATA && window.CLAW_DATA.START_COINS);
+    if (!isFinite(start)) start = 20;
+    if (walletNum(game.coins) !== start) return false;
+    if (walletNum(game.tickets) !== 0) return false;
+    var got = game.got || {}, found = game.found || {}, k;
+    for (k in got) if (walletNum(got[k]) > 0) return false;
+    for (k in found) if (found[k]) return false;
+    return true;
+  }
   /* 계정의 마이룸에 '직접 꾸민 흔적'이 있는지 — 기본 자취방(starter_room)·우편 한정 가구만 있으면 없는 것으로 본다.
      도감이 0이어도 방을 꾸며 둔 계정이라면 이 기기의 빈 방으로 덮어쓰지 않기 위한 판정. */
   function roomHasContent(mr){
@@ -327,18 +384,23 @@
   }
   /* 계정 상태를 이 기기에 적용한다. 지갑(코인·티켓)은 기기 값과 계정 값 중 큰 쪽을 남긴다.
      applied    : 적용했는지
-     walletUp   : 기기 쪽이 더 커서 계정보다 올라간 지갑이 있는지 (바로 서버에 올릴 때) */
-  function applyCloudState(state, cloud){
+     walletUp   : 이 기기 사본이 더 커서 계정보다 올라간 지갑이 있는지 (바로 서버에 올릴 때)
+     opts.foreignOwner : 이 기기 세이브가 **다른 계정** 것이다 → 지갑 병합·끌어올리기를 전부 건너뛰고
+                         계정 값만 쓴다. (남은 이전 계정의 코인·티켓이 새 계정을 덮어쓰는 사고 차단) */
+  function applyCloudState(state, cloud, opts){
     var applied = false, walletUp = false;
+    var trustLocal = !(opts && opts.foreignOwner);
     if (!state || typeof state !== 'object') return { applied:false, walletUp:false };
     if (state.game && typeof state.game === 'object' && Object.keys(state.game).length) {
-      var prev = Store.get('profile',null) || {};
+      var prev = trustLocal ? (Store.get('profile',null) || {}) : {};
       var guest = prev.wishGuest;
       var game = Object.assign({},state.game,{wishGuest:guest || null});
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
-      game.coins = Math.max(walletNum(prev.coins), cloudCoins);
-      game.tickets = Math.max(walletNum(prev.tickets), cloudTickets);
+      /* 이 기기 세이브가 이 계정 것이고, 지킬 진행도가 있을 때만 지갑을 견준다 */
+      var keepLocal = trustLocal && !pristineGuestSave(prev);
+      game.coins = keepLocal ? Math.max(walletNum(prev.coins), cloudCoins) : cloudCoins;
+      game.tickets = keepLocal ? Math.max(walletNum(prev.tickets), cloudTickets) : cloudTickets;
       walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
       if(me && game.wishFountain) game.wishOwner=me.id;
       origSet('profile', game); applied = true;
@@ -435,6 +497,7 @@
       restoreReferrer(me, r.player);
       saveAcc();
       markSynced();          /* 이 기기 상태를 그대로 올려 만든 계정이다 */
+      setLocalOwner(me.id);  /* 이 기기 세이브는 이제 이 계정 것이다 */
       emit();
       return { ok:true, player: r.player };
     });
@@ -442,6 +505,7 @@
 
   function login(nick, pw){
     var prev = me;
+    var ownerBefore = localOwner();   /* 새 계정으로 바꾸기 전, 이 기기 세이브의 주인 */
     markUnsynced();          /* 복원 전에는 자동 저장 금지 + 대기 중이던 저장 취소 */
     return rpc('login_player', {
       p_nickname: nick, p_password: pw, p_user_agent: navigator.userAgent
@@ -457,8 +521,13 @@
       };
       restoreReferrer(me, r.player);
       saveAcc();
+      /* 이 기기 세이브가 **다른 계정**의 것인가 — 로그아웃을 거치지 않은 예외 경로까지 막는다.
+         그렇다면 이 기기의 코인·티켓·도감·마이룸·기계 판을 전부 버리고 계정 값만 불러온다. */
+      var foreign = !!(ownerBefore && ownerBefore !== me.id);
+      if (foreign) resetDeviceSave();
+      setLocalOwner(me.id);
       var state = (r.player && r.player.state) || {};
-      var localGame = Store.get('profile', null) || {};
+      var localGame = foreign ? {} : (Store.get('profile', null) || {});
       var cloudDolls = countDolls(state.game);
       var localDolls = countDolls(localGame);
       var wallet = cloudWallet(r.player, state);   /* 계정이 가진 코인·티켓 */
@@ -482,7 +551,7 @@
         emit();
         return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
       }
-      var res = applyCloudState(state, wallet);
+      var res = applyCloudState(state, wallet, { foreignOwner: foreign });
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
       emit();
       /* 기기 쪽 코인·티켓이 계정보다 많아 합쳐 올렸다면 서버에도 바로 반영한다 */
@@ -500,6 +569,10 @@
     markUnsynced();
     me = null;
     Store.del(ACC_KEY);
+    /* ★ 이 기기에 남은 계정 세이브를 비우고 메모리 사본까지 게스트 기본값으로 되돌린다.
+       이렇게 하지 않으면 로그아웃 뒤에도 이전 계정의 코인·티켓·도감·마이룸이 이 기기에 남아,
+       다음에 다른 계정으로 로그인할 때 병합(Math.max)되어 그 계정을 덮어쓴다. */
+    resetDeviceSave(id);
     emit();
     if (id && tok) rpc('logout_player', { p_player_id:id, p_secret:tok });
   }
@@ -1091,8 +1164,8 @@
     var lo = body.querySelector('[data-act="logout"]');
     if (lo) lo.addEventListener('click', function(){
       logout();
-      toast('로그아웃했어요 · 이 기기 기록은 그대로예요');
-      renderAuth('login', '로그아웃했어요. 이 기기의 게임 기록은 그대로 남아 있어요.');
+      toast('로그아웃했어요 · 이 기기의 게임 기록은 비웠어요');
+      renderAuth('login', '로그아웃했어요. 이 기기의 게임 기록은 지웠고, 다시 로그인하면 계정에 저장된 기록을 불러와요.');
     });
     var nickBtn = body.querySelector('[data-sub="nick"]');
     if (nickBtn) nickBtn.addEventListener('click', function(){ renderNickChange(); });
