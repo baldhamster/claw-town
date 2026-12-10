@@ -101,6 +101,7 @@
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
+    vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   (function loadProfile(){
@@ -117,6 +118,7 @@
     }
     if(!S.pushMachines || typeof S.pushMachines !== 'object') S.pushMachines = {};
     else S.pushMachines = Object.assign({}, S.pushMachines);
+    if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
     S.collectionClaims = Object.assign({}, S.collectionClaims);
     S.collectionCompleted = Object.assign({}, S.collectionCompleted);
     if(!S.lastCoin) S.lastCoin = Date.now();

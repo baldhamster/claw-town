@@ -444,7 +444,49 @@ html[data-theme="dark"] .mr-act.primary{
 .mr-item-badge.lock{ background:rgba(80,60,60,.5); color:#fff; border-color:transparent; }
 .mr-item-name{ font-size:11.5px; font-weight:800; letter-spacing:-.02em; line-height:1.25; }
 .mr-item-price{ font-size:10.5px; font-weight:800; color:var(--mr-dim); }
-.mr-pick-actions{ margin-top:2px; }
+.mr-pick-actions{ margin-top:2px; display:flex; flex-direction:column; gap:8px; }
+/* 우편으로 받은 가구 교환권으로 바꾸기 — 구매 버튼 아래 파스텔 보라 */
+.mr-btn-voucher{
+  width:100%; display:flex; align-items:center; gap:9px; text-align:left;
+  padding:10px 13px; border-radius:16px; cursor:pointer; font-family:inherit;
+  border:1.5px solid color-mix(in srgb, #8a63e0 42%, var(--mr-line));
+  background:linear-gradient(150deg, color-mix(in srgb, #8a63e0 15%, var(--mr-card)), var(--mr-card));
+  color:var(--mr-ink); box-shadow:0 6px 16px rgba(122,84,196,.16);
+  transition:transform .14s, box-shadow .14s, border-color .14s;
+}
+.mr-btn-voucher:hover{ transform:translateY(-2px); border-color:#8a63e0; box-shadow:0 10px 20px rgba(122,84,196,.24); }
+.mr-btn-voucher:active{ transform:scale(.98); }
+.mr-btn-voucher .mvc-ico{
+  flex:0 0 auto; width:30px; height:30px; display:grid; place-items:center;
+  border-radius:10px; font-size:16px; line-height:1;
+  background:rgba(255,255,255,.68); border:1px solid rgba(140,100,220,.22);
+}
+html[data-theme="dark"] .mr-btn-voucher .mvc-ico{ background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.14); }
+.mr-btn-voucher .mvc-txt{
+  display:flex; flex-direction:column; gap:1px; min-width:0;
+  font-size:13.5px; font-weight:900; letter-spacing:-.01em; line-height:1.25;
+}
+.mr-btn-voucher .mvc-txt small{ font-size:10px; font-weight:800; letter-spacing:0; color:var(--mr-dim); }
+
+/* 가구 교환권 확인 모달 */
+.mr-vconf{ text-align:center; padding:6px 2px 2px; }
+.mr-vconf .vc-art{ font-size:40px; line-height:1; }
+.mr-vconf h2{ font-size:17px; margin:10px 0 6px; letter-spacing:-.02em; }
+.mr-vconf p{ font-size:12.5px; line-height:1.6; color:var(--ink); margin:0 0 14px; }
+.mr-vconf p small{ display:block; margin-top:4px; font-size:11px; font-weight:800; color:var(--dim); }
+.mr-vconf .vc-actions{ display:flex; gap:8px; }
+.mr-vconf .vc-actions button{
+  flex:1; padding:12px; border-radius:14px; cursor:pointer; font-family:inherit;
+  font-size:14px; font-weight:900; letter-spacing:-.01em;
+}
+.mr-vconf .vc-cancel{
+  border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+}
+.mr-vconf .vc-ok{
+  border:0; color:#fff; background:linear-gradient(150deg,#a98cf0,#8a63e0 60%,#7a4fd0);
+  box-shadow:0 10px 22px rgba(122,84,196,.3);
+}
+.mr-vconf .vc-ok:active{ transform:scale(.98); }
 .mr-btn-primary, .mr-btn-buy{
   width:100%; padding:13px; border-radius:16px; cursor:pointer; border:0;
   font-size:14.5px; font-weight:900; letter-spacing:-.02em; color:#fff;

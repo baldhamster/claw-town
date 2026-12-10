@@ -110,6 +110,7 @@
     themePreview: null,    /* 테마 전체 미리보기 중인 테마 id */
     plushTab: 'manage',
     target: { display: null, index: -1 },
+    voucherItem: null,     /* 교환 확인 중인 가구 id */
     busy: false
   };
 
@@ -162,6 +163,35 @@
     return [];
   }
   function coins(){ return game().coins(); }
+
+  /* 우편으로 받은 가구 교환권 수량 (없으면 0) */
+  function voucherCount(){
+    try{
+      var g = game();
+      var box = (g && g.state && g.state.vouchers) || {};
+      var v = box.furniture_voucher;
+      if(v == null){
+        var saved = Store.get('profile', null) || {};
+        v = (saved.vouchers || {}).furniture_voucher;
+      }
+      var n = (typeof v === 'number') ? v : Number((v && v.amount) || 0);
+      return n > 0 ? Math.floor(n) : 0;
+    }catch(e){ return 0; }
+  }
+  /* 비로그인(게스트) 교환 — 이 기기 세이브에서만 1장 차감 */
+  function spendLocalVoucher(){
+    try{
+      var g = game(), vs = g.state.vouchers;
+      var v = vs && vs.furniture_voucher;
+      if(v == null) return;
+      var n = (typeof v === 'number' ? v : Number(v.amount || 0)) - 1;
+      if(n > 0){
+        if(typeof v === 'number') vs.furniture_voucher = n; else v.amount = n;
+      } else {
+        delete vs.furniture_voucher;
+      }
+    }catch(e){}
+  }
 
   function itemHeightPct(it){
     var w = it.w || 1, h = it.h || 1;
@@ -571,6 +601,7 @@
     var owned = sel ? ownsItem(sel) : false;
     var enough = sel ? coins() >= (sel.price || 0) : false;
     var closed = sel ? seasonClosedFor(sel) : false;
+    var vcount = voucherCount();
 
     var filters = [
       { id:'all', name:'전체' }, { id:'owned', name:'보유' },
@@ -617,10 +648,16 @@
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 분수 보상</button>'
-          : '<button class="mr-btn-buy" type="button" data-mr="buy"' +
-              (!sel || !enough || closed ? ' disabled' : '') + '>' +
-              (closed ? '시즌 한정 · 지금은 구매할 수 없어요'
-                      : (sel ? '구매하기 · 🪙 ' + fmt(sel.price || 0) : '가구를 골라 주세요')) + '</button>') +
+          : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
+          : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
+          : '<button class="mr-btn-buy" type="button" data-mr="buy"' + (!enough ? ' disabled' : '') + '>' +
+              '구매하기 · 🪙 ' + fmt(sel.price || 0) + '</button>' +
+            (vcount > 0
+              ? '<button class="mr-btn-voucher" type="button" data-mr="voucher">' +
+                  '<span class="mvc-ico" aria-hidden="true">🎟️</span>' +
+                  '<span class="mvc-txt">가구 교환권 1장으로 교환<small>보유 ' + vcount + '장 · 우편으로 받은 선물</small></span>' +
+                '</button>'
+              : '')) +
       '</div>'
     ;
   }
@@ -788,6 +825,89 @@
     renderInterior();
   }
 
+  /* ---------- 가구 교환권 (우편 보상) — 1장으로 미보유 가구 1개 ----------
+     · 로그인 상태면 서버 RPC(use_furniture_voucher)가 교환권 차감·소유 기록을
+       원자적으로 처리한다. 로그인 전(게스트)에는 같은 규칙으로 이 기기에서만. */
+  function exchangeVoucher(it){
+    if(!it || UI.busy) return;
+    if(ownsItem(it)){ applyItem(it); return; }
+    if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
+    if(seasonClosedFor(it)){
+      toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 바꿀 수 없어요');
+      return;
+    }
+    if(voucherCount() < 1){
+      toast('🎟️ 가구 교환권이 없어요 · 우편함의 선물에서 받을 수 있어요');
+      return;
+    }
+    openVoucherConfirm(it);
+  }
+
+  function openVoucherConfirm(it){
+    if(!game().openModal) { doExchange(it); return; }
+    game().openModal(
+      '<div class="mr-vconf">' +
+        '<div class="vc-art" aria-hidden="true">🎟️</div>' +
+        '<h2>가구 교환권 1장으로 바꿀까요?</h2>' +
+        '<p>「' + esc(it.name) + '」을(를) 내 방에 받아요.<br>' +
+          '<small>보유한 교환권 ' + voucherCount() + '장 → ' + Math.max(0, voucherCount() - 1) + '장</small></p>' +
+        '<div class="vc-actions">' +
+          '<button class="vc-cancel" type="button" data-mr="voucher-no">취소</button>' +
+          '<button class="vc-ok" type="button" data-mr="voucher-yes">교환하기</button>' +
+        '</div>' +
+      '</div>');
+    UI.voucherItem = it.id;
+  }
+
+  function doExchange(it){
+    if(!it || UI.busy) return;
+    if(voucherCount() < 1){ toast('🎟️ 가구 교환권이 없어요'); return; }
+    UI.busy = true;
+
+    var finish = function(vouchers, owned){
+      UI.busy = false;
+      try{
+        var g = game();
+        if(vouchers && typeof vouchers === 'object') g.state.vouchers = vouchers;
+        if(owned && typeof owned === 'object') S.owned = Object.assign({}, S.owned, owned);
+      }catch(e){}
+      S.owned[it.id] = true;
+      S.layout[it.slot] = it.id;
+      if(D.slotById(it.slot).plush) fitPlush(it.slot);
+      save();
+      game().sfx && game().sfx('win');
+      toast('🎟️ 가구 교환권 1장으로 「' + it.name + '」을(를) 받았어요');
+      resetPreview();
+      renderInterior();
+      /* 상단바·내 정보의 특수 재화 수량까지 바로 맞춘다 */
+      if(game().refreshWallet) game().refreshWallet();
+      if(window.ClawCloud && window.ClawCloud.emit) window.ClawCloud.emit();
+    };
+
+    var acc = window.ClawCloud && window.ClawCloud.account;
+    if(acc && acc.id && acc.token && window.ClawCloud.rpc){
+      window.ClawCloud.rpc('use_furniture_voucher', {
+        p_player_id: acc.id, p_secret: acc.token, p_item_id: it.id
+      }).then(function(r){
+        if(!r || r.ok === false){
+          UI.busy = false;
+          toast('⚠️ ' + ((r && r.error) || '교환하지 못했어요 · 잠시 후 다시 시도해 주세요'));
+          return;
+        }
+        if(r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
+        finish(r.vouchers, r.owned);
+      }).catch(function(){
+        UI.busy = false;
+        toast('연결을 확인한 뒤 다시 시도해 주세요');
+      });
+      return;
+    }
+
+    /* 로그인 전 — 이 기기에서만 같은 규칙으로 */
+    spendLocalVoucher();
+    finish(null, null);
+  }
+
   function applyTheme(themeId){
     var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
     var ownItems = items.filter(function(it){ return S.owned[it.id]; });
@@ -953,6 +1073,14 @@
       if(act === 'pick'){ UI.pickerSel = t.getAttribute('data-v'); renderInterior(); return; }
       if(act === 'apply'){ applyItem(D.itemById(UI.pickerSel)); return; }
       if(act === 'buy'){ buyItem(D.itemById(UI.pickerSel)); return; }
+      if(act === 'voucher'){ exchangeVoucher(D.itemById(UI.pickerSel)); return; }
+      if(act === 'voucher-no'){ if(game().closeModal) game().closeModal(); return; }
+      if(act === 'voucher-yes'){
+        var vItem = D.itemById(UI.voucherItem);
+        if(game().closeModal) game().closeModal();
+        doExchange(vItem);
+        return;
+      }
       if(act === 'theme-apply'){ applyTheme(t.getAttribute('data-v')); return; }
       if(act === 'theme-buy'){ buyTheme(t.getAttribute('data-v')); return; }
       if(act === 'theme-preview'){ previewTheme(t.getAttribute('data-v')); return; }
