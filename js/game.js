@@ -160,9 +160,9 @@
     var saved = Store.get('profile', null) || {};
     Object.assign(S.collectionCompleted, saved.collectionCompleted || {});
     Object.keys(saved.collectionClaims || {}).forEach(function(id){
-      if(S.collectionClaims[id]) return;
+      if(Object.prototype.hasOwnProperty.call(S.collectionClaims,id)) return;
       var coins = saved.collectionClaims[id];
-      if(!Number.isSafeInteger(coins) || coins <= 0) return;
+      if(!Number.isSafeInteger(coins) || coins < 0) return;
       S.collectionClaims[id] = coins;
       creditCollectionCoins(coins);
     });
@@ -1594,10 +1594,19 @@
     recordPullResult(true);
     SND.play(winSfx(def));       /* 일반 두 음 / 희귀 종소리 / 시크릿 팡파르 */
     var had = S.got[def.id] || 0;
+    var firstDiscovery = !foundOf(def.id);
     S.got[def.id] = had + 1;
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
-    saveProfile(); savePit(); updateWallet();
+    var saved = saveProfile();
+    savePit(); updateWallet();
+    if(saved && firstDiscovery && window.ClawCloud){
+      Collections.machines.forEach(function(group){
+        if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
+          window.ClawCloud.postCollection(group.name);
+        }
+      });
+    }
     /* ★★★ 이상은 실시간 전광판으로 (로그인 + 닉네임이 있을 때만 서버가 받아 준다) */
     if(def.stars >= 3 && window.ClawCloud){
       try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}
@@ -2831,7 +2840,7 @@
     function collect(){
       reconcileCollectionClaims();
       var result = Collections.claim(S,'all',id);
-      if(!result.coins){
+      if(!Object.keys(result.claims).length){
         updateWallet();
         if(currentScreen === 'dex') renderDex();
         if(onClaim) onClaim();
@@ -2849,7 +2858,10 @@
       if(currentScreen === 'dex') renderDex();
       if(onClaim) onClaim();
       SND.play('win');
-      toast('수집 보상 · +' + result.coins.toLocaleString('ko-KR') + ' 코인!');
+      var titles = Collections.machines.filter(function(g){ return g.claimTitle && g.id in result.claims; });
+      var rewards = titles.map(function(g){return '칭호 「'+g.title+'」';});
+      if(result.coins) rewards.push('+'+result.coins.toLocaleString('ko-KR')+' 코인');
+      toast('수집 보상 · '+rewards.join(' · '));
     }
     var task = navigator.locks
       ? navigator.locks.request('claw-town-collection-claims',collect)
@@ -2886,7 +2898,7 @@
   }
   function collectionFooter(group,pr,onClaim){
     var footer = el('div','collection-card-footer');
-    footer.appendChild(el('b','collection-coins',group.coins.toLocaleString('ko-KR')+' 코인'));
+    if(group.coins) footer.appendChild(el('b','collection-coins',group.coins.toLocaleString('ko-KR')+' 코인'));
     footer.appendChild(collectionButton(pr.claimed ? '수령 완료' : pr.ready ? '보상 받기' : '수집 진행 중',
       function(){ collectReward(group.id,onClaim); },pr.ready));
     return footer;
@@ -2953,6 +2965,7 @@
       body.appendChild(row);
     }
     body.appendChild(collectionProgress(group,pr));
+    if(group.intro) body.appendChild(el('small','',group.intro));
     card.appendChild(body);
     if(group.machine){
       var award = el('div','collection-machine-art');
