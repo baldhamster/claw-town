@@ -4313,9 +4313,13 @@
       if(currentScreen === 'room') renderBanner(false);
     }, ROT_MS);
     /* 도감·방문 기록 */
+    var invitedRoom = '';
+    try { invitedRoom = new URLSearchParams(location.search).get('room') || ''; } catch(e){}
     if(!Store.get('firstVisit', 0)){
       Store.set('firstVisit', Date.now());
-      setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 ' + DOLLS.length + '종을 모아 보세요'); }, 700);
+      /* 초대 링크(?room=)로 들어온 첫 방문은 마이룸부터 보여 준다 —
+         환영 토스트가 '없는 유저' 안내 토스트를 덮어쓰지 않도록 띄우지 않는다 */
+      if(!invitedRoom) setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 ' + DOLLS.length + '종을 모아 보세요'); }, 700);
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);

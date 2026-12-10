@@ -1206,11 +1206,22 @@
     btn.setAttribute('aria-pressed',String(visit.liked));
     btn.disabled = mine || visit.pending;
   }
+  /* 초대 링크(?room=)로 들어온 뒤에는 주소창에서 초대 값을 지운다 —
+     새로고침·돌아가기에서 같은 초대 방으로 다시 끌려가지 않도록 */
+  function clearInviteParam(){
+    try{
+      var u = new URL(location.href);
+      if(!u.searchParams.has('room')) return;
+      u.searchParams.delete('room');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+    }catch(e){}
+  }
   function showRoom(nickname, opts){
     opts = opts || {};
     var request = ++visitRequest;
     var account = me;
     var fromRank = !!opts.fromRank;
+    if(opts.invite) clearInviteParam();
     getPublicMyRoom(nickname).then(function(r){
       if(request !== visitRequest || account !== me) return;
       if(fromRank && rankModal && rankModal.getAttribute('aria-hidden') === 'true') return;
@@ -1272,13 +1283,13 @@
       renderVisitButton();
     });
   }
-  var ownLikesReady = Promise.resolve(0);
+  var ownLikesReady = Promise.resolve(null);
   function renderOwnLikes(){
     var node = document.getElementById('mrOwnLikes');
     if(!node) return;
     var request = ++ownLikesRequest, account = me;
     node.hidden = true;
-    ownLikesReady = Promise.resolve(0);
+    ownLikesReady = Promise.resolve(null);   /* 로그인 전에는 좋아요 수를 모른다 — 카드에 '—' 로 표시 */
     if(!account) return;
     ownLikesReady = getPublicMyRoom(account.nickname).then(function(r){
       if(request !== ownLikesRequest || me !== account || r.ok === false || r.like_count == null) return;

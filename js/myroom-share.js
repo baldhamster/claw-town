@@ -39,10 +39,16 @@
       if(url) jobs.push(loadImage(url[1]).then(function(img){ photos.set(layer,img); }));
     });
     stage.querySelectorAll('img').forEach(function(img){ jobs.push(img.decode()); });
+    /* 진열 인형 — 화면의 132px 썸네일 대신 원본 그림으로 다시 그려 카드에서도 또렷하게 */
+    var plushDoll = new Map();
     stage.querySelectorAll('[data-plush]').forEach(function(node){
       var slot = node.dataset.plush.split(':');
-      var doll = game.dollById(MyRoom.state.plush[slot[0]][slot[1]]);
-      if(doll && doll.img) jobs.push(loadImage(doll.img));
+      var id = (MyRoom.state.plush[slot[0]] || [])[slot[1]];
+      var doll = game.dollById(id);
+      var cv = node.querySelector('canvas');
+      if(!doll) return;
+      if(cv) plushDoll.set(cv, doll.id);
+      if(doll.img) jobs.push(loadImage(doll.img));
     });
     await Promise.all(jobs);
     if(!stage.offsetWidth || layers.some(function(layer){ return layer.parentNode !== stage; }))
@@ -92,6 +98,11 @@
         layer.querySelectorAll('img,canvas,.mr-lampglow').forEach(function(node){
           if(node.matches('.mr-lampglow')){ glow(node,false); return; }
           var box=rect(node);
+          if(plushDoll.has(node)){
+            var sharp=game.makeThumb(plushDoll.get(node),512);
+            ctx.drawImage(sharp,box.x,box.y,box.w,box.h);
+            return;
+          }
           if(node.closest('.mr-window')){
             var fit=Math.min(box.w/node.naturalWidth,box.h/node.naturalHeight);
             var w=node.naturalWidth*fit,h=node.naturalHeight*fit;
