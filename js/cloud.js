@@ -254,6 +254,31 @@
     for (var k in got) if (got[k] > 0) n++;
     return n;
   }
+  /* ---------- 코인·티켓 병합 규칙 ----------
+     게스트로 논 기기에서 기존 계정에 로그인하면, 이 기기의 초기값(코인 20·티켓 0)이
+     계정이 모아 둔 코인·티켓을 덮어쓰던 문제가 있었다.
+     지갑(코인·티켓)은 잃지 않는 쪽으로만 합친다 — 계정 값과 기기 값 중 더 큰 값.
+     (서버 coins 컬럼이 정본이고 state.game.coins 는 그 사본이라 둘을 함께 본다) */
+  function walletNum(v){
+    return (typeof v === 'number' && isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  }
+  function cloudWallet(player, state){
+    var g = (state && state.game) || {};
+    return {
+      coins: Math.max(walletNum(player && player.coins), walletNum(g.coins)),
+      tickets: Math.max(walletNum(player && player.tickets), walletNum(g.tickets))
+    };
+  }
+  /* 이 기기 세이브의 코인·티켓을 계정 값과 견줘 더 큰 쪽으로 올린다.
+     올렸으면 true — 부른 쪽이 게임 메모리 사본을 다시 읽어 화면 지갑까지 맞춘다. */
+  function liftLocalWallet(cloud){
+    var local = Store.get('profile', null) || {};
+    var coins = Math.max(walletNum(local.coins), walletNum(cloud && cloud.coins));
+    var tickets = Math.max(walletNum(local.tickets), walletNum(cloud && cloud.tickets));
+    if (coins === walletNum(local.coins) && tickets === walletNum(local.tickets)) return false;
+    origSet('profile', Object.assign({}, local, { coins: coins, tickets: tickets }));
+    return true;
+  }
   /* 계정의 마이룸에 '직접 꾸민 흔적'이 있는지 — 기본 자취방(starter_room)·우편 한정 가구만 있으면 없는 것으로 본다.
      도감이 0이어도 방을 꾸며 둔 계정이라면 이 기기의 빈 방으로 덮어쓰지 않기 위한 판정. */
   function roomHasContent(mr){
@@ -297,12 +322,21 @@
     out.welcome = !!((cloudRoom && cloudRoom.welcome) || (localRoom && localRoom.welcome));
     return out;
   }
-  function applyCloudState(state){
-    var applied = false;
-    if (!state || typeof state !== 'object') return false;
+  /* 계정 상태를 이 기기에 적용한다. 지갑(코인·티켓)은 기기 값과 계정 값 중 큰 쪽을 남긴다.
+     applied    : 적용했는지
+     walletUp   : 기기 쪽이 더 커서 계정보다 올라간 지갑이 있는지 (바로 서버에 올릴 때) */
+  function applyCloudState(state, cloud){
+    var applied = false, walletUp = false;
+    if (!state || typeof state !== 'object') return { applied:false, walletUp:false };
     if (state.game && typeof state.game === 'object' && Object.keys(state.game).length) {
-      var guest = (Store.get('profile',null) || {}).wishGuest;
+      var prev = Store.get('profile',null) || {};
+      var guest = prev.wishGuest;
       var game = Object.assign({},state.game,{wishGuest:guest || null});
+      var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
+      var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
+      game.coins = Math.max(walletNum(prev.coins), cloudCoins);
+      game.tickets = Math.max(walletNum(prev.tickets), cloudTickets);
+      walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
       if(me && game.wishFountain) game.wishOwner=me.id;
       origSet('profile', game); applied = true;
     }
@@ -310,7 +344,7 @@
       origSet('myroom', state.myroom); applied = true;
     }
     if (applied) reseedModules();
-    return applied;
+    return { applied: applied, walletUp: walletUp };
   }
 
   /* ---------- 계정 ---------- */
@@ -357,26 +391,33 @@
       var localGame = Store.get('profile', null) || {};
       var cloudDolls = countDolls(state.game);
       var localDolls = countDolls(localGame);
+      var wallet = cloudWallet(r.player, state);   /* 계정이 가진 코인·티켓 */
       /* 계정에 아무 기록도 없는데(도감 0 · 꾸민 방 없음) 이 기기에 기록이 있으면,
          이 기기 기록을 계정에 올린다. 계정에 꾸며 둔 방이 있으면 그 방을 먼저 복원한다.
-         (도감이 0이어도 방을 꾸민 계정이면 이 기기의 빈 방으로 덮어쓰지 않는다) */
+         (도감이 0이어도 방을 꾸민 계정이면 이 기기의 빈 방으로 덮어쓰지 않는다)
+         올리기 전에 지갑을 계정 값과 견줘 더 큰 쪽으로 맞춘다 — 기기의 20코인이 계정의 500코인을 덮지 않게 */
       if (cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
+        if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
         emit();
         return pushSave().then(function(){ return { ok:true, pushed:true }; });
       }
-      /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다 */
+      /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다.
+         이 기기의 게임 기록(와 함께 지갑도 더 큰 쪽)이 올라간다 */
       if (cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
         origSet('myroom', mergeCloudRoom(Store.get('myroom', null), state.myroom));
+        liftLocalWallet(wallet);
         reseedModules();
         markSynced();
         emit();
         return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
       }
-      var applied = applyCloudState(state);
+      var res = applyCloudState(state, wallet);
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
       emit();
-      return { ok:true, restored:applied };
+      /* 기기 쪽 코인·티켓이 계정보다 많아 합쳐 올렸다면 서버에도 바로 반영한다 */
+      if (res.walletUp) pushSave();
+      return { ok:true, restored:res.applied }; 
     });
   }
 
