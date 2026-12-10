@@ -29,6 +29,10 @@
   });
   data.MACHINES.push({id:'paint_world',cat:'theme',emoji:'🎨',name:'물감 나라 대소동',short:'물감 나라',
     tint:'#b384ec',roof:'#8355af',blurb:'잠든 작업실에서 깨어난 물감 친구 13종',dolls:members,
+    /* 표시 배율 — 다른 테마관(디저트·꿈나라·마법학교·산타, imgBoost:1.10)과 같은 방식으로
+       동물 친구관 인형의 화면 면적(390px 폰에서 약 2,900px²)·보이는 키에 맞춘 실측값.
+       물감 인형 PNG는 여백이 적어 1.10으로는 면적이 4%가량 모자라 1.13으로 통일했다. */
+    imgBoost:1.13,
     skin:{id:'paint-world',palette:{main:'#ae87db',cream:'#fff4dc',point:'#e26179',butter:'#fbd666',inner:'#e8e3fa'},
       decor:{sprinkles:true}},
     collection:{titleId:'paint_world_master',title:'세상을 물들이는 자',icon:'title_paint_world_master.png',
