@@ -218,6 +218,11 @@
   /* 이 표식이 없던 시절에 저장된 기기도, 계정이 남아 있으면 그 계정 것으로 본다 */
   if (me) setLocalOwner(me.id);
 
+  /* 이 기기에 게임 세이브가 있는지 */
+  function isLocalSave(){
+    var p = Store.get('profile', null);
+    return !!(p && typeof p === 'object');
+  }
   function snapshot(){
     var gameSnapshot = Store.get('profile', null) || {};
     delete gameSnapshot.wishGuest;
@@ -230,10 +235,18 @@
     if (!me) return Promise.resolve();
     /* 아직 이 계정의 서버 상태를 이 기기에 적용하지 않았다면 올리지 않는다 */
     if (!saveAllowed()) return Promise.resolve({ ok:false, skipped:'waiting-restore' });
-    /* 이 기기에 세이브 자체가 없으면(로그아웃 직후 등) 빈 지갑을 올리지 않는다 */
-    var local = Store.get('profile', null);
-    if (!local || typeof local !== 'object') return Promise.resolve({ ok:false, skipped:'no-local-save' });
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    /* 이 기기에 세이브 자체가 없으면(로그아웃 직후 등) 빈 지갑을 올리지 않는다.
+       빈 상태로 로그인한 계정처럼 저장소에 아직 세이브가 없을 때는, 게임 메모리 사본을
+       한 번 기록해 기준을 만든 뒤 올린다(클라우드 세이브가 조용히 멈추지 않게). */
+    if (!isLocalSave()) {
+      try {
+        var g = window.ClawTown && window.ClawTown.game;
+        if (g && g.writeProfile) g.writeProfile();
+      } catch (e) {}
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      if (!isLocalSave()) return Promise.resolve({ ok:false, skipped:'no-local-save' });
+    }
     var account = me;
     var st = snapshot();
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 0;

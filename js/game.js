@@ -4379,6 +4379,8 @@
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
+    /* 지금 메모리 사본을 이 기기 저장소에 기록한다 (클라우드 저장의 기준 만들기용) */
+    writeProfile: function(){ return saveProfile(); },
     /* 로그아웃 — 이 기기에 남은 계정 세이브를 버리고 게스트 기본값으로 되돌린다.
        · 메모리 사본(S)만 되돌리고 저장소에는 쓰지 않는다. 저장소의 계정 세이브는
          cloud 쪽(logout)이 지우므로, '한 번도 놀지 않은 새 기기'와 같은 상태가 된다.
