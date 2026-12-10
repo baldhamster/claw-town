@@ -101,6 +101,10 @@
       sub:'깊고 푸른 바닷속, 진주와 자개로 만들어진 나만의 작은 궁전. 반짝이는 물결과 함께 아름다운 바다의 꿈을 꾸어 보세요.',
       note:'상시 인테리어 컬렉션 · 12종', accent:'#55babb', total:1550,
       cover:'assets/myroom/pearl_palace_cover.jpg' },
+    { id:'colorful_atelier', name:'알록달록 아틀리에', emoji:'🎨',
+      sub:'알록달록한 물감과 따뜻한 햇살이 가득한 작은 작업실. 저마다 다른 색깔을 모아 세상에 하나뿐인 당신만의 공간을 완성해 보세요.',
+      note:'상시 인테리어 컬렉션 · 12종', accent:'#cb7860', total:1550,
+      cover:'assets/myroom/colorful_atelier_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -390,6 +394,30 @@
       plushSlots:[ {x:50,y:39,w:53} ] }
   ].forEach(function(it){
     it.theme = 'pearl_palace';
+    it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    registerItem(it);
+  });
+
+  [
+    { id:'atelier_clock', slot:'wall_left', name:'색연필 무지개 시계', price:70, w:407, h:413 },
+    { id:'atelier_shelf', slot:'main_display', name:'꼬마 예술가의 갤러리', price:280, w:423, h:500,
+      plushSlots:[ {x:31,y:60,w:23}, {x:71,y:60,w:23}, {x:31,y:37,w:23},
+                   {x:71,y:37,w:23}, {x:31,y:15,w:23}, {x:71,y:15,w:23} ] },
+    { id:'atelier_bed', slot:'rest_area', name:'꿈을 그리는 캔버스 침대', price:230, w:512, h:462 },
+    { id:'atelier_window', slot:'wall_right', name:'영감이 찾아오는 창', price:90, w:482, h:437,
+      img:'assets/myroom/atelier_window_day.png', night:'assets/myroom/atelier_window_night.png' },
+    { id:'atelier_box', slot:'decor_left', name:'비밀의 미술 도구함', price:50, w:437, h:319 },
+    { id:'atelier_table', slot:'table', name:'팔레트 티테이블', price:120, w:507, h:471 },
+    { id:'atelier_accessory', slot:'decor_center', name:'물감 콕콕 슬리퍼', price:50, w:394, h:323 },
+    { id:'atelier_lamp', slot:'decor_right', name:'빛을 그리는 마법 붓', price:70, w:332, h:512,
+      nightGlows:[ {x:29,y:36,r:20} ] },
+    { id:'atelier_wallpaper', slot:'background', name:'자유로운 낙서 벽지', price:230, kind:'bg', nightTint:'soft' },
+    { id:'atelier_floor', slot:'floor', name:'예술가의 작업실 마루', price:120, kind:'bg', nightTint:'soft' },
+    { id:'atelier_rug', slot:'rug', name:'물감이 쏟아졌어요!', price:70, w:512, h:272 },
+    { id:'atelier_display', slot:'special_display', name:'세상에 하나뿐인 명작', price:170, w:402, h:461,
+      plushSlots:[ {x:48,y:40,w:41} ] }
+  ].forEach(function(it){
+    it.theme = 'colorful_atelier';
     it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
     registerItem(it);
   });
