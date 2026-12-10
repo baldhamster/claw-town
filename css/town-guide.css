@@ -1,0 +1,27 @@
+.town-guide{
+  width:min(92vw, 430px); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); padding:0;
+  border:1px solid #a77750; border-radius:20px; color:#4c3022;
+  background:#fff2d9; box-shadow:0 16px 55px #2c181957; overflow:hidden;
+}
+.town-guide[open]{display:flex;flex-direction:column}
+.town-guide::backdrop{background:#241725a6}
+.town-guide-body{overflow:auto; padding:14px 15px 8px; text-align:center; animation:town-guide-in .18s ease-out}
+.town-guide h2{margin:0 0 8px; font-size:clamp(16px, 4.6vw, 21px)}
+.town-guide-art{
+  height:clamp(83px, 16vh, 137px); height:clamp(83px, 16dvh, 137px); border-radius:10px; background-position:center top;
+  background-size:100% auto;
+}
+.town-guide-intro{white-space:pre-line;font-size:.86rem;line-height:1.4;margin:8px 0}
+.town-guide ul{list-style:none;display:grid;gap:4px;margin:0;padding:0;text-align:left}
+.town-guide li{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#fff9eb;border:1px solid #e9d1a9;border-radius:9px}
+.town-guide li b,.town-guide li small{display:block;line-height:1.35}
+.town-guide li b{font-size:.84rem}
+.town-guide li small{font-size:.76rem}
+.town-guide-icon{width:24px;text-align:center;flex:none}
+.town-guide-icon img{width:24px;height:24px;object-fit:contain;display:block}
+.town-guide-footer{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;padding:4px 15px 12px}
+.town-guide-dots{grid-column:1/-1;text-align:center;color:#885631;font-size:.8rem}
+.town-guide-footer .mini{min-height:44px;color:#583820;background:#fff9eb;border:1px solid #ca9d70}
+.town-guide-footer [data-guide=next]{background:#895437;color:white}
+@keyframes town-guide-in{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.town-guide-body{animation:none}}
