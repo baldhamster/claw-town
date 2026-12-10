@@ -42,6 +42,9 @@
       members:members
     });
   });
+  DATA.MACHINES.forEach(function(m){
+    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || []},m.collection));
+  });
   var categories = { animal:'동물', food:'먹거리', color:'색상', story:'이야기' };
   // Unresolved designs stay unpublished until the corresponding released IDs are confirmed.
   var special = [
@@ -81,7 +84,7 @@
   function progress(profile,group,total){
     var count = group.members ? group.members.filter(function(id){ return found(profile,id); }).length : total;
     var goal = group.members ? group.members.length : group.goal;
-    var claimed = !!(profile.collectionClaims || {})[group.id];
+    var claimed = Object.prototype.hasOwnProperty.call(profile.collectionClaims || {},group.id);
     var qualified = goal > 0 && (count >= goal || (group.machine && !!(profile.collectionCompleted || {})[group.id]));
     return {count:count,goal:goal,complete:claimed || qualified,claimed:claimed,ready:qualified && !claimed};
   }

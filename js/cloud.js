@@ -92,7 +92,7 @@
     { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
-      machineGroup:group,badge:group.badge,cond:group.name+' 인형 100% 수집'};
+      machineGroup:group,badge:group.badge,icon:group.icon,desc:group.titleDesc,cond:group.name+' 인형 100% 수집'};
   }));
   /* 같은 칭호가 두 번 들어가지 않게 — 푸른 바다 친구들처럼 ClawAquarium.title 과
      기계 목록(ClawCollections.machines) 양쪽에서 오는 칭호는 앞의 정의(아이콘·설명 포함)를 남긴다. */
@@ -420,7 +420,7 @@
     }
     if(t.machineGroup){
       var p = window.ClawCollections.progress(Store.get('profile', null) || {},t.machineGroup,0);
-      return {cur:p.count,goal:p.goal,done:!!p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
+      return {cur:p.count,goal:p.goal,done:t.machineGroup.claimTitle ? p.claimed : !!p.complete,pct:p.goal ? Math.round(p.count/p.goal*100) : 0,
         text:p.count+' / '+p.goal+'종'};
     }
     if(t.themeId){
@@ -880,6 +880,7 @@
   var events = [], evIndex = 0, evTimer = null, channel = null;
 
   function liveLine(e){
+    if(e.event_type === 'collection' || (e.stars === 0 && e.doll_name === '물감 나라 대소동')) return '🌈 '+e.nickname+'님이 '+e.doll_name+' 컬렉션을 완성했어요!';
     var star = '';
     for (var i = 0; i < (e.stars || 0); i++) star += '★';
     var badge = e.title_badge ? '[' + e.title_badge + '] ' : '';
@@ -1227,6 +1228,9 @@
     open: open, close: close,
     openRankings: openRankings, closeRankings: closeRankings,
     saveSoon: saveSoon, pushSave: pushSave,
+    postCollection: function(name){
+      if(me) return rpc('post_live_event',{p_player_id:me.id,p_secret:me.token,p_event_type:'collection',p_doll_name:name,p_stars:0});
+    },
     postPull: postPull,
     redeem: redeem, setTitle: setTitle,
     titles: TITLES, unlocked: unlocked, ctx: ctx, progressOf: progressOf, rarity: RARITY,
