@@ -312,7 +312,7 @@
       html += '<button type="button" class="mail-primary mail-claim' + (M.busy ? ' is-busy' : '') + '" data-claim="' + m.id + '"' + (M.busy ? ' disabled' : '') + '>' +
         '<span aria-hidden="true">🎁</span> ' + (M.busy === 'claim' ? '받는 중…' : '보상 받기') + '</button>';
     } else if (m.has_reward && m.claimed) {
-      html += '<p class="mail-claimed">✓ ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요</p>';
+      html += '<p class="mail-claimed">✓ ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요 · 일주일 뒤 우편함에서 사라져요</p>';
     }
     return html;
   }
