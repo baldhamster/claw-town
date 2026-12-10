@@ -175,9 +175,36 @@
         me.title_id = r.player.title_id;
         me.title_badge = r.player.title_badge;
         saveAcc();
+        adoptServerGrants(r.player);
       }
       return r;
     });
+  }
+  /* 서버가 확정한 우편 보상(코인·티켓·특수 재화)을 이 기기에 적어 둔다.
+     저장 응답이 방금 올린 값보다 크다면, 이 기기가 아직 못 받은 우편 보상이 있었다는 뜻이다.
+     누계(state.game.mailbox)를 함께 적어 두어 다음 저장에서 같은 보상을 또 더하지 않게 한다. */
+  function adoptServerGrants(player){
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      var st = (player && player.state) || {};
+      var srv = st.game && st.game.mailbox;
+      if (!g || !g.state || !srv || typeof srv !== 'object') return;
+      g.state.mailbox = {
+        coinCredits: Number(srv.coinCredits) || 0,
+        ticketCredits: Number(srv.ticketCredits) || 0
+      };
+      if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object') {
+        g.state.vouchers = st.game.vouchers;
+      }
+      var adopted = false;
+      if (typeof player.coins === 'number' && player.coins > (Number(g.state.coins) || 0)) {
+        g.state.coins = player.coins; adopted = true;
+      }
+      if (typeof player.tickets === 'number' && player.tickets > (Number(g.state.tickets) || 0)) {
+        g.state.tickets = player.tickets; adopted = true;
+      }
+      if (adopted && g.refreshWallet) g.refreshWallet();
+    } catch (e) {}
   }
   function saveSoon(){
     if (!me) return;
