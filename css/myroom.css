@@ -404,6 +404,36 @@ html[data-theme="dark"] .mr-act.primary{
 .mr-theme.soon{ opacity:.72; align-self:start; }
 .mr-theme-soon{ font-size:11px; font-weight:900; color:var(--mr-dim); padding:6px 10px; border-radius:999px; background:var(--mr-card2); }
 
+/* 💌 우편함 한정 특별 가구 — 테마와 분리된 독립 분류 */
+.mr-special{
+  grid-column:1/-1; display:flex; flex-direction:column; gap:9px;
+  margin:2px 0 12px; padding-bottom:14px; border-bottom:1.5px dashed var(--mr-line);
+}
+.mr-special-head{ display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; }
+.mr-special-head b{ font-size:14px; letter-spacing:-.03em; }
+.mr-special-head small{ font-size:11px; color:var(--mr-dim); font-weight:700; letter-spacing:-.02em; }
+.mr-special-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(264px,1fr)); gap:10px; }
+.mr-sp-card{
+  display:flex; gap:11px; padding:11px; border-radius:18px;
+  border:1.5px solid var(--mr-line); background:var(--mr-card); box-shadow:var(--mr-shadow-sm);
+}
+.mr-sp-card.on{ border-color:var(--mr-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--mr-accent) 24%, transparent); }
+.mr-sp-art{
+  width:92px; flex:0 0 auto; align-self:flex-start; display:grid; place-items:center;
+  border-radius:14px; overflow:hidden; background:var(--mr-card2); border:1px solid var(--mr-line);
+}
+.mr-sp-art img{ width:88%; height:auto; max-height:92px; object-fit:contain; display:block; }
+.mr-sp-body{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.mr-sp-tag{
+  align-self:flex-start; padding:2px 8px; border-radius:999px;
+  background:color-mix(in srgb, #f28cab 20%, var(--mr-card)); color:#8d4a5e;
+  font-size:9.5px; font-weight:900; letter-spacing:-.02em;
+}
+.mr-sp-body b{ font-size:13.5px; letter-spacing:-.03em; }
+.mr-sp-body small{ font-size:11px; color:var(--mr-dim); font-weight:700; line-height:1.45; letter-spacing:-.02em; }
+.mr-sp-state{ font-size:10.5px; font-weight:800; color:var(--mr-dim); }
+.mr-sp-body .mr-tc-actions{ margin-top:7px; }
+
 /* ---------- 가구 선택(구매/적용) ---------- */
 .mr-picker{ display:flex; flex-direction:column; gap:10px; padding-top:12px; }
 .mr-pick-head{ display:flex; align-items:center; gap:9px; }

@@ -396,6 +396,28 @@
 
   window.ClawWishData.furniture.forEach(registerItem);
 
+  /* =========================================================
+     💌 우편함 한정 특별 가구 (2종)
+     · 우편으로만 받는다 — 상점 구매·가구 교환권 교환 불가 (mailOnly)
+     · 테마(ROOM_THEMES)에 넣지 않는다 → 컬렉션 완성 진행도·칭호에 영향 없음
+     · 슬롯 고정 자리(SLOT_ANCHORS)와 레이어 순서를 그대로 쓴다 → 어떤 테마와도 섞인다
+     ========================================================= */
+  [
+    { id:'citizen_certificate', slot:'wall_left', name:'클로타운 시민증',
+      img:'assets/myroom/citizen_certificate.png', w:480, h:379,
+      desc:'클로타운의 소중한 시민이 되신 것을 환영합니다! 당신의 새로운 이야기가 이 작은 마을에서 시작됩니다.' },
+    { id:'cozy_first_bed', slot:'rest_area', name:'포근한 첫 번째 침대',
+      img:'assets/myroom/cozy_first_bed.png', w:520, h:482,
+      desc:'낯선 마을에서 보내는 첫날밤도 외롭지 않도록 준비한 침대. 포근한 이불 속에서 내일의 즐거운 모험을 꿈꿔 보세요.' }
+  ].forEach(function(it){
+    it.theme = null;              /* 인테리어 테마 아님 — 테마별 완성도·칭호 판정에서 빠진다 */
+    it.price = null;              /* 코인 가격 없음 */
+    it.mailOnly = true;           /* 우편함 한정 — 구매·교환권 대상 아님 */
+    it.limited = true;            /* 슬롯 목록 '한정' 필터에 나온다 */
+    it.acquire = '💌 우편함 한정';  /* 획득처 표시 */
+    registerItem(it);
+  });
+
   window.MyRoomData = {
     STAGE_AR: STAGE_AR,
     ROOM_SLOTS: ROOM_SLOTS,
@@ -413,6 +435,9 @@
     },
     itemsForSlot: function(slotId){
       return ROOM_ITEMS.filter(function(it){ return it.slot === slotId; });
+    },
+    specialItems: function(){
+      return ROOM_ITEMS.filter(function(it){ return !!it.mailOnly; });
     },
     themeById: function(id){
       for(var i=0;i<ROOM_THEMES.length;i++) if(ROOM_THEMES[i].id===id) return ROOM_THEMES[i];

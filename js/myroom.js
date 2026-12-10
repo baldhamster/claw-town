@@ -80,7 +80,7 @@
   function returnedToStarter(wasStarter){
     if(wasStarter || !starterComplete(S.layout)) return false;
     return D.ROOM_ITEMS.filter(function(it){
-      return it.theme !== 'starter_room' && S.owned[it.id];
+      return it.theme !== 'starter_room' && !it.mailOnly && S.owned[it.id];
     }).length >= 30;
   }
 
@@ -573,7 +573,43 @@
         '</div>';
     }).join('');
 
-    host.innerHTML = bar + cards;
+    host.innerHTML = bar + renderSpecial() + cards;
+  }
+
+  /* =========================================================
+     💌 우편함 한정 특별 가구
+     · 테마 컬렉션(ROOM_THEMES)과 분리된 독립 분류 — 완성 진행도·칭호에 영향 없음
+     · 보유하면 어느 테마의 방에도 그대로 적용할 수 있다
+     ========================================================= */
+  function renderSpecial(){
+    var list = D.specialItems ? D.specialItems() : [];
+    if(!list.length) return '';
+    var cards = list.map(function(it){
+      var own = !!S.owned[it.id];
+      var on = S.layout[it.slot] === it.id;
+      var btn = !own
+        ? '<button class="mr-tc-btn" type="button" disabled>💌 우편함에서 받기</button>'
+        : on
+          ? '<button class="mr-tc-btn done" type="button" disabled>지금 적용 중</button>'
+          : '<button class="mr-tc-btn gold" type="button" data-mr="special-apply" data-v="' + it.id + '">내 방에 적용</button>';
+      return '<div class="mr-sp-card' + (on ? ' on' : '') + '">' +
+          '<span class="mr-sp-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
+          '<div class="mr-sp-body">' +
+            '<span class="mr-sp-tag">' + esc(it.acquire || '💌 우편함 한정') + '</span>' +
+            '<b>' + esc(it.name) + '</b>' +
+            '<small>' + esc(it.desc || '') + '</small>' +
+            '<span class="mr-sp-state">' +
+              (own ? (on ? '지금 이 방에 있어요' : '보유 중 · 다른 테마 방에도 어울려요') : '아직 받지 않았어요 · 우편함을 확인해 보세요') +
+            '</span>' +
+            '<div class="mr-tc-actions">' + btn + '</div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+    return '<div class="mr-special">' +
+        '<div class="mr-special-head"><b>💌 특별 가구</b>' +
+          '<small>우편함으로만 받는 선물 · 어떤 테마와도 섞어 놓을 수 있어요</small></div>' +
+        '<div class="mr-special-list">' + cards + '</div>' +
+      '</div>';
   }
 
   function ownsItem(it){
@@ -618,7 +654,8 @@
           '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
-          '<span class="mr-item-price">' + (it.rewardOnly ? '소원의 분수' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+          '<span class="mr-item-price">' + (it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
+            : it.rewardOnly ? '소원의 분수' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
         '</button>';
     }).join('');
 
@@ -648,6 +685,7 @@
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 분수 보상</button>'
+          : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
           : '<button class="mr-btn-buy" type="button" data-mr="buy"' + (!enough ? ' disabled' : '') + '>' +
@@ -804,6 +842,7 @@
   function buyItem(it){
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
+    if(it.mailOnly){ toast('💌 우편함에서 받을 수 있는 특별 가구예요'); return; }
     if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 살 수 없어요');
@@ -831,6 +870,7 @@
   function exchangeVoucher(it){
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
+    if(it.mailOnly){ toast('💌 우편함 한정 가구는 교환권으로 바꿀 수 없어요'); return; }
     if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 바꿀 수 없어요');
@@ -1084,6 +1124,7 @@
       if(act === 'theme-apply'){ applyTheme(t.getAttribute('data-v')); return; }
       if(act === 'theme-buy'){ buyTheme(t.getAttribute('data-v')); return; }
       if(act === 'theme-preview'){ previewTheme(t.getAttribute('data-v')); return; }
+      if(act === 'special-apply'){ applyItem(D.itemById(t.getAttribute('data-v'))); return; }
       if(act === 'theme-preview-close'){ UI.themePreview = null; renderInterior(); return; }
       if(act === 'theme-night'){
         if(game().setTheme) game().setTheme(isNight() ? 'light' : 'dark');
@@ -1139,12 +1180,29 @@
     bind();
   }
 
+  /* 우편 보상으로 받은 가구를 이 기기의 저장 상태에도 바로 반영한다.
+     · 우편함에서 수령한 뒤 새로고침 없이 인테리어·방에 보이고 저장되도록
+     · 이미 있는 가구는 건드리지 않고 소유 목록에만 더한다(장착 중인 가구 교체 없음) */
+  function absorbOwned(ids){
+    var added = 0;
+    (ids || []).forEach(function(id){
+      if(id && D.itemById(id) && !S.owned[id]){ S.owned[id] = true; added++; }
+    });
+    if(added){
+      save();
+      if(MY[currentScreen()]) onScreen(currentScreen());
+    }
+    return added;
+  }
+
   window.MyRoom = {
     state: S,
     ui: UI,
     syncCoins: syncCoins,
     render: function(name){ onScreen(name); },
     renderPublicRoom: renderPublicRoom,
+    absorbOwned: absorbOwned,
+    specialItems: function(){ return D.specialItems ? D.specialItems() : []; },
     _renderStage: renderStage
   };
 })();

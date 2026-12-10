@@ -610,6 +610,8 @@
       mr.owned = mr.owned || {};
       furn.forEach(function(id){ mr.owned[id] = true; });
       Store.set('myroom', mr);
+      /* 메모리에 들고 있는 마이룸 상태에도 반영 — 새로고침 없이 바로 소장·장착되도록 */
+      try { if (window.MyRoom && window.MyRoom.absorbOwned) window.MyRoom.absorbOwned(furn); } catch (e) {}
       try { if (window.MyRoom && window.MyRoom.render && document.querySelector('#screen-myroom.active')) window.MyRoom.render('myroom'); } catch (e) {}
     }
     var c = Number(rewards.coins) || 0, t = Number(rewards.tickets) || 0;

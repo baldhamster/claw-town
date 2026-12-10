@@ -381,7 +381,9 @@
     var furniture = 0;
     for (k in owned) {
       var it = byId[k];
-      if (owned[k] && it && it.theme !== 'starter_room') furniture++;
+      /* 기본 자취방·우편함 한정 특별 가구(mailOnly)는 구매 수량으로 세지 않는다
+         — 우편 선물로 칭호 진행도가 움직이지 않게 */
+      if (owned[k] && it && it.theme !== 'starter_room' && !it.mailOnly) furniture++;
     }
     /* 실제 진열된 인형 — 대형 진열장 + 특별 진열대 */
     var placed = 0;
