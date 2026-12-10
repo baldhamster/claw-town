@@ -201,11 +201,11 @@
       '</div>' +
       '<h2>우편함</h2>' +
       '<p class="mail-sub">' + sub + '</p>' +
-      (M.pending ? '<span class="mail-pending-pill">🎁 받을 보상 ' + M.pending + '통</span>' : '') +
       '</div>';
   }
   function tabs(){
-    if (!account()) return '';
+    /* 탭은 시장(받은 우편 / 우편 보내기)일 때만 — 일반 유저는 목록 하나뿐이라 숨긴다 */
+    if (!account() || !(window.ClawCloud.isMayor && window.ClawCloud.isMayor())) return '';
     var html = '<div class="mail-tabs" role="tablist">' +
       '<button type="button" class="mail-tab' + (M.tab === 'inbox' ? ' on' : '') + '" data-mailtab="inbox" role="tab" aria-selected="' + (M.tab === 'inbox') + '">' +
         '<span aria-hidden="true">📬</span> 받은 우편' +
@@ -221,7 +221,7 @@
   function senderButton(cls){
     return '<button type="button" class="' + cls + '" data-sender="클로타운 시장" ' +
       'title="클로타운 시장님의 마이룸 구경" aria-label="클로타운 시장님의 마이룸 구경">' +
-      '<span aria-hidden="true">🏠</span> 클로타운 시장</button>';
+      '<span aria-hidden="true">🏠</span> 마이룸 구경</button>';
   }
 
   /* ---------- 받은 우편 목록 ---------- */
@@ -276,7 +276,6 @@
             (m.claimed ? '<span class="mi-pill done">✓ 수령 완료</span>' : '') +
           '</span>' +
         '</span>' +
-        (unread ? '<span class="mi-dot" aria-hidden="true"></span>' : '') +
         '</div></li>';
     });
     html += '</ul>';

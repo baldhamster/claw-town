@@ -385,11 +385,6 @@ html[data-theme="dark"] .mi-from:hover{ background:rgba(255,143,188,.3); }
 html[data-theme="dark"] .mi-pill.gift{ color:#ffe1a0; background:rgba(224,165,43,.18); border-color:rgba(255,216,104,.36); }
 .mi-pill.done{ color:#2f7a5c; background:#e6f7ee; border-color:#b6e2cb; }
 html[data-theme="dark"] .mi-pill.done{ color:#9be7c2; background:rgba(63,156,120,.2); border-color:rgba(143,224,180,.34); }
-.mi-dot{
-  position:absolute; top:10px; right:10px; width:8px; height:8px; border-radius:50%;
-  background:linear-gradient(140deg,#ff8fbc,#e8336a);
-  box-shadow:0 0 0 2px var(--mp-card2);
-}
 
 /* ---------- 편지 상세 ---------- */
 .mail-back{
@@ -526,7 +521,9 @@ html[data-theme="dark"] .ms-seg-btn.on{ background:rgba(255,255,255,.12); box-sh
 .ms-inline span{ font-size:11.5px; font-weight:900; color:var(--mp-ink-dim); }
 .ms-inline.wide input{ width:100% !important; }
 
+.ms-form, .ms-row, .ms-items, .ms-special, .ms-field{ min-width:0; }
 .ms-rewards{
+  min-width:0;
   margin:2px 0 0; padding:11px 12px 12px; border-radius:16px;
   border:1.5px solid var(--mp-line); background:color-mix(in srgb, var(--mp-card) 72%, transparent);
 }
@@ -654,6 +651,10 @@ html[data-theme="dark"] .ms-sent{ color:#9be7c2; background:rgba(143,224,180,.12
 /* ---------- 좁은 화면 (390px) ---------- */
 @media (max-width: 480px){
   .modal{padding:10px;}
+  .ms-item{ flex-wrap:wrap; }
+  .msi-name{ flex:1 1 55%; }
+  .msi-key{ flex:1 1 100%; order:3; padding-left:26px !important; }
+  .ms-row{ gap:6px; }
   .modal-card.mail-card{ width:100%; border-radius:22px; }
   .mail-head{ padding:22px 16px 12px; }
   .mail-logo{ width:56px; height:56px; border-radius:20px; }
