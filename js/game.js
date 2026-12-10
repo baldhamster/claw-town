@@ -4372,6 +4372,22 @@
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
+    /* 클라우드 세이브를 이 기기에 적용한 뒤 — 메모리 사본(S)을 저장소에서 다시 읽는다.
+       다시 읽지 않으면 다음 saveProfile() 이 복원한 진행도를 옛(새 기기의 초기) 진행도로 되돌린다. */
+    reloadFromStore: function(){
+      var p = Store.get('profile', null);
+      if(!p || typeof p !== 'object') return false;
+      var k;
+      for(k in S) if(Object.prototype.hasOwnProperty.call(S, k)) delete S[k];
+      Object.assign(S, p);
+      applyTheme(S.theme);
+      updateWallet();
+      updateCollectionBadges();
+      renderRoomChrome();
+      loadMachine();
+      if(currentScreen === 'room') renderBanner(false);
+      return true;
+    },
     checkHiddenRoom: function(room, starter){ if(checkHidden(room, starter)) saveProfile(); },
     makeThumb: function(id, size){ return makeThumb(id, size); },
     toast: toast,

@@ -151,6 +151,30 @@
 
   /* ---------- 저장 스냅숏 / 동기화 ---------- */
   var saveTimer = null;
+
+  /* 저장 게이트 — 로그인·세션 복원에서 서버 상태를 이 기기에 적용하기 전에는
+     자동 저장이 클라우드 세이브를 덮어쓰지 못하게 막는다.
+     · 새 기기에서 로그인하면 이 기기의 기본 방(빈 방)·초기 세이브가
+       서버의 myroom.layout 을 지우던 문제
+     · 로그인 전에 걸어 둔 5초 자동 저장 타이머가 로그인 직후에 깨어나
+       복원 전 상태를 그대로 밀어 올리던 문제
+     · 복원 직후 마이룸·게임이 들고 있던 옛 메모리 사본이 저장되며
+       복원한 방 배치를 되돌리던 문제 */
+  var syncedFor = null;   /* 서버 상태를 적용한 계정·세션 — null 이면 아직 복원 전 */
+  function saveAllowed(){
+    return !!(me && me.id && me.token && syncedFor &&
+      syncedFor.id === me.id && syncedFor.token === me.token);
+  }
+  function markSynced(){
+    syncedFor = me ? { id: me.id, token: me.token } : null;
+  }
+  function markUnsynced(){
+    syncedFor = null;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  }
+  /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다 */
+  if (me) markSynced();
+
   function snapshot(){
     var gameSnapshot = Store.get('profile', null) || {};
     delete gameSnapshot.wishGuest;
@@ -161,6 +185,8 @@
   }
   function pushSave(){
     if (!me) return Promise.resolve();
+    /* 아직 이 계정의 서버 상태를 이 기기에 적용하지 않았다면 올리지 않는다 */
+    if (!saveAllowed()) return Promise.resolve({ ok:false, skipped:'waiting-restore' });
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     var account = me;
     var st = snapshot();
@@ -207,7 +233,7 @@
     } catch (e) {}
   }
   function saveSoon(){
-    if (!me) return;
+    if (!me || !saveAllowed()) return;
     if (saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; pushSave(); }, 5000);
   }
@@ -218,15 +244,58 @@
     if (key === 'profile' || key === 'myroom') saveSoon();
     return ok;
   };
-  window.addEventListener('pagehide', function(){ if (me && saveTimer) pushSave(); });
+  window.addEventListener('pagehide', function(){ if (saveTimer && saveAllowed()) pushSave(); });
   document.addEventListener('visibilitychange', function(){
-    if (document.visibilityState === 'hidden' && me && saveTimer) pushSave();
+    if (document.visibilityState === 'hidden' && saveTimer && saveAllowed()) pushSave();
   });
 
   function countDolls(game){
     var got = (game && game.got) || {}, n = 0;
     for (var k in got) if (got[k] > 0) n++;
     return n;
+  }
+  /* 계정의 마이룸에 '직접 꾸민 흔적'이 있는지 — 기본 자취방(starter_room)·우편 한정 가구만 있으면 없는 것으로 본다.
+     도감이 0이어도 방을 꾸며 둔 계정이라면 이 기기의 빈 방으로 덮어쓰지 않기 위한 판정. */
+  function roomHasContent(mr){
+    if (!mr || typeof mr !== 'object') return false;
+    var D = window.MyRoomData || null;
+    function isPlain(id){
+      if (!D || !D.itemById) return true;      /* 판단할 수 없으면 기본 방으로 본다 */
+      var it = D.itemById(id);
+      return !it || it.theme === 'starter_room' || !!it.mailOnly;
+    }
+    var owned = mr.owned || {}, layout = mr.layout || {}, plush = mr.plush || {}, k, arr, i;
+    for (k in owned) if (owned[k] && !isPlain(k)) return true;
+    for (k in layout) if (layout[k] && !isPlain(layout[k])) return true;
+    for (k in plush){
+      arr = plush[k];
+      if (!Array.isArray(arr)) continue;
+      for (i = 0; i < arr.length; i++) if (arr[i]) return true;
+    }
+    return false;
+  }
+  /* 복원한 뒤 각 모듈이 들고 있는 메모리 사본도 저장소에서 다시 읽게 한다.
+     마이룸·게임은 시작할 때 저장소를 한 번만 읽고 그 사본으로 저장하므로,
+     다시 읽지 않으면 다음 저장이 방금 복원한 방 배치를 옛(새 기기의 빈 방) 배치로 되돌린다. */
+  function reseedModules(){
+    try { if (window.MyRoom && window.MyRoom.reloadFromStore) window.MyRoom.reloadFromStore(); } catch (e) {}
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      if (g && g.reloadFromStore) g.reloadFromStore();
+    } catch (e) {}
+  }
+  /* 계정의 방은 그대로 두고 이 기기에서 산 가구 목록만 합친다.
+     (도감은 0이지만 방을 꾸며 둔 계정에, 뽑기만 해 둔 기기가 로그인할 때
+      기기의 기본 방이 계정의 방을 지우지 않게) */
+  function mergeCloudRoom(localRoom, cloudRoom){
+    var out = Object.assign({}, cloudRoom);
+    out.owned = Object.assign({}, (localRoom && localRoom.owned) || {}, (cloudRoom && cloudRoom.owned) || {});
+    out.plush = (cloudRoom && cloudRoom.plush && Object.keys(cloudRoom.plush).length)
+      ? cloudRoom.plush : ((localRoom && localRoom.plush) || {});
+    out.v = (cloudRoom && cloudRoom.v) || (localRoom && localRoom.v) || 1;
+    out.granted = !!((cloudRoom && cloudRoom.granted) || (localRoom && localRoom.granted));
+    out.welcome = !!((cloudRoom && cloudRoom.welcome) || (localRoom && localRoom.welcome));
+    return out;
   }
   function applyCloudState(state){
     var applied = false;
@@ -240,11 +309,13 @@
     if (state.myroom && typeof state.myroom === 'object' && Object.keys(state.myroom).length) {
       origSet('myroom', state.myroom); applied = true;
     }
+    if (applied) reseedModules();
     return applied;
   }
 
   /* ---------- 계정 ---------- */
   function signup(nick, pw, rc){
+    markUnsynced();          /* 가입 응답 전까지는 자동 저장 금지 */
     var st = snapshot();
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 20;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
@@ -259,31 +330,51 @@
         nickname: r.player.nickname, title_id: r.player.title_id,
         title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
       };
-      saveAcc(); emit();
+      saveAcc();
+      markSynced();          /* 이 기기 상태를 그대로 올려 만든 계정이다 */
+      emit();
       return { ok:true, player: r.player };
     });
   }
 
   function login(nick, pw){
+    var prev = me;
+    markUnsynced();          /* 복원 전에는 자동 저장 금지 + 대기 중이던 저장 취소 */
     return rpc('login_player', {
       p_nickname: nick, p_password: pw, p_user_agent: navigator.userAgent
     }).then(function(r){
-      if (!r.ok) return r;
+      if (!r.ok) {
+        if (me === prev && me) markSynced();
+        return r;
+      }
       me = {
         id: r.player_id, token: r.session_token,
         nickname: r.player.nickname, title_id: r.player.title_id,
         title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
       };
       saveAcc();
+      var state = (r.player && r.player.state) || {};
       var localGame = Store.get('profile', null) || {};
-      var cloudDolls = countDolls(r.player.state && r.player.state.game);
+      var cloudDolls = countDolls(state.game);
       var localDolls = countDolls(localGame);
-      /* 계정이 비어 있는데 이 기기에 기록이 있으면, 이 기기 기록을 계정에 올린다 */
-      if (cloudDolls === 0 && localDolls > 0) {
+      /* 계정에 아무 기록도 없는데(도감 0 · 꾸민 방 없음) 이 기기에 기록이 있으면,
+         이 기기 기록을 계정에 올린다. 계정에 꾸며 둔 방이 있으면 그 방을 먼저 복원한다.
+         (도감이 0이어도 방을 꾸민 계정이면 이 기기의 빈 방으로 덮어쓰지 않는다) */
+      if (cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
+        markSynced();
         emit();
         return pushSave().then(function(){ return { ok:true, pushed:true }; });
       }
-      var applied = applyCloudState(r.player.state);
+      /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다 */
+      if (cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
+        origSet('myroom', mergeCloudRoom(Store.get('myroom', null), state.myroom));
+        reseedModules();
+        markSynced();
+        emit();
+        return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
+      }
+      var applied = applyCloudState(state);
+      markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
       emit();
       return { ok:true, restored:applied };
     });
@@ -295,6 +386,7 @@
 
   function logout(){
     var id = me && me.id, tok = me && me.token;
+    markUnsynced();
     me = null;
     Store.del(ACC_KEY);
     emit();
@@ -1345,6 +1437,8 @@
     getNickname: function(){ return me ? (me.nickname || '') : ''; },
     fountainRequest: fountainRequest,
     isLoggedIn: function(){ return !!me; },
+    /* 로그인·복원이 끝나 이 기기의 자동 저장이 허용된 상태인지 (검증·디버깅용) */
+    isSynced: function(){ return saveAllowed(); },
     open: open, close: close,
     openRankings: openRankings, closeRankings: closeRankings,
     /* 우편함 등 어디서든 '그 사람 마이룸 구경'으로 이동 */

@@ -73,6 +73,20 @@
     game().checkHiddenRoom(S, starterReturned);
   }
 
+  /* 클라우드 세이브를 이 기기에 적용한 뒤 — 메모리 사본을 저장소에서 다시 읽는다.
+     · 이 기기의 옛 방 배치를 들고 있으면 다음 저장이 복원한 방을 덮어쓰므로,
+       로그인으로 방을 복원했을 때 바로 최신 상태로 맞춰 둔다.
+     · grantStarter() 는 부르지 않는다 — 복원한 방에 기본 가구를 끼워 넣지 않기 위해서다. */
+  function reloadFromStore(){
+    S.layout = {}; S.owned = {}; S.plush = {};
+    S.granted = false; S.welcome = false;
+    load();
+    var name = currentScreen();
+    if(name === 'myroom'){ resetPreview(); renderMain(); }
+    else if(name === 'myroom-interior'){ resetPreview(); renderInterior(); }
+    else if(name === 'myroom-plush'){ resetPreview(); renderPlush(); }
+  }
+
   function starterComplete(layout){
     var starter = defaultLayout();
     return D.ROOM_SLOTS.every(function(slot){ return layout[slot.id] === starter[slot.id]; });
@@ -1200,6 +1214,7 @@
     ui: UI,
     syncCoins: syncCoins,
     render: function(name){ onScreen(name); },
+    reloadFromStore: reloadFromStore,
     renderPublicRoom: renderPublicRoom,
     absorbOwned: absorbOwned,
     specialItems: function(){ return D.specialItems ? D.specialItems() : []; },
