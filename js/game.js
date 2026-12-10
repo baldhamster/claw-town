@@ -2974,7 +2974,6 @@
       body.appendChild(row);
     }
     body.appendChild(collectionProgress(group,pr));
-    if(group.intro) body.appendChild(el('small','',group.intro));
     card.appendChild(body);
     if(group.machine){
       var award = el('div','collection-machine-art');
@@ -2994,6 +2993,7 @@
       card.appendChild(award);
     }
     card.appendChild(collectionFooter(group,pr));
+    if(group.intro) card.appendChild(el('p','collection-intro',group.intro));
     return card;
   }
   function collectionSection(key,label,entries){
