@@ -1,0 +1,101 @@
+(function(){
+  'use strict';
+  var dialog = document.getElementById('townGuide');
+  var body = dialog.querySelector('.town-guide-body');
+  var back = dialog.querySelector('[data-guide=back]');
+  var next = dialog.querySelector('[data-guide=next]');
+  var dots = dialog.querySelector('.town-guide-dots');
+  var store = window.ClawTown.storage;
+  var page = 0;
+  var activeAccount = null;
+  var replay = false;
+  var lastNavigation = 0;
+  var waitingForVisit = !!new URLSearchParams(location.search).get('room') && !!window.ClawTown.cloud;
+  var pages = [
+    { title:'클로타운에 오신 것을 환영해요!', art:'room',
+      intro:'인형을 뽑고, 취향을 모으고,\n나만의 작은 세계를 만들어 보세요.',
+      cards:[
+        ['assets/town/clawroom.png','인형뽑기','다양한 뽑기 기계를 직접 조작해 귀여운 인형을 모아요.'],
+        ['📖','도감','인형을 수집하고 중복 인형을 교환해요.'],
+        ['assets/town/myroom.png','마이룸','마음에 드는 가구와 인형으로 나만의 방을 꾸며요.'],
+        ['⭐','컬렉션','테마를 완성하고 특별한 칭호를 획득해요.']
+      ] },
+    { title:'마을에는 더 많은 즐거움이 있어요!', art:'town',
+      intro:'매일 조금씩,\n클로타운의 새로운 즐거움을 발견해요.',
+      cards:[
+        ['assets/ui/fountain-cat.png','소원의 분수','매일 소원을 빌고 특별한 보상을 받아요.'],
+        ['assets/ui/badge-hall-of-fame.png','명예의 광장','다른 시민들의 순위를 확인해요.'],
+        ['💗','마이룸 방문','다른 시민의 방에 놀러 가고 하트를 남겨요.'],
+        ['💌','우편함','새로운 소식과 특별한 선물을 확인해요.'],
+        ['🎁','친구 초대','친구를 초대하고 추천인 보상을 받아요.']
+      ] }
+  ];
+
+  function paint(){
+    var content = pages[page];
+    body.innerHTML = '<h2 id="townGuideTitle" tabindex="-1">' + content.title + '</h2>' +
+      '<div class="town-guide-art" aria-hidden="true" style="background-image:url(assets/ui/town-guide-' + content.art + '.jpg)"></div>' +
+      '<p class="town-guide-intro">' + content.intro + '</p><ul>' +
+      content.cards.map(function(card){
+        var icon = card[0].startsWith('assets/') ? '<img src="' + card[0] + '" alt="">' : card[0];
+        return '<li><span class="town-guide-icon" aria-hidden="true">' + icon +
+          '</span><div><b>' + card[1] + '</b><small>' + card[2] + '</small></div></li>';
+      }).join('') + '</ul>';
+    dots.textContent = page ? '○ ●' : '● ○';
+    dots.setAttribute('aria-label', (page + 1) + ' / 2 페이지');
+    back.textContent = page ? '← 이전' : (replay ? '닫기' : '건너뛰기');
+    next.textContent = page ? '클로타운 시작하기!' : '다음 →';
+    body.scrollTop = 0;
+  }
+
+  function open(manual){
+    if(dialog.open) return;
+    activeAccount = window.ClawCloud.account;
+    replay = manual;
+    page = 0;
+    lastNavigation = 0;
+    paint();
+    dialog.showModal();
+    dialog.querySelector('h2').focus();
+  }
+
+  function pending(){
+    var account = window.ClawCloud.account;
+    return !!account && !store.get('townGuide:' + account.id, false);
+  }
+
+  function finish(){
+    if(!replay && activeAccount && activeAccount === window.ClawCloud.account){
+      store.set('townGuide:' + activeAccount.id, true);
+      window.ClawCloud.saveSoon();
+    }
+    dialog.close();
+  }
+
+  function navigate(forward){
+    if(!dialog.open || Date.now() - lastNavigation < 250) return;
+    lastNavigation = Date.now();
+    if ((forward && page === 1) || (!forward && page === 0)) finish();
+    else {
+      page = forward ? 1 : 0;
+      paint();
+      dialog.querySelector('h2').focus();
+    }
+  }
+
+  function maybeOpen(){
+    if(!waitingForVisit && pending() && document.querySelector('#screen-town.active') &&
+       !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
+  }
+
+  dialog.addEventListener('cancel', function(event){ event.preventDefault(); });
+  back.addEventListener('click', function(){ navigate(false); });
+  next.addEventListener('click', function(){ navigate(true); });
+  document.addEventListener('claw:screen', function(event){
+    if(event.detail.name === 'town') waitingForVisit = false;
+    maybeOpen();
+  });
+  document.addEventListener('claw:account-closed', maybeOpen);
+  window.ClawTownGuide = {open:function(){ open(true); }, pending:pending};
+  document.addEventListener('DOMContentLoaded', maybeOpen);
+})();

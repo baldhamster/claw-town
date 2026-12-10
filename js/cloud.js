@@ -183,7 +183,8 @@
     delete gameSnapshot.wishGuest;
     return {
       game: gameSnapshot,
-      myroom: Store.get('myroom', null) || {}
+      myroom: Store.get('myroom', null) || {},
+      onboarding_completed: !!(me && Store.get('townGuide:' + me.id, false))
     };
   }
   function pushSave(){
@@ -458,6 +459,7 @@
       restoreReferrer(me, r.player);
       saveAcc();
       var state = (r.player && r.player.state) || {};
+      if (state.onboarding_completed === true) Store.set('townGuide:' + me.id, true);
       var localGame = Store.get('profile', null) || {};
       var cloudDolls = countDolls(state.game);
       var localDolls = countDolls(localGame);
@@ -743,7 +745,12 @@
     if (welcomeMode) { markWelcomeClosed(); welcomeMode = false; }
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden', 'true');
-    setTimeout(function(){ if (modal) modal.classList.add('hidden'); }, 220);
+    setTimeout(function(){
+      if (modal && modal.getAttribute('aria-hidden') === 'true') {
+        modal.classList.add('hidden');
+        document.dispatchEvent(new Event('claw:account-closed'));
+      }
+    }, 220);
   }
 
   function authHead(){
@@ -883,6 +890,7 @@
           if (refNick) claimReferral(refNick);
           else toast('🎉 ' + me.nickname + '님, 환영해요! 이 기기 기록이 계정에 저장됐어요');
           renderProfile('info');
+          if (document.querySelector('#screen-town.active') && window.ClawTownGuide?.pending()) close();
           return;
         }
         if (r.restored) {
@@ -991,6 +999,7 @@
           '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
           '<button type="button" class="cloud-row" data-sub="pw"><span>비밀번호 변경</span><i>›</i></button>' +
         '</div>' +
+        '<button type="button" class="cloud-ghost" data-act="town-guide">📖 마을 안내서</button>' +
         '<p class="cloud-note">코인·도감·마이룸은 이 계정에 자동으로 저장돼요.</p>' +
         '<button type="button" class="cloud-ghost" data-act="logout">로그아웃</button>' +
         '</div>';
@@ -1056,6 +1065,10 @@
   }
 
   function bindProfile(){
+    var guide = body.querySelector('[data-act="town-guide"]');
+    if (guide) guide.addEventListener('click', function(){
+      window.ClawTownGuide.open();
+    });
     var copy = body.querySelector('#copyReferral');
     if (copy) copy.addEventListener('click', copyReferral);
     var claim = body.querySelector('#referralClaim');
