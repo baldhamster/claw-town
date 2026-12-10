@@ -57,12 +57,17 @@ html[data-theme="dark"] .mail-card{
 html[data-theme="dark"] .mail-btn.has-mail{
   background:linear-gradient(160deg, rgba(255,143,188,.22), rgba(58,38,84,.86));
 }
-.mail-btn.has-mail .tool-ico{ animation:mb-wiggle 4.2s ease-in-out infinite; transform-origin:50% 60%; }
-@keyframes mb-wiggle{
-  0%,86%,100%{ transform:rotate(0deg); }
-  89%{ transform:rotate(-7deg); }
-  92%{ transform:rotate(6deg); }
-  95%{ transform:rotate(-3deg); }
+/* 새 우편이 있으면 붉게 은은하게 깜빡인다 */
+.mail-btn.has-mail{ animation:mail-alert 2.1s ease-in-out infinite; }
+@keyframes mail-alert{
+  0%,100%{
+    border-color:color-mix(in srgb, #ff8fbc 58%, var(--line));
+    box-shadow:0 3px 10px rgba(232,80,126,.18), 0 0 0 0 rgba(255,90,125,0);
+  }
+  50%{
+    border-color:#ff5f7f;
+    box-shadow:0 4px 14px rgba(232,80,126,.34), 0 0 0 3px rgba(255,95,127,.26), 0 0 16px rgba(255,95,127,.55);
+  }
 }
 .mail-badge{
   position:absolute; top:-5px; right:-5px; min-width:19px; height:19px; padding:0 5px;
@@ -77,10 +82,9 @@ html[data-theme="dark"] .mail-badge{
   box-shadow:0 0 0 2.5px #1a1029, 0 4px 9px rgba(226,48,100,.5);
 }
 .mail-badge.many{ font-size:9.5px; padding:0 4px; }
-.mail-btn.has-mail .mail-badge{ animation:mb-pop 2.6s ease-in-out infinite; }
-@keyframes mb-pop{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.08);} }
 @media (prefers-reduced-motion: reduce){
-  .mail-btn.has-mail .tool-ico, .mail-btn.has-mail .mail-badge{ animation:none !important; }
+  .mail-btn.has-mail{ animation:none !important; }
+  .mail-btn.has-mail{ box-shadow:0 0 0 2.5px rgba(255,95,127,.35), 0 4px 12px rgba(232,80,126,.28); }
 }
 
 /* ---------- 모달 카드 ---------- */

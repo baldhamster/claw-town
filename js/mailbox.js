@@ -70,8 +70,7 @@
       : '<svg class="' + (cls || 'mi-env') + '" viewBox="0 0 32 28" aria-hidden="true">' +
           '<path d="M3 8.4 16 2.6 29 8.4v13.2a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 21.6z" fill="#fff8ec" stroke="#c98f74" stroke-width="1.6" stroke-linejoin="round"/>' +
           '<path d="M3 8.4 16 16.6 29 8.4" fill="#ffe9d6" stroke="#c98f74" stroke-width="1.6" stroke-linejoin="round"/>' +
-          '<circle cx="24.4" cy="19.4" r="4.4" fill="#ff8fbc" opacity=".9"/>' +
-          '<path d="M22.6 19.4l1.4 1.4 2.4-2.6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M24.4 15.2c1.5-2.2 4.2-1.1 4.2.9 0 1.7-2.4 3.1-4.2 4.2-1.8-1.1-4.2-2.5-4.2-4.2 0-2 2.7-3.1 4.2-.9z" fill="#ff8fbc" opacity=".92"/>' +
         '</svg>';
   }
   function stampSVG(){
@@ -273,7 +272,7 @@
           compactChips(m) +
           '<span class="mi-tags">' + senderButton('mi-from') +
             (claimable ? '<span class="mi-pill gift">🎁 보상 있음</span>' : '') +
-            (m.claimed ? '<span class="mi-pill done">✓ 수령 완료</span>' : '') +
+            (m.claimed ? '<span class="mi-pill done">수령 완료</span>' : '') +
           '</span>' +
         '</span>' +
         '</div></li>';
@@ -312,7 +311,7 @@
       html += '<button type="button" class="mail-primary mail-claim' + (M.busy ? ' is-busy' : '') + '" data-claim="' + m.id + '"' + (M.busy ? ' disabled' : '') + '>' +
         '<span aria-hidden="true">🎁</span> ' + (M.busy === 'claim' ? '받는 중…' : '보상 받기') + '</button>';
     } else if (m.has_reward && m.claimed) {
-      html += '<p class="mail-claimed">✓ ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요 · 일주일 뒤 우편함에서 사라져요</p>';
+      html += '<p class="mail-claimed">🎁 ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요 · 일주일 뒤 우편함에서 사라져요</p>';
     }
     return html;
   }
