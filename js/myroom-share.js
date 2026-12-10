@@ -1,0 +1,156 @@
+/* Render the current stage at print resolution using its actual layout and loaded art. */
+(function(){
+  'use strict';
+  var game = window.ClawTown.game;
+  var cloud = window.ClawCloud;
+  var cardButton = document.getElementById('mrSaveCard');
+
+  document.getElementById('mrInvite').addEventListener('click', async function(){
+    var nickname = cloud.getNickname();
+    if(!nickname){
+      game.toast('닉네임으로 로그인하면 내 방 초대 링크를 만들 수 있어요!');
+      cloud.open('login');
+      return;
+    }
+    var url = 'https://baldhamster.github.io/claw-town/?room=' + encodeURIComponent(nickname);
+    var message = '귀여움이라는 게 숨긴다고 숨겨지는 것도 아니고.\n\n🧸 ' + nickname + '의 마이룸 구경하기\n' + url;
+    try {
+      await navigator.clipboard.writeText(message);
+      game.toast('초대 링크를 복사했어요!');
+    } catch(e){
+      window.prompt('아래 초대 문구를 복사해 주세요.', message);
+    }
+  });
+
+  function loadImage(url){
+    var img = new Image();
+    img.src = url;
+    return img.decode().then(function(){ return img; });
+  }
+
+  async function drawStage(ctx, stage){
+    var layers = Array.from(stage.children).sort(function(a,b){
+      return Number(getComputedStyle(a).zIndex) - Number(getComputedStyle(b).zIndex);
+    });
+    var photos = new Map();
+    var jobs = [];
+    layers.forEach(function(layer){
+      var url = getComputedStyle(layer).backgroundImage.match(/^url\("(.*)"\)$/);
+      if(url) jobs.push(loadImage(url[1]).then(function(img){ photos.set(layer,img); }));
+    });
+    stage.querySelectorAll('img').forEach(function(img){ jobs.push(img.decode()); });
+    /* 진열 인형 — 화면의 132px 썸네일 대신 원본 그림으로 다시 그려 카드에서도 또렷하게 */
+    var plushDoll = new Map();
+    stage.querySelectorAll('[data-plush]').forEach(function(node){
+      var slot = node.dataset.plush.split(':');
+      var id = (MyRoom.state.plush[slot[0]] || [])[slot[1]];
+      var doll = game.dollById(id);
+      var cv = node.querySelector('canvas');
+      if(!doll) return;
+      if(cv) plushDoll.set(cv, doll.id);
+      if(doll.img) jobs.push(loadImage(doll.img));
+    });
+    await Promise.all(jobs);
+    if(!stage.offsetWidth || layers.some(function(layer){ return layer.parentNode !== stage; }))
+      throw new Error('Room changed during export');
+    var bounds = stage.getBoundingClientRect();
+    var originX = bounds.left + stage.clientLeft, originY = bounds.top + stage.clientTop;
+    var night = stage.classList.contains('night');
+    ctx.save();
+    ctx.scale(832/stage.clientWidth,832/stage.clientWidth);
+    ctx.beginPath(); ctx.rect(0,0,stage.clientWidth,stage.clientHeight); ctx.clip();
+    function rect(node){
+      var r = node.getBoundingClientRect();
+      return {x:r.left-originX,y:r.top-originY,w:r.width,h:r.height};
+    }
+    function glow(node,glass){
+      var r = rect(node);
+      ctx.save();
+      ctx.translate(r.x,r.y); ctx.scale(r.w,r.h);
+      ctx.beginPath(); ctx.ellipse(.5,.5,.5,.5,0,0,2*Math.PI); ctx.clip();
+      var x = glass ? .28 : .5, y = glass ? .18 : .5;
+      var g = ctx.createRadialGradient(x,y,0,x,y,.53);
+      g.addColorStop(0,glass ? 'rgba(255,255,255,.45)' : 'rgba(255,233,170,.8)');
+      g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.fillRect(0,0,1,1); ctx.restore();
+    }
+    layers.forEach(function(layer){
+      var r = rect(layer), css = getComputedStyle(layer);
+      if(layer.matches('.mr-wall,.mr-floor')){
+        ctx.save();
+        ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
+        ctx.fillStyle=css.backgroundColor; ctx.fillRect(r.x,r.y,r.w,r.h);
+        var img = photos.get(layer);
+        if(img){
+          var scale=Math.max(r.w/img.width,r.h/img.height);
+          if(css.backgroundBlendMode==='multiply') ctx.globalCompositeOperation='multiply';
+          ctx.filter=css.filter;
+          ctx.drawImage(img,r.x+(r.w-img.width*scale)/2,r.y,img.width*scale,img.height*scale);
+        }
+        ctx.restore();
+      } else if(layer.matches('.mr-shade') && r.h){
+        var grad=ctx.createLinearGradient(0,r.y,0,r.y+r.h);
+        grad.addColorStop(0,night?'rgba(25,12,45,.4)':'rgba(120,72,54,.28)');
+        grad.addColorStop(1,'transparent'); ctx.fillStyle=grad; ctx.fillRect(r.x,r.y,r.w,r.h);
+      } else if(layer.matches('.mr-glass,.mr-nightglow')){
+        glow(layer,layer.matches('.mr-glass'));
+      } else {
+        layer.querySelectorAll('img,canvas,.mr-lampglow').forEach(function(node){
+          if(node.matches('.mr-lampglow')){ glow(node,false); return; }
+          var box=rect(node);
+          if(plushDoll.has(node)){
+            var sharp=game.makeThumb(plushDoll.get(node),512);
+            ctx.drawImage(sharp,box.x,box.y,box.w,box.h);
+            return;
+          }
+          if(node.closest('.mr-window')){
+            var fit=Math.min(box.w/node.naturalWidth,box.h/node.naturalHeight);
+            var w=node.naturalWidth*fit,h=node.naturalHeight*fit;
+            box.x+=(box.w-w)/2; box.y+=box.h-h; box.w=w; box.h=h;
+          }
+          ctx.save(); ctx.filter=getComputedStyle(node).filter;
+          ctx.drawImage(node,box.x,box.y,box.w,box.h); ctx.restore();
+        });
+      }
+    });
+    ctx.restore();
+  }
+
+  function themeLabel(){
+    var themes = new Set();
+    Object.values(MyRoom.state.layout).forEach(function(id){
+      var item = MyRoomData.itemById(id);
+      if(item) themes.add(item.theme);
+    });
+    var theme = themes.size===1 && MyRoomData.themeById(Array.from(themes)[0]);
+    return theme ? theme.name : '믹스 인테리어';
+  }
+
+  cardButton.addEventListener('click',async function(){
+    if(cardButton.disabled) return;
+    cardButton.disabled=true;
+    try {
+      var canvas=document.createElement('canvas');
+      canvas.width=900; canvas.height=1125;
+      var ctx=canvas.getContext('2d'), nickname=cloud.getNickname();
+      var likesReady=cloud.ownRoomLikes(), theme=themeLabel();
+      var paper=ctx.createLinearGradient(0,0,900,1125);
+      paper.addColorStop(0,'#fff6e9'); paper.addColorStop(.58,'#fce4ed'); paper.addColorStop(1,'#e5ddf6');
+      ctx.fillStyle=paper; ctx.fillRect(0,0,900,1125);
+      ctx.fillStyle='#563e53'; ctx.textAlign='center'; ctx.font='bold 49px sans-serif';
+      ctx.fillText(nickname?'🏠 '+nickname+'님의 마이룸':'🏠 나만의 마이룸',450,118,820);
+      ctx.save(); ctx.translate(34,240);
+      await drawStage(ctx,document.getElementById('mrStageMain')); ctx.restore();
+      var likes=await likesReady;
+      ctx.font='30px sans-serif'; ctx.fillText(theme+'   ·   ❤️ '+(likes==null?'—':likes.toLocaleString('ko-KR')),450,183,820);
+      ctx.font='25px sans-serif'; ctx.fillText('클로 타운 · baldhamster.github.io/claw-town',450,1048);
+      var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/png');});
+      if(!blob) throw new Error('PNG export failed');
+      var link=document.createElement('a'); link.href=URL.createObjectURL(blob); link.download='claw-town-myroom.png';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function(){ URL.revokeObjectURL(link.href); },60000);
+      game.toast('마이룸 자랑 카드를 저장했어요!');
+    } catch(e){ game.toast('카드를 저장하지 못했어요. 마이룸에서 다시 시도해 주세요.'); }
+    finally { cardButton.disabled=false; }
+  });
+})();

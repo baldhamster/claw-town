@@ -1206,15 +1206,32 @@
     btn.setAttribute('aria-pressed',String(visit.liked));
     btn.disabled = mine || visit.pending;
   }
+  /* 초대 링크(?room=)로 들어온 뒤에는 주소창에서 초대 값을 지운다 —
+     새로고침·돌아가기에서 같은 초대 방으로 다시 끌려가지 않도록 */
+  function clearInviteParam(){
+    try{
+      var u = new URL(location.href);
+      if(!u.searchParams.has('room')) return;
+      u.searchParams.delete('room');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+    }catch(e){}
+  }
   function showRoom(nickname, opts){
     opts = opts || {};
     var request = ++visitRequest;
     var account = me;
     var fromRank = !!opts.fromRank;
+    if(opts.invite) clearInviteParam();
     getPublicMyRoom(nickname).then(function(r){
       if(request !== visitRequest || account !== me) return;
       if(fromRank && rankModal && rankModal.getAttribute('aria-hidden') === 'true') return;
       if(r.ok === false || typeof r.nickname !== 'string'){
+        if(opts.invite){
+          window.ClawTown.game.showScreen('town');
+          var connectionError = /서버에 연결|서버에 연결하지|응답이 비어/.test(r.error || '');
+          toast(connectionError ? r.error : '해당 유저의 마이룸을 찾을 수 없어요');
+          return;
+        }
         toast('지금은 마이룸을 구경할 수 없어요. 잠시 후 다시 시도해 주세요.');
         return;
       }
@@ -1266,16 +1283,19 @@
       renderVisitButton();
     });
   }
+  var ownLikesReady = Promise.resolve(null);
   function renderOwnLikes(){
     var node = document.getElementById('mrOwnLikes');
     if(!node) return;
     var request = ++ownLikesRequest, account = me;
     node.hidden = true;
+    ownLikesReady = Promise.resolve(null);   /* 로그인 전에는 좋아요 수를 모른다 — 카드에 '—' 로 표시 */
     if(!account) return;
-    getPublicMyRoom(account.nickname).then(function(r){
+    ownLikesReady = getPublicMyRoom(account.nickname).then(function(r){
       if(request !== ownLikesRequest || me !== account || r.ok === false || r.like_count == null) return;
       node.textContent = '❤️ 내 방이 받은 좋아요 ' + likeCount(r.like_count).toLocaleString('ko-KR') + '개';
       node.hidden = false;
+      return likeCount(r.like_count);
     });
   }
 
@@ -1460,6 +1480,11 @@
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
     startTicker();
+    var invitedRoom = new URLSearchParams(location.search).get('room');
+    if(invitedRoom && invitedRoom.trim()){
+      window.ClawTown.cloud.visitMyRoom(invitedRoom.trim(), {invite:true, returnScreen:'town'});
+      return;
+    }
     /* 첫 진입 환영 로그인 창 — 비로그인 + 이번 접속에 닫은 적 없을 때 1회만 */
     setTimeout(function(){
       if (me || welcomeMode || welcomeClosed()) return;
@@ -1476,8 +1501,9 @@
     return rpc({status:'get_wish_fountain',wish:'make_fountain_wish',claim:'claim_wish_milestones'}[action],params);
   }
 
-  window.ClawCloud = {
+  window.ClawTown.cloud = window.ClawCloud = {
     get account(){ return me; },
+    ownRoomLikes: function(){ return ownLikesReady; },
     getNickname: function(){ return me ? (me.nickname || '') : ''; },
     fountainRequest: fountainRequest,
     isLoggedIn: function(){ return !!me; },
