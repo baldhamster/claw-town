@@ -554,13 +554,14 @@
   }
 
   /* ---------- 불러오기 ---------- */
+  var loadingMailbox = null;
   function load(force){
     var a = account();
     if (!a) { M.mail = []; M.loaded = false; M.badge = 0; M.vouchers = {}; updateBadge(); if (M.open) render(); return Promise.resolve(); }
-    if (M.busy === 'load') return Promise.resolve();
+    if (M.busy === 'load') return loadingMailbox;
     M.busy = 'load';
     if (M.open && !M.loaded) render();
-    return rpc('get_my_mailbox', { p_player_id: a.id, p_secret: a.token })
+    loadingMailbox = rpc('get_my_mailbox', { p_player_id: a.id, p_secret: a.token })
       .then(function(r){
         M.busy = '';
         lastBadgeAt = Date.now();
@@ -580,6 +581,7 @@
         M.error = '연결을 확인한 뒤 다시 시도해 주세요';
         if (M.open) render();
       });
+    return loadingMailbox;
   }
   function refreshBadgeQuiet(force){
     if (!account() || M.busy) return;
@@ -917,7 +919,11 @@
 
   window.ClawMail = {
     open: open, close: close,
-    refresh: function(){ return load(true); },
+    refresh: function(){
+      var owner = account();
+      if (M.busy !== 'load') return load(true);
+      return loadingMailbox.then(function(){ if (owner === account()) return load(true); });
+    },
     get badge(){ return M.badge; }
   };
 

@@ -470,3 +470,7 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 
 .tc-desc{ display:block; font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
 .collection-machine-badge{ width:34px; height:34px; object-fit:contain; }
+
+.referral-gift{ display:grid; gap:8px; margin:14px 0; }
+.referral-gift h3,.referral-gift p{ margin:0; }
+.referral-gift p{ font-size:.88rem; line-height:1.5; }

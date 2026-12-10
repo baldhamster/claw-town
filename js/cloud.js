@@ -350,6 +350,71 @@
     return { applied: applied, walletUp: walletUp };
   }
 
+  /* 링크 후보는 탭에만, 서버가 확인한 추천인은 계정별로 보관한다. */
+  var referralKey = 'clawTownReferralCandidate';
+  var query = new URLSearchParams(location.search);
+  var referralCandidate = (query.get('ref') || '').trim() || (query.get('room') || '').trim();
+  try {
+    if (referralCandidate) sessionStorage.setItem(referralKey, referralCandidate);
+    else referralCandidate = sessionStorage.getItem(referralKey) || '';
+  } catch (e) {}
+  var referralPending = null;
+
+  function restoreReferrer(account, player){
+    var key = 'referrer:' + account.id;
+    if ('referrer_nickname' in player) Store.set(key, player.referrer_nickname || '');
+    account.referrer_nickname = Store.get(key, account.referrer_nickname || '');
+  }
+
+  async function claimReferral(nickname){
+    var account = me;
+    if (!nickname || !account || account.referrer_nickname || referralPending === account) return;
+    referralPending = account;
+    try {
+      var result = await rpc('claim_referral', {
+        p_session_token: account.token, p_referrer_nickname: nickname
+      });
+      if (me !== account) return;
+      if (result.ok === true || result.referrer_nickname) {
+        restoreReferrer(account, {referrer_nickname:result.referrer_nickname || nickname});
+        saveAcc();
+      }
+      if (result.ok === true) {
+        referralCandidate = '';
+        try { sessionStorage.removeItem(referralKey); } catch (e) {}
+        toast('🎁 추천인 선물 도착! 우편함을 확인해 보세요.');
+        if (window.ClawMail) window.ClawMail.refresh();
+      } else {
+        toast(result.message || result.error || '추천인을 등록하지 못했어요. 내 정보에서 다시 시도해 주세요.');
+      }
+    } finally {
+      if (referralPending === account) referralPending = null;
+      if (me === account && body && body.querySelector('#referralGift')) {
+        if (account.referrer_nickname) renderProfile('info');
+        else body.querySelector('#referralClaim button').disabled = false;
+      }
+    }
+  }
+
+  function referralCard(){
+    return '<section id="referralGift" class="referral-gift">' +
+      '<h3>🎁 추천인 선물</h3><p>친구가 내 닉네임으로 가입하면 둘 다 우편함으로 보너스 선물을 받아요!</p>' +
+      '<p>추천인과 친구 모두 150코인 · 우편함으로 도착해요</p>' +
+      '<button type="button" class="cloud-ghost" id="copyReferral">추천 초대 링크 복사</button>' +
+      (me.referrer_nickname ? '<p>추천인: ' + esc(me.referrer_nickname) + ' (선물 지급 완료)</p>' :
+        '<form class="cloud-form" id="referralClaim"><label>추천인 닉네임 입력<input name="referrer" required maxlength="10" autocomplete="off" value="' +
+        esc(referralCandidate) + '"></label><button class="cloud-submit" type="submit"' +
+        (referralPending === me ? ' disabled' : '') + '>추천인 등록</button></form>') + '</section>';
+  }
+
+  async function copyReferral(){
+    var url = 'https://baldhamster.github.io/claw-town/?ref=' + encodeURIComponent(me.nickname);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('추천 초대 링크를 복사했어요!');
+    } catch (e) { window.prompt('추천 초대 링크를 복사해 주세요.', url); }
+  }
+
   /* ---------- 계정 ---------- */
   function signup(nick, pw, rc){
     markUnsynced();          /* 가입 응답 전까지는 자동 저장 금지 */
@@ -367,6 +432,7 @@
         nickname: r.player.nickname, title_id: r.player.title_id,
         title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
       };
+      restoreReferrer(me, r.player);
       saveAcc();
       markSynced();          /* 이 기기 상태를 그대로 올려 만든 계정이다 */
       emit();
@@ -389,6 +455,7 @@
         nickname: r.player.nickname, title_id: r.player.title_id,
         title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
       };
+      restoreReferrer(me, r.player);
       saveAcc();
       var state = (r.player && r.player.state) || {};
       var localGame = Store.get('profile', null) || {};
@@ -727,6 +794,8 @@
         '<label>비밀번호<input name="pw" type="password" maxlength="64" autocomplete="new-password" placeholder="4자 이상"></label>' +
         '<label>복구코드 (4자리)<input name="rc" type="text" maxlength="4" autocomplete="off" placeholder="영문·숫자 4자리" class="rc-input"></label>' +
         '<p class="cloud-warn">⚠️ 복구코드를 잊어버리면 비밀번호를 절대 찾을 수 없으니 꼭 기억해 두세요!</p>' +
+        '<label>추천인 닉네임 (선택)<input name="referrer" type="text" maxlength="10" autocomplete="off" value="' + esc(referralCandidate) + '"></label>' +
+        '<p class="cloud-note">추천인을 등록하면 두 사람 모두 150코인을 우편으로 받아요.</p>' +
         '<p class="cloud-note">지금 이 기기의 코인·도감·마이룸이 그대로 계정에 저장돼요.</p>' +
         '<div class="cloud-err" id="cloudErr" role="alert"></div>' +
         '<button class="cloud-submit" type="submit">회원가입</button>' +
@@ -797,6 +866,7 @@
 
       errEl('');
       busy(true, mode === 'signup' ? '가입 중…' : (mode === 'reset' ? '재설정 중…' : '로그인 중…'));
+      var refNick = mode === 'signup' ? form.referrer.value.trim() : '';
       var p;
       if (mode === 'signup') p = signup(nick, pw, rc);
       else if (mode === 'reset') p = resetPassword(nick, rc, pw);
@@ -810,7 +880,8 @@
           return;
         }
         if (mode === 'signup') {
-          toast('🎉 ' + me.nickname + '님, 환영해요! 이 기기 기록이 계정에 저장됐어요');
+          if (refNick) claimReferral(refNick);
+          else toast('🎉 ' + me.nickname + '님, 환영해요! 이 기기 기록이 계정에 저장됐어요');
           renderProfile('info');
           return;
         }
@@ -915,7 +986,7 @@
           '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
           '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
         '</div>' +
-        voucherCard() +
+        voucherCard() + referralCard() +
         '<div class="cloud-rows">' +
           '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
           '<button type="button" class="cloud-row" data-sub="pw"><span>비밀번호 변경</span><i>›</i></button>' +
@@ -985,6 +1056,16 @@
   }
 
   function bindProfile(){
+    var copy = body.querySelector('#copyReferral');
+    if (copy) copy.addEventListener('click', copyReferral);
+    var claim = body.querySelector('#referralClaim');
+    if (claim) claim.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var nickname = claim.referrer.value.trim();
+      if (!nickname) { claim.referrer.focus(); return; }
+      claim.querySelector('button').disabled = true;
+      claimReferral(nickname);
+    });
     body.querySelectorAll('[data-pane]').forEach(function(btn){
       btn.addEventListener('click', function(){ renderProfile(btn.getAttribute('data-pane')); });
     });
@@ -1174,6 +1255,7 @@
   function applyPlayer(player){
     if (!player || !me) return false;
     if (player.nickname) me.nickname = player.nickname;
+    if ('referrer_nickname' in player) restoreReferrer(me, player);
     if ('title_id' in player) me.title_id = player.title_id || null;
     if ('title_badge' in player) me.title_badge = player.title_badge || null;
     saveAcc();
