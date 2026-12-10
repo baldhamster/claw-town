@@ -62,6 +62,7 @@
 <link rel="stylesheet" href="css/myroom.css?v=20261209RoomVisits" />
 <link rel="stylesheet" href="css/collections.css?v=20261210Paint3" />
 <link rel="stylesheet" href="css/cloud.css?v=20261209WelcomeLogin" />
+<link rel="stylesheet" href="css/mailbox.css?v=20261210Mail" />
 <link rel="stylesheet" href="css/town.css?v=20261210PearlBanner2" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261209Alk" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=3" />
@@ -116,6 +117,18 @@
     </span>
   </button>
   <div class="tb-tools">
+    <button id="btnMail" class="tool-btn mail-btn" type="button" aria-label="우편함" title="우편함">
+      <span class="tool-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="2.2" y="5.4" width="19.6" height="13.4" rx="3.4" fill="#fff3e2" stroke="#e0668f" stroke-width="1.6"/>
+          <path d="M3.4 7.2 12 13.3l8.6-6.1" fill="none" stroke="#e0668f" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M3.2 17.4 9.4 12.6M20.8 17.4 14.6 12.6" stroke="#f4b8cd" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="18.4" cy="16.8" r="2.7" fill="#ff8fbc"/>
+          <path d="M17.1 16.8l.9.9 1.7-1.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span><small>우편함</small>
+      <span class="mail-badge" id="mailBadge" hidden></span>
+    </button>
     <button id="btnCoupon" class="tool-btn" type="button" aria-label="쿠폰" title="쿠폰">
       <span class="tool-ico" aria-hidden="true">
         <svg viewBox="0 0 24 24">
@@ -682,6 +695,13 @@
   </div>
 </div>
 
+<div id="mailModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card mail-card" role="dialog" aria-modal="true" aria-label="우편함">
+    <button class="modal-close" id="mailClose" aria-label="닫기">✕</button>
+    <div id="mailBody"></div>
+  </div>
+</div>
+
 <script src="js/storage.js?v=20261208N"></script>
 <script src="js/data.js?v=20261210Paint"></script>
 <script src="js/paint-world.js?v=20261210Size"></script>
@@ -704,7 +724,8 @@
 <script src="js/myroom.js?v=20261209Wish"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261209A"></script>
-<script src="js/cloud.js?v=20261210Paint"></script>
+<script src="js/cloud.js?v=20261210Mail"></script>
+<script src="js/mailbox.js?v=20261210Mail"></script>
 <script src="js/wish-fountain.js?v=1"></script>
 <script src="js/push-screen.js?v=20261209Alk3"></script>
 </body>

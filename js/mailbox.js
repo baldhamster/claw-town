@@ -1,0 +1,939 @@
+/* =========================================================
+   mailbox.js — 📬 우편함 (운영자 '클로타운 시장' → 유저 전용)
+   · 받은 우편 목록 · 편지 상세 · 보상(코인·티켓·가구·칭호·특수 재화) 수령
+   · '클로타운 시장' 으로 로그인했을 때만 ✉️ 우편 보내기 탭이 열린다
+   · 유저끼리는 보낼 수 없다 (서버 send_admin_mail 이 시장 계정만 허용)
+   anon 키 + 세션 토큰만 쓴다. 비밀번호·토큰을 콘솔에 남기지 않는다.
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var Store = window.ClawTown.storage;
+
+  /* ---------- 상태 ---------- */
+  var M = {
+    open: false,
+    tab: 'inbox',          /* inbox | send */
+    view: 'list',          /* list | detail */
+    current: null,         /* 열어 둔 우편 id */
+    mail: [],
+    vouchers: {},
+    unread: 0,
+    pending: 0,
+    badge: 0,
+    admin: null,
+    busy: '',
+    loaded: false,
+    error: '',
+    sent: '',              /* 방금 보낸 우편 안내 */
+    draft: null,           /* 보내기 탭 입력값 (다시 그려도 남는다) */
+    items: []              /* 보내기 탭 특수 재화 줄 */
+  };
+
+  var ITEM_PRESETS = [
+    { key:'furniture_voucher', name:'가구 교환권', icon:'🎟️' },
+    { key:'doll_voucher',      name:'인형 교환권', icon:'🧸' },
+    { key:'title_voucher',     name:'칭호 교환권', icon:'🎖️' }
+  ];
+  var TITLE_ICON_PATH = 'assets/titles/';
+  var TITLE_ICON_VER = '20261209MR';
+  var badgeTimer = null, lastBadgeAt = 0, lastAccId = null;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+    });
+  }
+  function num(n){ return Number(n || 0).toLocaleString('ko-KR'); }
+  function account(){
+    var a = window.ClawCloud && window.ClawCloud.account;
+    return (a && a.id && a.token) ? a : null;
+  }
+  function me(){ return window.ClawCloud ? window.ClawCloud.account : null; }
+  function rpc(name, params){ return window.ClawCloud.rpc(name, params); }
+  function toast(msg){
+    var g = window.ClawTown && window.ClawTown.game;
+    if (g && g.toast) return g.toast(msg);
+    console.log('[mail]', msg);
+  }
+
+  /* ---------- 작은 그림 ---------- */
+  function envIcon(open, cls){
+    return open
+      ? '<svg class="' + (cls || 'mi-env') + '" viewBox="0 0 32 28" aria-hidden="true">' +
+          '<path d="M3 8.4 16 2.6 29 8.4v13.2a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 21.6z" fill="#fff4e4" stroke="#c98f74" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<path d="M3.6 8.8 16 17.4l12.4-8.6" fill="none" stroke="#e0a98d" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<path d="M3.4 22.4 12.6 14M28.6 22.4 19.4 14" fill="none" stroke="#e8c3ae" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<path d="M16 6.2c2.2-3.2 6-1.6 6 1.2 0 2.4-3.4 4.4-6 6-2.6-1.6-6-3.6-6-6 0-2.8 3.8-4.4 6-1.2z" fill="#ffb8d2"/>' +
+        '</svg>'
+      : '<svg class="' + (cls || 'mi-env') + '" viewBox="0 0 32 28" aria-hidden="true">' +
+          '<path d="M3 8.4 16 2.6 29 8.4v13.2a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 21.6z" fill="#fff8ec" stroke="#c98f74" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<path d="M3 8.4 16 16.6 29 8.4" fill="#ffe9d6" stroke="#c98f74" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<circle cx="24.4" cy="19.4" r="4.4" fill="#ff8fbc" opacity=".9"/>' +
+          '<path d="M22.6 19.4l1.4 1.4 2.4-2.6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>';
+  }
+  function stampSVG(){
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      '<rect x="5" y="5" width="38" height="38" rx="7" fill="#fff6e8" stroke="#e8b7c4" stroke-width="2" stroke-dasharray="3.4 3"/>' +
+      '<path d="M17 20h14a2 2 0 0 1 2 2v1.6a2.4 2.4 0 0 0 0 4.4V30a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2v-2.4a2.4 2.4 0 0 0 0-4.4V22a2 2 0 0 1 2-2z" fill="#ffe0ec" stroke="#d9739a" stroke-width="1.6"/>' +
+      '<path d="M28 21.6v9" stroke="#d9739a" stroke-width="1.3" stroke-dasharray="1.8 1.8"/>' +
+      '<circle cx="24" cy="35" r="1.6" fill="#ffb8d2"/></svg>';
+  }
+  function vaultIcon(){
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4 8.2h16v9.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#fff3dc" stroke="#d0a06a" stroke-width="1.6"/>' +
+      '<path d="M4 8.2 6.4 4.6h11.2L20 8.2" fill="#ffe7c6" stroke="#d0a06a" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M10 11.4h4v3h-4z" fill="#ffd7e6" stroke="#d9739a" stroke-width="1.3"/></svg>';
+  }
+
+  /* ---------- 날짜 ---------- */
+  function mailDate(iso){
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate())
+      return p(d.getHours()) + ':' + p(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear())
+      return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
+  }
+  function preview(body){
+    var s = String(body || '').replace(/\s+/g, ' ').trim();
+    return s.length > 78 ? s.slice(0, 78) + '…' : s;
+  }
+
+  /* ---------- 보상 칩 ---------- */
+  function titleOf(id){
+    var list = (window.ClawCloud && window.ClawCloud.titles) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function furnitureOf(id){
+    var d = window.MyRoomData;
+    return d && d.itemById ? d.itemById(id) : null;
+  }
+  function chipCoin(n){
+    return '<span class="mc mc-coin"><i class="mc-ico" aria-hidden="true">🪙</i><span>코인</span><b>+' + num(n) + '</b></span>';
+  }
+  function chipTicket(n){
+    return '<span class="mc mc-ticket"><i class="mc-ico" aria-hidden="true">🎟️</i><span>티켓</span><b>+' + num(n) + '</b></span>';
+  }
+  function chipFurniture(id){
+    var it = furnitureOf(id);
+    var name = it ? it.name : id;
+    var thumb = it && it.img ? '<img class="mc-thumb" src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async">' : '<i class="mc-ico" aria-hidden="true">🛋️</i>';
+    return '<span class="mc mc-furni">' + thumb + '<span>' + esc(name) + '</span><b>가구</b></span>';
+  }
+  function chipTitle(id){
+    var t = titleOf(id);
+    var name = t ? t.name : id;
+    var ico = t && t.icon
+      ? '<img class="mc-thumb sq" src="' + TITLE_ICON_PATH + esc(t.icon) + '?v=' + TITLE_ICON_VER + '" alt="" loading="lazy" decoding="async">'
+      : '<i class="mc-ico" aria-hidden="true">' + esc((t && t.emoji) || '🎖️') + '</i>';
+    return '<span class="mc mc-title">' + ico + '<span>' + esc(name) + '</span><b>칭호</b></span>';
+  }
+  /* 목록용 아주 작은 보상 미리보기 (아이콘 + 수치만) */
+  function compactChips(m){
+    var out = [];
+    if (m.reward_coins > 0) out.push('<span class="mi-rw coin">🪙 ' + num(m.reward_coins) + '</span>');
+    if (m.reward_tickets > 0) out.push('<span class="mi-rw ticket">🎟️ ' + num(m.reward_tickets) + '</span>');
+    (m.reward_furniture || []).forEach(function(id){
+      var it = furnitureOf(id);
+      out.push('<span class="mi-rw furni">🛋️ ' + esc(it ? it.name : '가구') + '</span>');
+    });
+    if (m.reward_title) {
+      var t = titleOf(m.reward_title);
+      out.push('<span class="mi-rw title">🎖️ ' + esc(t ? t.name : '칭호') + '</span>');
+    }
+    (m.reward_items || []).forEach(function(it){
+      out.push('<span class="mi-rw item">' + esc(it.icon || '🎁') + ' ' + esc(it.name || it.key) + ' ×' + num(it.amount) + '</span>');
+    });
+    return out.length ? '<span class="mi-rewards">' + out.join('') + '</span>' : '';
+  }
+  function chipItem(it){
+    var icon = esc(it.icon || '🎁');
+    var name = esc(it.name || it.key || '특수 재화');
+    var amt = Number(it.amount) || 1;
+    return '<span class="mc mc-item"><i class="mc-ico" aria-hidden="true">' + icon + '</i><span>' + name + '</span><b>×' + num(amt) + '</b></span>';
+  }
+  function rewardChips(mail, opts){
+    if (!mail) return '';
+    var out = '';
+    if (mail.reward_coins > 0) out += chipCoin(mail.reward_coins);
+    if (mail.reward_tickets > 0) out += chipTicket(mail.reward_tickets);
+    (mail.reward_furniture || []).forEach(function(id){ out += chipFurniture(id); });
+    if (mail.reward_title) out += chipTitle(mail.reward_title);
+    (mail.reward_items || []).forEach(function(it){ out += chipItem(it); });
+    if (!out) return opts && opts.empty ? '<span class="mc mc-none">보상 없이 마음을 전하는 편지</span>' : '';
+    return '<div class="mail-chips">' + out + '</div>';
+  }
+  function vaultChips(vouchers){
+    var keys = vouchers ? Object.keys(vouchers) : [];
+    if (!keys.length) return '';
+    var inner = keys.map(function(k){
+      var v = vouchers[k] || {};
+      var amt = typeof v === 'number' ? v : Number(v.amount || 0);
+      if (!amt) return '';
+      return '<span class="mc mc-item"><i class="mc-ico" aria-hidden="true">' + esc(v.icon || '🎁') + '</i>' +
+        '<span>' + esc(v.name || k) + '</span><b>×' + num(amt) + '</b></span>';
+    }).join('');
+    if (!inner) return '';
+    return '<div class="mail-vault">' +
+      '<div class="mv-head"><span class="mv-ico" aria-hidden="true">' + vaultIcon() + '</span>' +
+      '<b>내 특수 재화</b><small>우편으로 받은 선물이에요</small></div>' +
+      '<div class="mail-chips">' + inner + '</div></div>';
+  }
+
+  /* ---------- 머리 · 탭 ---------- */
+  function head(){
+    var n = M.mail.length;
+    var sub = account()
+      ? (n ? '클로타운 시장님이 보낸 편지 <b>' + n + '</b>통' : '클로타운 시장님이 보내는 소식함')
+      : '로그인하면 마을에서 온 편지를 받을 수 있어요';
+    return '<div class="mail-head">' +
+      '<div class="mail-logo" aria-hidden="true">' +
+        '<span class="ml-env">' + envIcon(false, 'ml-env-svg') + '</span>' +
+        '<span class="ml-heart" aria-hidden="true">💌</span>' +
+      '</div>' +
+      '<h2>우편함</h2>' +
+      '<p class="mail-sub">' + sub + '</p>' +
+      (M.pending ? '<span class="mail-pending-pill">🎁 받을 보상 ' + M.pending + '통</span>' : '') +
+      '</div>';
+  }
+  function tabs(){
+    if (!account()) return '';
+    var html = '<div class="mail-tabs" role="tablist">' +
+      '<button type="button" class="mail-tab' + (M.tab === 'inbox' ? ' on' : '') + '" data-mailtab="inbox" role="tab" aria-selected="' + (M.tab === 'inbox') + '">' +
+        '<span aria-hidden="true">📬</span> 받은 우편' +
+        (M.unread ? '<span class="mail-tab-n">' + M.unread + '</span>' : '') + '</button>';
+    if (window.ClawCloud && window.ClawCloud.isMayor && window.ClawCloud.isMayor()) {
+      html += '<button type="button" class="mail-tab' + (M.tab === 'send' ? ' on' : '') + '" data-mailtab="send" role="tab" aria-selected="' + (M.tab === 'send') + '">' +
+        '<span aria-hidden="true">✉️</span> 우편 보내기</button>';
+    }
+    return html + '</div>';
+  }
+
+  /* 보낸이 '클로타운 시장' — 누르면 시장님 마이룸 구경으로 */
+  function senderButton(cls){
+    return '<button type="button" class="' + cls + '" data-sender="클로타운 시장" ' +
+      'title="클로타운 시장님의 마이룸 구경" aria-label="클로타운 시장님의 마이룸 구경">' +
+      '<span aria-hidden="true">🏠</span> 클로타운 시장</button>';
+  }
+
+  /* ---------- 받은 우편 목록 ---------- */
+  function listPane(){
+    if (!account()) {
+      return '<div class="mail-guest">' +
+        '<div class="mg-art" aria-hidden="true">' + envIcon(false, 'mg-env') + '</div>' +
+        '<b>아직 누구인지 몰라요</b>' +
+        '<p>닉네임으로 로그인하면 클로타운 시장님이 보낸 편지와 선물을 받을 수 있어요.</p>' +
+        '<button type="button" class="mail-primary" data-maillogin="1">로그인 · 회원가입</button>' +
+        '</div>';
+    }
+    if (M.error) {
+      return '<div class="mail-guest"><div class="mg-art" aria-hidden="true">📭</div>' +
+        '<b>우편함을 열지 못했어요</b><p>' + esc(M.error) + '</p>' +
+        '<button type="button" class="mail-primary" data-mailreload="1">다시 불러오기</button></div>';
+    }
+    if (!M.loaded) {
+      return '<div class="mail-loading" role="status">' +
+        '<span class="ml-spin" aria-hidden="true"></span> 우편함을 열고 있어요…</div>';
+    }
+    if (!M.mail.length) {
+      return '<div class="mail-guest mail-empty">' +
+        '<div class="mg-art" aria-hidden="true">' + envIcon(false, 'mg-env') + '</div>' +
+        '<b>아직 도착한 우편이 없어요</b>' +
+        '<p>마을 소식과 선물은 여기로 조용히 배달돼요.</p>' +
+        '</div>';
+    }
+
+    var html = vaultChips(M.vouchers);
+    if (M.pending) {
+      html += '<div class="mail-sum">' +
+        '<span class="ms-ico" aria-hidden="true">🎁</span>' +
+        '<span class="ms-txt"><b>받을 보상이 ' + M.pending + '통</b><small>한 번에 받아 둘 수 있어요</small></span>' +
+        '<button type="button" class="mail-claim-all" data-claimall="1"' + (M.busy ? ' disabled' : '') + '>모두 받기</button>' +
+        '</div>';
+    }
+    html += '<ul class="mail-list">';
+    M.mail.forEach(function(m){
+      var unread = !m.read_at;
+      var claimable = m.has_reward && !m.claimed;
+      var cls = 'mail-item' + (unread ? ' unread' : '') + (claimable ? ' reward' : '') + (m.claimed ? ' done' : '');
+      html += '<li><div class="' + cls + '" data-mail="' + m.id + '" role="button" tabindex="0" aria-label="' + esc(m.title) + ' 편지 열기">' +
+        '<span class="mi-stamp' + (unread ? ' is-new' : '') + '" aria-hidden="true">' + envIcon(!unread) + '</span>' +
+        '<span class="mi-body">' +
+          '<span class="mi-top"><b class="mi-title">' + esc(m.title) + '</b>' +
+          '<span class="mi-date">' + esc(mailDate(m.created_at)) + '</span></span>' +
+          (m.body ? '<span class="mi-preview">' + esc(preview(m.body)) + '</span>' : '<span class="mi-preview dim">내용 없이 보낸 편지</span>') +
+          compactChips(m) +
+          '<span class="mi-tags">' + senderButton('mi-from') +
+            (claimable ? '<span class="mi-pill gift">🎁 보상 있음</span>' : '') +
+            (m.claimed ? '<span class="mi-pill done">✓ 수령 완료</span>' : '') +
+          '</span>' +
+        '</span>' +
+        (unread ? '<span class="mi-dot" aria-hidden="true"></span>' : '') +
+        '</div></li>';
+    });
+    html += '</ul>';
+    return html;
+  }
+
+  /* ---------- 편지 상세 ---------- */
+  function findMail(id){
+    for (var i = 0; i < M.mail.length; i++) if (String(M.mail[i].id) === String(id)) return M.mail[i];
+    return null;
+  }
+  function detailPane(){
+    var m = findMail(M.current);
+    if (!m) { M.view = 'list'; return listPane(); }
+    var claimable = m.has_reward && !m.claimed;
+    var nick = (me() && me().nickname) || '마을 친구';
+    var html = '<button type="button" class="mail-back" data-mailback="1"><span aria-hidden="true">←</span> 우편함</button>';
+    html += '<article class="letter">' +
+      '<span class="letter-stamp" aria-hidden="true">' + stampSVG() + '</span>' +
+      '<div class="letter-from"><span class="lf-ico" aria-hidden="true">' + envIcon(false, 'lf-env') + '</span>' +
+        '<span class="lf-txt"><b>클로타운 시장</b><small>' + esc(mailDate(m.created_at)) + '</small></span>' +
+        senderButton('lf-visit') + '</div>' +
+      '<h3 class="letter-title">' + esc(m.title) + '</h3>' +
+      '<p class="letter-body">' + (m.body ? esc(m.body).replace(/\n/g, '<br>') : '<span class="dim">(내용 없음)</span>') + '</p>' +
+      '<div class="letter-sign"><span>' + esc(nick) + ' 님에게</span><b>클로타운 시장 드림</b></div>' +
+      '</article>';
+    if (m.has_reward) {
+      html += '<div class="letter-gift">' +
+        '<div class="lg-head"><span aria-hidden="true">🎁</span><b>' + (m.claimed ? '받은 선물' : '도착한 선물') + '</b></div>' +
+        rewardChips(m) +
+        '</div>';
+    }
+    if (claimable) {
+      html += '<button type="button" class="mail-primary mail-claim' + (M.busy ? ' is-busy' : '') + '" data-claim="' + m.id + '"' + (M.busy ? ' disabled' : '') + '>' +
+        '<span aria-hidden="true">🎁</span> ' + (M.busy === 'claim' ? '받는 중…' : '보상 받기') + '</button>';
+    } else if (m.has_reward && m.claimed) {
+      html += '<p class="mail-claimed">✓ ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요</p>';
+    }
+    return html;
+  }
+
+  /* ---------- 우편 보내기 (시장 전용) ---------- */
+  function ensureDraft(){
+    if (!M.draft) {
+      M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
+                  coins:'', tickets:'', furniture:'', title_id:'' };
+      M.items = [];
+    }
+  }
+  function itemRowHtml(it, i){
+    return '<div class="ms-item" data-itemrow="' + i + '">' +
+      '<span class="msi-ico" aria-hidden="true">' + esc(it.icon || '🎁') + '</span>' +
+      '<input class="msi-name" data-itemfield="name" data-i="' + i + '" value="' + esc(it.name || '') + '" placeholder="이름 (가구 교환권)" maxlength="40">' +
+      '<input class="msi-key" data-itemfield="key" data-i="' + i + '" value="' + esc(it.key || '') + '" placeholder="key" maxlength="40" inputmode="latin">' +
+      '<input class="msi-amt" data-itemfield="amount" data-i="' + i + '" value="' + esc(it.amount || 1) + '" type="number" min="1" max="100000" inputmode="numeric" aria-label="수량">' +
+      '<button type="button" class="msi-del" data-itemdel="' + i + '" aria-label="특수 재화 빼기">✕</button>' +
+      '</div>';
+  }
+  function sendPane(){
+    ensureDraft();
+    var d = M.draft;
+    var players = M.admin && typeof M.admin.players === 'number' ? M.admin.players : null;
+    var targetHint = d.target === 'first_n'
+      ? '가입이 빠른 순서로 앞에서 ' + (Number(d.limit) || 1) + '명에게 보내요'
+      : d.target === 'nicknames'
+        ? '닉네임을 쉼표로 구분해 적어 주세요'
+        : (players !== null ? '지금 마을에 있는 유저 ' + players + '명 모두에게 보내요' : '마을의 모든 유저에게 보내요');
+
+    var html = '<form class="ms-form" id="mailSendForm" novalidate>' +
+      '<div class="ms-field">' +
+        '<label>받는 사람</label>' +
+        '<div class="ms-seg" role="tablist">' +
+          ['all|전체 유저', 'first_n|초기 N명', 'nicknames|특정 닉네임'].map(function(pair){
+            var p = pair.split('|');
+            return '<button type="button" class="ms-seg-btn' + (d.target === p[0] ? ' on' : '') + '" data-target="' + p[0] + '" role="tab" aria-selected="' + (d.target === p[0]) + '">' + p[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<p class="ms-hint">' + esc(targetHint) + '</p>' +
+        (d.target === 'first_n'
+          ? '<div class="ms-inline"><input id="msLimit" type="number" min="1" max="1000000" value="' + esc(Number(d.limit) || 10) + '" inputmode="numeric"><span>명</span></div>'
+          : '') +
+        (d.target === 'nicknames'
+          ? '<div class="ms-inline wide"><input id="msNicks" type="text" value="' + esc(d.nicks) + '" placeholder="닉네임, 닉네임" autocomplete="off"></div>'
+          : '') +
+      '</div>' +
+      '<div class="ms-field"><label>제목</label>' +
+        '<input id="msTitle" type="text" maxlength="80" value="' + esc(d.title) + '" placeholder="예: 얼리버드 감사 선물"></div>' +
+      '<div class="ms-field"><label>내용</label>' +
+        '<textarea id="msBody" rows="4" maxlength="4000" placeholder="마을 친구에게 전할 말을 적어 주세요">' + esc(d.body) + '</textarea></div>' +
+
+      '<fieldset class="ms-rewards"><legend>🎁 보상 <small>없어도 보낼 수 있어요</small></legend>' +
+        '<div class="ms-row">' +
+          '<label class="ms-mini"><span aria-hidden="true">🪙</span>코인' +
+            '<input id="msCoins" type="number" min="0" max="1000000" inputmode="numeric" value="' + esc(d.coins) + '" placeholder="0"></label>' +
+          '<label class="ms-mini"><span aria-hidden="true">🎟️</span>티켓' +
+            '<input id="msTickets" type="number" min="0" max="1000" inputmode="numeric" value="' + esc(d.tickets) + '" placeholder="0"></label>' +
+        '</div>' +
+        '<div class="ms-row">' +
+          '<label class="ms-mini wide"><span aria-hidden="true">🛋️</span>가구 id' +
+            '<input id="msFurniture" type="text" value="' + esc(d.furniture) + '" placeholder="pearl_lamp, acorn_lamp" autocomplete="off"></label>' +
+        '</div>' +
+        '<div class="ms-row">' +
+          '<label class="ms-mini wide"><span aria-hidden="true">🎖️</span>칭호' +
+            '<select id="msTitleId">' + titleOptions(d.title_id) + '</select></label>' +
+        '</div>' +
+        '<div class="ms-special">' +
+          '<div class="ms-special-head"><b>✨ 특수 재화</b><small>가구 교환권 같은 새 재화도 여기로</small></div>' +
+          '<div class="ms-presets">' + ITEM_PRESETS.map(function(p){
+            return '<button type="button" class="ms-preset" data-preset="' + p.key + '">' + p.icon + ' ' + p.name + '</button>';
+          }).join('') + '</div>' +
+          '<div class="ms-items">' + M.items.map(itemRowHtml).join('') + '</div>' +
+          '<button type="button" class="ms-additem" data-additem="1">＋ 특수 재화 추가</button>' +
+        '</div>' +
+      '</fieldset>' +
+
+      '<div class="ms-confirm" id="msConfirm" hidden></div>' +
+      '<button type="submit" class="mail-primary mail-send"' + (M.busy ? ' disabled' : '') + '>' +
+        '<span aria-hidden="true">✉️</span> ' + (M.busy === 'send' ? '보내는 중…' : '우편 보내기') + '</button>' +
+      '<p class="ms-warn">보낸 우편은 취소할 수 없어요. 대상을 다시 확인해 주세요.</p>' +
+      '</form>';
+
+    if (M.sent) html = '<div class="ms-sent">✅ ' + esc(M.sent) + '</div>' + html;
+
+    var recent = (M.admin && M.admin.recent) || [];
+    if (recent.length) {
+      html += '<div class="ms-recent"><h4>최근 보낸 우편</h4><ul>';
+      recent.forEach(function(r){
+        var tgt = r.target_type === 'all' ? '전체 ' + (r.targets || 0) + '명'
+          : r.target_type === 'first_n' ? '초기 ' + (r.target_limit || 0) + '명'
+          : '지정 ' + (r.targets || 0) + '명';
+        var bits = [];
+        if (r.reward_coins > 0) bits.push('🪙' + num(r.reward_coins));
+        if (r.reward_tickets > 0) bits.push('🎟️' + num(r.reward_tickets));
+        if ((r.reward_furniture || []).length) bits.push('🛋️' + r.reward_furniture.length);
+        if (r.reward_title) bits.push('🎖️');
+        (r.reward_items || []).forEach(function(it){ bits.push(esc(it.icon || '🎁') + num(it.amount)); });
+        html += '<li><span class="mr-title">' + esc(r.title) + '</span>' +
+          '<span class="mr-meta">' + esc(tgt) + ' · ' + esc(mailDate(r.created_at)) +
+          ' · 받음 ' + (r.claimed || 0) + '/' + (r.targets || 0) + '</span>' +
+          (bits.length ? '<span class="mr-bits">' + bits.join(' ') + '</span>' : '') +
+          '</li>';
+      });
+      html += '</ul></div>';
+    }
+    return html;
+  }
+  function titleOptions(sel){
+    var list = (window.ClawCloud && window.ClawCloud.titles) || [];
+    var out = '<option value="">— 없음 —</option>';
+    list.forEach(function(t){
+      if (!t || !t.id) return;
+      out += '<option value="' + esc(t.id) + '"' + (sel === t.id ? ' selected' : '') + '>' + esc((t.emoji || '🎖️') + ' ' + t.name) + '</option>';
+    });
+    return out;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function paneHtml(){
+    if (!account() || M.tab === 'inbox') return M.view === 'detail' ? detailPane() : listPane();
+    if (!(window.ClawCloud.isMayor && window.ClawCloud.isMayor())) return listPane();
+    return sendPane();
+  }
+  function render(){
+    var body = $('mailBody');
+    if (!body) return;
+    body.innerHTML = head() + tabs() + '<div class="mail-pane">' + paneHtml() + '</div>';
+    bind();
+  }
+  function renderList(){
+    /* 목록만 다시 그린다 (스크롤 유지) */
+    var pane = document.querySelector('#mailBody .mail-pane');
+    if (!pane) return render();
+    var top = pane.scrollTop;
+    pane.innerHTML = M.view === 'detail' ? detailPane() : listPane();
+    pane.scrollTop = top;
+    bind();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function bind(){
+    var body = $('mailBody');
+    if (!body) return;
+
+    body.querySelectorAll('[data-mailtab]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var tab = btn.getAttribute('data-mailtab');
+        if (tab === M.tab) return;
+        M.tab = tab; M.view = 'list'; M.current = null; M.sent = '';
+        render();
+      });
+    });
+    body.querySelectorAll('[data-mail]').forEach(function(row){
+      row.addEventListener('click', function(ev){
+        if (ev.target && ev.target.closest && ev.target.closest('[data-sender]')) return;
+        openDetail(row.getAttribute('data-mail'));
+      });
+      row.addEventListener('keydown', function(ev){
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        openDetail(row.getAttribute('data-mail'));
+      });
+    });
+    body.querySelectorAll('[data-sender]').forEach(function(btn){
+      btn.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        ev.preventDefault();
+        visitSender(btn.getAttribute('data-sender'));
+      });
+    });
+    body.querySelectorAll('[data-mailback]').forEach(function(btn){
+      btn.addEventListener('click', function(){ M.view = 'list'; M.current = null; render(); });
+    });
+    body.querySelectorAll('[data-claim]').forEach(function(btn){
+      btn.addEventListener('click', function(){ claim(btn.getAttribute('data-claim')); });
+    });
+    body.querySelectorAll('[data-claimall]').forEach(function(btn){
+      btn.addEventListener('click', function(){ claim(null); });
+    });
+    body.querySelectorAll('[data-mailreload]').forEach(function(btn){
+      btn.addEventListener('click', function(){ load(true); });
+    });
+    body.querySelectorAll('[data-maillogin]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        close();
+        setTimeout(function(){ window.ClawCloud.open('info'); }, 240);
+      });
+    });
+
+    var form = $('mailSendForm');
+    if (form) bindSend(form);
+  }
+
+  function visitSender(nickname){
+    if (!nickname) return;
+    if (!window.ClawCloud || !window.ClawCloud.visitMyRoom) return;
+    var active = document.querySelector('.screen.active');
+    var back = active ? active.id.replace(/^screen-/, '') : 'town';
+    close();
+    window.ClawCloud.visitMyRoom(nickname, { returnScreen: back });
+  }
+  function openDetail(id){
+    M.current = id;
+    M.view = 'detail';
+    render();
+    var mail = findMail(id);
+    var card = document.querySelector('#mailModal .modal-card');
+    if (card) card.scrollTop = 0;
+    if (mail && !mail.read_at) markRead(id);
+  }
+  function markRead(id){
+    var a = account(); if (!a) return;
+    rpc('mark_mail_read', { p_player_id: a.id, p_secret: a.token, p_mail_id: Number(id) })
+      .then(function(r){
+        if (!r || r.ok === false) return;
+        applyList(r);
+        updateBadge();
+        /* 상세를 보고 있는 중이면 조용히 목록만 갱신 */
+        if (M.open) renderList();
+      });
+  }
+
+  function applyList(r){
+    if (!r || r.ok === false) return false;
+    if (Array.isArray(r.mail)) M.mail = r.mail;
+    if (typeof r.unread === 'number') M.unread = r.unread;
+    if (typeof r.pending === 'number') M.pending = r.pending;
+    if (typeof r.badge === 'number') M.badge = r.badge;
+    else M.badge = M.unread + M.pending;
+    if (r.vouchers && typeof r.vouchers === 'object') M.vouchers = r.vouchers;
+    if (r.admin !== undefined) M.admin = r.admin;
+    M.loaded = true;
+    M.error = '';
+    return true;
+  }
+  function updateBadge(){
+    var btn = $('btnMail'), badge = $('mailBadge');
+    if (!btn || !badge) return;
+    var n = M.badge || 0;
+    if (!account()) {
+      badge.hidden = true; badge.textContent = '';
+      btn.classList.remove('has-mail');
+      btn.setAttribute('aria-label', '우편함');
+      return;
+    }
+    badge.hidden = !n;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    btn.classList.toggle('has-mail', !!n);
+    btn.setAttribute('aria-label', n ? '우편함 · 새 우편 ' + n + '통' : '우편함');
+    badge.classList.toggle('many', n > 9);
+  }
+
+  /* ---------- 불러오기 ---------- */
+  function load(force){
+    var a = account();
+    if (!a) { M.mail = []; M.loaded = false; M.badge = 0; M.vouchers = {}; updateBadge(); if (M.open) render(); return Promise.resolve(); }
+    if (M.busy === 'load') return Promise.resolve();
+    M.busy = 'load';
+    if (M.open && !M.loaded) render();
+    return rpc('get_my_mailbox', { p_player_id: a.id, p_secret: a.token })
+      .then(function(r){
+        M.busy = '';
+        lastBadgeAt = Date.now();
+        if (!r || r.ok === false) {
+          M.error = (r && r.error) || '우편함을 불러오지 못했어요';
+          M.loaded = false;
+          if (M.open) render();
+          updateBadge();
+          return;
+        }
+        applyList(r);
+        updateBadge();
+        if (M.open) render();
+      })
+      .catch(function(){
+        M.busy = '';
+        M.error = '연결을 확인한 뒤 다시 시도해 주세요';
+        if (M.open) render();
+      });
+  }
+  function refreshBadgeQuiet(force){
+    if (!account() || M.busy) return;
+    if (!force && Date.now() - lastBadgeAt < 15000) return;
+    if (M.open) return;
+    load(false);
+  }
+
+  /* ---------- 보상 수령 ---------- */
+  function grantLocal(r){
+    var g = window.ClawTown && window.ClawTown.game;
+    if (!g || !g.state) return;
+    var st = g.state;
+    var credits = r.credits || {};
+    st.mailbox = {
+      coinCredits: Number(credits.coins) || 0,
+      ticketCredits: Number(credits.tickets) || 0
+    };
+    if (r.vouchers && typeof r.vouchers === 'object') st.vouchers = r.vouchers;
+    var rewards = r.rewards || {};
+    if (rewards.title) {
+      st.mailTitles = st.mailTitles || {};
+      st.mailTitles[rewards.title] = true;
+    }
+    var furn = rewards.furniture || [];
+    if (furn.length) {
+      var mr = Store.get('myroom', null) || {};
+      mr.owned = mr.owned || {};
+      furn.forEach(function(id){ mr.owned[id] = true; });
+      Store.set('myroom', mr);
+      try { if (window.MyRoom && window.MyRoom.render && document.querySelector('#screen-myroom.active')) window.MyRoom.render('myroom'); } catch (e) {}
+    }
+    var c = Number(rewards.coins) || 0, t = Number(rewards.tickets) || 0;
+    if (c || t) g.addCurrency(c, t, 'mail');
+    else if (g.refreshWallet) g.refreshWallet();
+    if (r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
+    if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave();
+  }
+  function claimToast(rewards){
+    var bits = [];
+    if (rewards.coins > 0) bits.push('+' + num(rewards.coins) + ' 코인');
+    if (rewards.tickets > 0) bits.push('+' + num(rewards.tickets) + ' 티켓');
+    if ((rewards.furniture || []).length) bits.push('가구 ' + rewards.furniture.length + '개');
+    if (rewards.title) {
+      var t = titleOf(rewards.title);
+      bits.push((t ? t.name : '새 칭호') + ' 칭호');
+    }
+    return bits.length ? '🎁 ' + bits.join(' · ') + ' 받았어요!' : '🎁 선물을 받았어요';
+  }
+  function claim(id){
+    var a = account();
+    if (!a || M.busy) return;
+    M.busy = 'claim';
+    render();
+    rpc('claim_mail_reward', {
+      p_player_id: a.id, p_secret: a.token,
+      p_mail_id: id == null ? null : Number(id)
+    }).then(function(r){
+      M.busy = '';
+      if (!r || r.ok === false) {
+        toast((r && r.error) || '보상을 받지 못했어요 · 잠시 후 다시 시도해 주세요');
+        render();
+        return;
+      }
+      applyList(r);
+      updateBadge();
+      var got = r.claimed || [];
+      if (!got.length) {
+        toast('이미 받은 보상이에요');
+        render();
+        return;
+      }
+      grantLocal(r);
+      if (got.length === 1) toast(claimToast(r.rewards || {}));
+      else {
+        var rw = r.rewards || {};
+        toast('🎁 우편 ' + got.length + '통의 보상을 받았어요' +
+          (rw.coins ? ' · +' + num(rw.coins) + ' 코인' : '') +
+          (rw.tickets ? ' · +' + num(rw.tickets) + ' 티켓' : ''));
+      }
+      render();
+    }).catch(function(){
+      M.busy = '';
+      toast('연결을 확인한 뒤 다시 시도해 주세요');
+      render();
+    });
+  }
+
+  /* ---------- 보내기 (시장 전용) ---------- */
+  function bindSend(form){
+    ensureDraft();
+    var d = M.draft;
+
+    form.querySelectorAll('[data-target]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        d.target = btn.getAttribute('data-target');
+        render();
+      });
+    });
+    var limit = $('msLimit');
+    if (limit) limit.addEventListener('input', function(){ d.limit = limit.value; });
+    var nicks = $('msNicks');
+    if (nicks) nicks.addEventListener('input', function(){ d.nicks = nicks.value; });
+    var t = $('msTitle');
+    if (t) t.addEventListener('input', function(){ d.title = t.value; });
+    var b = $('msBody');
+    if (b) b.addEventListener('input', function(){ d.body = b.value; });
+    var c = $('msCoins');
+    if (c) c.addEventListener('input', function(){ d.coins = c.value; });
+    var tk = $('msTickets');
+    if (tk) tk.addEventListener('input', function(){ d.tickets = tk.value; });
+    var f = $('msFurniture');
+    if (f) f.addEventListener('input', function(){ d.furniture = f.value; });
+    var ti = $('msTitleId');
+    if (ti) ti.addEventListener('change', function(){ d.title_id = ti.value; });
+
+    form.querySelectorAll('[data-preset]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var key = btn.getAttribute('data-preset');
+        var p = null;
+        ITEM_PRESETS.forEach(function(x){ if (x.key === key) p = x; });
+        if (!p) return;
+        for (var i = 0; i < M.items.length; i++) {
+          if (M.items[i].key === p.key) { M.items[i].amount = (Number(M.items[i].amount) || 0) + 1; render(); return; }
+        }
+        M.items.push({ key:p.key, name:p.name, icon:p.icon, amount:1 });
+        render();
+      });
+    });
+    form.querySelectorAll('[data-additem]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        M.items.push({ key:'', name:'', icon:'🎁', amount:1 });
+        render();
+      });
+    });
+    form.querySelectorAll('[data-itemdel]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        M.items.splice(Number(btn.getAttribute('data-itemdel')), 1);
+        render();
+      });
+    });
+    form.querySelectorAll('[data-itemfield]').forEach(function(inp){
+      inp.addEventListener('input', function(){
+        var i = Number(inp.getAttribute('data-i'));
+        var field = inp.getAttribute('data-itemfield');
+        if (!M.items[i]) return;
+        M.items[i][field] = inp.value;
+      });
+    });
+
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      if (M.busy) return;
+      var err = validate(d);
+      if (err) { toast(err); return; }
+      showConfirm();
+    });
+  }
+  function collectItems(){
+    var out = [];
+    M.items.forEach(function(it){
+      var key = String(it.key || '').trim().toLowerCase();
+      var amount = Math.max(1, Math.min(100000, Math.floor(Number(it.amount) || 1)));
+      if (!key) return;
+      out.push({ key:key, name:String(it.name || '').trim() || key, icon:String(it.icon || '🎁'), amount:amount });
+    });
+    return out;
+  }
+  function targetLabel(d){
+    if (d.target === 'first_n') return '초기 ' + (Number(d.limit) || 1) + '명';
+    if (d.target === 'nicknames') {
+      var n = String(d.nicks || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      return '지정 ' + n.length + '명 (' + n.join(', ') + ')';
+    }
+    var players = M.admin && typeof M.admin.players === 'number' ? M.admin.players + '명' : '전체';
+    return '전체 유저 ' + players;
+  }
+  function validate(d){
+    ensureDraft();
+    if (!String(d.title || '').trim()) return '제목을 적어 주세요';
+    if (d.target === 'first_n' && !(Number(d.limit) >= 1)) return '초기 몇 명에게 보낼지 적어 주세요';
+    if (d.target === 'nicknames') {
+      var n = String(d.nicks || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      if (!n.length) return '받을 닉네임을 적어 주세요';
+    }
+    var items = collectItems();
+    for (var i = 0; i < items.length; i++) {
+      if (!/^[a-z0-9_]{1,40}$/.test(items[i].key)) return '특수 재화 key 는 영문 소문자·숫자·밑줄로 적어 주세요';
+    }
+    M.items.forEach(function(it){
+      if (!String(it.key || '').trim() && String(it.name || '').trim()) it.key = 'item_' + Math.random().toString(36).slice(2, 7);
+    });
+    return '';
+  }
+  function showConfirm(){
+    ensureDraft();
+    var d = M.draft;
+    var box = $('msConfirm');
+    if (!box) return;
+    var fake = {
+      reward_coins: Math.max(0, Math.floor(Number(d.coins) || 0)),
+      reward_tickets: Math.max(0, Math.floor(Number(d.tickets) || 0)),
+      reward_furniture: String(d.furniture || '').split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean),
+      reward_title: d.title_id || null,
+      reward_items: collectItems()
+    };
+    box.hidden = false;
+    box.innerHTML = '<div class="msc-box">' +
+      '<b class="msc-title">이대로 보낼까요?</b>' +
+      '<p class="msc-row"><span>받는 사람</span><b>' + esc(targetLabel(d)) + '</b></p>' +
+      '<p class="msc-row"><span>제목</span><b>' + esc(String(d.title).trim()) + '</b></p>' +
+      (rewardChips(fake) || '<p class="msc-none">보상 없음</p>') +
+      '<div class="msc-actions">' +
+        '<button type="button" class="msc-cancel" data-sendcancel="1">취소</button>' +
+        '<button type="button" class="mail-primary msc-go" data-sendgo="1">보내기</button>' +
+      '</div></div>';
+    box.querySelector('[data-sendcancel]').addEventListener('click', function(){ box.hidden = true; box.innerHTML = ''; });
+    box.querySelector('[data-sendgo]').addEventListener('click', function(){ doSend(); });
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function doSend(){
+    var a = account();
+    if (!a || M.busy) return;
+    var d = M.draft;
+    var nicks = d.target === 'nicknames'
+      ? String(d.nicks || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean)
+      : null;
+    var params = {
+      p_player_id: a.id, p_secret: a.token,
+      p_title: String(d.title || '').trim(),
+      p_body: String(d.body || '').trim(),
+      p_target_type: d.target,
+      p_target_limit: d.target === 'first_n' ? Math.max(1, Math.floor(Number(d.limit) || 1)) : null,
+      p_target_nicknames: nicks,
+      p_reward_coins: Math.max(0, Math.floor(Number(d.coins) || 0)),
+      p_reward_tickets: Math.max(0, Math.floor(Number(d.tickets) || 0)),
+      p_reward_furniture: String(d.furniture || '').split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean),
+      p_reward_title: d.title_id || null,
+      p_reward_items: collectItems()
+    };
+    M.busy = 'send';
+    render();
+    rpc('send_admin_mail', params).then(function(r){
+      M.busy = '';
+      if (!r || r.ok === false) {
+        toast((r && r.error) || '우편을 보내지 못했어요');
+        render();
+        return;
+      }
+      M.sent = '우편을 보냈어요 · ' + (r.targets || 0) + '명에게 배달';
+      toast('✉️ 우편을 보냈어요 · ' + (r.targets || 0) + '명');
+      M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
+                  coins:'', tickets:'', furniture:'', title_id:'' };
+      M.items = [];
+      load(true);
+    }).catch(function(){
+      M.busy = '';
+      toast('연결을 확인한 뒤 다시 시도해 주세요');
+      render();
+    });
+    var confirmBox = $('msConfirm');
+    if (confirmBox) { confirmBox.hidden = true; confirmBox.innerHTML = ''; }
+  }
+
+  /* ---------- 열기 / 닫기 ---------- */
+  function open(){
+    var modal = $('mailModal');
+    if (!modal) return;
+    M.open = true;
+    M.error = '';
+    modal.classList.remove('hidden');
+    requestAnimationFrame(function(){ modal.classList.add('on'); });
+    modal.setAttribute('aria-hidden', 'false');
+    if (!account()) { M.tab = 'inbox'; M.view = 'list'; render(); return; }
+    if (!window.ClawCloud.isMayor || !window.ClawCloud.isMayor()) M.tab = 'inbox';
+    render();
+    load(true);
+    var closeBtn = $('mailClose');
+    if (closeBtn) setTimeout(function(){ try { closeBtn.focus(); } catch (e) {} }, 80);
+  }
+  function close(){
+    var modal = $('mailModal');
+    if (!modal || !M.open) return;
+    M.open = false;
+    M.view = 'list';
+    M.current = null;
+    M.sent = '';
+    modal.classList.remove('on');
+    modal.setAttribute('aria-hidden', 'true');
+    setTimeout(function(){ if (modal && modal.getAttribute('aria-hidden') === 'true') modal.classList.add('hidden'); }, 220);
+  }
+
+  /* ---------- 초기화 ---------- */
+  function init(){
+    var btn = $('btnMail');
+    if (btn) btn.addEventListener('click', function(){ M.open ? close() : open(); });
+    var closeBtn = $('mailClose');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    var modal = $('mailModal');
+    if (modal) modal.addEventListener('click', function(ev){ if (ev.target === modal) close(); });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key === 'Escape' && M.open) close();
+    });
+    lastAccId = account() ? account().id : null;
+    if (window.ClawCloud && window.ClawCloud.onChange) {
+      window.ClawCloud.onChange(function(){
+        var cur = account() ? account().id : null;
+        var switched = cur !== lastAccId;
+        lastAccId = cur;
+        if (!cur) {
+          M.mail = []; M.loaded = false; M.vouchers = {}; M.badge = 0;
+          M.tab = 'inbox'; M.view = 'list'; M.admin = null;
+          updateBadge();
+          if (M.open) render();
+          return;
+        }
+        updateBadge();
+        /* 칭호·재화만 바뀐 경우(수령 직후)에는 다시 불러오지 않는다 */
+        if (!switched) { if (!M.open) refreshBadgeQuiet(true); return; }
+        if (M.open) load(true);
+        else refreshBadgeQuiet(true);
+      });
+    }
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'visible') refreshBadgeQuiet(false);
+    });
+    /* 90초마다 조용히 새 우편 확인 */
+    clearInterval(badgeTimer);
+    badgeTimer = setInterval(function(){ refreshBadgeQuiet(false); }, 90000);
+    updateBadge();
+    refreshBadgeQuiet(true);
+  }
+
+  window.ClawMail = {
+    open: open, close: close,
+    refresh: function(){ return load(true); },
+    get badge(){ return M.badge; }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

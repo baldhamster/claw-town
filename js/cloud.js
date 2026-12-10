@@ -439,7 +439,16 @@
       text: shown + ' / ' + goal + (t.unit || '')
     };
   }
+  /* 우편으로 받은 칭호 — 조건과 상관없이 열린다 (state.game.mailTitles) */
+  function mailTitles(){
+    try {
+      var p = Store.get('profile', null) || {};
+      var m = p.mailTitles;
+      return (m && typeof m === 'object') ? m : {};
+    } catch (e) { return {}; }
+  }
   function unlocked(id){
+    if (id && mailTitles()[id]) return true;
     return progressOf(titleById(id)).done;
   }
 
@@ -712,7 +721,7 @@
         '<span class="tc-cond">칭호 없음</span></button>';
       function titleCard(ti){
         var pr = progressOf(ti);
-        var open = pr.done;
+        var open = unlocked(ti.id);
         if(ti.category === 'hidden' && !open){
           html += '<div class="title-chip r-hidden locked"><span class="tc-top"><span class="tc-emoji" aria-hidden="true">?</span></span><span class="tc-name">???</span></div>';
           return;
@@ -932,6 +941,24 @@
   var rankModal = null, rankBody = null, rankTab = 'dex', rankData = null, rankLoading = false;
 
   var visit = null, visitRequest = 0, ownLikesRequest = 0;
+
+  /* 운영자 계정(클로타운 시장) 판별 — 닉네임 정규화 기준 (서버 _is_mayor 와 같은 규칙) */
+  function normNick(s){
+    return String(s == null ? '' : s).toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
+  }
+  function isMayor(){ return !!(me && normNick(me.nickname) === '클로타운시장'); }
+
+  /* 서버가 확정한 계정 정보(칭호·코인 등)를 상단바에 바로 반영한다 */
+  function applyPlayer(player){
+    if (!player || !me) return false;
+    if (player.nickname) me.nickname = player.nickname;
+    if ('title_id' in player) me.title_id = player.title_id || null;
+    if ('title_badge' in player) me.title_badge = player.title_badge || null;
+    saveAcc();
+    renderTopbar();
+    emit();
+    return true;
+  }
   function likeCount(value){ return Math.max(0, Math.floor(Number(value) || 0)); }
   function isOwnRoom(nickname){
     return !!(me && me.nickname.toLowerCase() === nickname.toLowerCase());
@@ -957,34 +984,41 @@
     btn.setAttribute('aria-pressed',String(visit.liked));
     btn.disabled = mine || visit.pending;
   }
-  function loadVisit(nickname){
+  function showRoom(nickname, opts){
+    opts = opts || {};
     var request = ++visitRequest;
     var account = me;
+    var fromRank = !!opts.fromRank;
     getPublicMyRoom(nickname).then(function(r){
-      if(request !== visitRequest || account !== me || rankModal.getAttribute('aria-hidden') === 'true') return;
+      if(request !== visitRequest || account !== me) return;
+      if(fromRank && rankModal && rankModal.getAttribute('aria-hidden') === 'true') return;
       if(r.ok === false || typeof r.nickname !== 'string'){
         toast('지금은 마이룸을 구경할 수 없어요. 잠시 후 다시 시도해 주세요.');
         return;
       }
       var active = document.querySelector('.screen.active');
       visit = { nickname:r.nickname, likes:likeCount(r.like_count), liked:!!r.liked_by_me,
-        returnScreen:active ? active.id.replace(/^screen-/,'') : 'town', tab:rankTab, pending:false };
+        returnScreen: opts.returnScreen || (active ? active.id.replace(/^screen-/,'') : 'town'),
+        tab: opts.tab || rankTab, fromRank: fromRank, pending:false };
       var title = titleById(r.title_id);
       document.getElementById('mrVisitTitle').textContent =
         '🏠 ' + (title ? '[' + title.name + '] ' : '') + r.nickname + ' 님의 마이룸';
       window.MyRoom.renderPublicRoom(r.myroom);
       renderVisitButton();
-      closeRankings();
+      var back = document.getElementById('mrVisitBack');
+      if(back) back.textContent = fromRank ? '← 랭킹으로' : '← 돌아가기';
+      if(fromRank) closeRankings();
       window.ClawTown.game.showScreen('myroom-visit');
-      document.getElementById('mrVisitBack').focus();
+      if(back) back.focus();
     });
   }
+  function loadVisit(nickname){ showRoom(nickname, { fromRank:true, tab:rankTab }); }
   function returnFromVisit(){
     if(!visit) return;
     var previous = visit;
     visit = null;
     window.ClawTown.game.showScreen(previous.returnScreen);
-    openRankings(previous.tab);
+    if(previous.fromRank) openRankings(previous.tab);
   }
   function pressVisitLike(){
     if(!visit || visit.pending || isOwnRoom(visit.nickname)) return;
@@ -1227,6 +1261,12 @@
     isLoggedIn: function(){ return !!me; },
     open: open, close: close,
     openRankings: openRankings, closeRankings: closeRankings,
+    /* 우편함 등 어디서든 '그 사람 마이룸 구경'으로 이동 */
+    visitMyRoom: function(nickname, opts){ showRoom(nickname, opts); },
+    isMayor: isMayor,
+    rpc: rpc,
+    applyPlayer: applyPlayer,
+    titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,
     postCollection: function(name){
       if(me) return rpc('post_live_event',{p_player_id:me.id,p_secret:me.token,p_event_type:'collection',p_doll_name:name,p_stars:0});

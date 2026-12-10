@@ -4366,7 +4366,7 @@
       var c = Math.max(0, Math.floor(coins || 0));
       var t = Math.max(0, Math.floor(tickets || 0));
       if(!c && !t) return;
-      changeCoins(c, source === 'coupon'); S.tickets += t;
+      changeCoins(c, source === 'coupon' || source === 'mail'); S.tickets += t;
       saveProfile(); updateWallet();
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
