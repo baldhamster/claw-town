@@ -394,6 +394,7 @@
   }
 
   function syncCoins(){
+    $('hudVoucher').textContent = fmt(voucherCount());
     var list = document.querySelectorAll('.mr-coin b');
     for(var i=0;i<list.length;i++) list[i].textContent = fmt(coins());
   }
@@ -402,9 +403,6 @@
      메인 화면
      ========================================================= */
   function renderMain(){
-    var head = $('mrHeadMain');
-    if(head) head.innerHTML = headHTML('마이룸', 'town', '마을로');
-
     renderStage($('mrStageMain'), { cls:'mr-stage-main' });
 
     var w = $('mrWelcome');
@@ -431,7 +429,7 @@
      ========================================================= */
   function renderInterior(){
     var head = $('mrHeadInt');
-    if(head) head.innerHTML = headHTML('인테리어', 'myroom', '마이룸으로');
+    if(head) head.innerHTML = headHTML('인테리어', UI.fromMap ? 'map' : 'myroom', UI.fromMap ? '마을로' : '마이룸으로');
 
     var tabs = $('mrIntTabs');
     if(tabs){
@@ -1175,6 +1173,7 @@
 
     /* 코인 표시 동기화 (10분 충전 등) */
     setInterval(function(){
+      $('hudVoucher').textContent = fmt(voucherCount());
       if(MY[currentScreen()]) syncCoins();
     }, 1000);
   }
@@ -1184,7 +1183,11 @@
      ========================================================= */
   load();
   document.addEventListener('claw:screen', function(e){
-    if(e && e.detail) onScreen(e.detail.name);
+    if(!e.detail) return;
+    if(e.detail.name === 'myroom-interior' && e.detail.previous !== e.detail.name){
+      UI.fromMap = e.detail.previous === 'map';
+    }
+    onScreen(e.detail.name);
   });
   document.addEventListener('claw:theme', onTheme);
   if(document.readyState === 'loading'){

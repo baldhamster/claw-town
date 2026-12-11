@@ -1057,7 +1057,7 @@
           if (refNick) claimReferral(refNick);
           else toast('🎉 ' + me.nickname + '님, 환영해요! 이 기기 기록이 계정에 저장됐어요');
           renderProfile('info');
-          if (document.querySelector('#screen-town.active') && window.ClawTownGuide?.pending()) close();
+          if (document.querySelector('#screen-myroom.active') && window.ClawTownGuide?.pending()) close();
           return;
         }
         if (r.restored) {
@@ -1489,7 +1489,7 @@
       if(fromRank && rankModal && rankModal.getAttribute('aria-hidden') === 'true') return;
       if(r.ok === false || typeof r.nickname !== 'string'){
         if(opts.invite){
-          window.ClawTown.game.showScreen('town');
+          window.ClawTown.game.showScreen('myroom');
           var connectionError = /서버에 연결|서버에 연결하지|응답이 비어/.test(r.error || '');
           toast(connectionError ? r.error : '해당 유저의 마이룸을 찾을 수 없어요');
           return;
@@ -1507,7 +1507,7 @@
       window.MyRoom.renderPublicRoom(r.myroom);
       renderVisitButton();
       var back = document.getElementById('mrVisitBack');
-      if(back) back.textContent = fromRank ? '← 랭킹으로' : '← 돌아가기';
+      if(back) back.textContent = fromRank ? '← 랭킹으로' : '← 내 방으로';
       if(fromRank) closeRankings();
       window.ClawTown.game.showScreen('myroom-visit');
       if(back) back.focus();
@@ -1515,7 +1515,11 @@
   }
   function loadVisit(nickname){ showRoom(nickname, { fromRank:true, tab:rankTab }); }
   function returnFromVisit(){
-    if(!visit) return;
+    if(!visit){
+      ++visitRequest;
+      window.ClawTown.game.showScreen('myroom');
+      return;
+    }
     var previous = visit;
     visit = null;
     window.ClawTown.game.showScreen(previous.returnScreen);
@@ -1704,6 +1708,7 @@
   /* ---------- 초기화 ---------- */
   function init(){
     renderTopbar();
+    if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
     document.getElementById('mrVisitBack').addEventListener('click',returnFromVisit);
     document.getElementById('mrVisitLike').addEventListener('click',pressVisitLike);
     document.addEventListener('claw:screen',function(e){
@@ -1723,7 +1728,10 @@
       });
     });
     var pb = document.getElementById('btnProfile');
-    if (pb) pb.addEventListener('click', function(){ open('info'); });
+    if (pb) pb.addEventListener('click', function(){
+      if (!me && !welcomeClosed()) open('login', {welcome:true});
+      else open('info');
+    });
     var cb = document.getElementById('btnCoupon');
     if (cb) cb.addEventListener('click', function(){ open('coupon'); });
     var mc = document.getElementById('cloudClose');
@@ -1746,15 +1754,10 @@
     if (me) ensureMailboxBaseline();
     var invitedRoom = new URLSearchParams(location.search).get('room');
     if(invitedRoom && invitedRoom.trim()){
-      window.ClawTown.cloud.visitMyRoom(invitedRoom.trim(), {invite:true, returnScreen:'town'});
+      window.ClawTown.cloud.visitMyRoom(invitedRoom.trim(), {invite:true, returnScreen:'myroom'});
       return;
     }
-    /* 첫 진입 환영 로그인 창 — 비로그인 + 이번 접속에 닫은 적 없을 때 1회만 */
-    setTimeout(function(){
-      if (me || welcomeMode || welcomeClosed()) return;
-      if (modal && modal.classList.contains('on')) return;
-      open('login', { welcome: true });
-    }, 700);
+
   }
   onChange(renderTopbar);
 

@@ -84,7 +84,7 @@
   }
 
   function maybeOpen(){
-    if(!waitingForVisit && pending() && document.querySelector('#screen-town.active') &&
+    if(!waitingForVisit && pending() && document.querySelector('#screen-myroom.active') &&
        !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
   }
 
@@ -95,7 +95,7 @@
   next.addEventListener('click', function(){ navigate(true); });
   document.addEventListener('claw:screen', function(event){
     var name = event.detail && event.detail.name;
-    if(name === 'town') waitingForVisit = false;
+    if(name === 'myroom') waitingForVisit = false;
     maybeOpen();
   });
   document.addEventListener('claw:account-closed', maybeOpen);
