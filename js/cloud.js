@@ -287,10 +287,11 @@
       var p = Store.get('profile', null);
       if (!p || typeof p !== 'object') p = {};
       var out = Object.assign({}, p);
-      if (markers.mailbox && typeof markers.mailbox === 'object') out.mailbox = markers.mailbox;
-      if (markers.mailTitles && typeof markers.mailTitles === 'object') out.mailTitles = markers.mailTitles;
-      if (markers.vouchers && typeof markers.vouchers === 'object') out.vouchers = markers.vouchers;
-      if (!out.vouchers || typeof out.vouchers !== 'object') out.vouchers = {};
+      if (markers.mailbox && typeof markers.mailbox === 'object' && !Array.isArray(markers.mailbox)) out.mailbox = markers.mailbox;
+      if (markers.mailTitles && typeof markers.mailTitles === 'object' && !Array.isArray(markers.mailTitles)) out.mailTitles = markers.mailTitles;
+      if (markers.vouchers && typeof markers.vouchers === 'object' && !Array.isArray(markers.vouchers)) out.vouchers = markers.vouchers;
+      if (!out.vouchers || typeof out.vouchers !== 'object' || Array.isArray(out.vouchers)) out.vouchers = {};
+      if (!out.mailTitles || typeof out.mailTitles !== 'object' || Array.isArray(out.mailTitles)) out.mailTitles = {};
       return origSet('profile', out);
     } catch (e) { return false; }
   }
@@ -306,11 +307,11 @@
       };
       g.state.mailbox = mailbox;
       var markers = { mailbox: mailbox };
-      if (st.game && st.game.mailTitles && typeof st.game.mailTitles === 'object') {
+      if (st.game && st.game.mailTitles && typeof st.game.mailTitles === 'object' && !Array.isArray(st.game.mailTitles)) {
         g.state.mailTitles = Object.assign({}, st.game.mailTitles);
         markers.mailTitles = g.state.mailTitles;
       }
-      if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object') {
+      if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object' && !Array.isArray(st.game.vouchers)) {
         g.state.vouchers = st.game.vouchers;
         markers.vouchers = g.state.vouchers;
       }
@@ -482,9 +483,11 @@
       var guest = prev.wishGuest;
       var game = Object.assign({},state.game,{wishGuest:guest || null});
       /* 우편 보상 누계·메일 칭호·특수 재화는 서버가 확정한 값이다 —
-         서버 상태에 없을 때만 이 기기 사본으로 메꾸고, 0/빈 값으로 덮지 않는다. */
+         서버 상태에 없을 때만 이 기기 사본으로 메꾸고, 0/빈 값으로 덮지 않는다.
+         (배열로 오염된 값은 버리고 객체만 받는다 — mailTitles 참고) */
       if (!game.mailbox && prev.mailbox) game.mailbox = prev.mailbox;
-      if (!game.mailTitles && prev.mailTitles) game.mailTitles = prev.mailTitles;
+      if ((!game.mailTitles || Array.isArray(game.mailTitles)) && prev.mailTitles) game.mailTitles = prev.mailTitles;
+      if (!game.mailTitles || typeof game.mailTitles !== 'object' || Array.isArray(game.mailTitles)) game.mailTitles = {};
       if (!game.vouchers && prev.vouchers) game.vouchers = prev.vouchers;
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
