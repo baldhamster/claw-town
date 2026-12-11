@@ -2753,7 +2753,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
+        (def.source === 'wish' ? '<p>획득처 · 소원의 우물</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
           : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
@@ -3161,7 +3161,7 @@
       renderSourceCollection(host,{id:def.id,name:def.name,
         members:(t.machineGroup && t.machineGroup.members) || def.dolls || [],title:t});
     });
-    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})});
+    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 우물',members:Wish.dolls.map(function(d){return d.id;})});
   }
   function renderSourceCollection(host,group){
     var progress = Collections.progress(S,group,0);
@@ -4334,9 +4334,6 @@
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
-    if($('btnFountain')) $('btnFountain').addEventListener('click', function(){
-      showScreen('wish-fountain');
-    });
     if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
       if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('dex');
       else toast('🏆 명예의 광장은 잠시 후에 다시 열어 주세요');

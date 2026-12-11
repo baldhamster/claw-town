@@ -39,7 +39,11 @@
     });
     return row;
   }
-  function updateBadge(){ $('fountainRewardBadge').hidden = !Data.ready(state()).length; }
+  function updateBadge(){
+    var current = state();
+    var available = !current.lastWishDate || current.lastWishDate < Data.date(now());
+    $('fountainRewardBadge').hidden = !available && !Data.ready(current).length;
+  }
   function updateClock(){
     var t=now(), current=state(), done=!!(current.lastWishDate && current.lastWishDate>=Data.date(t));
     var btn=$('wishMake');
@@ -191,6 +195,8 @@
       timer=setInterval(updateClock,1000);
     });
     window.ClawCloud.onChange(function(){ clockOffset=0; if(active()) load();else updateBadge(); });
+    document.addEventListener('visibilitychange', updateBadge);
+    setInterval(updateBadge, 60000);
     updateBadge();
   }
 

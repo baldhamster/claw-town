@@ -742,7 +742,7 @@
     items.forEach(function(it){ byId[it.id] = it; });
     /* 테마 완성은 인테리어 컬렉션만 센다.
        · 기본 자취방(starter_room) 제외
-       · 소원의 분수 보상 가구(wish_fountain)는 테마가 아니라 가구 보상이므로 제외
+       · 소원의 우물 보상 가구(wish_fountain)는 테마가 아니라 가구 보상이므로 제외
        · 아직 아이템이 없는 '새로운 방'(soon) 제외 */
     var themeIds = {};
     themeList.forEach(function(th){
@@ -937,7 +937,7 @@
       '<ul class="cloud-perks">' +
         '<li><span aria-hidden="true">☁️</span><b>클라우드 저장</b><small>기기를 바꿔도 이어서</small></li>' +
         '<li><span aria-hidden="true">🏆</span><b>명예의 광장 랭킹</b><small>친구들과 순위 경쟁</small></li>' +
-        '<li><span aria-hidden="true">⛲</span><b>소원의 분수</b><small>소원 빌고 선물 받기</small></li>' +
+        '<li><span aria-hidden="true">⛲</span><b>소원의 우물</b><small>소원 빌고 선물 받기</small></li>' +
         '<li><span aria-hidden="true">💗</span><b>마이룸 좋아요</b><small>내 방을 자랑하고 구경</small></li>' +
       '</ul>' +
       '</div>';

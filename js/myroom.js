@@ -667,7 +667,7 @@
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
           '<span class="mr-item-price">' + (it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
-            : it.rewardOnly ? '소원의 분수' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+            : it.rewardOnly ? '소원의 우물' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
         '</button>';
     }).join('');
 
@@ -696,7 +696,7 @@
           ? '<button class="mr-btn-primary" type="button" data-mr="apply"' +
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
-          : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 분수 보상</button>'
+          : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 우물 보상</button>'
           : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
@@ -855,7 +855,7 @@
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
     if(it.mailOnly){ toast('💌 우편함에서 받을 수 있는 특별 가구예요'); return; }
-    if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
+    if(it.rewardOnly){ toast('소원의 우물에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 살 수 없어요');
       return;
@@ -883,7 +883,7 @@
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
     if(it.mailOnly){ toast('💌 우편함 한정 가구는 교환권으로 바꿀 수 없어요'); return; }
-    if(it.rewardOnly){ toast('소원의 분수에서 받을 수 있어요'); return; }
+    if(it.rewardOnly){ toast('소원의 우물에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 바꿀 수 없어요');
       return;
@@ -1184,7 +1184,7 @@
   load();
   document.addEventListener('claw:screen', function(e){
     if(!e.detail) return;
-    if(e.detail.name === 'myroom-interior' && e.detail.previous !== e.detail.name){
+    if(e.detail.name === 'myroom-interior' && !['myroom-interior','dex','wish-fountain'].includes(e.detail.previous)){
       UI.fromMap = e.detail.previous === 'map';
     }
     onScreen(e.detail.name);

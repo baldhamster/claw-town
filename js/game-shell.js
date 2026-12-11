@@ -1,6 +1,23 @@
 (function () {
   'use strict';
+  var dock = document.querySelector('.game-dock');
+  var roomView = document.getElementById('viewRoom');
+  var tabScreens = ['dex', 'wish-fountain'];
+  var returnScreen = 'myroom';
+
+  function setRoomView(enabled) {
+    document.body.classList.toggle('room-view', enabled);
+    roomView.setAttribute('aria-pressed', String(enabled));
+    roomView.setAttribute('aria-label', enabled ? '메뉴 다시 보기' : '마이룸 감상');
+  }
+  roomView.addEventListener('click', function () {
+    setRoomView(roomView.getAttribute('aria-pressed') !== 'true');
+  });
+  document.getElementById('tabProfile').addEventListener('click', function () {
+    document.getElementById('btnProfile').click();
+  });
   document.getElementById('hudGuide').addEventListener('click', function () {
+    document.getElementById('settingsSheet').close();
     window.ClawTownGuide.open();
   });
   document.addEventListener('click', function (event) {
@@ -15,12 +32,20 @@
   document.addEventListener('claw:screen', function (event) {
     var name = event.detail.name;
     var previous = event.detail.previous;
-    if (name === 'dex' && previous !== 'dex') {
-      var back = document.querySelector('#screen-dex .back');
-      back.dataset.go = previous;
-      back.textContent = previous === 'myroom' ? '← 내 방으로' : '← 돌아가기';
-    }
     var screen = document.getElementById('screen-' + name);
+    setRoomView(false);
+    document.body.dataset.screen = name;
+    dock.hidden = ['room', 'work', 'push', 'myroom-visit'].includes(name);
+    dock.querySelectorAll('[data-go]').forEach(function (tab) {
+      if (tab.dataset.go === name) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+    if (tabScreens.includes(name)) {
+      if (!tabScreens.includes(previous)) returnScreen = previous || 'myroom';
+      var back = screen.querySelector('.back');
+      back.dataset.go = returnScreen;
+      back.textContent = returnScreen === 'myroom' ? '← 내 방으로' : '← 돌아가기';
+    }
     if (screen) screen.scrollTop = 0;
   });
 })();

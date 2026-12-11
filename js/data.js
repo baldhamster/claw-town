@@ -1119,7 +1119,7 @@
       image:'assets/ui/banner-myroom.jpg',
       bg:'linear-gradient(110deg,#e2f7e8 0%,#f2fcf5 55%,#fbfffc 100%)',
       action:{ go:'myroom' } },
-    { id:'fountain', title:'소원의 분수',
+    { id:'fountain', title:'소원의 우물',
       desc:'매일 무료로 소원을 빌고 보상을 받아 보세요',
       image:'assets/ui/banner-fountain.jpg',
       bg:'linear-gradient(110deg,#ffe7f6 0%,#f7f0ff 55%,#eef8ff 100%)',
@@ -1133,7 +1133,7 @@
     '🎟️ 초기화 티켓은 식당에서 35코인으로 살 수 있어요',
     '🕹️ 상시 3대 · 테마 5대 · 시즌 1대, 10분마다 새 인형이 채워져요',
     '🥔 감자 깎기 알바로 코인을 모아 보세요 — 황금 감자는 +5 코인',
-    '🪄 마을 분수에서 하루에 한 번 무료로 소원을 빌 수 있어요'
+    '🪄 소원의 우물에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
 
   window.CLAW_DATA = {

@@ -58,16 +58,16 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/myroom.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/collections.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/cloud.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/mailbox.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/town.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/push-machine.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/wish-fountain.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/town-guide.css?v=20261212Room1" />
-<link rel="stylesheet" href="css/game-shell.css?v=20261212Room1">
+<link rel="stylesheet" href="css/app.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/myroom.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/cloud.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/town.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/wish-fountain.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/game-shell.css?v=20261212Dock1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -101,8 +101,7 @@
       <b id="ticketNum">0</b>
     </span>
   <span class="chip" title="가구 교환권"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><b id="hudVoucher">0</b></span></div>
-<button type="button" id="btnBgm" aria-label="배경음악"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span></span></button>
-<button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span></span></button></header>
+  <button type="button" data-sheet="settingsSheet" aria-label="게임 메뉴"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#menu"/></svg><span></span></button></header>
 <main id="app">
   <!-- ================= 마을 ================= -->
   <section id="screen-town" class="screen tw-screen">
@@ -462,7 +461,7 @@
   <section id="screen-wish-fountain" class="screen wish-screen" aria-labelledby="wishTitle">
     <div class="room-head">
       <button class="back" type="button" data-go="map">← 마을</button>
-      <h2 class="screen-title" id="wishTitle">소원의 분수</h2>
+      <h2 class="screen-title" id="wishTitle">소원의 우물</h2>
     </div>
     <div class="panel wish-hero" id="wishHero">
       <div class="wish-scene" aria-hidden="true">
@@ -489,9 +488,8 @@
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
-<button type="button" data-go="dex"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#album"/></svg><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
-<button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button>
-<button type="button" data-sheet="eventSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span></button></nav>
+<button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
+  <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 <button type="button" class="map-action" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을 가기</span></button></section>
 <section id="screen-map" class="screen" aria-label="마을 지도"><div class="atlas">
 <button class="map-pin back" type="button" style="--x:25%;--y:24%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
@@ -500,7 +498,7 @@
 <button class="map-pin" type="button" style="--x:77%;--y:52%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
 <button class="map-pin" type="button" style="--x:20%;--y:84%" data-sheet="workshopSheet"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
 <button class="map-pin" type="button" style="--x:78%;--y:82%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
-<button type="button" id="btnFountain"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#drop"/></svg><span>소원의 분수</span><b class="claim-count" id="fountainRewardBadge" aria-label="받을 보상" hidden>!</b></button></div></section>
+</div></section>
   <section id="screen-myroom-visit" class="screen mr-screen" aria-labelledby="mrVisitTitle">
     <div class="mr-visit-head">
       <button type="button" class="back" id="mrVisitBack">← 내 방으로</button>
@@ -535,6 +533,18 @@
     <div class="mr-plush-list" id="mrPlushList"></div>
   </section>
 </main>
+<nav class="game-dock" aria-label="게임 하단 메뉴">
+  <button type="button" data-go="myroom" aria-current="page"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><span>마이룸</span></button>
+  <button type="button" data-go="dex"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#album"/></svg><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
+  <button type="button" data-go="wish-fountain"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#well"/></svg><span>소원의 우물</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
+  <button type="button" data-sheet="eventSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span></button>
+  <button type="button" id="tabProfile"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#profile"/></svg><span>프로필</span></button>
+</nav>
+<dialog id="settingsSheet" class="game-sheet" aria-labelledby="settingsTitle">
+  <header><h2 id="settingsTitle">게임 메뉴</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="sheet-grid"><button type="button" id="btnBgm" aria-label="배경음악"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span>배경음악</span></button>
+<button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>안내서</span></button></div>
+</dialog>
 <dialog id="decorSheet" class="game-sheet" aria-labelledby="decorSheetTitle"><header><h2 id="decorSheetTitle">방 꾸미기</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><div class="sheet-grid">
 <button type="button" data-go="myroom-interior"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>인테리어</span></button>
@@ -596,35 +606,35 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/storage.js?v=20261212Room1"></script>
-<script src="js/data.js?v=20261212Room1"></script>
-<script src="js/paint-world.js?v=20261212Room1"></script>
-<script src="js/push-machine.js?v=20261212Room1"></script>
-<script src="js/aquarium-data.js?v=20261212Room1"></script>
-<script src="js/wish-data.js?v=20261212Room1"></script>
-<script src="js/art-kit.js?v=20261212Room1"></script>
-<script src="js/art-cats.js?v=20261212Room1"></script>
-<script src="js/art-m2.js?v=20261212Room1"></script>
-<script src="js/art-m3.js?v=20261212Room1"></script>
-<script src="js/art-m4.js?v=20261212Room1"></script>
-<script src="js/art-m5.js?v=20261212Room1"></script>
-<script src="js/art-m6.js?v=20261212Room1"></script>
-<script src="js/physics.js?v=20261212Room1"></script>
-<script src="js/hidden-titles.js?v=20261212Room1"></script>
-<script src="js/collections.js?v=20261212Room1"></script>
-<script src="js/audio.js?v=20261212Room1"></script>
-<script src="js/game.js?v=20261212Room1"></script>
-<script src="js/myroom-data.js?v=20261212Room1"></script>
-<script src="js/myroom.js?v=20261212Room1"></script>
+<script src="js/storage.js?v=20261212Dock1"></script>
+<script src="js/data.js?v=20261212Dock1"></script>
+<script src="js/paint-world.js?v=20261212Dock1"></script>
+<script src="js/push-machine.js?v=20261212Dock1"></script>
+<script src="js/aquarium-data.js?v=20261212Dock1"></script>
+<script src="js/wish-data.js?v=20261212Dock1"></script>
+<script src="js/art-kit.js?v=20261212Dock1"></script>
+<script src="js/art-cats.js?v=20261212Dock1"></script>
+<script src="js/art-m2.js?v=20261212Dock1"></script>
+<script src="js/art-m3.js?v=20261212Dock1"></script>
+<script src="js/art-m4.js?v=20261212Dock1"></script>
+<script src="js/art-m5.js?v=20261212Dock1"></script>
+<script src="js/art-m6.js?v=20261212Dock1"></script>
+<script src="js/physics.js?v=20261212Dock1"></script>
+<script src="js/hidden-titles.js?v=20261212Dock1"></script>
+<script src="js/collections.js?v=20261212Dock1"></script>
+<script src="js/audio.js?v=20261212Dock1"></script>
+<script src="js/game.js?v=20261212Dock1"></script>
+<script src="js/myroom-data.js?v=20261212Dock1"></script>
+<script src="js/myroom.js?v=20261212Dock1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js?v=20261212Room1"></script>
-<script src="js/cloud.js?v=20261212Room1"></script>
-<script src="js/myroom-share.js?v=20261212Room1"></script>
-<script src="js/mailbox.js?v=20261212Room1"></script>
-<script src="js/wish-fountain.js?v=20261212Room1"></script>
-<script src="js/push-screen.js?v=20261212Room1"></script>
-<script src="js/town-guide.js?v=20261212Room1"></script>
-<script src="js/game-shell.js?v=20261212Room1"></script>
-<script src="js/android.js?v=20261212Room1"></script>
+<script src="js/supabase-config.js?v=20261212Dock1"></script>
+<script src="js/cloud.js?v=20261212Dock1"></script>
+<script src="js/myroom-share.js?v=20261212Dock1"></script>
+<script src="js/mailbox.js?v=20261212Dock1"></script>
+<script src="js/wish-fountain.js?v=20261212Dock1"></script>
+<script src="js/push-screen.js?v=20261212Dock1"></script>
+<script src="js/town-guide.js?v=20261212Dock1"></script>
+<script src="js/game-shell.js?v=20261212Dock1"></script>
+<script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

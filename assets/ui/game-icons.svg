@@ -88,4 +88,16 @@
     <path fill="none" d="M16 2v4m0 20v4M2 16h4m20 0h4M5 5l3 3m16 16 3 3M5 27l3-3M24 8l3-3"/>
     <path fill="#ffce6e" d="M8 16a8 8 0 1 0 16 0 8 8 0 1 0-16 0z"/>
   </symbol>
+  <symbol id="well" viewBox="0 0 32 32" stroke="#795966" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f4c79f" d="M5 18h22v8q-11 6-22 0z"/><path fill="#b48a68" d="M7 9h3v11H7zm15 0h3v11h-3z"/><path fill="#e99cae" d="m2 11 14-9 14 9-2 2H4z"/><path fill="#9ed9df" d="M5 19q11-5 22 0-11 6-22 0z"/><path fill="#ffda85" d="M15 12v4m-3 0h7l-1 5h-5z"/>
+  </symbol>
+  <symbol id="menu" viewBox="0 0 32 32" stroke="#795966" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="3" d="M7 8h18M7 16h18M7 24h18"/>
+  </symbol>
+  <symbol id="profile" viewBox="0 0 32 32" stroke="#795966" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f2c3b3" d="M10 11a6 6 0 1 0 12 0 6 6 0 1 0-12 0z"/><path fill="#accfc9" d="M4 28q0-11 12-11t12 11z"/>
+  </symbol>
+  <symbol id="eye" viewBox="0 0 32 32" stroke="#795966" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#fff4da" d="M2 16q14-18 28 0-14 18-28 0z"/><circle cx="16" cy="16" r="5" fill="#98cfc6"/>
+  </symbol>
 </svg>

@@ -43,6 +43,11 @@
       else game.showScreen('myroom');
       return;
     }
+    if (document.body.classList.contains('room-view')) {
+      resetExit();
+      document.getElementById('viewRoom').click();
+      return;
+    }
     if (performance.now() < exitDeadline) {
       resetExit();
       plugins.App.exitApp();

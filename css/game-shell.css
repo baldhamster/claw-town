@@ -1,5 +1,5 @@
 html, body { height:100%; overflow:hidden; }
-body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; height:100vh; height:100dvh; margin:0; padding:0; }
+body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; height:100vh; height:100dvh; margin:0; padding:0; }
 .game-hud { display:flex; align-items:center; gap:6px; padding:calc(5px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left)); background:linear-gradient(#fffaf0,#f9e9da); color:#5e404b; border-bottom:2px solid #ceaba6; z-index:2; }
 .game-hud .prof-btn { margin:0 auto 0 0; min-width:0; max-width:45%; flex-shrink:1; color:#604857; }
 .game-hud .prof-txt { min-width:0; }
@@ -25,18 +25,17 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; height
 .quick-menu .game-icon { box-sizing:border-box; width:46px; height:46px; padding:7px; border:2px solid #fff; border-radius:50%; background:linear-gradient(#fffaf1ec,#f5dcd8dc); box-shadow:0 3px 0 #966b775c,0 4px 8px #68445430; }
 .quick-menu button span { font-size:12px; font-weight:900; text-shadow:-1px -1px white,1px -1px white,-1px 1px white,1px 1px white,0 0 4px white; }
 .claim-count:not([hidden]) { position:absolute; right:-2px; top:-4px; min-width:20px; height:20px; padding:0 4px; border-radius:20px; background:#d92646; border:2px solid white; color:white; font:800 12px/16px system-ui; }
-.map-action, .map-pin span, #btnFountain { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
+.map-action, .map-pin span { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
 .map-action { right:max(16px,env(safe-area-inset-right)); bottom:max(22px,env(safe-area-inset-bottom)); padding:10px 17px; background:linear-gradient(#ffe6e7,#ffb6ca); border:2px solid #fff8e6; border-radius:20px; box-shadow:0 4px 0 #b87488,0 7px 14px #64404d50; font-size:17px; }
 .map-action .game-icon { width:30px; height:30px; }
 #screen-map { background:#bdc997; container-type:size; }
 #screen-map::before { content:''; position:absolute; inset:-24px; background:linear-gradient(#fff0da55,#ede6c977),url(../assets/town-map.jpg) center/cover; filter:blur(15px); z-index:-1; }
 .atlas { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100cqw,56.25cqh); aspect-ratio:9/16; background:url(../assets/town-map.jpg) center/100% 100%; }
 .atlas .map-pin { position:absolute; left:var(--x); bottom:calc(100% - var(--y)); transform:translateX(-50%); width:40%; height:16%; background:transparent; border:0; padding:0; display:flex; justify-content:center; align-items:flex-end; box-shadow:none; }
-.map-pin span,#btnFountain { background:#fff6e4f5; border:2px solid white; border-radius:20px; padding:3px 8px; box-shadow:0 2px 0 #a08265,0 3px 6px #57433350; font-size:13px; white-space:nowrap; }
-.map-pin .game-icon,#btnFountain .game-icon { width:19px; height:19px; }
+.map-pin span { background:#fff6e4f5; border:2px solid white; border-radius:20px; padding:3px 8px; box-shadow:0 2px 0 #a08265,0 3px 6px #57433350; font-size:13px; white-space:nowrap; }
+.map-pin .game-icon { width:19px; height:19px; }
 .atlas button:active span,.quick-menu button:active svg,.map-action:active { scale:.94; }
 .map-pin span { transition:scale .15s; }
-#btnFountain { position:absolute; bottom:4%; left:50%; transform:translateX(-50%); min-height:36px; }
 .game-sheet { width:min(420px,92vw); max-height:80dvh; padding:18px; border:3px solid #fff9e9; border-radius:22px; background:#fff4e8; color:#624751; box-shadow:0 12px 50px #55374466; }
 .game-sheet::backdrop { background:#44344966; }
 .game-sheet header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
@@ -51,3 +50,45 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; height
  .game-hud>button:not(.prof-btn) { width:30px; height:32px; padding:3px; }
 }
 @media(prefers-reduced-motion:reduce){ .map-pin span { transition:none; } }
+
+/* On the home screen the wallpaper extends behind the floating HUD. */
+body[data-screen="myroom"] .game-hud {
+  position:absolute; inset:0 0 auto; background:transparent; border:0;
+  pointer-events:none; padding-top:calc(9px + env(safe-area-inset-top));
+}
+body[data-screen="myroom"] .game-hud>* { pointer-events:auto; }
+body[data-screen="myroom"] #app { grid-row:1 / 3; }
+body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)); }
+.game-hud .wallet, .game-hud .prof-btn {
+  background:#fffaf1f5; border:1px solid #e0c9b8; border-radius:22px;
+  box-shadow:0 2px 5px #60445020; padding:3px 7px;
+}
+.game-hud .wallet { align-items:center; gap:2px; }
+.game-hud .chip { background:transparent; border:0; box-shadow:none; }
+.quick-menu { inset:24% max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left)); display:flex; justify-content:space-between; pointer-events:none; }
+.quick-menu button {
+  width:55px; min-height:62px; padding:5px 2px; pointer-events:auto;
+  border:1.5px solid #fff9; border-radius:15px;
+  background:linear-gradient(145deg,#fff7e4da,#dcbfabb8); box-shadow:0 3px 6px #54364830;
+}
+.quick-menu .game-icon { width:33px; height:33px; padding:1px; border:0; background:none; box-shadow:none; }
+.game-dock {
+  grid-row:3; z-index:2; display:flex; justify-content:center; gap:2px;
+  padding:4px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+  background:#fffaf2; border-top:1px solid #d8beaf; box-shadow:0 -3px 12px #66445515;
+}
+.game-dock button {
+  position:relative; display:grid; place-content:center; justify-items:center; gap:2px;
+  flex:1 1 0; max-width:110px; min-height:49px; padding:2px 0; font:700 12px/1.2 system-ui;
+  color:#735c62; background:transparent; border:0; border-radius:13px;
+}
+.game-dock button[aria-current="page"], body:has(#eventSheet[open]) .game-dock [data-sheet],
+body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; color:#6d394b; }
+.game-dock button .claim-count, .game-dock .wish-dot { top:0; left:calc(50% + 7px); right:auto; }
+.wish-dot:not([hidden]) { position:absolute; width:10px; height:10px; border:2px solid white; border-radius:50%; background:#df3652; }
+#viewRoom {
+  position:absolute; left:max(14px,env(safe-area-inset-left)); bottom:max(18px,env(safe-area-inset-bottom)); z-index:1;
+  width:44px; height:44px; border-radius:50%; background:#fff7e5d9; border:1px solid white;
+}
+.game-dock[hidden], .room-view .game-hud, .room-view .game-dock,
+.room-view .quick-menu, .room-view .map-action, .room-view .room-name { display:none; }
