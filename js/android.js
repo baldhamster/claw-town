@@ -21,6 +21,12 @@
       window.ClawTownGuide.close();
       return;
     }
+    var sheet = document.querySelector('.game-sheet[open]');
+    if (sheet) {
+      resetExit();
+      sheet.close();
+      return;
+    }
     // These sibling overlays share a z-index and paint in document order.
     var modals = document.querySelectorAll('.modal[aria-hidden="false"]');
     if (modals.length) {
@@ -29,12 +35,17 @@
       return;
     }
     var screen = document.querySelector('.screen.active');
-    if (screen && screen.id !== 'screen-town') {
+    if (screen && screen.id !== 'screen-myroom') {
       resetExit();
       var back = screen.querySelector('.mr-preview-close, .mr-welcome:not([hidden]) .mr-welcome-close') ||
                  screen.querySelector('.back');
       if (back) back.click();
-      else game.showScreen('town');
+      else game.showScreen('myroom');
+      return;
+    }
+    if (document.body.classList.contains('room-view')) {
+      resetExit();
+      document.getElementById('viewRoom').click();
       return;
     }
     if (performance.now() < exitDeadline) {

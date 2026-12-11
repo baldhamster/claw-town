@@ -472,7 +472,7 @@
   var claw = { x: null, y: 0, open: 1, tx: null, vx: 0, speed: 0, prevSpeed: 0,
                sway: 0, amp: 0, hold: null, targetY: 0, closeT: 0, releaseT: 0, ax: 0, tickT: 0 };
   var phase = 'idle';
-  var T = 0, lastTs = 0, currentScreen = 'town';
+  var T = 0, lastTs = 0, currentScreen = 'myroom';
   var lobbyHourSlot = null;   /* 로비에 그려 둔 테마 로테이션 시각(UTC epoch hour) */
   var carryTapCount = 0, carryTapAt = 0;
   var motorOn = false;        /* 크레인 모터음이 울리는 중인지 */
@@ -918,6 +918,7 @@
       claw.y = world.geo.railY + world.geo.baseR*0.85;
       savePit();
     }
+    var previous = currentScreen;
     currentScreen = name;
     if(motorOn){ SND.motor(false); motorOn = false; }
     SND.tension(0);
@@ -947,7 +948,7 @@
     }
     if(name !== 'work') stopPotLoop();
     /* 마이룸 등 바깥 모듈이 화면 전환을 알 수 있게 */
-    try { document.dispatchEvent(new CustomEvent('claw:screen', { detail:{ name:name } })); } catch(e){}
+    try { document.dispatchEvent(new CustomEvent('claw:screen', { detail:{ name:name, previous:previous } })); } catch(e){}
   }
 
   /* =========================================================
@@ -2752,7 +2753,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
+        (def.source === 'wish' ? '<p>획득처 · 소원의 우물</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
           : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
@@ -2909,6 +2910,9 @@
 
   function updateCollectionBadges(){
     var count = Object.keys(Collections.claim(S,'all').claims).length;
+    var homeBadge = $('homeDexBadge');
+    homeBadge.hidden = !count;
+    homeBadge.textContent = count;
     var badge = $('dexCollectionBadge');
     if(badge){
       badge.hidden = !count;
@@ -3157,7 +3161,7 @@
       renderSourceCollection(host,{id:def.id,name:def.name,
         members:(t.machineGroup && t.machineGroup.members) || def.dolls || [],title:t});
     });
-    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})});
+    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 우물',members:Wish.dolls.map(function(d){return d.id;})});
   }
   function renderSourceCollection(host,group){
     var progress = Collections.progress(S,group,0);
@@ -4330,9 +4334,6 @@
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
-    if($('btnFountain')) $('btnFountain').addEventListener('click', function(){
-      showScreen('wish-fountain');
-    });
     if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
       if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('dex');
       else toast('🏆 명예의 광장은 잠시 후에 다시 열어 주세요');
@@ -4402,12 +4403,8 @@
     /* 도감·방문 기록 */
     var invitedRoom = '';
     try { invitedRoom = new URLSearchParams(location.search).get('room') || ''; } catch(e){}
-    if(!Store.get('firstVisit', 0)){
-      Store.set('firstVisit', Date.now());
-      /* 초대 링크(?room=)로 들어온 첫 방문은 마이룸부터 보여 준다 —
-         환영 토스트가 '없는 유저' 안내 토스트를 덮어쓰지 않도록 띄우지 않는다 */
-      if(!invitedRoom) setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 ' + DOLLS.length + '종을 모아 보세요'); }, 700);
-    }
+    showScreen(invitedRoom.trim() ? 'myroom-visit' : 'myroom');
+    updateCollectionBadges();
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
     /* 로그인/로그아웃으로 시장 계정이 바뀌면 로비의 테마 목록도 다시 그린다 */

@@ -53,12 +53,13 @@
     await Promise.all(jobs);
     if(!stage.offsetWidth || layers.some(function(layer){ return layer.parentNode !== stage; }))
       throw new Error('Room changed during export');
-    var bounds = stage.getBoundingClientRect();
-    var originX = bounds.left + stage.clientLeft, originY = bounds.top + stage.clientTop;
+    // Keep the original furniture composition in the printable card on every viewport.
+    var frame = stage.querySelector('.mr-layer').getBoundingClientRect();
+    var originX = frame.left, originY = frame.top;
     var night = stage.classList.contains('night');
     ctx.save();
-    ctx.scale(832/stage.clientWidth,832/stage.clientWidth);
-    ctx.beginPath(); ctx.rect(0,0,stage.clientWidth,stage.clientHeight); ctx.clip();
+    ctx.scale(832/frame.width,832/frame.width);
+    ctx.beginPath(); ctx.rect(0,0,frame.width,frame.height); ctx.clip();
     function rect(node){
       var r = node.getBoundingClientRect();
       return {x:r.left-originX,y:r.top-originY,w:r.width,h:r.height};
