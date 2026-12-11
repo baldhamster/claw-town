@@ -8,7 +8,7 @@
   } catch (_) {}
 
   function text(source, ...values) {
-    const message = language === 'ja' ? dictionary[source] ?? source : source;
+    const message = language === 'ja' && Object.hasOwn(dictionary, source) ? dictionary[source] : source;
     return message.replace(/\{(\d+)\}/g, (token, index) => values[index] ?? token);
   }
 

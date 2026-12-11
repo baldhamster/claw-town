@@ -639,19 +639,20 @@
     track.innerHTML = '';
     list.forEach(function(b, i){
       var slide = el('button', 'tw-ev-slide' + (b.image ? ' has-img' : ''));
-      if(b.imageHasText) slide.classList.add('has-copy');
+      var captionOnly = b.imageHasText && ClawLanguage.current === 'ja';
+      if(b.imageHasText && !captionOnly) slide.classList.add('has-copy');
       slide.type = 'button';
       slide.setAttribute('data-ev', String(i));
-      slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + b.title + (b.desc ? ' — ' + b.desc : ''));
+      slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + tr(b.title) + (b.desc ? ' — ' + tr(b.desc) : ''));
       slide.style.setProperty('--ev-bg', b.bg || 'linear-gradient(110deg,#ffe6f1,#fff4f9)');
-      if(b.image){
+      if(b.image && !captionOnly){
         var im = document.createElement('img');
         im.className = 'tw-ev-img'; im.src = b.image; im.alt = ''; im.decoding = 'async';
         slide.appendChild(im);
       }
       var body = el('span', 'tw-ev-body');
-      body.appendChild(el('b', '', b.title));
-      if(b.desc) body.appendChild(el('small', '', b.desc));
+      body.appendChild(el('b', '', tr(b.title)));
+      if(b.desc) body.appendChild(el('small', '', tr(b.desc)));
       slide.appendChild(body);
       if(b.icon) slide.appendChild(el('span', 'tw-ev-icon', b.icon));
       slide.addEventListener('click', function(){
@@ -836,6 +837,7 @@
   var tr = ClawLanguage.text;
   document.addEventListener('claw:language', function(){
     renderTown();
+    renderEvents();
     renderBgmBtn();
     $('themeName').textContent = tr(S.theme === 'light' ? '낮' : '밤');
   });
@@ -2731,10 +2733,10 @@
         '<div class="win-art" id="winArt"></div>' +
         '<h2>' + tr(def.name) + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
-        '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
+        '<div class="dd-meta">' + tr(grade.label) + ' · ' + tr(DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
           (S.got[def.id]||1) + '개</div>' +
-        '<p>' + def.desc + '</p>' +
-        (def.tip ? '<div class="win-tip">💡 ' + def.tip + '</div>' : '') +
+        '<p>' + tr(def.desc) + '</p>' +
+        (def.tip ? '<div class="win-tip">💡 ' + tr(def.tip) + '</div>' : '') +
         '<div class="win-actions">' +
           '<button class="btn ghost" id="winDex">' + tr('도감 보기') + '</button>' +
           '<button class="btn primary" id="winAgain">' + tr('한 번 더') + '</button>' +
@@ -2755,12 +2757,12 @@
         '<div class="dd-art" id="ddArt"></div>' +
         '<h2>' + ((found || revealName) ? tr(def.name) : '???') + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
-        '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
-          ' · 보유 ' + owned + '개</div>' +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
+        '<div class="dd-meta">' + tr(grade.label) + ' · ' + tr(DATA.DIFF_TEXT[def.grade] || '') +
+          ' · ' + tr('보유 {0}개', owned) + '</div>' +
+        (def.source === 'wish' ? '<p>' + tr('획득처 · 소원의 분수') + '</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
-          ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
-          : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
+          ? '<p>' + tr(def.desc) + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + tr(def.tip) + '</div>' : '')
+          : '<p>' + tr('아직 만나지 못한 인형이에요.') + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + tr('{0}에서 만날 수 있어요.', tr(machineNameOf(def.id)))) + '</p>') +
         (showMachines ? '<div id="ddMachines" class="collection-machine-links"></div>' : '') +
       '</div>'
     );
