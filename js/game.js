@@ -95,6 +95,21 @@
   }
 
   /* ---------- 저장 프로필 ---------- */
+  /* 우편 보상 누계 사본 — 서버 save_player 가 이 값과 서버 누계의 차액만 코인·티켓에 더한다.
+     그래서 이 값을 잃은 채 저장하면 이미 받은 보상이 매번 다시 더해진다(무한 복사 버그).
+     키를 기본값에 반드시 두어, 새로고침 뒤에도 세이브에 남게 한다. */
+  function mailboxCopy(v){
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    return {
+      coinCredits: Math.max(0, Math.floor(Number(v.coinCredits) || 0)),
+      ticketCredits: Math.max(0, Math.floor(Number(v.ticketCredits) || 0))
+    };
+  }
+  /* 우편 칭호는 항상 '객체'로 둔다 — null 을 보내면 서버의 합집합(null || {})이
+     배열 [null, {}] 을 만들고, 저장할 때마다 원소가 늘어나 세이브가 부풀어 오른다. */
+  function mailTitlesCopy(v){
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, v) : {};
+  }
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
@@ -102,6 +117,8 @@
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
+    mailbox: null,  /* 우편 보상 누계(coinCredits·ticketCredits) — 서버가 확정한 값의 사본 */
+    mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.
@@ -122,6 +139,9 @@
     if(!S.pushMachines || typeof S.pushMachines !== 'object') S.pushMachines = {};
     else S.pushMachines = Object.assign({}, S.pushMachines);
     if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
+    /* 우편 보상 누계·우편 칭호는 저장값에서 그대로 받아 두되 사본으로 (원본 공유 금지) */
+    S.mailbox = mailboxCopy(S.mailbox);
+    S.mailTitles = mailTitlesCopy(S.mailTitles);
     S.collectionClaims = Object.assign({}, S.collectionClaims);
     S.collectionCompleted = Object.assign({}, S.collectionCompleted);
     if(!S.lastCoin) S.lastCoin = Date.now();
@@ -4453,6 +4473,14 @@
       var k;
       for(k in S) if(Object.prototype.hasOwnProperty.call(S, k)) delete S[k];
       Object.assign(S, p);
+      /* 서버 상태에 없던 키도 기본값을 다시 깔아 둔다 — mailbox 키가 사라지면
+         다음 저장에서 save_player 가 우편 보상을 또 더한다. */
+      if(!S.got || typeof S.got !== 'object') S.got = {};
+      if(!S.found || typeof S.found !== 'object') S.found = {};
+      if(!S.pushMachines || typeof S.pushMachines !== 'object') S.pushMachines = {};
+      if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
+      S.mailbox = mailboxCopy(S.mailbox);
+      S.mailTitles = mailTitlesCopy(S.mailTitles);
       applyTheme(S.theme);
       updateWallet();
       updateCollectionBadges();

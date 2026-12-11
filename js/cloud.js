@@ -211,6 +211,7 @@
   }
   function markUnsynced(){
     syncedFor = null;
+    baselineTry = null;
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   }
   /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다 */
@@ -232,7 +233,7 @@
       onboarding_completed: !!(me && Store.get('townGuide:' + me.id, false))
     };
   }
-  function pushSave(){
+  function pushSave(isBaselineRetry){
     if (!me) return Promise.resolve();
     /* 아직 이 계정의 서버 상태를 이 기기에 적용하지 않았다면 올리지 않는다 */
     if (!saveAllowed()) return Promise.resolve({ ok:false, skipped:'waiting-restore' });
@@ -247,6 +248,15 @@
       } catch (e) {}
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       if (!isLocalSave()) return Promise.resolve({ ok:false, skipped:'no-local-save' });
+    }
+    /* 이 기기 세이브가 우편 보상 누계(mailbox)를 잃었다면, 서버 누계를 먼저 받아 적는다.
+       그 값 없이 올리면 save_player 가 '아직 보상을 못 받은 기기'로 보고 이미 받은
+       코인·티켓을 또 더한다(새로고침마다 재화가 복사되던 원인). */
+    if (!hasMailboxMarker()) {
+      if (!isBaselineRetry) {
+        return ensureMailboxBaseline().then(function(){ return pushSave(true); });
+      }
+      return Promise.resolve({ ok:false, skipped:'waiting-mailbox-baseline' });
     }
     var account = me;
     var st = snapshot();
@@ -268,20 +278,44 @@
   }
   /* 서버가 확정한 우편 보상(코인·티켓·특수 재화)을 이 기기에 적어 둔다.
      저장 응답이 방금 올린 값보다 크다면, 이 기기가 아직 못 받은 우편 보상이 있었다는 뜻이다.
-     누계(state.game.mailbox)를 함께 적어 두어 다음 저장에서 같은 보상을 또 더하지 않게 한다. */
+     누계(state.game.mailbox)를 함께 적어 두어 다음 저장에서 같은 보상을 또 더하지 않게 한다.
+     메모리 사본만 고치면 새로고침에서 사라지므로 이 기기 저장(profile)에도 적는다.
+     origSet 을 쓰는 이유: Store.set 의 자동 저장 되부름(saveSoon)을 다시 걸지 않기 위해서다. */
+  function adoptMarkers(markers){
+    try {
+      var p = Store.get('profile', null);
+      if (!p || typeof p !== 'object') p = {};
+      var out = Object.assign({}, p);
+      if (markers.mailbox && typeof markers.mailbox === 'object' && !Array.isArray(markers.mailbox)) out.mailbox = markers.mailbox;
+      if (markers.mailTitles && typeof markers.mailTitles === 'object' && !Array.isArray(markers.mailTitles)) out.mailTitles = markers.mailTitles;
+      if (markers.vouchers && typeof markers.vouchers === 'object' && !Array.isArray(markers.vouchers)) out.vouchers = markers.vouchers;
+      if (!out.vouchers || typeof out.vouchers !== 'object' || Array.isArray(out.vouchers)) out.vouchers = {};
+      if (!out.mailTitles || typeof out.mailTitles !== 'object' || Array.isArray(out.mailTitles)) out.mailTitles = {};
+      return origSet('profile', out);
+    } catch (e) { return false; }
+  }
   function adoptServerGrants(player){
     try {
       var g = window.ClawTown && window.ClawTown.game;
       var st = (player && player.state) || {};
       var srv = st.game && st.game.mailbox;
       if (!g || !g.state || !srv || typeof srv !== 'object') return;
-      g.state.mailbox = {
+      var mailbox = {
         coinCredits: Number(srv.coinCredits) || 0,
         ticketCredits: Number(srv.ticketCredits) || 0
       };
-      if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object') {
-        g.state.vouchers = st.game.vouchers;
+      g.state.mailbox = mailbox;
+      var markers = { mailbox: mailbox };
+      if (st.game && st.game.mailTitles && typeof st.game.mailTitles === 'object' && !Array.isArray(st.game.mailTitles)) {
+        g.state.mailTitles = Object.assign({}, st.game.mailTitles);
+        markers.mailTitles = g.state.mailTitles;
       }
+      if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object' && !Array.isArray(st.game.vouchers)) {
+        g.state.vouchers = st.game.vouchers;
+        markers.vouchers = g.state.vouchers;
+      }
+      /* 메모리(S)와 이 기기 저장(profile)에 함께 적는다 — 새로고침해도 누락되지 않게 */
+      adoptMarkers(markers);
       var adopted = false;
       if (typeof player.coins === 'number' && player.coins > (Number(g.state.coins) || 0)) {
         g.state.coins = player.coins; adopted = true;
@@ -296,6 +330,44 @@
     if (!me || !saveAllowed()) return;
     if (saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; pushSave(); }, 5000);
+  }
+  /* ---------- 우편 보상 누계 기준(mailbox) ----------
+     이 버그가 있던 버전은 세이브에 mailbox 키를 빼고 저장했다. 그런 기기는 새로고침 뒤
+     누계를 잃은 채로 저장해 같은 보상을 반복해서 받는다. 누계가 없는 기기는 저장 전에
+     서버(get_player)에서 확정 값을 한 번 받아 적어 기준을 되살린다. */
+  function hasMailboxMarker(){
+    try {
+      var p = Store.get('profile', null);
+      return !!(p && typeof p === 'object' && p.mailbox && typeof p.mailbox === 'object');
+    } catch (e) { return false; }
+  }
+  var baselineTry = null;
+  function ensureMailboxBaseline(){
+    if (!me || !me.id || !me.token) return Promise.resolve(null);
+    if (hasMailboxMarker()) return Promise.resolve(null);
+    if (baselineTry) return baselineTry;
+    var account = me;
+    baselineTry = rpc('get_player', { p_player_id: account.id, p_secret: account.token })
+      .then(function(r){
+        if (me !== account) { baselineTry = null; return null; }
+        if (!r || r.ok === false) { baselineTry = null; return null; }
+        if (r.player) adoptServerGrants(r.player);
+        if (!hasMailboxMarker()) {
+          /* 서버에도 우편 지급 기록이 없다 — '확인했다'는 0 기준을 적어 둔다.
+             아직 이 기기에 세이브가 없으면 저장소는 건드리지 않고 메모리에만 적는다
+             (빈 세이브를 만들어 올리는 일이 없게). */
+          if (isLocalSave()) adoptMarkers({ mailbox: { coinCredits: 0, ticketCredits: 0 } });
+          try {
+            var g = window.ClawTown && window.ClawTown.game;
+            if (g && g.state && (!g.state.mailbox || typeof g.state.mailbox !== 'object')) {
+              g.state.mailbox = { coinCredits: 0, ticketCredits: 0 };
+            }
+          } catch (e) {}
+        }
+        return r;
+      })
+      .catch(function(){ baselineTry = null; return null; });
+    return baselineTry;
   }
   /* 게임·마이룸이 저장할 때마다 조용히 서버로 밀어 올린다 */
   var origSet = Store.set.bind(Store);
@@ -409,6 +481,13 @@
       var prev = trustLocal ? (Store.get('profile',null) || {}) : {};
       var guest = prev.wishGuest;
       var game = Object.assign({},state.game,{wishGuest:guest || null});
+      /* 우편 보상 누계·메일 칭호·특수 재화는 서버가 확정한 값이다 —
+         서버 상태에 없을 때만 이 기기 사본으로 메꾸고, 0/빈 값으로 덮지 않는다.
+         (배열로 오염된 값은 버리고 객체만 받는다 — mailTitles 참고) */
+      if (!game.mailbox && prev.mailbox) game.mailbox = prev.mailbox;
+      if ((!game.mailTitles || Array.isArray(game.mailTitles)) && prev.mailTitles) game.mailTitles = prev.mailTitles;
+      if (!game.mailTitles || typeof game.mailTitles !== 'object' || Array.isArray(game.mailTitles)) game.mailTitles = {};
+      if (!game.vouchers && prev.vouchers) game.vouchers = prev.vouchers;
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
       /* 이 기기 세이브가 이 계정 것이고, 지킬 진행도가 있을 때만 지갑을 견준다 */
@@ -1663,6 +1742,8 @@
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
     startTicker();
+    /* 다시 방문한 기기 — 세이브가 우편 보상 누계를 잃었으면 서버 값으로 조용히 되살린다 */
+    if (me) ensureMailboxBaseline();
     var invitedRoom = new URLSearchParams(location.search).get('room');
     if(invitedRoom && invitedRoom.trim()){
       window.ClawTown.cloud.visitMyRoom(invitedRoom.trim(), {invite:true, returnScreen:'town'});
