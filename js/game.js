@@ -302,6 +302,7 @@
   /* 발사 연출이 끝난 뒤 획득 카드 — 여러 마리면 한 장에 모아 보여준다 */
   function pushReward(shot){
     if(!shot || !shot.wins || !shot.wins.length) return;
+    document.dispatchEvent(new Event('claw:haptic'));
     var wins = shot.wins;
     wins.forEach(function(w){
       if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
@@ -1576,6 +1577,7 @@
     d.held = true; d.touched = true; d.vx = 0; d.vy = 0; d.av = 0;
     world.wake(d);
     dust(d.x, d.y + d.r*0.4, 5);
+    document.dispatchEvent(new Event('claw:haptic'));
     SND.play('grab');            /* 집게가 닫히며 잡는 순간 — 경쾌한 딱 */
     claw.hold.tiltVel = (willSlip && !guaranteed)
       ? (dd >= 0 ? 1 : -1)*rnd(1.8, 3.2)
@@ -1639,6 +1641,7 @@
     attemptWon = true;
     Hidden.acquire(Hidden.state(S), def, pullPending && firstPull);
     recordPullResult(true);
+    document.dispatchEvent(new Event('claw:haptic'));
     SND.play(winSfx(def));       /* 일반 두 음 / 희귀 종소리 / 시크릿 팡파르 */
     var had = S.got[def.id] || 0;
     var firstDiscovery = !foundOf(def.id);

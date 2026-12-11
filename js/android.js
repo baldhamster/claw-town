@@ -1,0 +1,48 @@
+(function () {
+  'use strict';
+  var cap = window.Capacitor;
+  if (!cap || !cap.isNativePlatform?.() || cap.getPlatform() !== 'android') return;
+
+  var plugins = cap.Plugins;
+  document.addEventListener('claw:haptic', function () {
+    plugins.Haptics?.impact({ style: 'LIGHT' }).catch(function () {});
+  });
+
+  var exitDeadline = 0;
+  function resetExit() { exitDeadline = 0; }
+  document.addEventListener('claw:screen', resetExit);
+  document.addEventListener('pointerdown', resetExit);
+  document.addEventListener('visibilitychange', resetExit);
+
+  plugins.App.addListener('backButton', function () {
+    var game = window.ClawTown.game;
+    if (document.getElementById('townGuide').open) {
+      resetExit();
+      window.ClawTownGuide.close();
+      return;
+    }
+    // These sibling overlays share a z-index and paint in document order.
+    var modals = document.querySelectorAll('.modal[aria-hidden="false"]');
+    if (modals.length) {
+      resetExit();
+      modals[modals.length - 1].querySelector('.modal-close').click();
+      return;
+    }
+    var screen = document.querySelector('.screen.active');
+    if (screen && screen.id !== 'screen-town') {
+      resetExit();
+      var back = screen.querySelector('.mr-preview-close, .mr-welcome:not([hidden]) .mr-welcome-close') ||
+                 screen.querySelector('.back');
+      if (back) back.click();
+      else game.showScreen('town');
+      return;
+    }
+    if (performance.now() < exitDeadline) {
+      resetExit();
+      plugins.App.exitApp();
+    } else {
+      exitDeadline = performance.now() + 2000;
+      game.toast('한 번 더 누르면 종료됩니다');
+    }
+  });
+})();
