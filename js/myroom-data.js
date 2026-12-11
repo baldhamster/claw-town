@@ -45,9 +45,9 @@
     decor_left:      { cx:7.6,  bottom:2.0,  area:200 },      /* 왼쪽 아래 구석 */
     table:           { cx:34.0, bottom:6.0,  area:480 },      /* 러그 위 테이블 */
     decor_center:    { cx:60.0, bottom:1.0,  area:145 },      /* 중앙 아래 소품 */
-    decor_right:     { cx:92.8, bottom:2.5,  area:220 },      /* 오른쪽 끝 스탠드·트리 */
+    decor_right:     { cx:92.8, bottom:25.2, area:220 },      /* 오른쪽 위 구석 스탠드·트리 (침대 머리맡 뒤) */
     rug:             { cx:33.0, bottom:1.2,  width:36 },      /* 중앙 아래 러그 */
-    special_display: { cx:77.5, bottom:0.8,  area:500 }       /* 오른쪽 아래 진열대 — 크게 키우고 스탠드와 겹치지 않게 왼쪽으로 */
+    special_display: { cx:86.0, bottom:2.0,  area:500 }       /* 오른쪽 아래 진열대 — 침대 이불을 가리지 않게 오른쪽 구석으로 */
   };
   var FLOOR_LINE = 40;                       /* 벽/바닥 경계선 — .mr-wall 높이 60% 이므로 아래에서부터 40% */
   /* 벽 슬롯이지만 실제로는 바닥에 서는 물건 — 바닥선을 벽/바닥 경계에 맞춘다 */
@@ -154,7 +154,7 @@
 
     { id:'starter_lamp', slot:'decor_right', theme:'starter_room', name:'오래된 스탠드', price:0,
       img:'assets/myroom/starter_lamp.png', w:239, h:330,
-      place:{ left:87.04, bottom:2.5, w:11.52 },
+      place:{ left:87.04, bottom:25.2, w:11.52 },
       nightGlow:{ x:50, y:16, r:46 },
       desc:'밤이 되면 노랗게 켜지는 스탠드' },
 
@@ -173,7 +173,7 @@
 
     { id:'starter_display', slot:'special_display', theme:'starter_room', name:'나만의 보물 상자', price:0,
       img:'assets/myroom/starter_display.png', w:309, h:254,
-      place:{ left:68.5, bottom:0.8, w:18.0 },
+      place:{ left:77.0, bottom:2.0, w:18.0 },
       plushSlots:[ { x:52, y:49, w:72 } ],
       desc:'제일 아끼는 인형을 올려 두는 상자 · 인형 1명' }
   ];
@@ -208,7 +208,7 @@
       desc:'창문을 열면 달콤한 딸기 향기가 바람을 타고 들어올 것만 같다.' },
 
     { id:'strawberry_basket', slot:'decor_left', theme:'strawberry_cottage', name:'갓 따온 딸기 바구니', price:50,
-      img:'assets/myroom/strawberry_basket.png', w:430, h:436,
+      img:'assets/myroom/strawberry_basket.png?v=20261212Polish1', w:430, h:436,
       place:{ left:1.13, bottom:2.0, w:12.94 },
       desc:'아침 햇살을 머금은 싱그러운 딸기를 한가득 담았다.' },
 
@@ -224,7 +224,7 @@
 
     { id:'strawberry_lamp', slot:'decor_right', theme:'strawberry_cottage', name:'딸기꽃 스탠드', price:70,
       img:'assets/myroom/strawberry_lamp.png?v=20261209F', w:321, h:527,
-      place:{ left:87.52, bottom:2.42, w:10.63 },
+      place:{ left:87.52, bottom:25.2, w:10.63 },
       nightGlow:{ x:32, y:58, r:42 },
       desc:'어두운 밤이면 작은 딸기꽃이 따뜻한 빛을 피워낸다.' },
 
@@ -243,7 +243,7 @@
 
     { id:'strawberry_display', slot:'special_display', theme:'strawberry_cottage', name:'생크림 케이크 받침대', price:170,
       img:'assets/myroom/strawberry_display.png', w:480, h:623,
-      place:{ left:68.6, bottom:0.8, w:18.5 },
+      place:{ left:77.0, bottom:2.0, w:18.5 },
       plushSlots:[ { x:54, y:55, w:72 } ],
       desc:'가장 소중한 인형을 세상에서 가장 달콤한 보물로 만들어주는 진열대.' }
   );
@@ -301,7 +301,7 @@
 
     { id:'xmas_tree', slot:'decor_right', theme:'christmas_village', name:'별빛 크리스마스트리', price:190,
       img:'assets/myroom/xmas_tree.png', w:423, h:466,
-      place:{ left:86.35, bottom:2.5, w:12.9 },
+      place:{ left:86.35, bottom:25.2, w:12.9 },
       nightGlows:[ { x:46, y:30, r:11 }, { x:62, y:36, r:10 }, { x:40, y:42, r:11 },
                    { x:64, y:52, r:10 }, { x:38, y:60, r:10 }, { x:56, y:66, r:10 } ],
       nightAura:true,
@@ -311,7 +311,7 @@
       img:'assets/myroom/xmas_background_day.png', nightImg:'assets/myroom/xmas_background_night.png',
       w:1671, h:941, kind:'bg', nightTint:'plain',
       /* 배경 하단의 불규칙한 실루엣 아래로 흰 공백이 보이지 않도록 바닥 레이어를 위로 확장 */
-      cutout:true, floorTop:39,
+      cutout:true, floorTop:52,
       desc:'하얀 눈과 따뜻한 불빛으로 가득한 동화 속 겨울 마을.' },
 
     { id:'xmas_floor', slot:'floor', theme:'christmas_village', name:'첫눈 내린 광장', price:270,
@@ -325,7 +325,7 @@
 
     { id:'xmas_snowglobe', slot:'special_display', theme:'christmas_village', name:'크리스마스 스노우볼', price:370,
       img:'assets/myroom/xmas_snowglobe.png', w:456, h:476,
-      place:{ left:68.3, bottom:0.8, w:18.0 },
+      place:{ left:77.0, bottom:2.0, w:18.0 },
       plushSlots:[ { x:50, y:36, w:94 } ],
       /* 유리구슬 앞면 반사광 — 인형 앞에 얇게 덮어 구슬 속에 들어간 것처럼 */
       glass:{ left:5.5, top:0.5, w:89, h:67 },

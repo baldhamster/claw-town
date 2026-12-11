@@ -763,7 +763,7 @@
       tip:'팩 모서리가 각져 집게가 각을 잡기 어려워요' },
     { id:'food_cherry_twins', name:'체리 쌍둥이', grade:'hard', stars:3, weight:1.04, size:1.06, grip:0.58,
       cog:{x:0.00,y:0.04},
-      img:'assets/dolls/food_cherry_twins.png', imgScale:2.06,
+      img:'assets/dolls/food_cherry_twins.png?v=20261212Polish1', imgScale:2.06,
       c:{body:'#fba9a8',top:'#fdd0d0',dark:'#e07f80',belly:'#fde4e2',accent:'#e8506e',accent2:'#7a9c4a',eye:'#5a2a34',blush:'#f4889c'},
       desc:'장난꾸러기와 얌전한 친구가 만났어요. 성격은 달라도 언제나 함께랍니다.',
       tip:'두 송이가 한 몸이라 무게가 한쪽으로 쏠려요' },
