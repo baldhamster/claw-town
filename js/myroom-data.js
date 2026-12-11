@@ -47,7 +47,7 @@
     decor_center:    { cx:60.0, bottom:1.0,  area:145 },      /* 중앙 아래 소품 */
     decor_right:     { cx:92.8, bottom:2.5,  area:220 },      /* 오른쪽 끝 스탠드·트리 */
     rug:             { cx:33.0, bottom:1.2,  width:36 },      /* 중앙 아래 러그 */
-    special_display: { cx:80.3, bottom:0.8,  area:170 }       /* 오른쪽 아래 진열대 */
+    special_display: { cx:77.5, bottom:0.8,  area:500 }       /* 오른쪽 아래 진열대 — 크게 키우고 스탠드와 겹치지 않게 왼쪽으로 */
   };
   var FLOOR_LINE = 40;                       /* 벽/바닥 경계선 — .mr-wall 높이 60% 이므로 아래에서부터 40% */
   /* 벽 슬롯이지만 실제로는 바닥에 서는 물건 — 바닥선을 벽/바닥 경계에 맞춘다 */
@@ -173,8 +173,8 @@
 
     { id:'starter_display', slot:'special_display', theme:'starter_room', name:'나만의 보물 상자', price:0,
       img:'assets/myroom/starter_display.png', w:309, h:254,
-      place:{ left:73.74, bottom:0.8, w:13.13 },
-      plushSlots:[ { x:52, y:50, w:46 } ],
+      place:{ left:68.5, bottom:0.8, w:18.0 },
+      plushSlots:[ { x:52, y:49, w:72 } ],
       desc:'제일 아끼는 인형을 올려 두는 상자 · 인형 1명' }
   ];
 
@@ -243,8 +243,8 @@
 
     { id:'strawberry_display', slot:'special_display', theme:'strawberry_cottage', name:'생크림 케이크 받침대', price:170,
       img:'assets/myroom/strawberry_display.png', w:480, h:623,
-      place:{ left:75.08, bottom:0.8, w:10.45 },
-      plushSlots:[ { x:54, y:55, w:58 } ],
+      place:{ left:68.6, bottom:0.8, w:18.5 },
+      plushSlots:[ { x:54, y:55, w:72 } ],
       desc:'가장 소중한 인형을 세상에서 가장 달콤한 보물로 만들어주는 진열대.' }
   );
 
@@ -325,8 +325,8 @@
 
     { id:'xmas_snowglobe', slot:'special_display', theme:'christmas_village', name:'크리스마스 스노우볼', price:370,
       img:'assets/myroom/xmas_snowglobe.png', w:456, h:476,
-      place:{ left:74.48, bottom:0.8, w:11.65 },
-      plushSlots:[ { x:50, y:33, w:50 } ],
+      place:{ left:68.3, bottom:0.8, w:18.0 },
+      plushSlots:[ { x:50, y:36, w:94 } ],
       /* 유리구슬 앞면 반사광 — 인형 앞에 얇게 덮어 구슬 속에 들어간 것처럼 */
       glass:{ left:5.5, top:0.5, w:89, h:67 },
       desc:'가장 소중한 인형과 함께 아름다운 겨울의 순간을 영원히 간직할 수 있는 마법의 유리구슬.' }
@@ -353,8 +353,8 @@
       kind:'bg', nightTint:'soft' },
     { id:'acorn_rug', slot:'rug', name:'참나무잎 러그', price:70, w:435, h:253 },
     { id:'acorn_display', slot:'special_display', name:'숲속 유리돔 진열대', price:170, w:275, h:356,
-      plushSlots:[ { x:50, y:44, w:55 } ],
-      glass:{ left:17, top:10, w:66, h:49 } }
+      /* 그림 자체에 유리 반사가 있어 앞면 유리 오버레이는 덧대지 않는다(진열대를 키우면 흰 안개처럼 덮인다) */
+      plushSlots:[ { x:50, y:44, w:64 } ] }
   ].forEach(function(it){
     it.theme = 'acorn_cottage';
     it.img = 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
@@ -391,7 +391,7 @@
     { id:'pearl_floor', slot:'floor', name:'달빛 자개 바닥', price:120, kind:'bg', nightTint:'soft' },
     { id:'pearl_rug', slot:'rug', name:'푸른 물결 러그', price:70, w:512, h:251 },
     { id:'pearl_display', slot:'special_display', name:'바다의 보석 왕좌', price:170, w:289, h:445,
-      plushSlots:[ {x:50,y:39,w:53} ] }
+      plushSlots:[ {x:50,y:41,w:70} ] }
   ].forEach(function(it){
     it.theme = 'pearl_palace';
     it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
@@ -415,7 +415,7 @@
     { id:'atelier_floor', slot:'floor', name:'예술가의 작업실 마루', price:120, kind:'bg', nightTint:'soft' },
     { id:'atelier_rug', slot:'rug', name:'물감이 쏟아졌어요!', price:70, w:512, h:272 },
     { id:'atelier_display', slot:'special_display', name:'세상에 하나뿐인 명작', price:170, w:402, h:461,
-      plushSlots:[ {x:48,y:40,w:41} ] }
+      plushSlots:[ {x:49,y:40,w:58} ] }
   ].forEach(function(it){
     it.theme = 'colorful_atelier';
     it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');

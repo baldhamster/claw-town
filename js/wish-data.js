@@ -18,7 +18,7 @@
     {id:'wish_star_window',name:'별이 내리는 창문',slot:'wall_right',w:310,h:350,
       img:'assets/myroom/wish_star_window_day.png',night:'assets/myroom/wish_star_window_night.png'},
     {id:'wish_star_dome',name:'별빛 유리돔',slot:'special_display',w:290,h:373,
-      plushSlots:[{x:50,y:35,w:51}],glass:{left:13,top:14,w:74,h:53}}
+      plushSlots:[{x:50,y:34,w:94}],glass:{left:13,top:14,w:74,h:53}}
   ];
   furniture.forEach(function(item){
     item.theme = 'wish_fountain';

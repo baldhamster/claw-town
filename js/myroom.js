@@ -344,7 +344,9 @@
       }
     });
 
-    /* 8 — 유리 앞면(스노우볼 등) : 인형 위에 얇게 덮어 구슬 속에 들어간 것처럼 */
+    /* 8 — 유리 앞면(스노우볼 등) : 인형 위에 얇게 덮어 구슬 속에 들어간 것처럼
+       가구와 같은 .mr-layer 좌표계에 넣어야 위치·크기가 가구와 맞는다(전체 화면 방은 레이어가 무대 상자와 다르다) */
+    var glassLayer = null;
     D.ROOM_SLOTS.forEach(function(sl){
       var it = D.itemById(layout[sl.id]);
       if(!it || !it.glass) return;
@@ -355,7 +357,12 @@
       gnode.style.width = (it.place.w * (g.w / 100)) + '%';
       gnode.style.height = (ih * (g.h / 100)) + '%';
       gnode.style.bottom = (it.place.bottom + ih * ((100 - g.top - g.h) / 100)) + '%';
-      host.appendChild(gnode);
+      if(!glassLayer){
+        glassLayer = el('div', 'mr-layer mr-glass-layer');
+        glassLayer.style.zIndex = 8;
+        host.appendChild(glassLayer);
+      }
+      glassLayer.appendChild(gnode);
     });
 
     /* 9 — 야간 조명 번짐 */
