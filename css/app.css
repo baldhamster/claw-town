@@ -210,8 +210,17 @@ html[data-theme="light"]{
   --ico-bg:#fffdf7;
 }
 
-html, body { min-height:100%; }
+html, body { min-height:100%; overscroll-behavior:none; }
+:root {
+  --safe-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+}
 body{
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  padding-top:var(--safe-top); padding-bottom:var(--safe-bottom);
   margin:0;
   font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
   color:var(--ink);
@@ -231,7 +240,7 @@ b{ font-weight:800; }
 
 /* ---------- 상단바 ---------- */
 .topbar{
-  position:sticky; top:0; z-index:40;
+  position:sticky; top:var(--safe-top); z-index:40;
   display:flex; align-items:center; gap:10px;
   padding:9px clamp(10px,3vw,24px);
   background:linear-gradient(180deg, rgba(18,11,34,.94), rgba(18,11,34,.66) 68%, transparent);
@@ -1313,7 +1322,7 @@ html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--
 
 /* ---------- 토스트 · 모달 ---------- */
 .toast{
-  position:fixed; left:50%; bottom:22px; transform:translate(-50%, 26px);
+  position:fixed; left:50%; bottom:calc(22px + var(--safe-bottom)); transform:translate(-50%, 26px);
   background:rgba(20,12,36,.94); color:#fff; border:1px solid rgba(255,255,255,.16);
   padding:11px 16px; border-radius:999px; font-size:12.5px; font-weight:700;
   box-shadow:0 16px 40px rgba(0,0,0,.5); opacity:0; pointer-events:none;
@@ -1324,13 +1333,13 @@ html[data-theme="light"] .toast{ background:rgba(40,24,60,.94); }
 
 .modal{
   position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
-  padding:18px; background:rgba(8,4,16,.66); backdrop-filter:blur(8px);
+  padding:calc(18px + var(--safe-top)) 18px calc(18px + var(--safe-bottom)); background:rgba(8,4,16,.66); backdrop-filter:blur(8px);
   opacity:0; pointer-events:none; transition:opacity .25s;
 }
 .modal.on{ opacity:1; pointer-events:auto; }
 .modal.hidden{ display:none; }
 .modal-card{
-  position:relative; width:min(420px,100%); max-height:88vh; overflow:auto;
+  position:relative; width:min(420px,100%); max-height:min(88vh, 100%); overflow:auto;
   border-radius:24px; padding:22px; border:1px solid var(--line);
   background:linear-gradient(165deg, var(--panel2), var(--panel));
   box-shadow:0 30px 80px rgba(0,0,0,.6);

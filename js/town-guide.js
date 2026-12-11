@@ -99,6 +99,6 @@
     maybeOpen();
   });
   document.addEventListener('claw:account-closed', maybeOpen);
-  window.ClawTownGuide = {open:function(){ open(true); }, pending:pending};
+  window.ClawTownGuide = {open:function(){ open(true); }, close:finish, pending:pending};
   document.addEventListener('DOMContentLoaded', maybeOpen);
 })();
