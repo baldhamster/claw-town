@@ -29,14 +29,14 @@
      thick : 위에 쌓이는 두께(무대 너비 대비) — 빵/채소/햄 두께 차이를 여기서 낸다
      dx/dy : 접시 중심에서의 미세 보정, rot: 손맛 나는 살짝 기울기 */
   var ING = {
-    bread_bottom: { name:'아래쪽 식빵', img:SRC+'bread_bottom.png', w:0.42, thick:0.150, dx:0,      dy:0,     rot:-1 },
+    bread_bottom: { name:'아래쪽 식빵', img:SRC+'bread_bottom.png', w:0.42, thick:0.160, dx:0,      dy:0,     rot:-1 },
     bread_top:    { name:'위쪽 식빵',   img:SRC+'bread_top.png',    w:0.40, thick:0.195, dx:0,      dy:0,     rot:1.5 },
-    lettuce:      { name:'양상추',      img:SRC+'lettuce.png',      w:0.46, thick:0.080, dx:-0.004, dy:0.002, rot:-2 },
-    tomato:       { name:'토마토',      img:SRC+'tomato.png',       w:0.44, thick:0.078, dx:0.008,  dy:0.003, rot:1.5 },
-    cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.072, dx:0.004,  dy:0.002, rot:-1.5 },
-    ham:          { name:'햄',          img:SRC+'ham.png',          w:0.46, thick:0.076, dx:-0.006, dy:0.003, rot:2 },
-    cheese:       { name:'치즈',        img:SRC+'cheese.png',       w:0.45, thick:0.066, dx:0.006,  dy:0.002, rot:-1 },
-    egg:          { name:'계란',        img:SRC+'egg.png',          w:0.44, thick:0.084, dx:0,      dy:0.003, rot:0 }
+    lettuce:      { name:'양상추',      img:SRC+'lettuce.png',      w:0.46, thick:0.170, dx:-0.004, dy:0.002, rot:-2 },
+    tomato:       { name:'토마토',      img:SRC+'tomato.png',       w:0.44, thick:0.165, dx:0.008,  dy:0.003, rot:1.5 },
+    cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.150, dx:0.004,  dy:0.002, rot:-1.5 },
+    ham:          { name:'햄',          img:SRC+'ham.png',          w:0.46, thick:0.155, dx:-0.006, dy:0.003, rot:2 },
+    cheese:       { name:'치즈',        img:SRC+'cheese.png',       w:0.45, thick:0.140, dx:0.006,  dy:0.002, rot:-1 },
+    egg:          { name:'계란',        img:SRC+'egg.png',          w:0.44, thick:0.165, dx:0,      dy:0.003, rot:0 }
   };
   var TRAY = ['bread_bottom','bread_top','lettuce','tomato','cucumber','ham','cheese','egg'];
 
@@ -136,11 +136,14 @@
     var plateH = plateW * 391 / 560;
     var plateBottom = h * 0.05;
     var base = plateBottom + plateH * 0.46;
-    /* 가장 높이 쌓였을 때(빵2 + 속재료5) 위쪽 식빵 끝까지 무대 안에 들어오게 두께를 압축한다 */
+    /* 지금 주문이 위쪽 식빵 끝까지 무대 안에 들어오게 두께를 압축한다.
+       (접시마다 재료 수가 달라지므로 주문 단위로 계산 — 재료가 적으면 두껍게 쌓인다) */
     var topH = ING.bread_top.w * u * (249 / 340);
-    var belowTop = ING.bread_bottom.thick + 5 * 0.084;   /* 위쪽 식빵 아래에 쌓이는 최대 두께 */
+    var ord = (G.order && G.order.length) ? G.order : ['bread_bottom', 'tomato', 'bread_top'];
+    var belowTop = 0;
+    for(var i = 0; i < ord.length - 1; i++) belowTop += (ING[ord[i]] || {}).thick || 0;
     var k = (h - base - topH - 8) / Math.max(1, belowTop * u);
-    k = Math.max(0.32, Math.min(1, k));
+    k = Math.max(0.3, Math.min(1, k));
     return { w:w, h:h, u:u, k:k, plateW:plateW, plateH:plateH, plateBottom:plateBottom, base:base };
   }
   function renderStack(){
