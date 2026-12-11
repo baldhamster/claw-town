@@ -876,10 +876,10 @@
       btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
     } else {
       if (badge) badge.innerHTML = '';
-      name.textContent = '로그인';
+      name.textContent = ClawLanguage.text('로그인');
       if (ttl) { ttl.textContent = ''; ttl.hidden = true; }
       btn.classList.remove('on');
-      btn.setAttribute('aria-label', '로그인 / 회원가입');
+      btn.setAttribute('aria-label', ClawLanguage.text('로그인 / 회원가입'));
     }
   }
 
@@ -933,6 +933,7 @@
     return '<div class="cloud-head cloud-welcome-head">' +
       '<div class="cloud-logo" aria-hidden="true">🎪</div>' +
       '<h2>클로 타운에 온 걸 환영해요!</h2>' +
+      '<label class="language-choice">🌐 <select data-language aria-label="언어 / 言語"><option lang="ko" value="ko">한국어</option><option lang="ja" value="ja">日本語</option></select></label>' +
       '<p class="cloud-sub">닉네임만 만들면 이런 것들을 바로 쓸 수 있어요</p>' +
       '<ul class="cloud-perks">' +
         '<li><span aria-hidden="true">☁️</span><b>클라우드 저장</b><small>기기를 바꿔도 이어서</small></li>' +
@@ -943,6 +944,11 @@
       '</div>';
   }
 
+  var paintAuth;
+  document.addEventListener('claw:language', function(){
+    renderTopbar();
+    if (paintAuth && document.getElementById('cloudForm')) paintAuth();
+  });
   function renderAuth(mode, note){
     currentTab = mode;
     var html = welcomeMode ? welcomeHead() : authHead();
@@ -989,6 +995,9 @@
       html += '<button type="button" class="cloud-skip" data-skip="welcome">로그인 없이 먼저 해볼게요</button>';
     }
     body.innerHTML = html;
+    paintAuth = ClawLanguage.bind(body);
+    var languageSelect = body.querySelector('[data-language]');
+    if (languageSelect) languageSelect.value = ClawLanguage.current;
     bindAuth();
     var first = body.querySelector('input');
     if (first && window.innerWidth > 700) setTimeout(function(){ try { first.focus(); } catch (e) {} }, 120);
@@ -996,7 +1005,7 @@
 
   function errEl(msg){
     var el = document.getElementById('cloudErr');
-    if (el) { el.textContent = msg || ''; el.classList.toggle('on', !!msg); }
+    if (el) { el.textContent = ClawLanguage.text(msg || ''); el.classList.toggle('on', !!msg); }
   }
   function busy(on, label){
     var b = body && body.querySelector('.cloud-submit');

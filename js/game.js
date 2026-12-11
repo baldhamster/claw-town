@@ -307,7 +307,7 @@
     wins.forEach(function(w){
       if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
     });
-    if(wins.length === 1 && wins[0].had > 0){ toast(wins[0].name + ' 또 뽑음! (보유 ' + wins[0].count + '개)'); return; }
+    if(wins.length === 1 && wins[0].had > 0){ toast(tr('{0} 또 뽑음! (보유 {1}개)', tr(wins[0].name), wins[0].count)); return; }
     confetti();
     if(wins.length === 1){ openWinModal(wins[0].def,'push'); return; }
     openMultiWin(wins);
@@ -322,8 +322,8 @@
             '<figcaption><b>' + w.def.name + '</b><small>' +
             (w.had ? '보유 ' + w.count + '개' : '처음 만난 친구') + '</small></figcaption></figure>';
         }).join('') + '</div>' +
-        '<div class="win-actions"><button class="btn ghost" id="winDex">도감 보기</button>' +
-        '<button class="btn primary" id="winAgain">한 번 더</button></div>' +
+        '<div class="win-actions"><button class="btn ghost" id="winDex">' + tr('도감 보기') + '</button>' +
+        '<button class="btn primary" id="winAgain">' + tr('한 번 더') + '</button></div>' +
       '</div>'
     );
     wins.forEach(function(w){
@@ -438,8 +438,8 @@
     if(!b) return;
     b.classList.toggle('off', !SND.bgm);
     b.setAttribute('aria-pressed', SND.bgm ? 'true' : 'false');
-    b.setAttribute('aria-label', SND.bgm ? '배경음악 끄기' : '배경음악 켜기');
-    b.title = SND.bgm ? '배경음악 끄기' : '배경음악 켜기';
+    b.setAttribute('aria-label', ClawLanguage.text(SND.bgm ? '배경음악 끄기' : '배경음악 켜기'));
+    b.title = ClawLanguage.text(SND.bgm ? '배경음악 끄기' : '배경음악 켜기');
     var t = b.querySelector('small');
     if(t) t.textContent = SND.bgm ? '음악' : '음악 꺼짐';
   }
@@ -833,6 +833,12 @@
     }
   }
 
+  var tr = ClawLanguage.text;
+  document.addEventListener('claw:language', function(){
+    renderTown();
+    renderBgmBtn();
+    $('themeName').textContent = tr(S.theme === 'light' ? '낮' : '밤');
+  });
   function renderTown(){
     var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
     $('townCollected').textContent = collected + ' / ' + DOLLS.length;
@@ -845,8 +851,8 @@
       var node = document.querySelector('[data-place="' + p.id + '"]');
       if(!node) return;
       var nm = node.querySelector('.shop-name'), sub = node.querySelector('.shop-sub');
-      if(nm && p.name) nm.textContent = p.name;
-      if(sub && p.sub) sub.textContent = p.sub;
+      if(nm && p.name) nm.textContent = tr(p.name);
+      if(sub && p.sub) sub.textContent = tr(p.sub);
     });
 
     /* 뽑기방 현황판 — 기계 대수와 도감 수를 실제 데이터로 */
@@ -858,9 +864,8 @@
         if(cat === 'theme') n += pushLobbyDefs().length;
         return n;
       };
-      clawSub.innerHTML = '<span class="sub-part">상시 ' + cntCat('always') + ' · 테마 ' + cntCat('theme') +
-        ' · 시즌 ' + cntCat('season') + '</span><i class="sub-dot"> · </i>' +
-        '<span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
+      clawSub.innerHTML = '<span class="sub-part">' + tr('상시 {0} · 테마 {1} · 시즌 {2}', cntCat('always'), cntCat('theme'), cntCat('season')) + '</span><i class="sub-dot"> · </i>' +
+        '<span class="sub-part sub-keep">' + tr('마을 친구 {0}명', DOLLS.length) + '</span>';
     }
 
     renderTownFriends(false);
@@ -881,16 +886,16 @@
       if(animate) cell2.style.animationDelay = (idx * 45) + 'ms';
       cell2.setAttribute('role', 'button');
       cell2.tabIndex = 0;
-      cell2.setAttribute('aria-label', d2.name + ' 도감에서 보기');
+      cell2.setAttribute('aria-label', tr('{0} 도감에서 보기', tr(d2.name)));
       var thumb = el('div', 'ts-thumb');
       thumb.appendChild(makeThumb(d2.id, 160));
       cell2.appendChild(thumb);
       var body = el('div', 'ts-body');
-      body.appendChild(el('b', '', d2.name));
+      body.appendChild(el('b', '', tr(d2.name)));
       var meta = el('span', 'ts-meta');
       meta.appendChild(el('small', '', stars5(d2.stars)));
       var gr = DATA.GRADE[d2.grade] || DATA.GRADE.mid;
-      meta.appendChild(el('i', 'ts-grade', gr.label));
+      meta.appendChild(el('i', 'ts-grade', tr(gr.label)));
       body.appendChild(meta);
       cell2.appendChild(body);
       cell2.appendChild(el('span', 'ts-arrow', '›'));
@@ -901,9 +906,9 @@
       sg.appendChild(cell2);
     });
     var totalEl = $('townShowTotal');
-    if(totalEl) totalEl.textContent = DOLLS.length + '종';
+    if(totalEl) totalEl.textContent = tr('{0}종', DOLLS.length);
     var hintEl = $('townShowHint');
-    if(hintEl) hintEl.textContent = '랜덤 6명';
+    if(hintEl) hintEl.textContent = tr('랜덤 6명');
   }
 
   /* =========================================================
@@ -1181,7 +1186,7 @@
       (badges ? '<span class="mc-badges">' + badges + '</span>' : '') +
       '<span class="mc-head">' +
         ((machineIconHTML(m) || m.emoji) ? '<span class="mc-ico" aria-hidden="true">' + (machineIconHTML(m) || m.emoji) + '</span>' : '') +
-        '<span class="mc-name"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+        '<span class="mc-name"><b>' + tr(m.name) + '</b><small>' + m.blurb + '</small></span>' +
       '</span>' +
       (thumbs ? '<span class="mc-strip">' + thumbs + '</span>' : '') +
       '<span class="mc-foot">' +
@@ -1191,7 +1196,7 @@
             (m.season
               ? '<span class="mc-refill">' + (m.season.label || '시즌 한정') + (ended ? ' · 종료' : ' 운영') + '</span>'
               : '<span class="mc-refill' + (rem <= 0 ? ' ready' : '') + '" data-mid="' + m.id + '">' +
-                (rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem)) + '</span>')) +
+                (rem <= 0 ? tr('새 인형 준비됨') : tr('새 인형까지 {0}', fmtClock(rem))) + '</span>')) +
       '</span>';
 
     card.addEventListener('click', function(){ enterMachine(m.id); });
@@ -1225,7 +1230,7 @@
       '<span class="mc-badges"><span class="mc-live">LIVE</span><span class="mc-push">푸쉬</span></span>' +
       '<span class="mc-head">' +
         '<span class="mc-ico" aria-hidden="true">🐠</span>' +
-        '<span class="mc-name"><b>' + def.name + '</b><small>' + (def.note || '푸쉬 뽑기 · 테마') + '</small></span>' +
+        '<span class="mc-name"><b>' + tr(def.name) + '</b><small>' + (def.note || '푸쉬 뽑기 · 테마') + '</small></span>' +
       '</span>' +
       '<span class="mc-strip"></span>' +
       '<span class="mc-foot">' +
@@ -1274,7 +1279,7 @@
       if(!cards.length) return;
       var sec = el('section', 'lobby-sec sec-' + cat.id);
       var head = el('div', 'lsec-head');
-      head.innerHTML = '<b>' + cat.emoji + ' ' + cat.name + '</b>' +
+      head.innerHTML = '<b>' + cat.emoji + ' ' + tr(cat.name) + '</b>' +
         '<small>' + cat.sub + '</small>' +
         '<span class="lsec-line" aria-hidden="true"></span>';
       sec.appendChild(head);
@@ -1304,7 +1309,7 @@
       var mid = els[i].getAttribute('data-mid');
       if(!mid) continue;
       var rem = refillRemainFor(mid);
-      els[i].textContent = rem <= 0 ? '새 인형 준비됨' : '새 인형까지 ' + fmtClock(rem);
+      els[i].textContent = rem <= 0 ? tr('새 인형 준비됨') : tr('새 인형까지 {0}', fmtClock(rem));
       els[i].classList.toggle('ready', rem <= 0);
     }
   }
@@ -1325,7 +1330,7 @@
     var mm = $('machineMissing');
     if(mm){
       var missing = machineById(S.machine).pool.filter(function(d){return !foundOf(d.id);}).length;
-      mm.textContent = '미보유 ' + missing + '종 보기';
+      mm.textContent = tr('미보유 {0}종 보기', missing);
     }
     $('hudPity').textContent = S.pity + ' / ' + PITY_MAX;
     $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
@@ -1333,10 +1338,10 @@
     $('hudRefill').textContent = fmtClock(rem);
     var rb = $('refillBadge');
     if(rb){
-      rb.textContent = '새 인형까지 ' + fmtClock(rem);
+      rb.textContent = tr('새 인형까지 {0}', fmtClock(rem));
       rb.classList.remove('ready');
       if(world.pit.length === 0){
-        rb.textContent = '인형이 다 떨어졌어요 · 🎟️로 새 판';
+        rb.textContent = tr('인형이 다 떨어졌어요 · 🎟️로 새 판');
         rb.classList.add('ready');
       }
     }
@@ -1355,7 +1360,7 @@
   function renderRoomChrome(){
     var m = machineById(S.machine);
     $('marqueeEmoji').innerHTML = machineIconHTML(m) || m.emoji;
-    $('marqueeName').textContent = m.name;
+    $('marqueeName').textContent = tr(m.name);
     var mqSeason = $('marqueeSeason');
     if(mqSeason){
       if(m.season && !seasonEnded(m)){ mqSeason.textContent = m.season.label || '시즌 한정'; mqSeason.hidden = false; }
@@ -1385,7 +1390,7 @@
       var art = el('div', 'pc-art');
       art.appendChild(makeThumb(d.id, 128));
       cell.appendChild(art);
-      cell.appendChild(el('span', 'pc-name', owned ? d.name : '???'));
+      cell.appendChild(el('span', 'pc-name', owned ? tr(d.name) : '???'));
       cell.appendChild(el('span', 'pc-meta', grade + ' <b class="pc-star">' + stars5(d.stars) + '</b>'));
       cell.appendChild(el('span', 'pc-badge', owned ? '✓' : '🔒'));
       cell.addEventListener('click', function(){ openDetail(d); });
@@ -1394,7 +1399,7 @@
       });
       strip.appendChild(cell);
     });
-    $('poolCount').textContent = m.pool.length + '종 · 보유 ' + ownedCount + '종';
+    $('poolCount').textContent = tr('{0}종 · 보유 {1}종', m.pool.length, ownedCount);
 
     bannerIndex = 0;
     renderBanner(true);
@@ -1461,8 +1466,8 @@
       if(phase === 'carry') tapCarryStop();
       return;
     }
-    if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
-    if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
+    if(!world.pit.length){ toast(tr('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요')); return; }
+    if(S.coins <= 0){ toast(tr('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙')); return; }
     changeCoins(-1, true); S.tries++; S.streak++;
     firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
     pullPending = true;
@@ -1489,7 +1494,7 @@
     var g = world.geo;
     claw.targetY = c ? clamp(c.top + c.b.r*0.20 - g.prongLen*0.82, g.railY + g.baseR*1.1, g.maxDropY) : g.maxDropY;
     phase = 'descend';
-    document.getElementById('cabHint').textContent = '집게가 내려가요…';
+    document.getElementById('cabHint').textContent = tr('집게가 내려가요…');
   }
 
   function tapCarryStop(){
@@ -1498,7 +1503,7 @@
     carryTapAt = now;
     carryTapCount++;
     if(carryTapCount < 2){
-      toast('한 번 더 누르면 그 자리에 서요 (' + carryTapCount + '/2) ✋');
+      toast(tr('한 번 더 누르면 그 자리에 서요 ({0}/2) ✋', carryTapCount));
       return;
     }
     carryTapCount = 0; carryTapAt = 0;
@@ -1507,7 +1512,7 @@
     claw.open = 1;
     phase = 'idle';
     finishAttempt(false, { silent:false });
-    toast('그 자리에 그대로 섰어요 ✋');
+    toast(tr('그 자리에 그대로 섰어요 ✋'));
   }
 
   function resolveGrab(){
@@ -1622,7 +1627,7 @@
     opt = opt || {};
     phase = 'idle';
     claw.open = 1;
-    document.getElementById('cabHint').innerHTML = '← → 이동 · <b>뽑기</b> · 복귀 중 2번 탭하면 정지';
+    document.getElementById('cabHint').innerHTML = tr('← → 이동 · <b>뽑기</b> · 복귀 중 2번 탭하면 정지');
     if(!win){
       if(attemptWon){ updateHud(); return; }
       recordPullResult(false);
@@ -1630,7 +1635,7 @@
       saveProfile(); updateHud();
       SND.play('slip');
       if(!opt.silent){
-        toast(S.pity >= PITY_MAX ? '앗, 놓쳤어요 — 다음 뽑기는 확정! 🎯' : '앗, 놓쳤어요… 다시 노려볼까요?');
+        toast(S.pity >= PITY_MAX ? tr('앗, 놓쳤어요 — 다음 뽑기는 확정! 🎯') : tr('앗, 놓쳤어요… 다시 노려볼까요?'));
       }
     }
   }
@@ -1672,7 +1677,7 @@
       openWinModal(def, source);
     } else {
       saveProfile(); updateWallet();
-      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)');
+      toast(tr('{0} 또 뽑음! (보유 {1}개)', tr(def.name), had+1));
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
@@ -1888,7 +1893,7 @@
       for(var wi=0;wi<won.length;wi++){
         SND.play('chute');
         winDoll(won[wi], 'roll');
-        toast('어?! 굴러서 배출구로 들어갔어요! 🎉');
+        toast(tr('어?! 굴러서 배출구로 들어갔어요! 🎉'));
       }
     }
 
@@ -1982,7 +1987,7 @@
         phase = 'carry';
         carryTapCount = 0; carryTapAt = 0;
         if(claw.hold){ claw.hold.carryFrom = claw.x; claw.hold.carryProg = 0; }
-        document.getElementById('cabHint').innerHTML = '출구로 이동 중 · <b>한 번 더</b> 탭하면 정지';
+        document.getElementById('cabHint').innerHTML = tr('출구로 이동 중 · <b>한 번 더</b> 탭하면 정지');
       }
     } else if(phase === 'carry'){
       var cx = (g.chute.x0 + g.chute.x1)/2 + g.baseR*0.15;
@@ -2724,15 +2729,15 @@
       '<div class="win-card">' +
         '<span class="win-badge">' + (source === 'roll' ? 'ROLL IN!' : 'GOTCHA!') + '</span>' +
         '<div class="win-art" id="winArt"></div>' +
-        '<h2>' + def.name + '</h2>' +
+        '<h2>' + tr(def.name) + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
           (S.got[def.id]||1) + '개</div>' +
         '<p>' + def.desc + '</p>' +
         (def.tip ? '<div class="win-tip">💡 ' + def.tip + '</div>' : '') +
         '<div class="win-actions">' +
-          '<button class="btn ghost" id="winDex">도감 보기</button>' +
-          '<button class="btn primary" id="winAgain">한 번 더</button>' +
+          '<button class="btn ghost" id="winDex">' + tr('도감 보기') + '</button>' +
+          '<button class="btn primary" id="winAgain">' + tr('한 번 더') + '</button>' +
         '</div>' +
       '</div>'
     );
@@ -2748,7 +2753,7 @@
     openModal(
       '<div class="dex-detail">' +
         '<div class="dd-art" id="ddArt"></div>' +
-        '<h2>' + ((found || revealName) ? def.name : '???') + '</h2>' +
+        '<h2>' + ((found || revealName) ? tr(def.name) : '???') + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
@@ -3002,7 +3007,7 @@
       var item = el('div','collection-member');
       item.appendChild(collectionArt(id,52,!found));
       var name = el('b');
-      name.textContent = masked ? '???' : doll.name;
+      name.textContent = masked ? '???' : tr(doll.name);
       item.appendChild(name);
       item.appendChild(el('small','',found ? '획득' : '미획득'));
       if(!masked){
@@ -3170,7 +3175,7 @@
       var item = el(masked ? 'span' : 'button','collection-member');
       item.appendChild(collectionArt(d.id,64,!found));
       var name = el('small');
-      name.textContent = masked ? '???' : d.name;
+      name.textContent = masked ? '???' : tr(d.name);
       item.appendChild(name);
       if(!masked){
         item.type='button';
@@ -3219,12 +3224,12 @@
       })
     );
     opts.forEach(function(o){
-      var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
+      var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), tr(o.label));
       b.addEventListener('click', function(){ dexFilter = o.id; if(o.id === 'owned') missingOnly = false; renderDex(); });
       filters.appendChild(b);
     });
 
-    var toggle = el('button', 'dfilter' + (missingOnly ? ' on' : ''), '미보유만 보기');
+    var toggle = el('button', 'dfilter' + (missingOnly ? ' on' : ''), tr('미보유만 보기'));
     toggle.setAttribute('aria-pressed', String(missingOnly));
     toggle.addEventListener('click', function(){
       missingOnly = !missingOnly;
@@ -3256,7 +3261,7 @@
         '<div class="dc-art"></div>' +
         (ownership ? '<span class="dc-own">×' + ownership + '</span>'
                    : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
-        '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
+        '<div class="dc-name">' + (found ? tr(d.name) : '???') + '</div>' +
         '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>';
       var art = card.querySelector('.dc-art');
       art.appendChild(makeThumb(d.id, 144));
@@ -4211,7 +4216,7 @@
     document.documentElement.setAttribute('data-theme', mode);
     S.theme = mode; saveProfile();
     $('themeBtn').classList.toggle('is-light', mode === 'light');
-    if($('themeName')) $('themeName').textContent = mode === 'light' ? '낮' : '밤';
+    if($('themeName')) $('themeName').textContent = tr(mode === 'light' ? '낮' : '밤');
     var meta = document.querySelector('meta[name="theme-color"]');
     if(meta) meta.setAttribute('content', mode === 'light' ? '#fff8ee' : '#120b22');
     try { document.dispatchEvent(new CustomEvent('claw:theme', { detail:{ mode:mode } })); } catch(err){}
@@ -4406,7 +4411,7 @@
       Store.set('firstVisit', Date.now());
       /* 초대 링크(?room=)로 들어온 첫 방문은 마이룸부터 보여 준다 —
          환영 토스트가 '없는 유저' 안내 토스트를 덮어쓰지 않도록 띄우지 않는다 */
-      if(!invitedRoom) setTimeout(function(){ toast('🕹️ 클로 타운에 온 걸 환영해요! 인형 ' + DOLLS.length + '종을 모아 보세요'); }, 700);
+      if(!invitedRoom) setTimeout(function(){ toast(tr('🕹️ 클로 타운에 온 걸 환영해요! 인형 {0}종을 모아 보세요', DOLLS.length)); }, 700);
     }
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);

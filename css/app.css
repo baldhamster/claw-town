@@ -1481,3 +1481,7 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .hud-item b{ font-size:12.5px; }
   .pool-strip{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+.language-choice { display:flex; align-items:center; justify-content:flex-end; gap:4px; margin:4px 2px; }
+.language-choice select { min-height:36px; border:1px solid var(--line); border-radius:8px; padding:0 8px; background:var(--panel); color:var(--ink); font:inherit; }
+.cloud-head .language-choice { justify-content:center; }

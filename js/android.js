@@ -42,7 +42,7 @@
       plugins.App.exitApp();
     } else {
       exitDeadline = performance.now() + 2000;
-      game.toast('한 번 더 누르면 종료됩니다');
+      game.toast(ClawLanguage.text('한 번 더 누르면 종료됩니다'));
     }
   });
 })();

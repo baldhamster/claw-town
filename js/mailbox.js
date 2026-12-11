@@ -419,6 +419,7 @@
     var body = $('mailBody');
     if (!body) return;
     body.innerHTML = head() + tabs() + '<div class="mail-pane">' + paneHtml() + '</div>';
+    if (!account()) ClawLanguage.bind(body);
     bind();
   }
   function renderList(){
@@ -543,7 +544,7 @@
     if (!account()) {
       badge.hidden = true; badge.textContent = '';
       btn.classList.remove('has-mail');
-      btn.setAttribute('aria-label', '우편함');
+      btn.setAttribute('aria-label', ClawLanguage.text('우편함'));
       return;
     }
     badge.hidden = !n;
