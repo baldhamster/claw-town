@@ -216,6 +216,75 @@ html[data-theme="light"] .myroom-nav{
 }
 .mr-plush-empty span{ font-size:clamp(11px,1.6vw,18px); font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.4); }
 
+/* ---------- 🧸 나의 단짝 ---------- */
+.mr-partner{ position:absolute; aspect-ratio:1; }
+.mr-partner canvas{ display:block; width:100% !important; height:100% !important; transform:translateY(13%); }
+.mr-partner.live{ pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:filter .16s; }
+.mr-partner.live:hover{ filter:drop-shadow(0 0 10px rgba(255,255,255,.9)); }
+.mr-partner.live:focus-visible{ outline:none; filter:drop-shadow(0 0 12px rgba(255,132,178,.95)); }
+.mr-partner.tap{ animation:mr-partner-bounce .54s cubic-bezier(.28,1.35,.5,1); }
+@keyframes mr-partner-bounce{
+  0%{ transform:translateY(0) scale(1,1); }
+  28%{ transform:translateY(-7%) scale(.975,1.045); }
+  52%{ transform:translateY(1.5%) scale(1.045,.955); }
+  74%{ transform:translateY(-2%) scale(.99,1.01); }
+  100%{ transform:translateY(0) scale(1,1); }
+}
+@media (prefers-reduced-motion: reduce){ .mr-partner.tap{ animation:none; } }
+
+.mr-partner-bubble{
+  position:absolute; z-index:12; left:0; top:0; max-width:min(76%, 270px);
+  padding:9px 14px; border-radius:17px;
+  background:linear-gradient(160deg,#fffdf7 0%,#fff0f6 58%,#ffe6f1 100%);
+  border:2px solid #fff; color:#6b4453;
+  font-size:13px; font-weight:800; line-height:1.4; letter-spacing:-.02em;
+  text-align:center; word-break:keep-all;
+  box-shadow:0 7px 18px rgba(122,62,92,.24), inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0; transform:translateY(7px) scale(.95); transform-origin:50% 100%;
+  transition:opacity .2s ease, transform .24s cubic-bezier(.2,1.3,.4,1);
+  pointer-events:none;
+}
+.mr-partner-bubble.show{ opacity:1; transform:translateY(0) scale(1); }
+.mr-partner-bubble::after{
+  content:""; position:absolute; left:var(--tail,50%); bottom:-8px; width:14px; height:14px;
+  margin-left:-7px; border-radius:0 0 3px 0; transform:rotate(45deg);
+  background:linear-gradient(135deg,#fff1f7,#ffe6f1);
+  border-right:2px solid #fff; border-bottom:2px solid #fff;
+}
+@media (max-width:420px){ .mr-partner-bubble{ font-size:12px; padding:8px 12px; } }
+
+.mr-partner-panel{ display:flex; flex-direction:column; gap:10px; }
+.mr-pc{
+  display:flex; align-items:center; gap:11px; padding:12px 14px; border-radius:18px;
+  background:var(--mr-card); border:1.5px solid var(--mr-line); box-shadow:var(--mr-shadow-sm);
+}
+.mr-pc-on{ border-color:color-mix(in srgb, var(--mr-accent) 45%, var(--mr-line)); }
+.mr-pc-art{
+  flex:0 0 auto; width:64px; height:64px; display:grid; place-items:center; overflow:hidden;
+  border-radius:16px; background:var(--mr-card2); border:1px solid var(--mr-line);
+}
+.mr-pc-art canvas{ width:100% !important; height:100% !important; transform:scale(1.24); }
+.mr-pc-body{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.mr-pc-body b{ font-size:15px; letter-spacing:-.03em; }
+.mr-pc-body small{ font-size:11.5px; font-weight:700; line-height:1.4; color:var(--mr-dim); }
+.mr-pc-tag{ font-size:10.5px; font-weight:900; letter-spacing:-.01em; color:var(--mr-accent); }
+.mr-pc-actions{ display:flex; flex-direction:column; gap:8px; }
+.mr-btn-ghost{
+  width:100%; padding:12px; border-radius:16px; cursor:pointer; font-family:inherit;
+  font-size:13.5px; font-weight:900; letter-spacing:-.02em; color:var(--mr-ink);
+  border:1.5px solid var(--mr-line); background:var(--mr-card);
+  box-shadow:var(--mr-shadow-sm); transition:transform .14s, border-color .14s;
+}
+.mr-btn-ghost:hover{ transform:translateY(-2px); border-color:var(--mr-accent); }
+.mr-btn-ghost:active{ transform:scale(.985); }
+.mr-pc-choose{
+  display:flex; flex-direction:column; gap:8px; padding:13px 14px 14px; border-radius:18px;
+  background:var(--mr-card); border:1.5px solid var(--mr-line); box-shadow:var(--mr-shadow-sm);
+}
+.mr-pc-choose > b{ font-size:14px; letter-spacing:-.02em; }
+.mr-pc-choose > small{ font-size:11.5px; font-weight:700; color:var(--mr-dim); }
+.mr-doll.on{ border-color:var(--mr-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--mr-accent) 22%, transparent); }
+
 /* ---------- 메인 ---------- */
 .mr-main-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
 .mr-act{

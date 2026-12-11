@@ -429,6 +429,7 @@
      도감이 0이어도 방을 꾸며 둔 계정이라면 이 기기의 빈 방으로 덮어쓰지 않기 위한 판정. */
   function roomHasContent(mr){
     if (!mr || typeof mr !== 'object') return false;
+    if (mr.partner) return true;              /* 나의 단짝을 맞이해 둔 방도 꾸민 방이다 */
     var D = window.MyRoomData || null;
     function isPlain(id){
       if (!D || !D.itemById) return true;      /* 판단할 수 없으면 기본 방으로 본다 */

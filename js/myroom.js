@@ -32,6 +32,7 @@
     layout: {},        /* slotId -> itemId */
     owned: {},         /* itemId -> true */
     plush: {},         /* displaySlotId -> [dollId|null, ...] */
+    partner: null,     /* 나의 단짝 — 방 한가운데 대왕 인형(인형 id) */
     granted: false,    /* starter_room 최초 지급 완료 */
     welcome: false     /* 최초 안내 닫음 */
   };
@@ -64,6 +65,7 @@
       if(p.layout && typeof p.layout === 'object') S.layout = p.layout;
       if(p.owned && typeof p.owned === 'object') S.owned = p.owned;
       if(p.plush && typeof p.plush === 'object') S.plush = p.plush;
+      S.partner = (typeof p.partner === 'string' && p.partner) ? p.partner : null;
       S.granted = !!p.granted;
       S.welcome = !!p.welcome;
     }
@@ -78,7 +80,7 @@
        로그인으로 방을 복원했을 때 바로 최신 상태로 맞춰 둔다.
      · grantStarter() 는 부르지 않는다 — 복원한 방에 기본 가구를 끼워 넣지 않기 위해서다. */
   function reloadFromStore(){
-    S.layout = {}; S.owned = {}; S.plush = {};
+    S.layout = {}; S.owned = {}; S.plush = {}; S.partner = null;
     S.granted = false; S.welcome = false;
     load();
     var name = currentScreen();
@@ -124,6 +126,8 @@
     themePreview: null,    /* 테마 전체 미리보기 중인 테마 id */
     plushTab: 'manage',
     target: { display: null, index: -1 },
+    partnerPick: null,       /* 단짝으로 맞이할 인형 미리보기 */
+    partnerChoosing: false,  /* 단짝 고르는 목록 펼침 */
     voucherItem: null,     /* 교환 확인 중인 가구 id */
     busy: false
   };
@@ -212,6 +216,79 @@
     return it.place.w * (h / w) * AR;   /* 무대 세로 % */
   }
 
+  /* =========================================================
+     🧸 나의 단짝 — 방 한가운데 대왕 인형 · 머리 위 말풍선
+     · 자리: 왼쪽 진열장과 오른쪽 창문 사이, 러그·침대 위쪽 가운데
+     · 좌표는 방 무대 기준 left(가로 %) · bottom(세로 %) · w(가로 %)
+     · 말풍선은 방 무대 안에서만 움직인다 — HUD·화면 밖으로 잘리지 않게
+     ========================================================= */
+  var PARTNER_PLACE = { left: 30.8, bottom: 37.8, w: 37.0 };
+  var BUBBLE_MS = 3800;                     /* 말풍선 유지 시간 */
+  var partnerRecent = {};                   /* 인형 id -> 최근에 띄운 대사 3개 */
+  var bubbleTimer = null;
+
+  function partnerData(){ return window.ClawPartner || null; }
+  function partnerDoll(){
+    var id = S.partner;
+    return id ? game().dollById(id) : null;
+  }
+  function clearBubbleTimer(){
+    if(bubbleTimer){ clearTimeout(bubbleTimer); bubbleTimer = null; }
+  }
+
+  /* 말풍선 자리 — 인형 머리 위, 넘치면 방 안쪽으로 밀거나 얼굴 아래로 내린다 */
+  function placeBubble(host, node, b){
+    var hr = host.getBoundingClientRect();
+    var nr = node.getBoundingClientRect();
+    var bw = b.offsetWidth, bh = b.offsetHeight;
+    var cx = nr.left - hr.left + nr.width / 2;
+    var headY = nr.top - hr.top + nr.height * 0.30;
+    var left = cx - bw / 2;
+    var maxLeft = hr.width - bw - 8;
+    if(left > maxLeft) left = maxLeft;
+    if(left < 8) left = 8;
+    var top = headY - bh - 8;
+    if(top < 8) top = nr.top - hr.top + nr.height * 0.52;   /* 위가 좁으면 얼굴 아래로 */
+    if(top + bh > hr.height - 8) top = Math.max(8, hr.height - bh - 8);
+    b.style.left = Math.round(left) + 'px';
+    b.style.top = Math.round(top) + 'px';
+    b.style.setProperty('--tail', Math.round(Math.min(Math.max(cx - left, 16), bw - 16)) + 'px');
+  }
+
+  function showPartnerLine(host, node, dollId){
+    var P = partnerData();
+    if(!P || !host || !node) return;
+    var text = P.pick(dollId, partnerRecent[dollId] || []);
+    if(!text) return;
+    partnerRecent[dollId] = [text].concat(partnerRecent[dollId] || []).slice(0, 3);
+
+    var b = host.querySelector('.mr-partner-bubble');
+    if(!b){
+      b = el('div', 'mr-partner-bubble');
+      b.setAttribute('role', 'status');
+      host.appendChild(b);
+    }
+    clearBubbleTimer();
+    b.textContent = text;
+    b.classList.remove('show');
+    b.style.visibility = 'hidden';
+    placeBubble(host, node, b);
+    b.style.visibility = '';
+    void b.offsetWidth;
+    b.classList.add('show');
+    bubbleTimer = setTimeout(function(){
+      bubbleTimer = null;
+      b.classList.remove('show');
+    }, BUBBLE_MS);
+  }
+
+  function bumpPartner(node){
+    if(!node) return;
+    node.classList.remove('tap');
+    void node.offsetWidth;
+    node.classList.add('tap');
+  }
+
   /* 진열 자리 위치 — 아이템 상자 기준 % → 무대 기준 % */
   function plushRect(it, slot){
     var hStage = itemHeightPct(it);
@@ -232,6 +309,7 @@
 
     host.className = 'mr-stage' + (night ? ' night' : '') + (opt.cls ? ' ' + opt.cls : '');
     host.removeAttribute('data-cutout');
+    clearBubbleTimer();
     host.innerHTML = '';
 
     /* 1·2 — 배경 · 바닥 (독립 레이어: 배경과 바닥은 서로를 바꾸지 않는다) */
@@ -343,6 +421,27 @@
         });
       }
     });
+
+    /* 7.5 — 나의 단짝 : 방 한가운데 대왕 인형 (터치하면 말풍선) */
+    var partnerId = (opt.partner !== undefined) ? opt.partner : S.partner;
+    if(!opt.plushMode && partnerId){
+      var pDoll = game().dollById(partnerId);
+      if(pDoll){
+        var pLayer = el('div', 'mr-layer mr-partner-layer');
+        pLayer.style.zIndex = 7;
+        var pNode = el('div', 'mr-partner live');
+        pNode.setAttribute('data-partner', pDoll.id);
+        pNode.setAttribute('role', 'button');
+        pNode.setAttribute('tabindex', '0');
+        pNode.setAttribute('aria-label', pDoll.name + '에게 말 걸기');
+        pNode.style.left = PARTNER_PLACE.left + '%';
+        pNode.style.bottom = PARTNER_PLACE.bottom + '%';
+        pNode.style.width = PARTNER_PLACE.w + '%';
+        pNode.appendChild(game().makeThumb(pDoll.id, 380));
+        pLayer.appendChild(pNode);
+        host.appendChild(pLayer);
+      }
+    }
 
     /* 8 — 유리 앞면(스노우볼 등) : 인형 위에 얇게 덮어 구슬 속에 들어간 것처럼
        가구와 같은 .mr-layer 좌표계에 넣어야 위치·크기가 가구와 맞는다(전체 화면 방은 레이어가 무대 상자와 다르다) */
@@ -735,24 +834,35 @@
     if(tabs){
       tabs.innerHTML =
         '<button class="mr-tab' + (UI.plushTab==='manage'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='manage') + '" data-mr="plush-tab" data-v="manage">진열 관리</button>' +
-        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='owned') + '" data-mr="plush-tab" data-v="owned">보유 인형</button>';
+        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='owned') + '" data-mr="plush-tab" data-v="owned">보유 인형</button>' +
+        '<button class="mr-tab' + (UI.plushTab==='partner'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='partner') + '" data-mr="plush-tab" data-v="partner">나의 단짝</button>';
     }
 
-    if(!D.itemById(S.layout[UI.target.display])){
+    var isPartner = UI.plushTab === 'partner';
+
+    if(!isPartner && !D.itemById(S.layout[UI.target.display])){
       var first = DISPLAYS.filter(function(d){ return capacityOf(d.id) > 0; })[0];
       UI.target.display = first ? first.id : null;
       UI.target.index = -1;
     }
 
-    renderStage($('mrStagePlush'), {
-      plushMode: true,
-      showEmpty: true,
-      highlight: UI.target.display,
-      cls: 'mr-stage-plush'
-    });
+    if(isPartner){
+      renderStage($('mrStagePlush'), {
+        partner: UI.partnerPick || S.partner || null,
+        cls: 'mr-stage-plush'
+      });
+    } else {
+      renderStage($('mrStagePlush'), {
+        plushMode: true,
+        showEmpty: true,
+        highlight: UI.target.display,
+        cls: 'mr-stage-plush'
+      });
+    }
 
     var bar = $('mrPlushBar');
-    if(bar){
+    if(bar) bar.hidden = isPartner;
+    if(bar && !isPartner){
       var rows = DISPLAYS.map(function(d){
         var cap = capacityOf(d.id);
         var arr = S.plush[d.id] || [];
@@ -779,10 +889,94 @@
 
     var list = $('mrPlushList');
     if(list){
-      if(UI.plushTab === 'owned'){ list.className = 'mr-plush-list mr-doll-grid'; renderOwnedDolls(list); }
+      if(isPartner){ list.className = 'mr-plush-list mr-partner-panel'; renderPartnerPanel(list); }
+      else if(UI.plushTab === 'owned'){ list.className = 'mr-plush-list mr-doll-grid'; renderOwnedDolls(list); }
       else { list.className = 'mr-plush-list'; renderManaged(list); }
     }
     syncCoins();
+  }
+
+  /* =========================================================
+     🧸 나의 단짝 — 맞이하기 · 바꾸기 · 진열장으로 돌려보내기
+     ========================================================= */
+  function renderPartnerPanel(host){
+    var cur = partnerDoll();
+    var pickId = UI.partnerPick || null;
+    var pick = pickId ? game().dollById(pickId) : null;
+    var owned = game().ownedDolls();
+    if(!cur) UI.partnerChoosing = true;   /* 아직 단짝이 없으면 고르는 목록부터 */
+    var choosing = !!UI.partnerChoosing;
+
+    var head = cur
+      ? '<div class="mr-pc mr-pc-on">' +
+          '<span class="mr-pc-art" data-thumb="' + cur.id + '"></span>' +
+          '<div class="mr-pc-body">' +
+            '<span class="mr-pc-tag">지금 나의 단짝</span>' +
+            '<b>' + esc(cur.name) + '</b>' +
+            '<small>방 한가운데에서 기다리고 있어요 · 인형을 눌러 말을 걸어 보세요</small>' +
+          '</div>' +
+        '</div>'
+      : '<div class="mr-pc">' +
+          '<div class="mr-pc-body">' +
+            '<span class="mr-pc-tag">나의 단짝</span>' +
+            '<b>아직 함께할 단짝이 없어요.</b>' +
+            '<small>보유한 인형 중 한 명을 방 한가운데로 불러 보세요.</small>' +
+          '</div>' +
+        '</div>';
+
+    var actions = cur
+      ? '<div class="mr-pc-actions">' +
+          '<button class="mr-btn-primary" type="button" data-mr="partner-change">단짝 바꾸기</button>' +
+          '<button class="mr-btn-ghost" type="button" data-mr="partner-clear">진열장으로 돌려보내기</button>' +
+        '</div>'
+      : '';
+
+    var chooser = '';
+    if(choosing){
+      var grid = owned.length ? owned.map(function(d){
+        return '<button class="mr-doll' + (pickId===d.id ? ' on' : '') + '" type="button" data-mr="partner-pick" data-v="' + d.id + '">' +
+            '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
+            '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
+            '<span class="mr-doll-count">보유 ' + d.count + '</span>' +
+          '</button>';
+      }).join('') : '<p class="mr-empty">아직 보유한 인형이 없어요.<br>뽑기방에서 인형을 뽑아 오면 여기에서 단짝으로 맞이할 수 있어요.</p>';
+      chooser = '<div class="mr-pc-choose">' +
+          '<b>어느 인형과 함께할까요?</b>' +
+          '<small>' + (pick ? '「' + esc(pick.name) + '」 미리 보기 중' : (cur ? '인형을 고르면 방 가운데에 먼저 보여 드려요' : '인형을 고르면 방 가운데에 먼저 보여 드려요')) + '</small>' +
+          '<div class="mr-doll-grid">' + grid + '</div>' +
+          (pick ? '<button class="mr-btn-primary mr-pc-go" type="button" data-mr="partner-set">' +
+            (cur ? '단짝 바꾸기' : '단짝으로 맞이하기') + '</button>' : '') +
+        '</div>';
+    }
+
+    host.innerHTML = head + actions + chooser;
+    host.querySelectorAll('[data-thumb]').forEach(function(box){
+      box.appendChild(game().makeThumb(box.getAttribute('data-thumb'), 120));
+    });
+  }
+
+  function setPartner(id){
+    if(!id){ return; }
+    var doll = game().dollById(id);
+    if(!doll){ toast('보유하지 않은 인형이에요'); return; }
+    S.partner = id;
+    save();
+    game().sfx && game().sfx('win');
+    toast('「' + doll.name + '」을(를) 나의 단짝으로 맞이했어요');
+    UI.partnerChoosing = false;
+    UI.partnerPick = null;
+    renderPlush();
+  }
+
+  function clearPartner(){
+    if(!S.partner) return;
+    S.partner = null;
+    save();
+    game().sfx && game().sfx('drop');
+    toast('단짝을 진열장으로 돌려보냈어요');
+    UI.partnerPick = null;
+    UI.partnerChoosing = true;
+    renderPlush();
   }
 
   function renderManaged(host){
@@ -1074,6 +1268,8 @@
     } else if(name === 'myroom-interior'){
       renderInterior();
     } else if(name === 'myroom-plush'){
+      UI.partnerPick = null;
+      UI.partnerChoosing = false;
       renderPlush();
     }
   }
@@ -1095,7 +1291,8 @@
         return typeof id === 'string' && game().dollById(id) ? id : null;
       });
     });
-    renderStage($('mrStageVisit'), { cls:'mr-stage-main', layout:layout, plush:plush });
+    renderStage($('mrStageVisit'), { cls:'mr-stage-main', layout:layout, plush:plush,
+      partner:(room && typeof room.partner === 'string' && game().dollById(room.partner)) ? room.partner : null });
   }
 
   function onTheme(){
@@ -1150,7 +1347,16 @@
         else { var tb = $('themeBtn'); if(tb) tb.click(); }
         return;
       }
-      if(act === 'plush-tab'){ UI.plushTab = t.getAttribute('data-v'); renderPlush(); return; }
+      if(act === 'plush-tab'){
+        UI.plushTab = t.getAttribute('data-v');
+        if(UI.plushTab === 'partner'){ UI.partnerPick = null; UI.partnerChoosing = false; }
+        renderPlush();
+        return;
+      }
+      if(act === 'partner-pick'){ UI.partnerPick = t.getAttribute('data-v'); UI.partnerChoosing = true; renderPlush(); return; }
+      if(act === 'partner-set'){ setPartner(UI.partnerPick); return; }
+      if(act === 'partner-clear'){ clearPartner(); return; }
+      if(act === 'partner-change'){ UI.partnerChoosing = true; UI.partnerPick = null; renderPlush(); return; }
       if(act === 'display'){
         var d = t.getAttribute('data-v');
         UI.target.display = d;
@@ -1176,6 +1382,34 @@
       if(currentScreen() !== 'myroom-plush') return;
       var pair = p.getAttribute('data-plush').split(':');
       removeDoll(pair[0], parseInt(pair[1],10));
+    });
+
+    /* 나의 단짝 — 터지면 통통 튀며 머리 위에 말풍선 */
+    document.addEventListener('click', function(e){
+      var p = e.target.closest('[data-partner]');
+      if(!p) return;
+      var host = p.closest('.mr-stage');
+      if(!host) return;
+      bumpPartner(p);
+      game().sfx && game().sfx('tap');
+      showPartnerLine(host, p, p.getAttribute('data-partner'));
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      var a = document.activeElement;
+      var p = a && a.closest ? a.closest('[data-partner]') : null;
+      if(!p) return;
+      e.preventDefault();
+      p.click();
+    });
+
+    /* 방 꾸미기 > 나의 단짝 바로가기 */
+    var partnerEntry = $('mrPartnerEntry');
+    if(partnerEntry) partnerEntry.addEventListener('click', function(){
+      UI.plushTab = 'partner';
+      UI.partnerPick = null;
+      UI.partnerChoosing = false;
+      if(currentScreen() === 'myroom-plush') renderPlush();
     });
 
     /* 코인 표시 동기화 (10분 충전 등) */
@@ -1227,6 +1461,9 @@
     reloadFromStore: reloadFromStore,
     renderPublicRoom: renderPublicRoom,
     absorbOwned: absorbOwned,
+    partnerSet: setPartner,
+    partnerClear: clearPartner,
+    partnerState: function(){ return { id:S.partner, choosing:!!UI.partnerChoosing, pick:UI.partnerPick }; },
     specialItems: function(){ return D.specialItems ? D.specialItems() : []; },
     _renderStage: renderStage
   };
