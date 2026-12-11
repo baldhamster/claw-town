@@ -59,7 +59,7 @@
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/myroom.css?v=20261212Polish1" />
+<link rel="stylesheet" href="css/myroom.css?v=20261212Sandwich1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
@@ -68,6 +68,7 @@
 <link rel="stylesheet" href="css/wish-fountain.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/game-shell.css?v=20261212UiTweak1">
+<link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -345,9 +346,9 @@
           </svg>
         </span>
         <span class="choice-body">
-          <b>알바로 감자 깎기</b>
-          <small>45초 동안 감자를 깎아 코인을 벌어요</small>
-          <span class="choice-tags"><span>한 개 +1</span><span>황금 +5</span><span>필러</span></span>
+          <b>주방 알바하기</b>
+          <small>감자 깎기 · 샌드위치 만들기 중 골라서 코인을 벌어요</small>
+          <span class="choice-tags"><span>감자 +1</span><span>샌드위치</span><span>5접시</span></span>
         </span>
       </button>
     </div>
@@ -359,8 +360,8 @@
         <p id="chefLine">어서 와요! 오늘은 뭘 드실래요?</p>
       </div>
       <div class="chef-tags">
-        <span>감자 알바 상시 모집</span>
-        <span>초기화 티켓 35코인</span>
+        <span>감자 · 샌드위치 알바 상시 모집</span>
+        <span>초기화 티켓은 상점에서</span>
       </div>
     </div>
   </section>
@@ -380,10 +381,21 @@
     </div>
   </section>
 
-  <!-- ================= 알바 · 감자 깎기 ================= -->
+  <!-- ================= 알바 선택 ================= -->
   <section id="screen-work" class="screen">
     <div class="room-head">
       <button class="back" data-go="diner">← 식당 입구</button>
+      <h2 class="screen-title">주방 알바</h2>
+      <span class="diner-sub" id="albaSub">오늘은 어떤 일을 해 볼까요?</span>
+    </div>
+    <div class="alba-list" id="albaList"></div>
+    <p class="menu-note">알바비는 끝날 때마다 <b>코인</b>으로 바로 들어오고, 일한 만큼 그대로 저장돼요.</p>
+  </section>
+
+  <!-- ================= 알바 · 감자 깎기 ================= -->
+  <section id="screen-potato" class="screen">
+    <div class="room-head">
+      <button class="back" data-go="work">← 주방 알바</button>
       <h2 class="screen-title">감자 깎기 알바</h2>
       <span class="diner-sub" id="workSub">45초 동안 코인을 벌어요</span>
     </div>
@@ -428,6 +440,65 @@
         </button>
       </div>
       <p class="menu-note">감자를 끝까지 깎으면 <b>+1 코인</b>, 황금 감자는 <b>+5 코인</b>! 썩은 감자는 버려 주세요.</p>
+    </div>
+  </section>
+
+  <!-- ================= 알바 · 샌드위치 만들기 ================= -->
+  <section id="screen-sandwich" class="screen sw-screen" aria-label="샌드위치 만들기">
+    <div class="sw-hud">
+      <button class="sw-exit" type="button" data-sw="exit" aria-label="나가기">✕</button>
+      <div class="sw-clock">
+        <img class="sw-clock-img" src="assets/minigame/sandwich/timer.png" alt="" draggable="false">
+        <b id="swTime">1:00</b>
+      </div>
+      <div class="sw-count"><small>완료 주문</small><b id="swDone">0 / 5</b></div>
+    </div>
+
+    <div class="sw-board" id="swBoard">
+      <img class="sw-board-img" src="assets/minigame/sandwich/order_board.png" alt="" draggable="false">
+      <div class="sw-order" id="swOrder"></div>
+    </div>
+
+    <div class="sw-stage" id="swStage">
+      <div class="sw-counter" id="swCounter">
+        <img class="sw-plate" id="swPlate" src="assets/minigame/sandwich/plate.png" alt="" draggable="false">
+        <div class="sw-stack" id="swStack"></div>
+        <img class="sw-stamp" id="swStamp" src="assets/minigame/sandwich/success_stamp.png" alt="" draggable="false" hidden>
+        <div class="sw-spark" id="swSpark" aria-hidden="true"></div>
+      </div>
+      <p class="sw-note" id="swNote">아래쪽 식빵부터 차곡차곡 쌓아 주세요</p>
+    </div>
+
+    <div class="sw-actions">
+      <button class="sw-btn ghost" type="button" data-sw="undo">↩ 되돌리기</button>
+      <button class="sw-btn primary" type="button" data-sw="submit">제출하기</button>
+    </div>
+
+    <div class="sw-tray" id="swTray" role="group" aria-label="재료"></div>
+
+    <div class="sw-overlay" id="swReady">
+      <div class="sw-card">
+        <img class="sw-card-art" src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">
+        <h3>샌드위치 만들기</h3>
+        <p>주문서에 적힌 순서대로 재료를 쌓아 <b>60초 안에 5접시</b>를 완성해요.<br>아래쪽 식빵 → 속재료 → 위쪽 식빵 순서를 지켜 주세요!</p>
+        <button class="sw-btn primary big" type="button" data-sw="start">알바 시작</button>
+      </div>
+    </div>
+
+    <div class="sw-overlay" id="swResult" hidden>
+      <div class="sw-card result">
+        <img class="sw-card-art" src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">
+        <h3>알바 끝!</h3>
+        <dl class="sw-score">
+          <div><dt>완료 주문</dt><dd id="swResDone">0 / 5</dd></div>
+          <div><dt>남은 시간</dt><dd id="swResTime">0:00</dd></div>
+          <div class="coin"><dt>알바비</dt><dd id="swResCoin">+0</dd></div>
+        </dl>
+        <div class="sw-card-btns">
+          <button class="sw-btn ghost" type="button" data-go="work">식당으로</button>
+          <button class="sw-btn primary" type="button" data-sw="retry">다시 하기</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -511,6 +582,8 @@
   <!-- ================= 🏠 마이룸 · 인테리어 ================= -->
   <section id="screen-myroom-interior" class="screen mr-screen">
     <div class="mr-head" id="mrHeadInt"></div>
+    <div class="shop-cats" id="shopCats" role="tablist" aria-label="상점 카테고리"></div>
+    <div class="shop-products" id="shopProducts" hidden></div>
     <div class="mr-tabs" id="mrIntTabs" role="tablist"></div>
     <div class="mr-stage-wrap">
       <div class="mr-stage" id="mrStageInt"></div>
@@ -608,7 +681,7 @@
   </footer>
 </dialog>
 <script src="js/storage.js?v=20261212Dock1"></script>
-<script src="js/data.js?v=20261212Polish1"></script>
+<script src="js/data.js?v=20261212Sandwich1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
 <script src="js/aquarium-data.js?v=20261212Dock1"></script>
@@ -624,10 +697,11 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=20261212Dock1"></script>
+<script src="js/game.js?v=20261212Sandwich1"></script>
 <script src="js/myroom-data.js?v=20261212Polish1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
-<script src="js/myroom.js?v=20261212Partner2"></script>
+<script src="js/myroom.js?v=20261212Sandwich1"></script>
+<script src="js/sandwich.js?v=20261212Sandwich1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
 <script src="js/cloud.js?v=20261212Partner1"></script>

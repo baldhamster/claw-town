@@ -1040,7 +1040,7 @@
 
   var TOWN_PLACES = [
     { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 5 · 시즌 1 · 마을 친구 159명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
-    { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
+    { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자·샌드위치 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
     { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
 
@@ -1050,9 +1050,16 @@
     { id:'ramen',  emoji:'🍜', name:'따끈한 라면',      price:40, kind:'buff', plays:3,
       desc:'다음 3판 행운 · 집게 힘 UP (성공률 +15%)' },
     { id:'cutlet', emoji:'🍛', name:'바삭한 돈까스',    price:80, kind:'buff', plays:3,
-      desc:'다음 3판 특식 · 성공률 UP + 레어·시크릿 잡기 확률 UP' },
-    { id:'ticket', emoji:'🎟️', name:'기계 초기화 티켓', price:35, kind:'ticket',
-      desc:'뽑기방 10분 쿨타임을 기다리지 않고 바로 새 판으로' }
+      desc:'다음 3판 특식 · 성공률 UP + 레어·시크릿 잡기 확률 UP' }
+  ];
+
+  /* 상점 > 일반 상품 — 게임 재화로 사는 소모품.
+     여기에 한 줄 추가하면 상점 '일반 상품' 탭에 그대로 카드가 붙는다. */
+  var SHOP_PRODUCTS = [
+    { id:'ticket', name:'기계 초기화 티켓', price:35, kind:'ticket', featured:true,
+      emoji:'🎟️', have:'보유',
+      desc:'뽑기방 10분 쿨타임을 기다리지 않고 바로 새 판으로 채워요',
+      bought:'🎟️ 초기화 티켓을 받았어요 · 뽑기방에서 사용' }
   ];
 
   var BUFFS = {
@@ -1065,7 +1072,7 @@
   var BILLBOARD_SLIDES = [
     { id:'open', tag:'NEW', icon:'town', title:'클로 타운에 오신 걸 환영해요', body:'뽑기방 · 식당 · 감자 알바가 모인 작은 마을', tint:'#ff5f9e' },
     { id:'refill', tag:'TIP', icon:'claw', title:'기계 3대 · 10분마다 새 인형', body:'상시 크레인은 한 판에 12~14마리가 랜덤으로 채워져요', tint:'#2f8fd8' },
-    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 감자 깎기 알바', body:'돈까스로 레어·시크릿 잡기 확률을 올리고, 알바로 코인을 모아요', tint:'#e08a2b' },
+    { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 주방 알바', body:'감자 깎기 · 샌드위치 만들기 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'15번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
     { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구 159종을 만나 보세요', tint:'#7a68c0' },
@@ -1104,7 +1111,7 @@
       image:'assets/ui/banner-pity.jpg',
       bg:'linear-gradient(110deg,#ece3ff 0%,#f6f1ff 55%,#fff6fb 100%)',
       action:{ go:'lobby' } },
-    { id:'diner', title:'돈까스 특식과 감자 깎기 알바',
+    { id:'diner', title:'돈까스 특식과 주방 알바',
       desc:'한 끼 먹고 집게 힘을 올리고, 알바로 코인을 모아요',
       image:'assets/ui/banner-diner.jpg',
       bg:'linear-gradient(110deg,#ffeccc 0%,#fff7e6 55%,#fffdf6 100%)',
@@ -1130,15 +1137,15 @@
   var MARQUEE_TIPS = [
     '📢 클로 타운에 오신 걸 환영해요! 마을 친구들을 모아 보세요',
     '💡 집게 중심을 인형 무게중심에 맞추면 성공률이 올라가요',
-    '🎟️ 초기화 티켓은 식당에서 35코인으로 살 수 있어요',
+    '🎟️ 초기화 티켓은 상점 > 일반 상품에서 35코인으로 살 수 있어요',
     '🕹️ 상시 3대 · 테마 5대 · 시즌 1대, 10분마다 새 인형이 채워져요',
-    '🥔 감자 깎기 알바로 코인을 모아 보세요 — 황금 감자는 +5 코인',
+    '🥔 주방 알바로 코인을 모아 보세요 — 감자 +1(황금 +5) · 샌드위치 한 접시 +2',
     '🪄 소원의 우물에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
 
   window.CLAW_DATA = {
     DOLLS: D, MACHINES: M, CATEGORIES: CATEGORIES,
-    TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU,
+    TOWN_PLACES: TOWN_PLACES, DINER_MENU: DINER_MENU, SHOP_PRODUCTS: SHOP_PRODUCTS,
     BUFFS: BUFFS, BILLBOARD_SLIDES: BILLBOARD_SLIDES,
     EVENT_BANNERS: EVENT_BANNERS, MARQUEE_TIPS: MARQUEE_TIPS,
     ROTATION: { rotateIntervalMs: 30000 },

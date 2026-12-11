@@ -117,7 +117,17 @@
   /* =========================================================
      화면 상태(임시) — 저장하지 않는다
      ========================================================= */
+  /* =========================================================
+     상점 카테고리 — 항목만 늘리면 탭이 옆으로 붙는다
+     (유료 재화 등 새 카테고리는 이 배열에 한 줄 추가하면 된다)
+     ========================================================= */
+  var SHOP_CATS = [
+    { id:'general',   name:'일반 상품', ico:'🛍️' },
+    { id:'furniture', name:'가구',      ico:'🛋️' }
+  ];
+
   var UI = {
+    shopCat: 'general',    /* 상점 상단 카테고리 탭 */
     interiorTab: 'kind',
     group: 'all',
     pickerSlot: null,      /* 선택한 슬롯 */
@@ -492,10 +502,10 @@
   /* =========================================================
      헤더 · 코인
      ========================================================= */
-  function headHTML(title, backGo, backLabel){
+  function headHTML(title, backGo, backLabel, ico){
     return '' +
       '<button class="back mr-back" type="button" data-go="' + backGo + '" aria-label="' + esc(backLabel) + '">←</button>' +
-      '<h2 class="mr-title"><i class="mr-title-ico">🏠</i><span>' + esc(title) + '</span></h2>' +
+      '<h2 class="mr-title"><i class="mr-title-ico">' + (ico || '🏠') + '</i><span>' + esc(title) + '</span></h2>' +
       '<span class="mr-coin"><i aria-hidden="true">🪙</i><b>' + fmt(coins()) + '</b></span>';
   }
 
@@ -535,7 +545,21 @@
      ========================================================= */
   function renderInterior(){
     var head = $('mrHeadInt');
-    if(head) head.innerHTML = headHTML('인테리어', UI.fromMap ? 'map' : 'myroom', UI.fromMap ? '마을로' : '마이룸으로');
+    if(head) head.innerHTML = headHTML('상점', UI.fromMap ? 'map' : 'myroom', UI.fromMap ? '마을로' : '마이룸으로', '🛍️');
+
+    /* 상점 상단 카테고리 탭 — 배열(SHOP_CATS)만 늘리면 가로로 붙는다 */
+    var shopBar = $('shopCats');
+    if(shopBar){
+      if(!shopCatById(UI.shopCat)) UI.shopCat = SHOP_CATS[0].id;
+      shopBar.innerHTML = SHOP_CATS.map(function(c){
+        var on = c.id === UI.shopCat;
+        return '<button class="shop-cat' + (on ? ' on' : '') + '" type="button" role="tab"' +
+          ' aria-selected="' + on + '" data-mr="shop-cat" data-v="' + c.id + '">' +
+          '<span class="shop-cat-ico" aria-hidden="true">' + (c.ico || '') + '</span>' +
+          esc(c.name) + '</button>';
+      }).join('');
+    }
+    if(UI.shopCat === 'general'){ renderGeneral(); return; }
 
     var tabs = $('mrIntTabs');
     if(tabs){
@@ -552,6 +576,14 @@
       cls: 'mr-stage-int'
     });
 
+    var stage = $('mrStageInt');
+    if(stage) stage.hidden = false;
+    var wrap = stage ? stage.closest('.mr-stage-wrap') : null;
+    if(wrap) wrap.hidden = false;
+    if(tabs) tabs.hidden = false;
+    var prod = $('shopProducts');
+    if(prod) prod.hidden = true;
+
     var badge = $('mrAppliedBadge');
     if(badge){
       var cur = D.itemById(UI.pickerSlot ? (S.layout[UI.pickerSlot]) : null);
@@ -565,10 +597,10 @@
       }
     }
 
-    var cats = $('mrCats');
     var slots = $('mrSlots');
     var themes = $('mrThemes');
     var picker = $('mrPicker');
+    var cats = $('mrCats');
     if(UI.interiorTab === 'theme'){
       if(cats) cats.hidden = true;
       if(slots) slots.hidden = true;
@@ -586,6 +618,83 @@
       if(picker) picker.hidden = true;
     }
     syncCoins();
+  }
+
+  /* =========================================================
+     상점 · 일반 상품
+     · 품목은 CLAW_DATA.SHOP_PRODUCTS 배열에만 추가하면 카드가 붙는다
+     ========================================================= */
+  function shopCatById(id){
+    for(var i=0;i<SHOP_CATS.length;i++) if(SHOP_CATS[i].id === id) return SHOP_CATS[i];
+    return null;
+  }
+  function shopProducts(){ return (window.CLAW_DATA && window.CLAW_DATA.SHOP_PRODUCTS) || []; }
+
+  function renderGeneral(){
+    var stage = $('mrStageInt');
+    if(stage) stage.hidden = true;
+    var wrap = stage ? stage.closest('.mr-stage-wrap') : null;
+    if(wrap) wrap.hidden = true;
+    var tabs = $('mrIntTabs');
+    if(tabs) tabs.hidden = true;
+    ['mrCats','mrSlots','mrThemes','mrPicker','mrAppliedBadge'].forEach(function(id){
+      var e = $(id); if(e) e.hidden = true;
+    });
+
+    var host = $('shopProducts');
+    if(!host) return;
+    host.hidden = false;
+    var g = game();
+    var has = (g && g.state && Number(g.state.tickets)) || 0;
+    host.innerHTML = shopProducts().map(function(it){
+      var afford = coins() >= it.price;
+      return '<article class="shop-good' + (it.featured ? ' featured' : '') + '">' +
+          '<div class="shop-good-art" aria-hidden="true">' + productArt(it) + '</div>' +
+          '<div class="shop-good-body">' +
+            '<b class="shop-good-name">' + esc(it.name) + '</b>' +
+            '<p class="shop-good-desc">' + esc(it.desc) + '</p>' +
+            '<span class="shop-good-have">' + esc(it.have || '') + ' <b>' + fmt(has) + '</b></span>' +
+          '</div>' +
+          '<button class="shop-good-buy' + (afford ? '' : ' poor') + '" type="button" data-mr="buy-good" data-v="' + it.id + '"' +
+            (afford ? '' : ' aria-disabled="true"') + '>' +
+            '<i class="coin-ico" aria-hidden="true"></i>' + fmt(it.price) +
+          '</button>' +
+        '</article>';
+    }).join('') +
+      '<button class="shop-next" type="button" data-mr="shop-cat" data-v="furniture">' +
+        '<span aria-hidden="true">🛋️</span>' +
+        '<span><b>가구 둘러보기</b><small>테마 가구로 내 방을 꾸며 보세요</small></span>' +
+        '<span class="shop-next-go" aria-hidden="true">›</span>' +
+      '</button>' +
+      '<div class="shop-soon">' +
+        '<span aria-hidden="true">✦</span>' +
+        '<b>새 상품을 준비하고 있어요</b>' +
+        '<small>유료 재화·한정 소모품도 차례로 이 자리에 들어와요</small>' +
+      '</div>' +
+      '<p class="shop-hint">코인은 <b>마을 식당 주방 알바</b>(감자 깎기 · 샌드위치 만들기)로 모아요.</p>';
+    syncCoins();
+  }
+
+  /* 상품 그림 — 전용 이미지가 있으면 쓰고, 없으면 이모지 */
+  function productArt(it){
+    if(it.img) return '<img src="' + esc(it.img) + '" alt="" draggable="false">';
+    return '<span class="shop-good-emoji">' + (it.emoji || '🎁') + '</span>';
+  }
+
+  function buyGood(it){
+    if(!it) return;
+    var g = game();
+    if(coins() < it.price){
+      g.toast('코인이 모자라요 · 알바로 코인을 벌어 보세요');
+      g.sfx('slip');
+      return;
+    }
+    if(!g.spendCoins(it.price)) return;
+    if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + 1;
+    g.refreshWallet();
+    g.sfx('ticket');
+    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요'));
+    renderInterior();
   }
 
   function renderCats(host){
@@ -1319,6 +1428,17 @@
       if(act === 'welcome-close'){
         S.welcome = true; save();
         var w = $('mrWelcome'); if(w){ w.hidden = true; w.innerHTML = ''; }
+        return;
+      }
+      if(act === 'shop-cat'){
+        UI.shopCat = t.getAttribute('data-v');
+        resetPreview();
+        renderInterior();
+        return;
+      }
+      if(act === 'buy-good'){
+        var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });
+        buyGood(goods[0]);
         return;
       }
       if(act === 'int-tab'){ UI.interiorTab = t.getAttribute('data-v'); resetPreview(); renderInterior(); return; }

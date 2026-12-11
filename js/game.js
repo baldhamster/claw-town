@@ -114,6 +114,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
+    sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
@@ -943,10 +944,12 @@
     } else if(name === 'menu'){
       renderMenu();
     } else if(name === 'work'){
+      renderAlba();
+    } else if(name === 'potato'){
       renderWork();
       if(POT.active) startPotLoop();
     }
-    if(name !== 'work') stopPotLoop();
+    if(name !== 'potato') stopPotLoop();
     /* 마이룸 등 바깥 모듈이 화면 전환을 알 수 있게 */
     try { document.dispatchEvent(new CustomEvent('claw:screen', { detail:{ name:name, previous:previous } })); } catch(e){}
   }
@@ -3286,8 +3289,7 @@
     grid.innerHTML = '';
     DATA.DINER_MENU.forEach(function(it){
       var b = el('button', 'menu-card');
-      b.style.setProperty('--tint', it.id === 'ticket' ? '#ffd23f' :
-        (it.id === 'ramen' ? '#ff9a4d' : it.id === 'cutlet' ? '#e08a2b' : '#3fe6ff'));
+      b.style.setProperty('--tint', it.id === 'ramen' ? '#ff9a4d' : it.id === 'cutlet' ? '#e08a2b' : '#3fe6ff');
       b.innerHTML =
         '<span class="mc-top"><span class="mc-ico">' + (MENU_ICONS[it.id] || '') + '</span><b>' + it.name + '</b></span>' +
         '<small>' + it.desc + '</small>' +
@@ -3312,6 +3314,54 @@
       $('dinerSub').textContent = S.potatoTotal > 0
         ? '지금까지 깎은 감자 ' + S.potatoTotal + '개'
         : '오늘은 어떻게 할까요?';
+    }
+  }
+
+  /* ---------- 주방 알바 선택 ----------
+     새 알바는 이 배열에 한 줄만 추가하면 선택 화면과 라우팅에 바로 붙는다. */
+  var ALBA_JOBS = [
+    { id:'potato', go:'potato', name:'감자 깎기',
+      desc:'45초 동안 감자 껍질을 벗겨 코인을 벌어요',
+      tags:['한 개 +1', '황금 +5', '필러'], art:'potato' },
+    { id:'sandwich', go:'sandwich', name:'샌드위치 만들기',
+      desc:'60초 안에 주문서대로 5접시를 완성해요',
+      tags:['접시 +2', '5접시 +3', '주문 5개'], art:'sandwich' }
+  ];
+  function albaArt(kind){
+    if(kind === 'sandwich'){
+      return '<img src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">';
+    }
+    return '<svg viewBox="0 0 96 96" aria-hidden="true">' +
+        '<ellipse cx="48" cy="86" rx="28" ry="5" fill="rgba(90,50,20,.14)"/>' +
+        '<rect x="12" y="60" width="72" height="20" rx="9" fill="#e6b273" stroke="#8a4f56" stroke-width="3"/>' +
+        '<path d="M26 68h44" stroke="#c08a45" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<ellipse cx="46" cy="44" rx="23" ry="18" fill="#d8a86a" stroke="#8a5a2a" stroke-width="3"/>' +
+        '<path d="M64 33c8 3 13 8 15 14" stroke="#fff6cc" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<path d="M64 33c8 3 13 8 15 14" stroke="#e0c08a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".5"/>' +
+        '<rect x="62" y="16" width="18" height="11" rx="5.5" fill="#8fe0c4" stroke="#2f7a62" stroke-width="2.4"/>' +
+        '<path d="M62 21.5h-8" stroke="#5f6d78" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<circle cx="39" cy="42" r="2.6" fill="#4a2b12"/><circle cx="53" cy="42" r="2.6" fill="#4a2b12"/>' +
+        '<path d="M42 50c2.2 2.2 6 2.2 8.2 0" stroke="#4a2b12" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+  function renderAlba(){
+    var host = $('albaList');
+    if(!host) return;
+    host.innerHTML = ALBA_JOBS.map(function(j){
+      return '<button class="alba-card" type="button" data-alba="' + j.go + '">' +
+          '<span class="alba-card-art" aria-hidden="true">' + albaArt(j.art) + '</span>' +
+          '<span class="alba-card-body">' +
+            '<b>' + j.name + '</b>' +
+            '<small>' + j.desc + '</small>' +
+            '<span class="alba-tags">' + j.tags.map(function(t){ return '<span>' + t + '</span>'; }).join('') + '</span>' +
+          '</span>' +
+          '<span class="alba-go">시작하기 ›</span>' +
+        '</button>';
+    }).join('');
+    if($('albaSub')){
+      $('albaSub').textContent = S.sandwichShifts > 0 || S.shiftsCompleted > 0
+        ? '지금까지 알바 ' + (S.shiftsCompleted + S.sandwichShifts) + '회 완료'
+        : '오늘은 어떤 일을 해 볼까요?';
     }
   }
 
@@ -3341,22 +3391,17 @@
     if(S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id]){
       line.textContent = '그 메뉴 입에 맞으셨어요? ' + DATA.BUFFS[S.buff.id].name + ' 버프가 ' + S.buff.left + '판 남았어요.';
     } else if(S.coins < 10){
-      line.textContent = '코인이 모자라면 감자 알바 어때요? 45초만 깎으면 바로 벌 수 있어요.';
+      line.textContent = '코인이 모자라면 주방 알바 어때요? 감자 45초 · 샌드위치 60초면 바로 벌 수 있어요.';
     } else {
       line.textContent = '어서 와요! 오늘은 뭘 드실래요? 돈까스 특식으로 레어·시크릿 잡기 확률을 올려 봐요.';
     }
   }
 
   function buyMenu(it){
-    if(S.coins < it.price){ toast('코인이 모자라요 · 감자 알바로 코인을 벌어 보세요'); return; }
+    if(S.coins < it.price){ toast('코인이 모자라요 · 알바로 코인을 벌어 보세요'); return; }
     changeCoins(-it.price, true);
-    if(it.kind === 'ticket'){
-      S.tickets++;
-      toast('🎟️ 초기화 티켓을 받았어요 · 뽑기방에서 사용');
-    } else {
-      S.buff = { id: it.id, left: it.plays || 3 };
-      toast(DATA.BUFFS[it.id].emoji + ' ' + it.name + ' 완료 · 다음 ' + (it.plays||3) + '판 버프!');
-    }
+    S.buff = { id: it.id, left: it.plays || 3 };
+    toast(DATA.BUFFS[it.id].emoji + ' ' + it.name + ' 완료 · 다음 ' + (it.plays||3) + '판 버프!');
     saveProfile(); updateWallet(); renderMenu(); updateHud();
   }
 
@@ -4254,7 +4299,7 @@
   function useTicket(){
     SND.play('ticket');
     if(S.tickets <= 0){
-      toast('🎟️ 티켓이 없어요 · 식당에서 35코인으로 살 수 있어요');
+      toast('🎟️ 티켓이 없어요 · 상점 > 일반 상품에서 35코인으로 살 수 있어요');
       return;
     }
     if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
@@ -4309,6 +4354,8 @@
      ========================================================= */
   function bind(){
     document.body.addEventListener('click', function(e){
+      var a = e.target.closest('[data-alba]');
+      if(a){ showScreen(a.getAttribute('data-alba')); return; }
       var t = e.target.closest('[data-go]');
       if(t){ showScreen(t.getAttribute('data-go')); }
     });
@@ -4451,9 +4498,14 @@
       if(S.coins < n) return false;
       changeCoins(-n, true); saveProfile(); updateWallet(); return true;
     },
+    /* 알바 수입 — '벌어들인 코인' 집계에 넣고 바로 저장한다(샌드위치 알바가 쓴다) */
+    earnCoins: function(n){
+      n = Math.max(0, Math.floor(n || 0));
+      if(!n) return 0;
+      changeCoins(n, true); saveProfile(); updateWallet(); return n;
+    },
     /* 쿠폰 등으로 들어온 코인·티켓을 바로 반영 (계정 동기화도 함께) */
-    addCurrency: function(coins, tickets, source){
-      var c = Math.max(0, Math.floor(coins || 0));
+    addCurrency: function(coins, tickets, source){      var c = Math.max(0, Math.floor(coins || 0));
       var t = Math.max(0, Math.floor(tickets || 0));
       if(!c && !t) return;
       changeCoins(c, source === 'coupon' || source === 'mail'); S.tickets += t;
