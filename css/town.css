@@ -420,3 +420,13 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
   margin-top:-1px; border-radius:2px; background:#a05478; transform:rotate(-38deg);
 }
 .bgm-btn.off small{ color:#a05478; }
+
+.ja-town-sign, .ja-hall-sign { display:none; }
+html[lang="ja"] img.tw-sign, html[lang="ja"] .tw-hall img { display:none; }
+html[lang="ja"] .ja-town-sign, html[lang="ja"] .ja-hall-sign {
+  display:block; text-align:center; color:#663c3a; background:#fff2d9;
+  border:2px solid #bb8765; border-radius:14px; padding:.45em .15em;
+  box-shadow:0 3px 0 #ba8a70; font-weight:800;
+}
+.ja-town-sign { font-size:clamp(14px,4vw,24px); }
+.ja-hall-sign { font-size:clamp(11px,2.8vw,16px); }

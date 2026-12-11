@@ -8,6 +8,7 @@
    ========================================================= */
 (function(){
   'use strict';
+  var tr = ClawLanguage.text;
 
   var Store = window.ClawTown.storage;
   var CFG = window.CLAW_SUPABASE || {};
@@ -871,15 +872,15 @@
       var t = me.title_id ? titleById(me.title_id) : null;
       if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '';
       name.textContent = me.nickname;
-      if (ttl) { ttl.textContent = t ? t.name : ''; ttl.hidden = !t; }
+      if (ttl) { ttl.textContent = t ? tr(t.name) : ''; ttl.hidden = !t; }
       btn.classList.add('on');
       btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
     } else {
       if (badge) badge.innerHTML = '';
-      name.textContent = '로그인';
+      name.textContent = ClawLanguage.text('로그인');
       if (ttl) { ttl.textContent = ''; ttl.hidden = true; }
       btn.classList.remove('on');
-      btn.setAttribute('aria-label', '로그인 / 회원가입');
+      btn.setAttribute('aria-label', ClawLanguage.text('로그인 / 회원가입'));
     }
   }
 
@@ -933,6 +934,7 @@
     return '<div class="cloud-head cloud-welcome-head">' +
       '<div class="cloud-logo" aria-hidden="true">🎪</div>' +
       '<h2>클로 타운에 온 걸 환영해요!</h2>' +
+      '<label class="language-choice">🌐 <select data-language aria-label="언어 / 言語"><option lang="ko" value="ko">한국어</option><option lang="ja" value="ja">日本語</option></select></label>' +
       '<p class="cloud-sub">닉네임만 만들면 이런 것들을 바로 쓸 수 있어요</p>' +
       '<ul class="cloud-perks">' +
         '<li><span aria-hidden="true">☁️</span><b>클라우드 저장</b><small>기기를 바꿔도 이어서</small></li>' +
@@ -943,6 +945,11 @@
       '</div>';
   }
 
+  var paintAuth;
+  document.addEventListener('claw:language', function(){
+    renderTopbar();
+    if (paintAuth && document.getElementById('cloudForm')) paintAuth();
+  });
   function renderAuth(mode, note){
     currentTab = mode;
     var html = welcomeMode ? welcomeHead() : authHead();
@@ -989,6 +996,9 @@
       html += '<button type="button" class="cloud-skip" data-skip="welcome">로그인 없이 먼저 해볼게요</button>';
     }
     body.innerHTML = html;
+    paintAuth = ClawLanguage.bind(body);
+    var languageSelect = body.querySelector('[data-language]');
+    if (languageSelect) languageSelect.value = ClawLanguage.current;
     bindAuth();
     var first = body.querySelector('input');
     if (first && window.innerWidth > 700) setTimeout(function(){ try { first.focus(); } catch (e) {} }, 120);
@@ -996,7 +1006,7 @@
 
   function errEl(msg){
     var el = document.getElementById('cloudErr');
-    if (el) { el.textContent = msg || ''; el.classList.toggle('on', !!msg); }
+    if (el) { el.textContent = ClawLanguage.text(msg || ''); el.classList.toggle('on', !!msg); }
   }
   function busy(on, label){
     var b = body && body.querySelector('.cloud-submit');
@@ -1115,16 +1125,16 @@
     var list = myVouchers();
     var html = '<section class="cv-vault" aria-label="내 특수 재화">' +
       '<div class="cv-head"><span class="cv-ico" aria-hidden="true">' + vaultArt() + '</span>' +
-        '<span class="cv-title"><b>내 특수 재화</b><small>우편으로 받은 선물이에요</small></span></div>';
+        '<span class="cv-title"><b>' + tr('내 특수 재화') + '</b><small>' + tr('우편으로 받은 선물이에요') + '</small></span></div>';
     if (!list.length) {
       html += '<div class="cv-empty"><span class="cv-empty-ico" aria-hidden="true">🎁</span>' +
-        '<span class="cv-empty-txt"><b>아직 받은 특수 재화가 없어요</b>' +
-        '<small>우편함에서 선물을 받으면 여기에 모여요</small></span></div>';
+        '<span class="cv-empty-txt"><b>' + tr('아직 받은 특수 재화가 없어요') + '</b>' +
+        '<small>' + tr('우편함에서 선물을 받으면 여기에 모여요') + '</small></span></div>';
     } else {
       html += '<ul class="cv-grid' + (list.length === 1 ? ' solo' : '') + '">' + list.map(function(it){
         return '<li class="cv-item">' +
           '<span class="cv-badge" aria-hidden="true">' + esc(it.icon) + '</span>' +
-          '<span class="cv-name">' + esc(it.name) + '</span>' +
+          '<span class="cv-name">' + esc(tr(it.name)) + '</span>' +
           '<b class="cv-amt">×' + it.amount.toLocaleString('ko-KR') + '</b>' +
           '</li>';
       }).join('') + '</ul>';
@@ -1145,30 +1155,30 @@
       '</div>' +
       '<h2>' + esc(me.nickname) + '</h2>' +
       '<p class="cloud-sub">' + (t
-        ? '<span class="cs-title ' + RARITY[t.rarity].cls + '">' + titleIconHTML(t, 'cs-title-ico') + esc(t.name) + '</span>'
-        : '칭호 없음') + '</p>' +
+        ? '<span class="cs-title ' + RARITY[t.rarity].cls + '">' + titleIconHTML(t, 'cs-title-ico') + esc(tr(t.name)) + '</span>'
+        : tr('칭호 없음')) + '</p>' +
       '</div>';
 
     html += '<div class="cloud-tabs" role="tablist">' +
-      '<button type="button" class="ct-tab' + (currentTab === 'info' ? ' on' : '') + '" data-pane="info">내 정보</button>' +
-      '<button type="button" class="ct-tab' + (currentTab === 'titles' ? ' on' : '') + '" data-pane="titles">칭호</button>' +
-      '<button type="button" class="ct-tab' + (currentTab === 'coupon' ? ' on' : '') + '" data-pane="coupon">쿠폰</button>' +
+      '<button type="button" class="ct-tab' + (currentTab === 'info' ? ' on' : '') + '" data-pane="info">' + tr('내 정보') + '</button>' +
+      '<button type="button" class="ct-tab' + (currentTab === 'titles' ? ' on' : '') + '" data-pane="titles">' + tr('칭호') + '</button>' +
+      '<button type="button" class="ct-tab' + (currentTab === 'coupon' ? ' on' : '') + '" data-pane="coupon">' + tr('쿠폰') + '</button>' +
       '</div>';
 
     if (currentTab === 'info') {
       html += '<div class="cloud-pane">' +
         '<div class="cloud-stats">' +
-          '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
-          '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
+          '<div class="cs-cell"><small>' + tr('코인') + '</small><b>' + coins + '</b></div>' +
+          '<div class="cs-cell"><small>' + tr('티켓') + '</small><b>' + tickets + '</b></div>' +
         '</div>' +
         voucherCard() + referralCard() +
         '<div class="cloud-rows">' +
-          '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
-          '<button type="button" class="cloud-row" data-sub="pw"><span>비밀번호 변경</span><i>›</i></button>' +
+          '<button type="button" class="cloud-row" data-sub="nick"><span>' + tr('닉네임 변경') + '</span><i>' + esc(me.nickname) + ' ›</i></button>' +
+          '<button type="button" class="cloud-row" data-sub="pw"><span>' + tr('비밀번호 변경') + '</span><i>›</i></button>' +
         '</div>' +
-        '<button type="button" class="cloud-ghost" data-act="town-guide">📖 마을 안내서</button>' +
-        '<p class="cloud-note">코인·도감·마이룸은 이 계정에 자동으로 저장돼요.</p>' +
-        '<button type="button" class="cloud-ghost" data-act="logout">로그아웃</button>' +
+        '<button type="button" class="cloud-ghost" data-act="town-guide">' + tr('📖 마을 안내서') + '</button>' +
+        '<p class="cloud-note">' + tr('코인·도감·마이룸은 이 계정에 자동으로 저장돼요.') + '</p>' +
+        '<button type="button" class="cloud-ghost" data-act="logout">' + tr('로그아웃') + '</button>' +
         '</div>';
     } else if (currentTab === 'titles') {
       var c = ctx();
@@ -1182,12 +1192,12 @@
         var count = titles.filter(function(t){ return unlocked(t.id); }).length;
         return count + ' / ' + titles.length + ' · ' + Math.round(count * 100 / titles.length) + '%';
       }
-      html += '<h3 class="title-section-heading">일반 칭호 <small>' + tally(normalTitles) + '</small></h3>';
+      html += '<h3 class="title-section-heading">' + tr('일반 칭호') + ' <small>' + tally(normalTitles) + '</small></h3>';
       html += '<div class="title-grid">';
       html += '<button type="button" class="title-chip clear' + (!me.title_id ? ' on' : '') + '" data-title="">' +
         '<span class="tc-top"><span class="tc-emoji" aria-hidden="true">🚫</span></span>' +
-        '<span class="tc-name">해제</span>' +
-        '<span class="tc-cond">칭호 없음</span></button>';
+        '<span class="tc-name">' + tr('해제') + '</span>' +
+        '<span class="tc-cond">' + tr('칭호 없음') + '</span></button>';
       function titleCard(ti){
         var pr = progressOf(ti);
         var open = unlocked(ti.id);
@@ -1199,29 +1209,29 @@
         var rar = RARITY[ti.rarity] || RARITY.common;
         html += '<button type="button" class="title-chip ' + rar.cls + (on ? ' on' : '') + (open ? '' : ' locked') + '" data-title="' + ti.id + '">' +
           '<span class="tc-top">' + titleIconHTML(ti, 'tc-ico') +
-            '<span class="tc-rarity">' + (open ? rar.label : '🔒 ' + rar.label) + '</span></span>' +
-          '<span class="tc-name">' + esc(ti.name) + '</span>' +
-          '<span class="tc-cond">' + esc(ti.cond) + '</span>' +
-          (open && ti.desc ? '<span class="tc-desc">' + esc(ti.desc) + '</span>' : '') +
+            '<span class="tc-rarity">' + (open ? tr(rar.label) : '🔒 ' + tr(rar.label)) + '</span></span>' +
+          '<span class="tc-name">' + esc(tr(ti.name)) + '</span>' +
+          '<span class="tc-cond">' + esc(tr(ti.cond)) + '</span>' +
+          (open && ti.desc ? '<span class="tc-desc">' + esc(tr(ti.desc)) + '</span>' : '') +
           (open ? '' :
             '<span class="tc-prog"><span class="tc-bar"><i style="width:' + pr.pct + '%"></i></span>' +
             '<span class="tc-prog-text">' + esc(pr.text) + '</span></span>') +
           '</button>';
       }
       normalTitles.forEach(titleCard);
-      html += '</div><h3 class="title-section-heading">마이룸 <small>' + tally(shownMyroom) + '</small></h3>';
+      html += '</div><h3 class="title-section-heading">' + tr('마이룸') + ' <small>' + tally(shownMyroom) + '</small></h3>';
       html += '<div class="title-grid">';
       shownMyroom.forEach(titleCard);
-      html += '</div><h3 class="title-section-heading">히든 <small>' + tally(hiddenTitles) + '</small></h3>';
+      html += '</div><h3 class="title-section-heading">' + tr('히든') + ' <small>' + tally(hiddenTitles) + '</small></h3>';
       html += '<div class="title-grid">';
       hiddenTitles.forEach(titleCard);
       html += '</div></div>';
     } else {
       html += '<div class="cloud-pane">' +
-        '<p class="cloud-note">쿠폰 코드를 넣으면 코인·티켓이 바로 들어와요.</p>' +
+        '<p class="cloud-note">' + tr('쿠폰 코드를 넣으면 코인·티켓이 바로 들어와요.') + '</p>' +
         '<form id="couponForm" class="cloud-form coupon-form" novalidate>' +
-          '<input name="code" type="text" maxlength="20" placeholder="쿠폰 코드 (예: CLAWOPEN)" autocomplete="off" class="coupon-input">' +
-          '<button class="cloud-submit" type="submit">받기</button>' +
+          '<input name="code" type="text" maxlength="20" placeholder="' + tr('쿠폰 코드 (예: CLAWOPEN)') + '" autocomplete="off" class="coupon-input">' +
+          '<button class="cloud-submit" type="submit">' + tr('받기') + '</button>' +
         '</form>' +
         '<div class="cloud-err" id="couponErr" role="alert"></div>' +
         '<div id="couponOk" class="coupon-ok"></div>' +
@@ -1317,11 +1327,11 @@
   }
 
   function renderNickChange(){
-    body.innerHTML = '<div class="cloud-head"><h2>닉네임 변경</h2>' +
+    body.innerHTML = '<div class="cloud-head"><h2>' + tr('닉네임 변경') + '</h2>' +
       '<p class="cloud-sub">지금 닉네임: ' + esc(me.nickname) + '</p></div>' +
       '<form id="nickForm" class="cloud-form" novalidate>' +
       '<label>새 닉네임<input name="nick" type="text" maxlength="10" placeholder="2~10자 · 한글/영문/숫자"></label>' +
-      '<label>비밀번호<input name="pw" type="password" maxlength="64" placeholder="본인 확인용"></label>' +
+      '<label>' + tr('비밀번호') + '<input name="pw" type="password" maxlength="64" placeholder="본인 확인용"></label>' +
       '<div class="cloud-err" id="cloudErr" role="alert"></div>' +
       '<button class="cloud-submit" type="submit">변경</button></form>' +
       '<button type="button" class="cloud-link" data-back="1">← 내 정보</button>';
@@ -1343,10 +1353,10 @@
   }
 
   function renderPwChange(){
-    body.innerHTML = '<div class="cloud-head"><h2>비밀번호 변경</h2></div>' +
+    body.innerHTML = '<div class="cloud-head"><h2>' + tr('비밀번호 변경') + '</h2></div>' +
       '<form id="pwForm" class="cloud-form" novalidate>' +
       '<label>지금 비밀번호<input name="old" type="password" maxlength="64"></label>' +
-      '<label>새 비밀번호<input name="pw" type="password" maxlength="64" placeholder="4자 이상"></label>' +
+      '<label>' + tr('새 비밀번호') + '<input name="pw" type="password" maxlength="64" placeholder="4자 이상"></label>' +
       '<div class="cloud-err" id="cloudErr" role="alert"></div>' +
       '<button class="cloud-submit" type="submit">변경</button></form>' +
       '<p class="cloud-note">바꾸면 다른 기기의 로그인은 풀려요.</p>' +
@@ -1628,7 +1638,7 @@
     if (!rankBody) return;
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
-      '<h2>클로 타운 랭킹</h2>' +
+      '<h2>' + tr('클로 타운 랭킹') + '</h2>' +
       '<p class="cloud-sub">도감 수집 · 감자 알바 · 마이룸 인기 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">' +
@@ -1641,7 +1651,7 @@
       html += '<p class="rank-state">순위를 불러오는 중이에요…</p>';
     } else if (!rankData || !rankData.ok) {
       html += '<p class="rank-state">' + esc((rankData && rankData.error) || '순위를 불러오지 못했어요') +
-        '</p><button type="button" class="cloud-ghost rank-retry" data-rank="retry">다시 불러오기</button>';
+        '</p><button type="button" class="cloud-ghost rank-retry" data-rank="retry">' + tr('다시 불러오기') + '</button>';
     } else {
       var source = rankData[rankTab];
       var list = Array.isArray(source) ? source : [];

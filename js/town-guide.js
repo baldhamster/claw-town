@@ -45,6 +45,10 @@
     dots.setAttribute('aria-label', (page + 1) + ' / 2 페이지');
     back.textContent = page ? '← 이전' : (replay ? '닫기' : '건너뛰기');
     next.textContent = page ? '클로타운 시작하기!' : '다음 →';
+    ClawLanguage.bind(body);
+    back.textContent = ClawLanguage.text(back.textContent);
+    next.textContent = ClawLanguage.text(next.textContent);
+    if (ClawLanguage.current === 'ja') dots.setAttribute('aria-label', '全2ページ中' + (page + 1) + 'ページ');
     body.scrollTop = 0;
   }
 

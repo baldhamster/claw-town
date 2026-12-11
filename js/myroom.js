@@ -5,6 +5,7 @@
    ========================================================= */
 (function(){
   'use strict';
+  var tr = ClawLanguage.text;
 
   var D = window.MyRoomData;
   var Store = window.ClawTown.storage;
@@ -280,9 +281,9 @@
       if(sl.id === 'wall_right'){
         var pic = (night && it.night) ? it.night : it.img;
         node.classList.add('mr-window');
-        node.innerHTML = '<img src="' + pic + '" alt="' + esc(it.name) + '" draggable="false">';
+        node.innerHTML = '<img src="' + pic + '" alt="' + esc(tr(it.name)) + '" draggable="false">';
       } else {
-        node.innerHTML = '<img src="' + it.img + '" alt="' + esc(it.name) + '" draggable="false">';
+        node.innerHTML = '<img src="' + it.img + '" alt="' + esc(tr(it.name)) + '" draggable="false">';
       }
       if(night){
         var spots = glowSpots(it);
@@ -388,8 +389,8 @@
      ========================================================= */
   function headHTML(title, backGo, backLabel){
     return '' +
-      '<button class="back mr-back" type="button" data-go="' + backGo + '" aria-label="' + esc(backLabel) + '">←</button>' +
-      '<h2 class="mr-title"><i class="mr-title-ico">🏠</i><span>' + esc(title) + '</span></h2>' +
+      '<button class="back mr-back" type="button" data-go="' + backGo + '" aria-label="' + esc(tr(backLabel)) + '">←</button>' +
+      '<h2 class="mr-title"><i class="mr-title-ico">🏠</i><span>' + esc(tr(title)) + '</span></h2>' +
       '<span class="mr-coin"><i aria-hidden="true">🪙</i><b>' + fmt(coins()) + '</b></span>';
   }
 
@@ -413,7 +414,7 @@
       w.hidden = !show;
       w.innerHTML = show
         ? '<div class="mr-welcome-cat" aria-hidden="true"></div>' +
-          '<p class="mr-welcome-txt">' + esc(WELCOME) + '</p>' +
+          '<p class="mr-welcome-txt">' + esc(tr(WELCOME)) + '</p>' +
           '<button class="mr-welcome-close" type="button" data-mr="welcome-close" aria-label="안내 닫기">✕</button>'
         : '';
     }
@@ -421,7 +422,7 @@
     if(names){
       var n = 0;
       for(var k in S.plush){ (S.plush[k]||[]).forEach(function(d){ if(d) n++; }); }
-      names.textContent = n > 0 ? '진열한 인형 ' + n + '명' : '진열장이 비어 있어요';
+      names.textContent = n > 0 ? tr('진열한 인형 {0}명', n) : tr('진열장이 비어 있어요');
     }
     syncCoins();
   }
@@ -437,9 +438,9 @@
     if(tabs){
       tabs.innerHTML =
         '<button class="mr-tab' + (UI.interiorTab==='kind'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='kind') + '" data-mr="int-tab" data-v="kind">' +
-          ICON_GRID + '종류별</button>' +
+          ICON_GRID + tr('종류별') + '</button>' +
         '<button class="mr-tab' + (UI.interiorTab==='theme'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='theme') + '" data-mr="int-tab" data-v="theme">' +
-          ICON_THEME + '테마별</button>';
+          ICON_THEME + tr('테마별') + '</button>';
     }
 
     renderStage($('mrStageInt'), {
@@ -454,7 +455,7 @@
       if(UI.pickerSlot){
         var sl = D.slotById(UI.pickerSlot);
         badge.innerHTML = '<span class="mr-badge-ico">✔</span> 현재 적용 중 · <b>' +
-          esc(cur ? cur.name : '없음') + '</b>';
+          esc(cur ? tr(cur.name) : tr('없음')) + '</b>';
         badge.hidden = false;
       } else {
         badge.hidden = true;
@@ -487,7 +488,7 @@
   function renderCats(host){
     host.innerHTML = D.ROOM_GROUPS.map(function(g){
       return '<button class="mr-cat' + (UI.group===g.id?' on':'') + '" type="button" data-mr="group" data-v="' + g.id + '">' +
-        esc(g.name) + '</button>';
+        esc(tr(g.name)) + '</button>';
     }).join('');
   }
 
@@ -501,8 +502,8 @@
       return '<button class="mr-slot" type="button" data-mr="slot" data-v="' + sl.id + '">' +
           '<span class="mr-slot-art">' + thumb + '</span>' +
           '<span class="mr-slot-no">' + sl.no + '</span>' +
-          '<span class="mr-slot-name">' + esc(sl.name) + '</span>' +
-          (it ? '<span class="mr-slot-badge">적용 중</span>' : '') +
+          '<span class="mr-slot-name">' + esc(tr(sl.name)) + '</span>' +
+          (it ? '<span class="mr-slot-badge">' + tr('적용 중') + '</span>' : '') +
         '</button>';
     }).join('');
     if(!list.length) host.innerHTML = '<p class="mr-empty">이 종류의 자리가 아직 없어요</p>';
@@ -523,7 +524,7 @@
       var pth = D.themeById(UI.themePreview) || {};
       bar = '<div class="mr-preview-bar">' +
           '<span class="mr-preview-ico" aria-hidden="true">🔍</span>' +
-          '<b>' + esc((pth.emoji ? pth.emoji + ' ' : '') + (pth.name || '')) + ' 전체 미리보기</b>' +
+          '<b>' + esc((pth.emoji ? pth.emoji + ' ' : '') + tr(pth.name || '')) + ' 전체 미리보기</b>' +
           '<button class="mr-preview-night" type="button" data-mr="theme-night">' +
             (isNight() ? '☀️ 낮으로' : '🌙 밤으로') + '</button>' +
           '<button class="mr-preview-close" type="button" data-mr="theme-preview-close" aria-label="미리보기 닫기">✕</button>' +
@@ -534,9 +535,9 @@
       if(th.soon){
         return '<div class="mr-theme soon">' +
             '<span class="mr-theme-emoji">' + th.emoji + '</span>' +
-            '<div class="mr-theme-body"><b>' + esc(th.name) + '</b>' +
-              '<small>' + esc(th.sub) + '</small></div>' +
-            '<span class="mr-theme-soon">준비 중</span>' +
+            '<div class="mr-theme-body"><b>' + esc(tr(th.name)) + '</b>' +
+              '<small>' + esc(tr(th.sub)) + '</small></div>' +
+            '<span class="mr-theme-soon">' + tr('준비 중') + '</span>' +
           '</div>';
       }
       var items = themeItems(th.id);
@@ -569,15 +570,15 @@
           : '<button class="mr-tc-btn done" type="button" disabled>전체 보유 ✓</button>');
 
       return '<div class="mr-theme-card' + (previewing ? ' on' : '') + '" style="--tint:' + (th.accent || '#f28cab') + '">' +
-          '<button class="mr-tc-cover" type="button" data-mr="theme-preview" data-v="' + th.id + '" aria-label="' + esc(th.name) + ' 전체 미리보기">' +
+          '<button class="mr-tc-cover" type="button" data-mr="theme-preview" data-v="' + th.id + '" aria-label="' + esc(tr(th.name)) + ' 전체 미리보기">' +
             cover +
             '<span class="mr-tc-shade"></span>' +
             seasonTag +
-            '<span class="mr-tc-tag">' + th.emoji + ' ' + esc(th.name) + '</span>' +
+            '<span class="mr-tc-tag">' + th.emoji + ' ' + esc(tr(th.name)) + '</span>' +
             '<span class="mr-tc-count">보유 ' + own + ' / ' + items.length + '</span>' +
           '</button>' +
           '<div class="mr-theme-body">' +
-            '<small>' + esc(th.sub) + '</small>' +
+            '<small>' + esc(tr(th.sub)) + '</small>' +
             '<div class="mr-theme-bar"><i style="width:' + Math.round(own / items.length * 100) + '%"></i></div>' +
             '<span class="mr-theme-count">' + (th.total ? '총 ' + fmt(th.total) + '코인 · ' : '') +
               (miss.length ? '미보유 ' + miss.length + '종 · 🪙 ' + fmt(missCoin) : '전체 보유') +
@@ -610,8 +611,8 @@
           '<span class="mr-sp-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
           '<div class="mr-sp-body">' +
             '<span class="mr-sp-tag">' + esc(it.acquire || '💌 우편함 한정') + '</span>' +
-            '<b>' + esc(it.name) + '</b>' +
-            '<small>' + esc(it.desc || '') + '</small>' +
+            '<b>' + esc(tr(it.name)) + '</b>' +
+            '<small>' + esc(tr(it.desc || '')) + '</small>' +
             '<span class="mr-sp-state">' +
               (own ? (on ? '지금 이 방에 있어요' : '보유 중 · 다른 테마 방에도 어울려요') : '아직 받지 않았어요 · 우편함을 확인해 보세요') +
             '</span>' +
@@ -660,14 +661,14 @@
 
     var cards = filtered.map(function(it){
       var s2 = itemState(it);
-      var badge = s2 === 'applied' ? '<span class="mr-item-badge on">적용 중</span>'
+      var badge = s2 === 'applied' ? '<span class="mr-item-badge on">' + tr('적용 중') + '</span>'
                 : s2 === 'owned' ? '<span class="mr-item-badge">보유</span>'
                 : '<span class="mr-item-badge lock">미보유</span>';
       return '<button class="mr-item-card' + (UI.pickerSel === it.id ? ' sel' : '') + '" type="button" ' +
           'data-mr="pick" data-v="' + it.id + '">' +
           '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
           badge +
-          '<span class="mr-item-name">' + esc(it.name) + '</span>' +
+          '<span class="mr-item-name">' + esc(tr(it.name)) + '</span>' +
           '<span class="mr-item-price">' + (it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
             : it.rewardOnly ? '소원의 분수' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
         '</button>';
@@ -679,14 +680,14 @@
       soonCard += '<div class="mr-item-card soon">' +
           '<span class="mr-item-art"><span class="mr-item-lock">🔒</span></span>' +
           '<span class="mr-item-name">다음 컬렉션</span>' +
-          '<span class="mr-item-price">준비 중</span></div>';
+          '<span class="mr-item-price">' + tr('준비 중') + '</span></div>';
     }
 
     host.innerHTML =
       '<div class="mr-pick-head">' +
         '<button class="mr-pick-back" type="button" data-mr="pick-back">←</button>' +
-        '<div class="mr-pick-title"><b>' + sl.no + ' ' + esc(sl.name) + '</b>' +
-          '<small>' + (sel ? esc(sel.desc || '') : '바꿀 가구를 골라 보세요') + '</small></div>' +
+        '<div class="mr-pick-title"><b>' + sl.no + ' ' + esc(tr(sl.name)) + '</b>' +
+          '<small>' + (sel ? esc(tr(sel.desc || '')) : tr('바꿀 가구를 골라 보세요')) + '</small></div>' +
       '</div>' +
       '<div class="mr-filters">' + filters.map(function(f){
         return '<button class="mr-filter' + (UI.pickerFilter===f.id?' on':'') + '" type="button" ' +
@@ -792,7 +793,7 @@
         rows.push('<div class="mr-manage-row' + (on ? ' on' : '') + '" data-mr="pslot" data-d="' + d.id + '" data-i="' + idx + '">' +
             '<span class="mr-mr-slotno">' + (idx+1) + '</span>' +
             '<span class="mr-manage-art" data-thumb="' + (doll || '') + '"></span>' +
-            '<span class="mr-manage-body"><b>' + (dd ? esc(dd.name) : '비어 있음') + '</b>' +
+            '<span class="mr-manage-body"><b>' + (dd ? esc(tr(dd.name)) : '비어 있음') + '</b>' +
               '<small>' + d.label + ' ' + (idx+1) + '번 칸</small></span>' +
             (doll ? '<button class="mr-manage-out" type="button" data-mr="remove" data-d="' + d.id + '" data-i="' + idx + '">회수</button>' : '') +
           '</div>');
@@ -819,7 +820,7 @@
       var left = d.count - (placed[d.id] || 0);
       return '<button class="mr-doll' + (left<=0 ? ' full' : '') + '" type="button" data-mr="place" data-v="' + d.id + '">' +
           '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
-          '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
+          '<span class="mr-doll-name">' + esc(tr(d.name)) + '</span>' +
           '<span class="mr-doll-count">보유 ' + d.count + ' · 진열 가능 ' + Math.max(0, left) + '</span>' +
         '</button>';
     }).join('');
@@ -903,7 +904,7 @@
       '<div class="mr-vconf">' +
         '<div class="vc-art" aria-hidden="true">🎟️</div>' +
         '<h2>가구 교환권 1장으로 바꿀까요?</h2>' +
-        '<p>「' + esc(it.name) + '」을(를) 내 방에 받아요.<br>' +
+        '<p>「' + esc(tr(it.name)) + '」을(를) 내 방에 받아요.<br>' +
           '<small>보유한 교환권 ' + voucherCount() + '장 → ' + Math.max(0, voucherCount() - 1) + '장</small></p>' +
         '<div class="vc-actions">' +
           '<button class="vc-cancel" type="button" data-mr="voucher-no">취소</button>' +

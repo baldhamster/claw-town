@@ -7,6 +7,7 @@
    ========================================================= */
 (function(){
   'use strict';
+  var tr = ClawLanguage.text;
 
   var Store = window.ClawTown.storage;
 
@@ -90,7 +91,7 @@
     if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate())
       return p(d.getHours()) + ':' + p(d.getMinutes());
     if (d.getFullYear() === now.getFullYear())
-      return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+      return (ClawLanguage.current === 'ja' ? (d.getMonth() + 1) + '月' + d.getDate() + '日' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일');
     return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
   }
   function preview(body){
@@ -109,24 +110,24 @@
     return d && d.itemById ? d.itemById(id) : null;
   }
   function chipCoin(n){
-    return '<span class="mc mc-coin"><i class="mc-ico" aria-hidden="true">🪙</i><span>코인</span><b>+' + num(n) + '</b></span>';
+    return '<span class="mc mc-coin"><i class="mc-ico" aria-hidden="true">🪙</i><span>' + tr('코인') + '</span><b>+' + num(n) + '</b></span>';
   }
   function chipTicket(n){
-    return '<span class="mc mc-ticket"><i class="mc-ico" aria-hidden="true">🎟️</i><span>티켓</span><b>+' + num(n) + '</b></span>';
+    return '<span class="mc mc-ticket"><i class="mc-ico" aria-hidden="true">🎟️</i><span>' + tr('티켓') + '</span><b>+' + num(n) + '</b></span>';
   }
   function chipFurniture(id){
     var it = furnitureOf(id);
-    var name = it ? it.name : id;
+    var name = it ? tr(it.name) : id;
     var thumb = it && it.img ? '<img class="mc-thumb" src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async">' : '<i class="mc-ico" aria-hidden="true">🛋️</i>';
-    return '<span class="mc mc-furni">' + thumb + '<span>' + esc(name) + '</span><b>가구</b></span>';
+    return '<span class="mc mc-furni">' + thumb + '<span>' + esc(name) + '</span><b>' + tr('가구') + '</b></span>';
   }
   function chipTitle(id){
     var t = titleOf(id);
-    var name = t ? t.name : id;
+    var name = t ? tr(t.name) : id;
     var ico = t && t.icon
       ? '<img class="mc-thumb sq" src="' + TITLE_ICON_PATH + esc(t.icon) + '?v=' + TITLE_ICON_VER + '" alt="" loading="lazy" decoding="async">'
       : '<i class="mc-ico" aria-hidden="true">' + esc((t && t.emoji) || '🎖️') + '</i>';
-    return '<span class="mc mc-title">' + ico + '<span>' + esc(name) + '</span><b>칭호</b></span>';
+    return '<span class="mc mc-title">' + ico + '<span>' + esc(name) + '</span><b>' + tr('칭호') + '</b></span>';
   }
   /* 목록용 아주 작은 보상 미리보기 (아이콘 + 수치만) */
   function compactChips(m){
@@ -160,7 +161,7 @@
     (mail.reward_furniture || []).forEach(function(id){ out += chipFurniture(id); });
     if (mail.reward_title) out += chipTitle(mail.reward_title);
     (mail.reward_items || []).forEach(function(it){ out += chipItem(it); });
-    if (!out) return opts && opts.empty ? '<span class="mc mc-none">보상 없이 마음을 전하는 편지</span>' : '';
+    if (!out) return opts && opts.empty ? '<span class="mc mc-none">' + tr('보상 없이 마음을 전하는 편지') + '</span>' : '';
     return '<div class="mail-chips">' + out + '</div>';
   }
 
@@ -168,14 +169,14 @@
   function head(){
     var n = M.mail.length;
     var sub = account()
-      ? (n ? '클로타운 시장님이 보낸 편지 <b>' + n + '</b>통' : '클로타운 시장님이 보내는 소식함')
+      ? (n ? tr('클로타운 시장님이 보낸 편지 {0}통', n) : tr('클로타운 시장님이 보내는 소식함'))
       : '로그인하면 마을에서 온 편지를 받을 수 있어요';
     return '<div class="mail-head">' +
       '<div class="mail-logo" aria-hidden="true">' +
         '<span class="ml-env">' + envIcon(false, 'ml-env-svg') + '</span>' +
         '<span class="ml-heart" aria-hidden="true">💌</span>' +
       '</div>' +
-      '<h2>우편함</h2>' +
+      '<h2>' + tr('우편함') + '</h2>' +
       '<p class="mail-sub">' + sub + '</p>' +
       '</div>';
   }
@@ -196,8 +197,8 @@
   /* 보낸이 '클로타운 시장' — 누르면 시장님 마이룸 구경으로 */
   function senderButton(cls){
     return '<button type="button" class="' + cls + '" data-sender="클로타운 시장" ' +
-      'title="클로타운 시장님의 마이룸 구경" aria-label="클로타운 시장님의 마이룸 구경">' +
-      '<span aria-hidden="true">🏠</span> 마이룸 구경</button>';
+      'title="' + tr('클로타운 시장님의 마이룸 구경') + '" aria-label="' + tr('클로타운 시장님의 마이룸 구경') + '">' +
+      '<span aria-hidden="true">🏠</span> ' + tr('마이룸 구경') + '</button>';
   }
 
   /* ---------- 받은 우편 목록 ---------- */
@@ -205,25 +206,25 @@
     if (!account()) {
       return '<div class="mail-guest">' +
         '<div class="mg-art" aria-hidden="true">' + envIcon(false, 'mg-env') + '</div>' +
-        '<b>아직 누구인지 몰라요</b>' +
-        '<p>닉네임으로 로그인하면 클로타운 시장님이 보낸 편지와 선물을 받을 수 있어요.</p>' +
-        '<button type="button" class="mail-primary" data-maillogin="1">로그인 · 회원가입</button>' +
+        '<b>' + tr('아직 누구인지 몰라요') + '</b>' +
+        '<p>' + tr('닉네임으로 로그인하면 클로타운 시장님이 보낸 편지와 선물을 받을 수 있어요.') + '</p>' +
+        '<button type="button" class="mail-primary" data-maillogin="1">' + tr('로그인 · 회원가입') + '</button>' +
         '</div>';
     }
     if (M.error) {
       return '<div class="mail-guest"><div class="mg-art" aria-hidden="true">📭</div>' +
-        '<b>우편함을 열지 못했어요</b><p>' + esc(M.error) + '</p>' +
-        '<button type="button" class="mail-primary" data-mailreload="1">다시 불러오기</button></div>';
+        '<b>' + tr('우편함을 열지 못했어요') + '</b><p>' + esc(M.error) + '</p>' +
+        '<button type="button" class="mail-primary" data-mailreload="1">' + tr('다시 불러오기') + '</button></div>';
     }
     if (!M.loaded) {
       return '<div class="mail-loading" role="status">' +
-        '<span class="ml-spin" aria-hidden="true"></span> 우편함을 열고 있어요…</div>';
+        '<span class="ml-spin" aria-hidden="true"></span> ' + tr('우편함을 열고 있어요…') + '</div>';
     }
     if (!M.mail.length) {
       return '<div class="mail-guest mail-empty">' +
         '<div class="mg-art" aria-hidden="true">' + envIcon(false, 'mg-env') + '</div>' +
-        '<b>아직 도착한 우편이 없어요</b>' +
-        '<p>마을 소식과 선물은 여기로 조용히 배달돼요.</p>' +
+        '<b>' + tr('아직 도착한 우편이 없어요') + '</b>' +
+        '<p>' + tr('마을 소식과 선물은 여기로 조용히 배달돼요.') + '</p>' +
         '</div>';
     }
 
@@ -232,8 +233,8 @@
     if (M.pending) {
       html += '<div class="mail-sum">' +
         '<span class="ms-ico" aria-hidden="true">🎁</span>' +
-        '<span class="ms-txt"><b>받을 보상이 ' + M.pending + '통</b><small>한 번에 받아 둘 수 있어요</small></span>' +
-        '<button type="button" class="mail-claim-all" data-claimall="1"' + (M.busy ? ' disabled' : '') + '>모두 받기</button>' +
+        '<span class="ms-txt"><b>' + tr('받을 보상이 {0}통', M.pending) + '</b><small>' + tr('한 번에 받아 둘 수 있어요') + '</small></span>' +
+        '<button type="button" class="mail-claim-all" data-claimall="1"' + (M.busy ? ' disabled' : '') + '>' + tr('모두 받기') + '</button>' +
         '</div>';
     }
     html += '<ul class="mail-list">';
@@ -241,16 +242,16 @@
       var unread = !m.read_at;
       var claimable = m.has_reward && !m.claimed;
       var cls = 'mail-item' + (unread ? ' unread' : '') + (claimable ? ' reward' : '') + (m.claimed ? ' done' : '');
-      html += '<li><div class="' + cls + '" data-mail="' + m.id + '" role="button" tabindex="0" aria-label="' + esc(m.title) + ' 편지 열기">' +
+      html += '<li><div class="' + cls + '" data-mail="' + m.id + '" role="button" tabindex="0" aria-label="' + esc(tr('{0} 편지 열기', m.title)) + '">' +
         '<span class="mi-stamp' + (unread ? ' is-new' : '') + '" aria-hidden="true">' + envIcon(!unread) + '</span>' +
         '<span class="mi-body">' +
           '<span class="mi-top"><b class="mi-title">' + esc(m.title) + '</b>' +
           '<span class="mi-date">' + esc(mailDate(m.created_at)) + '</span></span>' +
-          (m.body ? '<span class="mi-preview">' + esc(preview(m.body)) + '</span>' : '<span class="mi-preview dim">내용 없이 보낸 편지</span>') +
+          (m.body ? '<span class="mi-preview">' + esc(preview(m.body)) + '</span>' : '<span class="mi-preview dim">' + tr('내용 없이 보낸 편지') + '</span>') +
           compactChips(m) +
           '<span class="mi-tags">' + senderButton('mi-from') +
-            (claimable ? '<span class="mi-pill gift">🎁 보상 있음</span>' : '') +
-            (m.claimed ? '<span class="mi-pill done">수령 완료</span>' : '') +
+            (claimable ? '<span class="mi-pill gift">' + tr('🎁 보상 있음') + '</span>' : '') +
+            (m.claimed ? '<span class="mi-pill done">' + tr('수령 완료') + '</span>' : '') +
           '</span>' +
         '</span>' +
         '</div></li>';
@@ -269,27 +270,27 @@
     if (!m) { M.view = 'list'; return listPane(); }
     var claimable = m.has_reward && !m.claimed;
     var nick = (me() && me().nickname) || '마을 친구';
-    var html = '<button type="button" class="mail-back" data-mailback="1"><span aria-hidden="true">←</span> 우편함</button>';
+    var html = '<button type="button" class="mail-back" data-mailback="1"><span aria-hidden="true">←</span> ' + tr('우편함') + '</button>';
     html += '<article class="letter">' +
       '<span class="letter-stamp" aria-hidden="true">' + stampSVG() + '</span>' +
       '<div class="letter-from"><span class="lf-ico" aria-hidden="true">' + envIcon(false, 'lf-env') + '</span>' +
-        '<span class="lf-txt"><b>클로타운 시장</b><small>' + esc(mailDate(m.created_at)) + '</small></span>' +
+        '<span class="lf-txt"><b>' + tr('클로타운 시장') + '</b><small>' + esc(mailDate(m.created_at)) + '</small></span>' +
         senderButton('lf-visit') + '</div>' +
       '<h3 class="letter-title">' + esc(m.title) + '</h3>' +
-      '<p class="letter-body">' + (m.body ? esc(m.body).replace(/\n/g, '<br>') : '<span class="dim">(내용 없음)</span>') + '</p>' +
-      '<div class="letter-sign"><span>' + esc(nick) + ' 님에게</span><b>클로타운 시장 드림</b></div>' +
+      '<p class="letter-body">' + (m.body ? esc(m.body).replace(/\n/g, '<br>') : '<span class="dim">' + tr('(내용 없음)') + '</span>') + '</p>' +
+      '<div class="letter-sign"><span>' + esc(tr('{0} 님에게', nick)) + '</span><b>' + tr('클로타운 시장 드림') + '</b></div>' +
       '</article>';
     if (m.has_reward) {
       html += '<div class="letter-gift">' +
-        '<div class="lg-head"><span aria-hidden="true">🎁</span><b>' + (m.claimed ? '받은 선물' : '도착한 선물') + '</b></div>' +
+        '<div class="lg-head"><span aria-hidden="true">🎁</span><b>' + (m.claimed ? tr('받은 선물') : tr('도착한 선물')) + '</b></div>' +
         rewardChips(m) +
         '</div>';
     }
     if (claimable) {
       html += '<button type="button" class="mail-primary mail-claim' + (M.busy ? ' is-busy' : '') + '" data-claim="' + m.id + '"' + (M.busy ? ' disabled' : '') + '>' +
-        '<span aria-hidden="true">🎁</span> ' + (M.busy === 'claim' ? '받는 중…' : '보상 받기') + '</button>';
+        '<span aria-hidden="true">🎁</span> ' + (M.busy === 'claim' ? tr('받는 중…') : tr('보상 받기')) + '</button>';
     } else if (m.has_reward && m.claimed) {
-      html += '<p class="mail-claimed">🎁 ' + esc(mailDate(m.claimed_at)) + '에 보상을 받았어요 · 일주일 뒤 우편함에서 사라져요</p>';
+      html += '<p class="mail-claimed">🎁 ' + esc(tr('{0}에 보상을 받았어요 · 일주일 뒤 우편함에서 사라져요', mailDate(m.claimed_at))) + '</p>';
     }
     return html;
   }
@@ -305,7 +306,7 @@
   function itemRowHtml(it, i){
     return '<div class="ms-item" data-itemrow="' + i + '">' +
       '<span class="msi-ico" aria-hidden="true">' + esc(it.icon || '🎁') + '</span>' +
-      '<input class="msi-name" data-itemfield="name" data-i="' + i + '" value="' + esc(it.name || '') + '" placeholder="이름 (가구 교환권)" maxlength="40">' +
+      '<input class="msi-name" data-itemfield="name" data-i="' + i + '" value="' + esc(tr(it.name || '')) + '" placeholder="이름 (가구 교환권)" maxlength="40">' +
       '<input class="msi-key" data-itemfield="key" data-i="' + i + '" value="' + esc(it.key || '') + '" placeholder="key" maxlength="40" inputmode="latin">' +
       '<input class="msi-amt" data-itemfield="amount" data-i="' + i + '" value="' + esc(it.amount || 1) + '" type="number" min="1" max="100000" inputmode="numeric" aria-label="수량">' +
       '<button type="button" class="msi-del" data-itemdel="' + i + '" aria-label="특수 재화 빼기">✕</button>' +
@@ -419,6 +420,7 @@
     var body = $('mailBody');
     if (!body) return;
     body.innerHTML = head() + tabs() + '<div class="mail-pane">' + paneHtml() + '</div>';
+    if (!account()) ClawLanguage.bind(body);
     bind();
   }
   function renderList(){
@@ -543,7 +545,7 @@
     if (!account()) {
       badge.hidden = true; badge.textContent = '';
       btn.classList.remove('has-mail');
-      btn.setAttribute('aria-label', '우편함');
+      btn.setAttribute('aria-label', ClawLanguage.text('우편함'));
       return;
     }
     badge.hidden = !n;
