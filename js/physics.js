@@ -24,6 +24,11 @@
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function uid(){ return Math.random().toString(36).slice(2, 10); }
 
+  var carryGrade = {easy:0.80, mid:1, hard:1.35, secret:1.65};
+  function carryLoad(def){
+    return (carryGrade[def.grade] || 1) * clamp(1 + (def.weight-1)*0.35 + (0.75-def.grip)*0.5, 0.85, 1.2);
+  }
+
   function grabChance(def, off){
     var base = GRAB_BASE[def.grade] || 0.06;
     return clamp(base - off * 1.30, 0.003, 0.25);
@@ -48,6 +53,8 @@
     if(this.pit.length){
       for(var i=0;i<this.pit.length;i++){
         var b = this.pit[i];
+        b.r = this.bodyR(b.def);
+        this.wake(b);
         b.x = clamp(b.x / oW * this.geo.W, this.geo.pitL + b.r*0.5, this.geo.pitR - b.r*0.5);
         b.y = clamp(b.y / oH * this.geo.H, this.geo.railY + 20, this.geo.floorY - b.r*0.5);
       }
@@ -58,7 +65,7 @@
   World.prototype.computeGeo = function(){
     var W = this.geo.W, H = this.geo.H;
     var padX = clamp(W*0.02, 5, 14);
-    var wChute = clamp(W*0.175, 48, 90);
+    var wChute = Math.max(W*0.175, 48);
     var floorY = H - clamp(H*0.07, 12, 34);
     var railY = clamp(H*0.10, 24, 60);
     var chuteTop = floorY - clamp(H*0.24, 84, 132);
@@ -68,7 +75,7 @@
     this.geo.chute = { x0: padX + 4, x1: padX + 4 + wChute, yTop: chuteTop, yBot: floorY };
     this.geo.pitL = this.geo.chute.x1;
     this.geo.pitR = W - padX;
-    this.geo.baseR = clamp(Math.min(W*0.096, (this.geo.pitR - this.geo.pitL)/4.7), 15, 40);
+    this.geo.baseR = Math.max(15, Math.min(W*0.096, H*0.12, (this.geo.pitR - this.geo.pitL)/4.7));
     var chuteH = this.geo.chute.yBot - this.geo.chute.yTop;
     /* 출구통 오른쪽 칸막이 — 인형 지름 2개 높이의 단단한 유리벽.
        바닥을 굴러온 인형은 여기 막히고, 집게가 턱 위까지 들어 올려
@@ -94,7 +101,7 @@
     this.pit = [];
     var n = target || 12;
     var order = [];
-    for(var i=0;i<n;i++) order.push(pickType(1 - i/n));
+    for(var i=0;i<n;i++) order.push(pickType(1 - (n-1-i)/n, i < 2*Math.ceil(n/3)));
     var per = Math.ceil(n/3), idx = 0;
     for(var layer=0; layer<3 && idx<n; layer++){
       var cnt = Math.min(per, n-idx);
@@ -113,6 +120,17 @@
       }
     }
     this.settle(120);
+    // Settling can push a deep doll upwards. Exchange occupants of settled slots.
+    var byHeight = this.pit.slice().sort(function(a,b){ return a.y - b.y; });
+    var topCount = Math.max(1, n - 2*per);
+    var lower = byHeight.slice(topCount).filter(function(b){ return b.def.grade !== 'secret'; });
+    byHeight.slice(0,topCount).forEach(function(b){
+      if(b.def.grade !== 'secret' || !lower.length) return;
+      var other = lower.pop();
+      var x = b.x, y = b.y;
+      b.x = other.x; b.y = Math.min(other.y, this.geo.floorY - b.r);
+      other.x = x; other.y = y;
+    }, this);
   };
 
   World.prototype.newBodyAt = function(def, x, y){
@@ -333,6 +351,6 @@
   window.ClawTown = window.ClawTown || {};
   window.ClawTown.physics = {
     World: World, PHYS: PHYS, GRAB_BASE: GRAB_BASE, CLUTCH: CLUTCH,
-    grabChance: grabChance, clamp: clamp, lerp: lerp, rnd: rnd
+    carryLoad: carryLoad, grabChance: grabChance, clamp: clamp, lerp: lerp, rnd: rnd
   };
 })();
