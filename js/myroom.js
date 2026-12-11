@@ -1394,6 +1394,13 @@
       game().sfx && game().sfx('tap');
       showPartnerLine(host, p, p.getAttribute('data-partner'));
     });
+    /* 창 크기가 바뀌어도 떠 있는 말풍선이 인형 머리 위에 남게 */
+    window.addEventListener('resize', function(){
+      var b = document.querySelector('.mr-partner-bubble.show');
+      if(!b || !b.parentNode) return;
+      var node = b.parentNode.querySelector('[data-partner]');
+      if(node) placeBubble(b.parentNode, node, b);
+    });
     document.addEventListener('keydown', function(e){
       if(e.key !== 'Enter' && e.key !== ' ') return;
       var a = document.activeElement;
