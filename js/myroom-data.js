@@ -41,7 +41,7 @@
     wall_left:       { cx:10.0, bottom:74.5, area:132 },      /* 왼쪽 위 벽 — 시계·리스 */
     main_display:    { cx:24.0, bottom:33.0, area:1240 },     /* 왼쪽 중간 진열장 */
     rest_area:       { cx:68.5, bottom:5.0,  width:36 },      /* 오른쪽 뒤 침대·썰매 */
-    wall_right:      { cx:71.0, bottom:68.0, area:620, window:true },  /* 오른쪽 벽 창 */
+    wall_right:      { cx:71.0, bottom:68.0, area:900, window:true },  /* 오른쪽 벽 창 — 세로로 긴 창그림도 작아 보이지 않게 면적을 키움 */
     decor_left:      { cx:7.6,  bottom:2.0,  area:200 },      /* 왼쪽 아래 구석 */
     table:           { cx:34.0, bottom:6.0,  area:480 },      /* 러그 위 테이블 */
     decor_center:    { cx:60.0, bottom:1.0,  area:145 },      /* 중앙 아래 소품 */
@@ -134,7 +134,7 @@
     { id:'starter_window', slot:'wall_right', theme:'starter_room', name:'작은 자취방 창문', price:0,
       img:'assets/myroom/starter_window.png', night:'assets/myroom/starter_window_night.png',
       w:380, h:290,
-      place:{ left:57.99, bottom:68.0, w:26.02 },
+      place:{ left:53.2, bottom:68.0, w:33.6 },
       desc:'낮에는 마을이, 밤에는 별이 보이는 창' },
 
     { id:'starter_moving_box', slot:'decor_left', theme:'starter_room', name:'정리 못 한 이삿짐', price:0,
@@ -188,7 +188,7 @@
       desc:'달콤한 딸기잼처럼 행복한 순간들을 차곡차곡 담아주는 벽시계.' },
 
     { id:'strawberry_shelf', slot:'main_display', theme:'strawberry_cottage', name:'딸기우유 찬장', price:280,
-      img:'assets/myroom/strawberry_shelf.png', w:396, h:532,
+      img:'assets/myroom/strawberry_shelf.png?v=20261212UiTweak1', w:396, h:532,
       place:{ left:9.99, bottom:33.0, w:28.02 },
       /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
       plushSlots:[ { x:36, y:56, w:34 }, { x:67.5, y:56, w:34 },
@@ -204,7 +204,7 @@
     { id:'strawberry_window', slot:'wall_right', theme:'strawberry_cottage', name:'딸기밭 너머 창문', price:90,
       img:'assets/myroom/strawberry_window.png?v=20261209F', night:'assets/myroom/strawberry_window_night.png',
       w:473, h:442,
-      place:{ left:56.6, bottom:68.0, w:28.79 },
+      place:{ left:52.6, bottom:68.0, w:36.8 },
       desc:'창문을 열면 달콤한 딸기 향기가 바람을 타고 들어올 것만 같다.' },
 
     { id:'strawberry_basket', slot:'decor_left', theme:'strawberry_cottage', name:'갓 따온 딸기 바구니', price:50,

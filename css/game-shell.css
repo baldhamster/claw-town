@@ -31,6 +31,10 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 #screen-map { background:#bdc997; container-type:size; }
 #screen-map::before { content:''; position:absolute; inset:-24px; background:linear-gradient(#fff0da55,#ede6c977),url(../assets/town-map.jpg) center/cover; filter:blur(15px); z-index:-1; }
 .atlas { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100cqw,56.25cqh); aspect-ratio:9/16; background:url(../assets/town-map.jpg) center/100% 100%; }
+/* 폰 세로 화면: 좌우 흐린 여백이 생기지 않게 지도가 가로를 꽉 채운다 (9:16보다 짧은 화면은 위아래만 살짝 잘림) */
+@media (max-width:720px) {
+  .atlas { width:max(100cqw,56.25cqh); }
+}
 .atlas .map-pin { position:absolute; left:var(--x); bottom:calc(100% - var(--y)); transform:translateX(-50%); width:40%; height:16%; background:transparent; border:0; padding:0; display:flex; justify-content:center; align-items:flex-end; box-shadow:none; }
 .map-pin span { background:#fff6e4f5; border:2px solid white; border-radius:20px; padding:3px 8px; box-shadow:0 2px 0 #a08265,0 3px 6px #57433350; font-size:13px; white-space:nowrap; }
 .map-pin .game-icon { width:19px; height:19px; }

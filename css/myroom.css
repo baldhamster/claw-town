@@ -169,6 +169,10 @@ html[data-theme="light"] .myroom-nav{
 
 /* 창문 — 낮/밤 그림 비율이 달라도 같은 틀에 담는다 */
 .mr-window{ aspect-ratio:380 / 290; }
+/* 방 무대가 가로로 긴 화면(데스크톱·가로 모드)은 세로 여유가 적어 창문이 천장을 넘는다 — 높이를 묶어 준다 */
+@media (min-aspect-ratio: 6/5){
+  .mr-window{ max-height:28%; }
+}
 .mr-window img{ width:100%; height:100%; object-fit:contain; object-position:bottom center; }
 
 /* 스탠드 발광 */
