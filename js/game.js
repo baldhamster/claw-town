@@ -1321,8 +1321,11 @@
   function updateHud(){
     updateWallet();
     if(!$('hudPity')) return;
-    var missing = machineById(S.machine).pool.filter(function(d){return !foundOf(d.id);}).length;
-    $('machineMissing').textContent = '미보유 ' + missing + '종 보기';
+    var mm = $('machineMissing');
+    if(mm){
+      var missing = machineById(S.machine).pool.filter(function(d){return !foundOf(d.id);}).length;
+      mm.textContent = '미보유 ' + missing + '종 보기';
+    }
     $('hudPity').textContent = S.pity + ' / ' + PITY_MAX;
     $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
     var rem = refillRemain();
@@ -4298,7 +4301,8 @@
     bindHoldMove($('btnRight'), 1);
     $('btnGrab').addEventListener('click', function(){ startDrop(); });
     $('btnTicket').addEventListener('click', useTicket);
-    $('machineMissing').addEventListener('click', function(){
+    /* 예전 HTML이 캐시에 남아 버튼이 없을 수 있다 — 없으면 조용히 건너뛴다 */
+    if($('machineMissing')) $('machineMissing').addEventListener('click', function(){
       dexFilter = S.machine; missingOnly = true;
       setDexTab('all'); showScreen('dex');
     });
