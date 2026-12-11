@@ -1369,18 +1369,31 @@
 
     var strip = $('poolStrip');
     strip.innerHTML = '';
-    $('poolCount').textContent = m.pool.length + '종';
+    var ownedCount = 0;
     m.pool.forEach(function(d){
-      var cell = el('div', 'pool-cell');
       var owned = foundOf(d.id);
-      cell.title = d.name + ' · ' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '');
-      cell.appendChild(makeThumb(d.id, 56, { sil: !owned }));
-      if(!owned) cell.classList.add('locked');
-      var st = el('span', 'pc-star', '★' + d.stars);
-      cell.appendChild(st);
+      if(owned) ownedCount++;
+      var grade = DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '';
+      var cell = el('div', 'pool-cell ' + (owned ? 'owned' : 'locked') +
+        (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('tabindex', '0');
+      cell.setAttribute('aria-label', (owned ? d.name : '미보유 인형') +
+        (grade ? ' · ' + grade : '') + ' · ' + stars5(d.stars));
+      cell.title = owned ? d.name + ' · ' + grade : '미보유 인형 · ' + grade + ' · 자세히 보기';
+      var art = el('div', 'pc-art');
+      art.appendChild(makeThumb(d.id, 128));
+      cell.appendChild(art);
+      cell.appendChild(el('span', 'pc-name', owned ? d.name : '???'));
+      cell.appendChild(el('span', 'pc-meta', grade + ' <b class="pc-star">' + stars5(d.stars) + '</b>'));
+      cell.appendChild(el('span', 'pc-badge', owned ? '✓' : '🔒'));
       cell.addEventListener('click', function(){ openDetail(d); });
+      cell.addEventListener('keydown', function(ev){
+        if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); openDetail(d); }
+      });
       strip.appendChild(cell);
     });
+    $('poolCount').textContent = m.pool.length + '종 · 보유 ' + ownedCount + '종';
 
     bannerIndex = 0;
     renderBanner(true);
