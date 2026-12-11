@@ -1449,3 +1449,9 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .hud-item b{ font-size:12.5px; }
   .pool-strip{ grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+.dex-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
+.dex-card .dc-name{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+.dex-card .dc-grade,.dex-card .dc-own{font-size:12px}
+.dex-card .dc-art canvas{width:100% !important;height:100% !important}
+.dex-card .dc-lock{inset:6px 8px auto auto;font-size:16px;opacity:1}

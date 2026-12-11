@@ -990,18 +990,18 @@
     });
   }
 
-  function pickTypeForMachine(h){
+  function pickTypeForMachine(h, allowSecret){
     var pool = machineById(S.machine).pool;
     var r = Math.random()*100, g;
     if(h < 0.42){
-      if(r < 5) g = 'secret'; else if(r < 40) g = 'hard'; else if(r < 78) g = 'mid'; else g = 'easy';
+      if(r < 5 && allowSecret !== false) g = 'secret'; else if(r < 40) g = 'hard'; else if(r < 78) g = 'mid'; else g = 'easy';
     } else if(h < 0.72){
       if(r < 18) g = 'hard'; else if(r < 60) g = 'mid'; else g = 'easy';
     } else {
       if(r < 6) g = 'hard'; else if(r < 32) g = 'mid'; else g = 'easy';
     }
     var cand = pool.filter(function(d){ return d.grade === g; });
-    if(!cand.length) cand = pool;
+    if(!cand.length) cand = allowSecret === false ? pool.filter(function(d){return d.grade !== 'secret';}) : pool;
     return cand[Math.floor(Math.random()*cand.length)];
   }
 
@@ -1301,6 +1301,8 @@
   function updateHud(){
     updateWallet();
     if(!$('hudPity')) return;
+    var missing = machineById(S.machine).pool.filter(function(d){return !foundOf(d.id);}).length;
+    $('machineMissing').textContent = '미보유 ' + missing + '종 보기';
     $('hudPity').textContent = S.pity + ' / ' + PITY_MAX;
     $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
     var rem = refillRemain();
@@ -1523,12 +1525,13 @@
     if(buffId === 'water') slipFrac *= 0.74;
     var spanGuess = Math.max(1, claw.x - (g.chute.x0 + g.chute.x1)/2);
     var minFrac = clamp(PH.CLUTCH.minCarryPx/spanGuess, 0, 0.94);
-    var slipAt = clamp(Math.max(slipFrac, minFrac), PH.CLUTCH.slipMin, 0.95);
+    var carryLoad = PH.carryLoad(def);
+    var slipAt = clamp(Math.max(slipFrac, minFrac, PH.CLUTCH.slipMin) / carryLoad, 0.05, 0.95);
 
     claw.hold = {
       b: d, dx: d.x - claw.x, dy: d.y - (claw.y + g.prongLen*0.82),
       r: d.r, grip: def.grip, weight: def.weight, cogX: cogX, off: off,
-      tilt: 0, tiltVel: 0, stress: 0,
+      tilt: 0, tiltVel: 0, stress: 0, carryLoad: carryLoad,
       willSlip: willSlip, slipAt: willSlip ? slipAt : 2,
       buff: buffId, distNorm: distNorm, distFactor: distFactor,
       carryFrom: claw.x, carryProg: 0, seed: rnd(0, 6.28),
@@ -1894,14 +1897,14 @@
       var eqAngle = Math.atan2(-leanX, 0.55);
       var inst = Math.max(0, -(def.cog ? def.cog.y : 0));
       var looseness = (0.95 + 1.15*(1.25 - def.grip)) * (1 + inst*0.90);
-      var tiltTarget = clamp(eqAngle*looseness, -1.15, 1.15);
+      var tiltTarget = clamp(eqAngle*looseness*h.carryLoad, -1.15, 1.15);
       var stiff = 19 * clamp(1 - inst*2.0, 0.30, 1) * (0.72 + def.grip*0.42);
-      h.tiltVel += ((tiltTarget - h.tilt)*stiff - h.tiltVel*3.4 - claw.ax*0.0035) * dt;
+      h.tiltVel += ((tiltTarget - h.tilt)*stiff - h.tiltVel*3.4 - claw.ax*0.0035*h.carryLoad) * dt;
       h.tilt += h.tiltVel * dt;
       if(Math.abs(h.tilt) > 1.4){ h.tilt = Math.sign(h.tilt)*1.4; h.tiltVel *= -0.45; }
 
       var load = Math.abs(h.tilt)*1.15 + Math.max(0, def.weight-1)*0.50 + Math.abs(def.cog ? def.cog.x : 0)*0.55;
-      if(load > 0.34) h.stress += Math.max(0, load-0.34) * (1.75 - def.grip) * 2.3 * dt / (h.distFactor || 1);
+      if(load > 0.34) h.stress += Math.max(0, load-0.34) * (1.75 - def.grip) * 2.3 * h.carryLoad * dt / (h.distFactor || 1);
       else if(Math.abs(h.tilt) < 0.16) h.stress -= 0.40*dt;
       h.stress = clamp(h.stress, 0, 2.5);
 
@@ -2263,6 +2266,31 @@
     }
   }
 
+  function drawSecretAura(c, b){
+    var radius = b.r*1.55;
+    var phase = evReduced ? 0 : performance.now()*0.0016;
+    c.save();
+    c.translate(b.x, b.y);
+    var halo = c.createRadialGradient(0,0,b.r*0.45,0,0,radius);
+    halo.addColorStop(0,'rgba(255,229,135,.54)');
+    halo.addColorStop(.65,'rgba(255,202,98,.35)');
+    halo.addColorStop(1,'rgba(210,173,254,0)');
+    c.fillStyle = halo;
+    c.fillRect(-radius,-radius,2*radius,2*radius);
+    for(var i=0;i<4;i++){
+      var angle = i*1.57 + .4;
+      var x = Math.cos(angle)*radius*.78, y = Math.sin(angle)*radius*.78;
+      var size = b.r*(.10+.045*Math.sin(phase*2+i));
+      c.fillStyle = i%2 ? '#ffe2a2' : '#fff5df';
+      c.beginPath();
+      c.moveTo(x,y-size*1.5); c.lineTo(x+size*.32,y-size*.3); c.lineTo(x+size,y);
+      c.lineTo(x+size*.32,y+size*.3); c.lineTo(x,y+size*1.5);
+      c.lineTo(x-size*.32,y+size*.3); c.lineTo(x-size,y); c.lineTo(x-size*.32,y-size*.3);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
   function drawScene(){
     var g = world.geo, W = g.W, H = g.H;
     var th = sceneOf();
@@ -2420,6 +2448,7 @@
     var list = world.pit.slice().sort(function(a,b){ return a.y - b.y; });    for(var d=0; d<list.length; d++){
       var b = list[d];
       if(b.held) continue;
+      if(b.def.grade === 'secret') drawSecretAura(ctx, b);
       drawDollAt(ctx, b.def, b.x, b.y, b.r, b.ang,
         { shadow: !noDollShadow && (b.y + b.r*0.72) >= g.floorY });
     }
@@ -2749,6 +2778,7 @@
      도감
      ========================================================= */
   var dexFilter = 'all';
+  var missingOnly = false;
   var dexTab = 'all';
   function foundOf(id){ return !!(S.found && S.found[id]) || (S.got[id] || 0) > 0; }
   function coinValueOf(d){ return DATA.COIN_VALUE[d.grade] || 3; }
@@ -3151,11 +3181,20 @@
     );
     opts.forEach(function(o){
       var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
-      b.addEventListener('click', function(){ dexFilter = o.id; renderDex(); });
+      b.addEventListener('click', function(){ dexFilter = o.id; if(o.id === 'owned') missingOnly = false; renderDex(); });
       filters.appendChild(b);
     });
 
+    var toggle = el('button', 'dfilter' + (missingOnly ? ' on' : ''), '미보유만 보기');
+    toggle.setAttribute('aria-pressed', String(missingOnly));
+    toggle.addEventListener('click', function(){
+      missingOnly = !missingOnly;
+      if(missingOnly && dexFilter === 'owned') dexFilter = 'all';
+      renderDex();
+    });
+    filters.appendChild(toggle);
     var list = DOLLS.filter(function(d){
+      if(missingOnly && foundOf(d.id)) return false;
       if(dexFilter === 'all') return true;
       if(dexFilter === 'owned') return foundOf(d.id);
       var pm = pushReg && pushReg.get(dexFilter);
@@ -3168,6 +3207,7 @@
 
     var grid = $('dexGrid');
     grid.innerHTML = '';
+    if(missingOnly && !list.length) grid.appendChild(el('p','','모두 수집했어요!'));
     list.forEach(function(d){
       var ownership = S.got[d.id] || 0;
       var found = foundOf(d.id);
@@ -3180,7 +3220,7 @@
         '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
         '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>';
       var art = card.querySelector('.dc-art');
-      art.appendChild(makeThumb(d.id, 96));
+      art.appendChild(makeThumb(d.id, 144));
       card.addEventListener('click', function(){ openDetail(d); });
       grid.appendChild(card);
     });
@@ -4238,6 +4278,10 @@
     bindHoldMove($('btnRight'), 1);
     $('btnGrab').addEventListener('click', function(){ startDrop(); });
     $('btnTicket').addEventListener('click', useTicket);
+    $('machineMissing').addEventListener('click', function(){
+      dexFilter = S.machine; missingOnly = true;
+      setDexTab('all'); showScreen('dex');
+    });
     $('btnSound').addEventListener('click', toggleSound);
     renderSoundBtn();
     if($('btnBgm')) $('btnBgm').addEventListener('click', toggleBgm);
