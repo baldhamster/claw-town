@@ -114,6 +114,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
+    residentTour: null,
     sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
@@ -896,6 +897,7 @@
     setTimeout(function(){ if(!dailyOpen) dailyEl.classList.add('hidden'); }, 240);
   }
   function tryShowDailyBanner(){
+    if(window.ResidentTour?.active()) return;
     if(dailyOpen || dailyBannerSeen() || !bannerList().length) return;
     if(currentScreen !== 'myroom') return;
     if(otherWindowOpen()) return;
@@ -1111,6 +1113,8 @@
      화면 전환
      ========================================================= */
   function showScreen(name){
+    if(currentScreen==='room' && name!=='room' && phase!=='idle' && window.ResidentTour?.free()) return;
+    if(currentScreen==='potato' && name!=='potato' && POT.active && window.ResidentTour?.active()) stopPotato(false);
     if(currentScreen === 'room' && name !== 'room' && phase !== 'idle'){
       /* 뽑기 도중에 나가면 잡고 있던 인형을 내려놓고 정리한다 */
       if(claw.hold) releaseHold('slip');
@@ -1523,7 +1527,7 @@
     $('ticketNum').textContent = S.tickets;
     if($('hudCoin')) $('hudCoin').textContent = S.coins;
     if($('ticketCount')) $('ticketCount').textContent = S.tickets;
-    if($('grabSub')) $('grabSub').textContent = '1 🪙';
+    if($('grabSub')) $('grabSub').textContent = window.ResidentTour?.free() ? '무료' : '1 🪙';
   }
   function updateHud(){
     updateWallet();
@@ -1662,14 +1666,23 @@
     if(claw.tx !== null) claw.tx = clamp(claw.tx, min, max);
   }
 
+  function tourGuarantee(){
+    return window.ResidentTour?.free() && S.residentTour.attempts === 3;
+  }
+
   function startDrop(){
     if(phase !== 'idle'){
       if(phase === 'carry') tapCarryStop();
       return;
     }
     if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
-    if(S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
-    changeCoins(-1, true); S.tries++; S.streak++;
+    var free = window.ResidentTour?.free();
+    if(window.ResidentTour?.active() && !free) return;
+    if(!free && S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
+    if(free){
+      if(!window.ResidentTour.reserve()) return;
+    } else changeCoins(-1, true);
+    S.tries++; S.streak++;
     firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
     pullPending = true;
     SND.motor(true); motorOn = true;
@@ -1678,7 +1691,7 @@
 
     attemptWon = false;
     /* 확정 뽑기 — 집게를 가장 가까운 인형 위로 데려다준다 */
-    if(S.pity >= PITY_MAX){
+    if(tourGuarantee() || S.pity >= PITY_MAX){
       var near = null, nd = 1e9;
       for(var q=0;q<world.pit.length;q++){
         var pb = world.pit[q];
@@ -1699,6 +1712,7 @@
   }
 
   function tapCarryStop(){
+    if(tourGuarantee()) return;
     var now = performance.now ? performance.now() : Date.now();
     if(!carryTapAt || now - carryTapAt > 750) carryTapCount = 0;
     carryTapAt = now;
@@ -1723,10 +1737,10 @@
     var g = world.geo;
     if(d){
       var reach = claw.y + g.prongLen*1.20;
-      if(d.y - d.r*0.70 > reach && S.pity < PITY_MAX) d = null;
+      if(d.y - d.r*0.70 > reach && !tourGuarantee() && S.pity < PITY_MAX) d = null;
     }
     /* 확정 뽑기 — 집게 아래 가장 가까운 인형 */
-    if(!d && S.pity >= PITY_MAX){
+    if(!d && (tourGuarantee() || S.pity >= PITY_MAX)){
       var best = null, bd = 1e9;
       for(var q=0;q<world.pit.length;q++){
         var pb = world.pit[q];
@@ -1734,7 +1748,7 @@
         var dq = Math.abs(pb.x - claw.x);
         if(dq < bd){ bd = dq; best = pb; }
       }
-      if(best && bd < best.r*2.8) d = best;
+      if(best && (tourGuarantee() || bd < best.r*2.8)) d = best;
     }
     if(!d){
       /* 빈 집게 — 스치고 지나간 인형을 살짝 밀어 준다 */
@@ -1757,7 +1771,7 @@
     if(buffId === 'ramen') prob *= 1.15;
     else if(buffId === 'cutlet'){ prob *= 1.30; if(def.grade === 'hard' || def.grade === 'secret') prob *= 1.25; }
     prob = Math.min(1, prob);
-    var guaranteed = S.pity >= PITY_MAX;
+    var guaranteed = tourGuarantee() || S.pity >= PITY_MAX;
     if(guaranteed) prob = 1;
     var willSlip = Math.random() > prob;
 
@@ -1832,6 +1846,7 @@
     if(!win){
       if(attemptWon){ updateHud(); return; }
       recordPullResult(false);
+      window.ResidentTour?.miss();
       S.pity = Math.min(PITY_MAX, S.pity + 1);
       saveProfile(); updateHud();
       SND.play('slip');
@@ -1852,6 +1867,7 @@
     var had = S.got[def.id] || 0;
     var firstDiscovery = !foundOf(def.id);
     S.got[def.id] = had + 1;
+    window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
     var saved = saveProfile();
@@ -2944,6 +2960,10 @@
         '</div>' +
       '</div>'
     );
+    if(window.ResidentTour?.active()){
+      $('winAgain').textContent = '확인';
+      $('winDex').hidden = true;
+    }
     renderDollInto($('winArt').appendChild(document.createElement('canvas')), def.id, 170);
     $('winAgain').addEventListener('click', closeModal);
     $('winDex').addEventListener('click', function(){ closeModal(); showScreen('dex'); });
@@ -4339,6 +4359,7 @@
     hidden.jobActive = false;
     if(completed){
       S.shiftsCompleted++;
+      window.ResidentTour?.worked();
       hidden.jobStreak++;
     } else {
       hidden.jobStreak = 0;

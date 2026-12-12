@@ -652,7 +652,13 @@
     host.hidden = false;
     var g = game();
     var has = (g && g.state && Number(g.state.tickets)) || 0;
-    host.innerHTML = shopProducts().map(function(it){
+    var certificate = D.itemById('citizen_certificate');
+    var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
+    host.innerHTML = '<article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
+      certificate.img + '" alt=""></div><div class="shop-good-body"><b class="shop-good-name">' +
+      esc(certificate.name) + '</b><p class="shop-good-desc">이사 축하 선물 · 계정당 한 번</p></div>' +
+      '<button type="button" class="shop-good-buy" data-mr="certificate"' +
+      (owned ? ' disabled>보유 중' : '>무료 구매') + '</button></article>' + shopProducts().map(function(it){
       var afford = coins() >= it.price;
       return '<article class="shop-good' + (it.featured ? ' featured' : '') + '">' +
           '<div class="shop-good-art" aria-hidden="true">' + productArt(it) + '</div>' +
@@ -827,7 +833,9 @@
     var cards = list.map(function(it){
       var own = !!S.owned[it.id];
       var on = S.layout[it.slot] === it.id;
-      var btn = !own
+      var btn = !own && it.id === 'citizen_certificate'
+        ? '<button class="mr-tc-btn" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
+        : !own
         ? '<button class="mr-tc-btn" type="button" disabled>💌 우편함에서 받기</button>'
         : on
           ? '<button class="mr-tc-btn done" type="button" disabled>지금 적용 중</button>'
@@ -839,7 +847,7 @@
             '<b>' + esc(it.name) + '</b>' +
             '<small>' + esc(it.desc || '') + '</small>' +
             '<span class="mr-sp-state">' +
-              (own ? (on ? '지금 이 방에 있어요' : '보유 중 · 다른 테마 방에도 어울려요') : '아직 받지 않았어요 · 우편함을 확인해 보세요') +
+              (own ? (on ? '지금 이 방에 있어요' : '보유 중 · 다른 테마 방에도 어울려요') : '아직 받지 않았어요') +
             '</span>' +
             '<div class="mr-tc-actions">' + btn + '</div>' +
           '</div>' +
@@ -847,7 +855,7 @@
     }).join('');
     return '<div class="mr-special">' +
         '<div class="mr-special-head"><b>💌 특별 가구</b>' +
-          '<small>우편함으로만 받는 선물 · 어떤 테마와도 섞어 놓을 수 있어요</small></div>' +
+          '<small>이사 축하 선물 · 어떤 테마와도 섞어 놓을 수 있어요</small></div>' +
         '<div class="mr-special-list">' + cards + '</div>' +
       '</div>';
   }
@@ -925,6 +933,7 @@
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 우물 보상</button>'
+          : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
           : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
@@ -1445,6 +1454,17 @@
       if(act === 'welcome-close'){
         S.welcome = true; save();
         var w = $('mrWelcome'); if(w){ w.hidden = true; w.innerHTML = ''; }
+        return;
+      }
+      if(act === 'certificate'){
+        if(!window.ClawCloud.account){ window.ClawCloud.open('login'); return; }
+        var cert = D.itemById('citizen_certificate');
+        if(S.owned[cert.id] || S.layout[cert.slot] === cert.id) return;
+        if(!Store.set(KEY, Object.assign({}, S, {owned:Object.assign({}, S.owned, {[cert.id]:true})}))){
+          toast('저장 공간을 확인하고 다시 시도해 주세요'); return;
+        }
+        absorbOwned([cert.id]);
+        toast(cert.name + '을 받았어요');
         return;
       }
       if(act === 'shop-cat'){

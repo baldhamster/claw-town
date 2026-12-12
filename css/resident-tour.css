@@ -1,0 +1,122 @@
+#residentTour {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+  color: #623c37;
+  font-family: inherit;
+}
+#residentTour [hidden],
+#residentTour[hidden] {
+  display: none !important;
+}
+#residentTour button {
+  pointer-events: auto;
+  font: inherit;
+  cursor: pointer;
+}
+.rt-skip,
+.rt-hint {
+  position: fixed;
+  border: 1px solid #fff9;
+  border-radius: 24px;
+  color: white;
+  background: #543444ed;
+  padding: 10px 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px #4f22293d;
+}
+#residentTour .rt-skip {
+  top: calc(10px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  font-size: 13px;
+  z-index: 3;
+  min-height: 42px;
+}
+#residentTour .rt-skip.low {
+  top: auto;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.rt-ring {
+  position: fixed;
+  box-sizing: border-box;
+  border: 3px solid #fff5b1;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 4px #ff92ab,
+    0 0 22px 5px #fff0a8,
+    0 0 0 150vmax #281c32a3;
+}
+.rt-hint {
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  width: max-content;
+  max-width: 92vw;
+  text-align: center;
+}
+#residentTour .rt-talk {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(94vw, 520px);
+  min-height: 144px;
+  background: linear-gradient(120deg, #fffdf7, #fff2ea);
+  border: 3px solid white;
+  outline: 2px solid #f3a39c;
+  box-shadow:
+    0 8px 28px #5223323d,
+    0 0 0 150vmax #30182e66;
+  border-radius: 26px;
+  text-align: left;
+  padding: 30px 21px 34px;
+  color: #583433;
+  line-height: 1.6;
+  font-size: 17px;
+  font-weight: 750;
+  word-break: keep-all;
+}
+.rt-art {
+  position: absolute;
+  bottom: calc(100% - min(4vw, 2dvh, 17px));
+  left: 2%;
+  width: min(59vw, 29dvh, 244px);
+  aspect-ratio: 1;
+  background: url(../assets/rina/guide.webp) no-repeat;
+  background-size: 300% 300%;
+  filter: drop-shadow(0 5px 6px #5a2c3938);
+}
+.rt-talk strong {
+  position: absolute;
+  left: 17px;
+  top: -20px;
+  font-size: 17px;
+  padding: 3px 25px;
+  background: #cb5269;
+  color: white;
+  border: 3px solid #fff;
+  border-radius: 22px;
+  box-shadow: 0 3px 6px #82345125;
+}
+.rt-talk small {
+  position: absolute;
+  right: 20px;
+  bottom: 10px;
+  color: #b54559;
+}
+@media (max-height: 480px) {
+  #residentTour .rt-talk {
+    min-height: 110px;
+    padding-block: 22px 28px;
+    font-size: 15px;
+  }
+  .rt-art {
+    width: min(36dvh, 145px);
+  }
+}
+.rt-ring.rt-controls {
+  box-shadow:
+    0 0 0 3px #ff92ab,
+    0 0 15px #fff0a8;
+}

@@ -442,7 +442,7 @@
     it.price = null;              /* 코인 가격 없음 */
     it.mailOnly = true;           /* 우편함 한정 — 구매·교환권 대상 아님 */
     it.limited = true;            /* 슬롯 목록 '한정' 필터에 나온다 */
-    it.acquire = '💌 우편함 한정';  /* 획득처 표시 */
+    it.acquire = it.id === 'citizen_certificate' ? '상점 · 무료' : '💌 우편함 한정';  /* 획득처 표시 */
     registerItem(it);
   });
 

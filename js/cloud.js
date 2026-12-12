@@ -576,6 +576,8 @@
   function signup(nick, pw, rc){
     markUnsynced();          /* 가입 응답 전까지는 자동 저장 금지 */
     var st = snapshot();
+    st.game.residentTour = window.ResidentTour.create();
+    st.myroom.welcome = true;
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 20;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
     return rpc('signup_player', {
@@ -593,6 +595,7 @@
       saveAcc();
       markSynced();          /* 이 기기 상태를 그대로 올려 만든 계정이다 */
       setLocalOwner(me.id);  /* 이 기기 세이브는 이제 이 계정 것이다 */
+      window.ResidentTour.start(st.game.residentTour);
       emit();
       return { ok:true, player: r.player };
     });
@@ -624,6 +627,28 @@
       var state = (r.player && r.player.state) || {};
       /* 마을 안내서를 이미 본 계정인가 — 서버 state 의 top-level 표식으로 복원한다.
          계정 id 별 로컬 키(townGuide:<id>)에 적어 두므로 기기·세션과 무관하게 유지된다. */
+      if (state.game?.residentTour && !state.game.residentTour.done && state.onboarding_completed !== true) {
+        var deviceProfile = !foreign && ownerBefore === me.id && Store.get('profile', {});
+        var savedTour = deviceProfile?.residentTour;
+        // Keep the newest checkpoint only within this account and signup.
+        if (savedTour && savedTour.run === state.game.residentTour.run &&
+            savedTour.revision > state.game.residentTour.revision) {
+          state.game.residentTour = savedTour;
+          var first = savedTour.first;
+          if (first && deviceProfile.got?.[first] && !state.game.got?.[first]) {
+            state.game.got = Object.assign({},state.game.got,{[first]:deviceProfile.got[first]});
+            state.game.found = Object.assign({},state.game.found,{[first]:true});
+          }
+          var deviceRoom = Store.get('myroom', null);
+          if (deviceRoom) {
+            state.myroom = mergeCloudRoom(deviceRoom, state.myroom);
+            if (first && deviceRoom.partner === first) state.myroom.partner = first;
+            if (deviceRoom.layout?.wall_left === 'citizen_certificate') {
+              state.myroom.layout = Object.assign({},state.myroom.layout,{wall_left:'citizen_certificate'});
+            }
+          }
+        }
+      }
       if (state.onboarding_completed === true) Store.set('townGuide:' + me.id, true);
       var localGame = foreign ? {} : (Store.get('profile', null) || {});
       var cloudDolls = countDolls(state.game);
@@ -633,7 +658,7 @@
          이 기기 기록을 계정에 올린다. 계정에 꾸며 둔 방이 있으면 그 방을 먼저 복원한다.
          (도감이 0이어도 방을 꾸민 계정이면 이 기기의 빈 방으로 덮어쓰지 않는다)
          올리기 전에 지갑을 계정 값과 견줘 더 큰 쪽으로 맞춘다 — 기기의 20코인이 계정의 500코인을 덮지 않게 */
-      if (cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
+      if (!state.game?.residentTour && cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
         if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
         emit();
@@ -641,7 +666,7 @@
       }
       /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다.
          이 기기의 게임 기록(와 함께 지갑도 더 큰 쪽)이 올라간다 */
-      if (cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
+      if (!state.game?.residentTour && cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
         origSet('myroom', mergeCloudRoom(Store.get('myroom', null), state.myroom));
         liftLocalWallet(wallet);
         reseedModules();

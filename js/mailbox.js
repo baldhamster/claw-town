@@ -516,7 +516,10 @@
 
   function applyList(r){
     if (!r || r.ok === false) return false;
-    if (Array.isArray(r.mail)) M.mail = r.mail;
+    if (Array.isArray(r.mail)) M.mail = r.mail.map(function(mail){
+      if (mail.claimed || !mail.reward_furniture?.includes('citizen_certificate')) return mail;
+      return Object.assign({}, mail, {reward_furniture: withoutCertificate(mail.reward_furniture)});
+    });
     if (typeof r.unread === 'number') M.unread = r.unread;
     if (typeof r.pending === 'number') M.pending = r.pending;
     if (typeof r.badge === 'number') M.badge = r.badge;
@@ -591,6 +594,10 @@
   }
 
   /* ---------- 보상 수령 ---------- */
+  function withoutCertificate(ids){
+    return (ids || []).filter(function(id){ return id !== 'citizen_certificate'; });
+  }
+
   function grantLocal(r){
     var g = window.ClawTown && window.ClawTown.game;
     if (!g || !g.state) return;
@@ -656,6 +663,7 @@
         render();
         return;
       }
+      if(r.rewards?.furniture) r.rewards.furniture = withoutCertificate(r.rewards.furniture);
       grantLocal(r);
       if (got.length === 1) toast(claimToast(r.rewards || {}));
       else {
