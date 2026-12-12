@@ -652,6 +652,10 @@
         slide.appendChild(im);
       }
       var body = el('span', 'tw-ev-body');
+      if(b.kicker){
+        slide.classList.add('collection-promo');
+        body.appendChild(el('span','promo-kicker',b.kicker));
+      }
       body.appendChild(el('b', '', b.title));
       if(b.desc) body.appendChild(el('small', '', b.desc));
       slide.appendChild(body);
@@ -1162,12 +1166,12 @@
   }
 
   /* =========================================================
-     뽑기방 로비 — 상시 3대 · 테마 5대(크레인 4 + 푸쉬 1) · 시즌 1대
+     뽑기방 로비 — 상시 3대 · 테마 6대(크레인 5 + 푸쉬 1) · 시즌 1대
      ========================================================= */
   /* 테마 뽑기 — 1시간마다 LIVE 2대가 바뀐다.
      기준은 기기 시각·시간대가 아니라 UTC epoch 시간(ms/3600000)이다.
      그래서 어느 폰·어느 나라에서 접속해도 같은 시각에 같은 2대가 열린다.
-     로비에는 이 2대만 보이고, 도감에는 159종 전체가 그대로 남는다. */
+     로비에는 이 2대만 보이고, 도감에는 172종 전체가 그대로 남는다. */
   function themeHourSlot(){ return Math.floor(Date.now() / 3600000); }
   /* 클로타운 시장 계정은 테마 기계를 전부 볼 수 있다 (운영·검수용).
      일반 유저·비로그인은 아래처럼 세계 공통 1시간 2대만 보인다. */
