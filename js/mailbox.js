@@ -1030,6 +1030,8 @@
       if (ev.key === 'Escape' && M.open) close();
     });
     lastAccId = account() ? account().id : null;
+    /* 비로그인 — 이 기기의 일일 생산 우편을 먼저 확인해 배지까지 맞춰 둔다 */
+    if (!lastAccId) load(false);
     if (window.ClawCloud && window.ClawCloud.onChange) {
       window.ClawCloud.onChange(function(){
         var cur = account() ? account().id : null;
