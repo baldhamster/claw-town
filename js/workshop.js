@@ -144,15 +144,19 @@
     );
     const taken = bag().gift >= K.period(Date.now());
     host.innerHTML =
-      '<article class="shop-good featured"><div class="shop-good-body"><b>' +
-      img('button') +
-      '무료 별빛 단추 ×' +
+      '<article class="shop-good featured"><span class="shop-good-art">' +
+      img('button', 42) +
+      '</span><div class="shop-good-body"><b class="shop-good-name">무료 별빛 단추 ×' +
       C.gift.amount +
-      '</b><p class="shop-good-desc">매일 ' +
+      '</b><span class="shop-good-desc">매일 ' +
       hours +
-      ' 갱신 (한국 시간)</p></div>' +
-      '<button class="shop-good-buy" data-ws="gift" ' +
-      (taken ? 'disabled>수령 완료' : '>무료 받기') +
+      ' 갱신 (한국 시간)</span></div>' +
+      '<button class="shop-good-buy' +
+      (taken ? ' poor' : '') +
+      '" data-ws="gift"' +
+      (taken ? ' disabled' : '') +
+      '>' +
+      (taken ? '수령 완료' : '무료 받기') +
       '</button></article>';
   }
   function seasonCard(s) {
