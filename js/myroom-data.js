@@ -12,7 +12,7 @@
      left/width = 무대 가로 %, bottom = 무대 세로 % */
   var STAGE_AR = 1.2;
 
-  /* ---------- 고정 12슬롯 ----------
+  /* ---------- 고정 12슬롯 + 13번째 방 효과 ----------
      layer: 그리기 순서 (1 배경 · 2 바닥 · 3 벽면 장식 · 4 후면 가구 · 5 러그 · 6 전면 가구·소품 · 7 진열 인형 · 8 야간 조명) */
   var ROOM_SLOTS = [
     { id:'wall_left',      no:'01', name:'좌측 벽 장식', cat:'wall',      group:'wall',   layer:3 },
@@ -26,7 +26,10 @@
     { id:'background',     no:'09', name:'배경',         cat:'wallpaper', group:'wall',   layer:1 },
     { id:'floor',          no:'10', name:'바닥',         cat:'flooring',  group:'wall',   layer:2 },
     { id:'rug',            no:'11', name:'러그',         cat:'rug',       group:'prop',   layer:5 },
-    { id:'special_display',no:'12', name:'특별 진열대',  cat:'special',   group:'storage',layer:6, plush:1 }
+    { id:'special_display',no:'12', name:'특별 진열대',  cat:'special',   group:'storage',layer:6, plush:1 },
+    /* 13번째 슬롯 — 가구가 아니라 '방 효과'. 무대에 그림을 그리지 않고
+       .mr-fx 레이어에서 이펙트만 재생한다(kind:'fx'). 기본 자취방 12슬롯과 겹치지 않는다. */
+    { id:'room_fx',        no:'13', name:'방 효과',      cat:'effect',    group:'special',layer:9, kind:'fx' }
   ];
 
   /* ---------- 슬롯 고정 자리 (표준 배치) ----------
@@ -77,7 +80,8 @@
     { id:'table',   name:'테이블' },
     { id:'storage', name:'수납·진열' },
     { id:'prop',    name:'소품' },
-    { id:'wall',    name:'벽·바닥' }
+    { id:'wall',    name:'벽·바닥' },
+    { id:'special', name:'방 효과' }
   ];
 
   /* ---------- 테마 ---------- */
@@ -444,6 +448,21 @@
     it.limited = true;            /* 슬롯 목록 '한정' 필터에 나온다 */
     it.acquire = it.id === 'citizen_certificate' ? '상점 · 무료' : '💌 우편함 한정';  /* 획득처 표시 */
     registerItem(it);
+  });
+
+  /* =========================================================
+     ❄ 13번째 슬롯 · 방 효과 — 크리스마스 SECRET 「사르르 눈송이」
+     · 공방 christmas 세트의 rank 4 도안으로만 얻는다(craftOnly)
+     · 테마 12종 컬렉션 완성도·칭호 계산에서는 빠진다 — 테마는 그대로 12종
+       (themeItems · cloud 쪽 집계에서 kind:'fx' 를 제외)
+     · 무대에 고정 그림 없이 마이룸 위로 눈송이가 내린다(effect:'snow')
+     ========================================================= */
+  registerItem({
+    id:'xmas_snow_fx', slot:'room_fx', theme:'christmas_village', kind:'fx',
+    name:'사르르 눈송이', img:'assets/myroom/xmas_snow_fx.png', w:512, h:512,
+    price:null, limited:true, craftOnly:true, secret:true, effect:'snow',
+    acquire:'❄ 공방 SECRET',
+    desc:'포근한 겨울, 마이룸에 눈송이가 사르르 내리는 특별한 방 효과.'
   });
 
   window.MyRoomData = {

@@ -784,8 +784,9 @@
     for (k in owned) {
       var it = byId[k];
       /* 기본 자취방·우편함 한정 특별 가구(mailOnly)는 구매 수량으로 세지 않는다
-         — 우편 선물로 칭호 진행도가 움직이지 않게 */
-      if (owned[k] && it && it.theme !== 'starter_room' && !it.mailOnly) furniture++;
+         — 우편 선물로 칭호 진행도가 움직이지 않게.
+         13번째 방 효과(kind:'fx')도 세지 않는다 — 인테리어 테마 12종 기준 유지 */
+      if (owned[k] && it && it.theme !== 'starter_room' && !it.mailOnly && it.kind !== 'fx') furniture++;
     }
     /* 실제 진열된 인형 — 대형 진열장 + 특별 진열대 */
     var placed = 0;
@@ -794,6 +795,7 @@
     });
     items.forEach(function(it){
       if (!it.theme || !themeIds[it.theme]) return;
+      if (it.kind === 'fx') return;          /* 방 효과는 테마 12종 완성도에서 제외 */
       themes[it.theme].total++;
       if (owned[it.id]) themes[it.theme].own++;
     });

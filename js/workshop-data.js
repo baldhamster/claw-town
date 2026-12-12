@@ -84,7 +84,8 @@
           'background',
           'tree',
         ].map((key, i) => ({ id: 'xmas_' + key, rank: i < 5 ? 1 : i < 9 ? 2 : 3, existing: true })),
-        { id: 'winter_star_lamp', name: '성탄의 별빛 등', base: 'acorn_lamp', rank: 4 },
+        // 13번째 SECRET — 무대에 놓는 가구가 아니라 마이룸 '방 효과'(room_fx) 슬롯 아이템
+        { id: 'xmas_snow_fx', rank: 4, existing: true },
       ],
     },
     seasons: [

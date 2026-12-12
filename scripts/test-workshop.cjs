@@ -60,7 +60,7 @@ reject(cmd('trade', { id: 4, count: 13 }));
 apply(cmd('trade', { id: 4, count: 3 }));
 apply(cmd('draw'));
 reject(cmd('draw'));
-const secret = 'winter_star_lamp';
+const secret = 'xmas_snow_fx';
 assert.equal(w().plans[secret], 1);
 apply(cmd('break', { id: secret }));
 assert.equal(w().stock.piece, 100);

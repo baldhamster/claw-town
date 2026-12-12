@@ -334,6 +334,37 @@
     }
   }
 
+  /* =========================================================
+     ❄ 방 효과 — 사르르 눈송이 (room_fx · xmas_snow_fx)
+     · 밤 불티·낮 햇살과 같은 .mr-fx 레이어에 겹쳐 그려 서로 자연스럽게 어우러진다
+     · 바탕(.mr-flake)이 위→아래로 사르르 내려가고, 안쪽 조각(i)이 좌우로 살랑인다
+       → 움직임은 transform 뿐이라 60fps. 필터(번짐)는 큰 조각에만 준다
+     · 크기·속도·폭은 JS가 변수로 넣어 방 크기가 달라져도 비율이 유지된다
+     ========================================================= */
+  var SNOW_COUNT = 26;     /* 22~28개 — 방을 가리지 않을 만큼만 */
+
+  function fxSnow(fx, g){
+    var layer = el('div', 'mr-snow');
+    layer.setAttribute('aria-hidden', 'true');
+    for(var i = 0; i < SNOW_COUNT; i++){
+      var star = i % 3 === 0;          /* 3개 중 1개는 여섯 갈래 결정 — 큰 조각은 모두 결정 */
+      var big = i % 6 === 0;
+      var f = el('div', 'mr-flake' +
+        (star ? ' star' : '') + (big ? ' big' : '') +
+        (!star && i % 3 === 1 ? ' blue' : !star && i % 3 === 2 ? ' pink' : ''));
+      f.style.setProperty('--px', fxNum(rnd(0.015, 0.985), 3));
+      f.style.setProperty('--sz', fxNum(star ? (big ? rnd(24, 32) : rnd(14, 22)) : rnd(8, 15), 1) + 'px');
+      f.style.setProperty('--o', fxNum(star ? rnd(.82, 1) : rnd(.5, .8), 2));
+      f.style.setProperty('--d', fxNum(rnd(9, 18), 1) + 's');
+      f.style.setProperty('--delay', fxNum(-rnd(0, 18), 1) + 's');
+      f.style.setProperty('--sway', fxNum(rnd(0.012, 0.055), 3));
+      f.style.setProperty('--sd', fxNum(rnd(2.4, 5.6), 1) + 's');
+      f.appendChild(el('i'));
+      layer.appendChild(f);
+    }
+    fx.appendChild(layer);
+  }
+
   /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
      다시 불릴 때까지 기다렸다가(화면에 나타나면) 제대로 그린다. */
   function fxFill(fx, night, force){
@@ -345,14 +376,18 @@
     }
     if(night) fxEmbers(fx, g);
     else fxSunlight(fx, g);
+    if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
   }
 
-  function buildFx(host, night){
+  function buildFx(host, night, fxItem){
     if(!host) return;
-    var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day'));
+    /* 13번째 슬롯 '방 효과' — room_fx 에 눈송이가 장착돼 있으면 같은 레이어에 함께 내린다 */
+    var snow = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'snow');
+    var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day') + (snow ? ' mr-fx-snow' : ''));
     fx.setAttribute('aria-hidden', 'true');
+    if(snow) fx.setAttribute('data-snow', '1');
 
     host.appendChild(fx);
     if(fxFill(fx, night)) return fx;
@@ -495,6 +530,8 @@
       if(sl.layer < 3) return;
       var it = D.itemById(layout[sl.id]);
       if(!it) return;
+      /* 13번째 '방 효과' 는 무대에 그림을 두지 않는다 — 아래 buildFx 에서 눈을 내린다 */
+      if(it.kind === 'fx') return;
       if(!layers[sl.layer]){
         layers[sl.layer] = el('div', 'mr-layer');
         layers[sl.layer].style.zIndex = sl.layer;
@@ -633,9 +670,9 @@
       }
     }
 
-    /* 10 — 분위기 이펙트 (낮 햇살·빛 먼지 / 밤 불티)
+    /* 10 — 분위기 이펙트 (낮 햇살·빛 먼지 / 밤 불티) + 13번째 방 효과(눈송이)
        · 인형 배치 편집·상점 미리보기처럼 조작하는 화면은 opt.fx:false 로 끈다 */
-    if(!plushMode && opt.fx !== false) buildFx(host, night);
+    if(!plushMode && opt.fx !== false) buildFx(host, night, D.itemById(layout.room_fx));
   }
 
   /* ---------- 화면 헤더 ---------- */
@@ -882,8 +919,10 @@
     if(!list.length) host.innerHTML = '<p class="mr-empty">이 종류의 자리가 아직 없어요</p>';
   }
 
+  /* 테마 컬렉션 목록 — 13번째 방 효과(kind:'fx')는 세지 않는다.
+     테마 완성도·칭호는 기존 12종 그대로이고, 눈송이는 공방 SECRET 보상이다. */
   function themeItems(themeId){
-    return D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
+    return D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId && it.kind !== 'fx'; });
   }
   function missingCoins(themeId){
     return themeItems(themeId).reduce(function(sum, it){
@@ -1426,7 +1465,7 @@
   }
 
   function applyTheme(themeId){
-    var items = D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId; });
+    var items = themeItems(themeId);
     var ownItems = items.filter(function(it){ return S.owned[it.id]; });
     if(!ownItems.length){ toast('이 테마의 가구를 아직 가지고 있지 않아요'); return; }
     var wasStarter = starterComplete(S.layout);

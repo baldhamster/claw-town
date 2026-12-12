@@ -28,6 +28,25 @@
     return img.decode().then(function(){ return img; });
   }
 
+  /* 13번째 방 효과(room_fx=사르르 눈송이)가 장착돼 있으면 저장 카드에도 눈을 흩뿌린다.
+     화면의 CSS 애니메이션은 캔버스로 따라오지 않으므로, 같은 결의 눈을 한 장에 담는다. */
+  function roomSnow(){
+    var it = MyRoomData.itemById(MyRoom.state.layout && MyRoom.state.layout.room_fx);
+    return !!(it && it.kind === 'fx' && it.effect === 'snow');
+  }
+  function drawSnow(ctx, w, h){
+    var seed = 20261213;                     /* 매번 같은 자리 — 카드를 다시 만들어도 결과가 같다 */
+    function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    for(var i = 0; i < 80; i++){
+      var x = rnd() * w, y = rnd() * h;
+      var r = w * (0.0035 + rnd() * 0.009);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.30 + rnd() * 0.55).toFixed(2) + ')';
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   async function drawStage(ctx, stage){
     var layers = Array.from(stage.children).sort(function(a,b){
       return Number(getComputedStyle(a).zIndex) - Number(getComputedStyle(b).zIndex);
@@ -114,6 +133,7 @@
         });
       }
     });
+    if(roomSnow()) drawSnow(ctx, frame.width, frame.height);
     ctx.restore();
   }
 
@@ -121,7 +141,8 @@
     var themes = new Set();
     Object.values(MyRoom.state.layout).forEach(function(id){
       var item = MyRoomData.itemById(id);
-      if(item) themes.add(item.theme);
+      /* 방 효과(kind:'fx')는 인테리어 테마가 아니다 — 테마 이름에 섞이지 않게 */
+      if(item && item.kind !== 'fx') themes.add(item.theme);
     });
     var theme = themes.size===1 && MyRoomData.themeById(Array.from(themes)[0]);
     return theme ? theme.name : '믹스 인테리어';

@@ -338,6 +338,51 @@ html[data-theme="light"] .myroom-nav{
 }
 @keyframes mrEmberGlow{ from{ opacity:.32; transform:scale(.7); } to{ opacity:1; transform:scale(1.12); } }
 
+/* ---------- ❄ 방 효과 : 사르르 눈송이 (room_fx 슬롯 · kind:'fx') ----------
+   · .mr-fx 안에서만 그린다 → 인형·가구·HUD 조작을 가리지 않는다
+   · 바탕(.mr-flake)이 위에서 아래로 내려가고, 안쪽 조각(i)이 좌우로 살랑이며 회전한다
+   · 움직임은 transform·opacity 뿐이라 60fps. 번짐 필터는 큰 조각에만 준다 */
+.mr-snow{ position:absolute; inset:0; z-index:1; }
+.mr-flake{
+  position:absolute; top:0; left:calc(var(--px, .5) * var(--fx-w, 360px));
+  width:0; height:0;
+  animation:mrSnowFall var(--d, 14s) linear var(--delay, 0s) infinite;
+  will-change:transform, opacity;
+}
+.mr-flake i{
+  display:block; position:absolute;
+  width:var(--sz, 8px); height:var(--sz, 8px);
+  margin-top:calc(var(--sz, 8px) / -2);
+  border-radius:50%;
+  background:radial-gradient(circle,
+      #ffffff 0%, #ffffff 30%, rgba(216,236,255,.92) 56%, rgba(146,184,230,.62) 76%, rgba(146,186,232,0) 92%);
+  animation:mrSnowSway var(--sd, 4s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+.mr-flake.blue i{
+  background:radial-gradient(circle,
+      rgba(246,252,255,1) 0%, rgba(206,232,255,.92) 46%, rgba(132,180,232,.6) 78%, rgba(130,178,230,0) 93%);
+}
+.mr-flake.pink i{
+  background:radial-gradient(circle,
+      rgba(255,251,254,1) 0%, rgba(252,222,238,.92) 46%, rgba(236,164,200,.58) 78%, rgba(234,158,196,0) 93%);
+}
+.mr-flake.big i{ filter:drop-shadow(0 0 4px rgba(214,238,255,.8)); }
+/* 여섯 갈래 눈결정 — 큰 조각 일부만 (꼭짓점이 뭉개지지 않게 SVG 한 장) */
+.mr-flake.star i{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 2.6v18.8M4.4 7.3l15.2 9.4M19.6 7.3L4.4 16.7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 0 3px rgba(208,236,255,.9));
+}
+@keyframes mrSnowFall{
+  0%  { opacity:0; transform:translate3d(0, calc(var(--fx-h, 320px) * -.10), 0); }
+  8%  { opacity:var(--o, .8); }
+  86% { opacity:var(--o, .8); }
+  100%{ opacity:0; transform:translate3d(0, calc(var(--fx-h, 320px) * 1.02), 0); }
+}
+@keyframes mrSnowSway{
+  from{ transform:translate3d(calc(var(--sway, .03) * var(--fx-w, 360px) * -1), 0, 0) rotate(-20deg); }
+  to  { transform:translate3d(calc(var(--sway, .03) * var(--fx-w, 360px)), 0, 0) rotate(24deg); }
+}
+
 /* 움직임 최소화 설정 — 자리만 은은하게 남기고 애니메이션은 끈다 */
 @media (prefers-reduced-motion: reduce){
   .mr-sunwash, .mr-rays, .mr-sunpool, .mr-mote, .mr-ember, .mr-ember i{ animation:none !important; }
@@ -347,6 +392,8 @@ html[data-theme="light"] .myroom-nav{
   .mr-mote{ opacity:var(--o, .34); }
   .mr-ember{ opacity:.8; }
   .mr-ember i{ opacity:.8; }
+  /* 눈발은 흐르는 움직임이 핵심이라 정지 상태로는 어색하다 — 이 설정에서는 그리지 않는다 */
+  .mr-snow{ display:none; }
 }
 
 /* 유리 앞면(스노우볼) — 인형 위에 얇게 덮여 구슬 속에 들어간 것처럼 */
