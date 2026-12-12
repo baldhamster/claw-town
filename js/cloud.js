@@ -372,6 +372,9 @@
   /* 게임·마이룸이 저장할 때마다 조용히 서버로 밀어 올린다 */
   var origSet = Store.set.bind(Store);
   Store.set = function(key, value){
+    // A stale tab must not overwrite a later workshop debit during autosave.
+    if (key === 'profile' && (Store.get(key,null)?.workshop?.revision || 0) >
+        (value?.workshop?.revision || 0)) return false;
     var ok = origSet(key, value);
     if (key === 'profile' || key === 'myroom') saveSoon();
     return ok;
@@ -658,7 +661,7 @@
          이 기기 기록을 계정에 올린다. 계정에 꾸며 둔 방이 있으면 그 방을 먼저 복원한다.
          (도감이 0이어도 방을 꾸민 계정이면 이 기기의 빈 방으로 덮어쓰지 않는다)
          올리기 전에 지갑을 계정 값과 견줘 더 큰 쪽으로 맞춘다 — 기기의 20코인이 계정의 500코인을 덮지 않게 */
-      if (!state.game?.residentTour && cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
+      if (!state.game?.workshop && !state.game?.residentTour && cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
         if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
         emit();
@@ -666,7 +669,7 @@
       }
       /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다.
          이 기기의 게임 기록(와 함께 지갑도 더 큰 쪽)이 올라간다 */
-      if (!state.game?.residentTour && cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
+      if (!state.game?.workshop && !state.game?.residentTour && cloudDolls === 0 && roomHasContent(state.myroom) && localDolls > 0) {
         origSet('myroom', mergeCloudRoom(Store.get('myroom', null), state.myroom));
         liftLocalWallet(wallet);
         reseedModules();

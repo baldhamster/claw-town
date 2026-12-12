@@ -58,7 +58,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
   #screen-map .map-banner { width:min(82%,320px); }
   #screen-map .map-pin[data-go="myroom"]{ --y:30% !important; }
-  #screen-map .map-pin[data-sheet="workshopSheet"]{ --y:77% !important; }
+  #screen-map .map-pin[data-go="workshop"]{ --y:77% !important; }
   #screen-map #btnHallOfFame{ --y:76% !important; }
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }

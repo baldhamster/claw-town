@@ -67,9 +67,10 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=Events1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=Events1">
+<link rel="stylesheet" href="css/game-shell.css?v=Craft1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Rina1">
+<link rel="stylesheet" href="css/workshop.css?v=1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -218,7 +219,7 @@
           <button type="button" class="push-handle" id="pushHandle" aria-label="퍽을 뒤로 당겨 발사" aria-describedby="pushInstructions"></button>
         </div>
       </div>
-      <div class="push-info"><b id="pushDoll"></b><span>1코인 / 1회</span></div>
+      <div class="push-info"><b id="pushDoll"></b><span><b id="pushPrice"></b> / 1회</span></div>
       <div class="push-info"><small id="pushRefill"></small>
 <button type="button" id="pushTicket" class="mini">초기화 티켓</button></div>
       <progress id="pushPower" max="1" value="0" aria-label="발사 힘"></progress>
@@ -577,6 +578,10 @@
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 </section>
+<section id="screen-workshop" class="screen" aria-label="파코의 공방">
+  <div class="room-head"><button class="back" data-go="map">← 마을</button><h2 class="screen-title">파코의 공방</h2></div>
+  <div id="bench"></div>
+</section>
 <section id="screen-map" class="screen" aria-label="마을 지도">
 <div class="map-top" id="mapTop">
   <button class="map-banner-chip" id="mapBannerChip" type="button" aria-controls="mapBanner" aria-expanded="true" hidden>
@@ -597,7 +602,7 @@
 <button class="map-pin" type="button" style="--x:78%;--y:34%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
 <button class="map-pin" type="button" style="--x:23%;--y:58%" data-go="lobby"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#claw"/></svg>뽑기방</span></button>
 <button class="map-pin" type="button" style="--x:77%;--y:52%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
-<button class="map-pin" type="button" style="--x:20%;--y:80%" data-sheet="workshopSheet"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
+<button class="map-pin" type="button" style="--x:20%;--y:80%" data-go="workshop"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
 <button class="map-pin" type="button" style="--x:78%;--y:79%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
 </div>
 <div class="map-bottom">
@@ -672,8 +677,7 @@
 <button type="button" id="mrSaveCard"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#photo"/></svg><span>카드 저장</span></button>
 <button type="button" data-go="myroom-plush" id="mrPartnerEntry"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>나의 단짝</span></button>
 <button type="button" id="themeBtn"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sun"/></svg><span><small id="themeName">낮</small> · 전환</span></button></div><p id="mrMainDolls"></p><div id="mrWelcome" class="mr-welcome" hidden></div></dialog>
-<dialog id="workshopSheet" class="game-sheet" aria-labelledby="workshopSheetTitle"><header><h2 id="workshopSheetTitle">파코의 인형 공방</h2>
-<button type="button" data-dismiss aria-label="닫기">×</button></header><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg><p>파코가 공방을 준비하고 있어요. 곧 만나요!</p></dialog>
+
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -751,21 +755,24 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=Events1"></script>
+<script src="js/workshop-data.js?v=1"></script>
+<script src="js/workshop-core.js?v=1"></script>
+<script src="js/game.js?v=Craft1"></script>
 <script src="js/myroom-data.js?v=Rina1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
-<script src="js/myroom.js?v=20261212RinaFx1"></script>
+<script src="js/myroom.js?v=Craft1"></script>
 <script src="js/sandwich.js?v=Rina1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=Rina1"></script>
+<script src="js/cloud.js?v=Craft1"></script>
 <script src="js/myroom-share.js?v=20261212Dock1"></script>
 <script src="js/mailbox.js?v=Rina1"></script>
 <script src="js/wish-fountain.js?v=Events1"></script>
 <script src="js/push-screen.js?v=20261212Dock1"></script>
 <script src="js/town-guide.js?v=Events1"></script>
-<script src="js/resident-tour.js?v=Events1"></script>
+<script src="js/resident-tour.js?v=Craft1"></script>
 <script src="js/game-shell.js?v=Events1"></script>
+<script src="js/workshop.js?v=1"></script>
 <script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

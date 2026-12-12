@@ -206,7 +206,7 @@
     storage.set('townGuide:' + account().id, true);
     window.ClawCloud.saveSoon();
     clear();
-    $('#grabSub').textContent = '1 🪙';
+    $('#grabSub').textContent = game.pullPrice() + ' 🪙';
   }
   $('.rt-skip').onclick = () => {
     if (

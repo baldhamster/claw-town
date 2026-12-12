@@ -1,0 +1,124 @@
+#app > #screen-workshop.active {
+  max-width: 760px;
+}
+#bench {
+  color: #674554;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#bench button,
+#bench input {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #edd0c1;
+  border-radius: 13px;
+  background: #fff7ed;
+  padding: 8px;
+  min-height: 42px;
+  font-weight: 700;
+}
+#bench button {
+  cursor: pointer;
+}
+#bench input {
+  width: 60px;
+  text-align: center;
+  background: white;
+}
+#bench button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+#bench button:active {
+  transform: translateY(1px);
+}
+#bench article,
+#bench details,
+.ws-stock,
+.ws-season,
+.ws-bar {
+  border: 1px solid #eedacf;
+  background: #fffdfa;
+  border-radius: 18px;
+  margin-block: 10px;
+  padding: 14px;
+  box-shadow: 0 3px 0 #6a371010;
+}
+#bench summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+#bench nav,
+.ws-stock,
+#bench article,
+#bench footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ws-stock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  font-size: 13px;
+}
+.ws-stock span {
+  display: flex;
+  justify-content: space-between;
+  background: #faf0e5;
+  border-radius: 10px;
+  padding: 5px;
+}
+.ws-stock b {
+  color: #994063;
+}
+#bench nav {
+  gap: 4px;
+}
+#bench nav button {
+  flex: 1;
+  padding: 5px 2px;
+  word-break: keep-all;
+  font-size: 13px;
+}
+#bench nav [aria-pressed],
+#bench button[data-ws='draw'],
+#bench button[data-ws='recycle'] {
+  background: #ac4765;
+  color: white;
+  border-color: #ac4765;
+}
+#bench article > div {
+  flex: 1;
+  min-width: 115px;
+}
+#bench footer {
+  margin-left: auto;
+}
+#bench small {
+  display: block;
+  color: #876466;
+  font-size: 13px;
+}
+#bench article img,
+#bench canvas {
+  width: 52px !important;
+  height: 52px !important;
+  object-fit: contain;
+}
+.ws-season,
+.ws-bar {
+  text-align: center;
+  background: linear-gradient(125deg, #fff8db, #ffe3e4);
+}
+.ws-bar {
+  position: sticky;
+  bottom: 0;
+}
+#bench h3 {
+  margin: 0;
+  font-size: 20px;
+}
+#bench p {
+  margin: 10px 0;
+}
