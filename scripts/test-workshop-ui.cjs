@@ -5,7 +5,7 @@ const { chromium } = require('playwright-core'),
   let w = +process.argv[2] || 390;
   const p = await b.newPage({
     viewport: { width: w, height: w === 390 ? 844 : 800 },
-    reducedMotion: 'reduce',
+    reducedMotion: w === 390 ? 'no-preference' : 'reduce',
   });
   const errors = [];
   p.setDefaultTimeout(10000);
@@ -48,11 +48,15 @@ const { chromium } = require('playwright-core'),
     const act = async (s) => {
       await sleep(470);
       await click(s);
+      if (await p.isVisible('#wsSkip')) await click('#wsSkip');
       if (await p.isVisible('#modal.on #wsDone')) await click('#wsDone');
     };
     const stock = () => p.evaluate(() => ClawTown.game.state.workshop);
     const ws = (a) => '[data-ws="' + a + '"]';
-    const tab = (i) => click('[data-ws=tab][data-id="' + i + '"]');
+    const tab = async (i) => {
+      if (await p.isVisible('.ws-panel')) await click('[data-ws=tab]');
+      await click('[data-ws=tab][data-id="' + i + '"]');
+    };
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     await p.evaluate(() => {
@@ -69,12 +73,23 @@ const { chromium } = require('playwright-core'),
     assert(await p.isDisabled(ws('gift')));
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=workshop]');
+    await sleep(2400);
+    await snap('home');
+    assert.equal(await p.locator('#bench nav button').count(), 6);
+    assert(
+      await p.evaluate(() =>
+        WorkshopData.sets.christmas.every((x) => MyRoomData.itemById(x.id).craftOnly),
+      ),
+    );
+
+    await tab(0);
     await p.fill('[data-qty=ragdoll]', '1');
     await p.fill('[data-qty=siamese]', '1');
     await act(ws('recycle'));
     assert((await stock()).stock.cotton >= 5);
     await tab(1);
-    await p.locator('#bench input').nth(4).fill('3');
+    await p.locator('#bench .max').nth(4).click();
+    assert.equal(await p.locator('#bench input').nth(4).inputValue(), '3');
     await act('[data-ws=trade][data-id="4"]');
     assert.equal((await stock()).stock.gem, 3);
     await tab(2);
@@ -83,14 +98,32 @@ const { chromium } = require('playwright-core'),
     assert.equal((await stock()).stock.gem, 0);
     await p.evaluate(() => {
       const g = ClawTown.game;
+      g.state.workshop.stock.gem = 30;
+      g.writeProfile();
+    });
+    await tab(5);
+    await snap('stock');
+    await click('[data-ws=info][data-id=button]');
+    await click('#wsDone');
+    await tab(2);
+    await sleep(500);
+    await click('[data-ws=draw][data-id="10"]');
+    assert.equal(await p.locator('.ws-results>div').count(), 10);
+    await p.waitForSelector('#wsDone', { state: 'visible' });
+    await sleep(520);
+    await snap('results');
+    await click('#wsDone');
+    assert.equal((await stock()).stock.gem, 0);
+    await p.evaluate(() => {
+      const g = ClawTown.game;
       Object.assign(g.state.workshop.stock, { piece: 35, wood: 10, paint: 5, fabric: 5, parts: 2 });
       g.writeProfile();
     });
     await tab(4);
-    await act('[data-ws=exchange][data-id=starlit_clock]');
+    await act('[data-ws=exchange][data-id=xmas_wreath]');
     await tab(3);
-    await act('[data-ws=craft][data-id=starlit_clock]');
-    assert((await stock()).crafted.starlit_clock);
+    await act('[data-ws=craft][data-id=xmas_wreath]');
+    assert((await stock()).crafted.xmas_wreath);
     await tab(1);
     await p.fill('#wsCount', '6');
     assert(await p.isDisabled(ws('cash')));
@@ -102,18 +135,18 @@ const { chromium } = require('playwright-core'),
     assert.equal((await stock()).stock.piece, 0);
     await p.reload();
     await sleep(500);
-    assert(await p.evaluate(() => MyRoom.state.owned.starlit_clock));
+    assert(await p.evaluate(() => MyRoom.state.owned.xmas_wreath));
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     for (const [a, v] of [
       ['shop-cat', 'furniture'],
       ['slot', 'wall_left'],
-      ['pick', 'starlit_clock'],
+      ['pick', 'xmas_wreath'],
       ['apply'],
     ]) {
       await click('[data-mr=' + a + ']' + (v ? '[data-v=' + v + ']' : ''));
     }
-    assert(await p.evaluate(() => MyRoom.state.layout.wall_left === 'starlit_clock'));
+    assert(await p.evaluate(() => MyRoom.state.layout.wall_left === 'xmas_wreath'));
     assert.deepEqual(
       await p.evaluate(() => {
         const g = ClawTown.game;

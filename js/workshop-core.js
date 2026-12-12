@@ -148,10 +148,16 @@
     } else if (action === 'draw' || action === 'exchange') {
       requireOk(season && season.id === cmd.season, '시즌이 변경되었어요.');
       if (action === 'draw') {
-        spend(w.stock, 'gem', season.cost);
-        const result = draw(season, rng);
-        if (result.plan) receive(result.plan);
-        else for (const [k, n] of Object.entries(result)) add(k, n);
+        const count = cmd.count ?? 1;
+        requireOk(count === 1 || count === 10, '뽑기 횟수 오류');
+        spend(w.stock, 'gem', season.cost * count);
+        gains.results = [];
+        for (let i = 0; i < count; i++) {
+          const result = draw(season, rng);
+          gains.results.push(result);
+          if (result.plan) receive(result.plan);
+          else for (const [k, n] of Object.entries(result)) add(k, n);
+        }
       } else {
         requireOk(
           C.sets[season.set].some((x) => x.id === id),

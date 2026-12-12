@@ -8,7 +8,10 @@
   const bag = () => K.inventory(game.state);
   const item = D.itemById;
   for (const p of K.plans.values()) {
-    if (!p.limited) continue;
+    if (p.existing) {
+      item(p.id).craftOnly = true;
+      continue;
+    }
     const base = item(p.base);
     D.registerItem({
       ...base,
@@ -59,8 +62,8 @@
     Object.entries(obj)
       .map(([key, n]) => labels[key] + ' ' + n)
       .join(' · ');
-  const tabs = ['인형 분해', '재료 교환', '도안 뽑기', '가구 제작', '도안 교환'];
-  let tab = 0,
+  const tabs = ['인형 분해', '재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함'];
+  let tab = -1,
     lastAction = -Infinity,
     period,
     current;
@@ -86,6 +89,52 @@
     '</footer></article>';
   const canPay = (cost) => Object.entries(cost).every(([k, n]) => bag().stock[k] >= n);
   const grade = (n) => (n === 4 ? 'SECRET' : '★'.repeat(n));
+  const icons = ['dismantle', 'exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory'];
+  const img = (key, size = 32) =>
+    '<img class="ws-icon" src="' +
+    (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
+    '" width="' +
+    size +
+    '" height="' +
+    size +
+    '" alt="">';
+  const qty = (k) => bag().stock[k] || 0;
+  const groups = [
+    ['인형 분해 재료', 'cotton', 'thread', 'cloth', 'button'],
+    ['가구 제작 재료', 'wood', 'fabric', 'paint', 'parts', 'gem'],
+    ['기타 재화', 'piece'],
+  ];
+  const info = {
+    cotton: '포근한 솜뭉치 · 인형 분해 → 목재, 패브릭 교환',
+    thread: '촘촘히 감은 실 · 인형 분해 → 패브릭, 페인트 교환',
+    cloth: '작은 천 조각 · 2성 이상 인형 분해 → 장식 부품 교환',
+    button: '별을 새긴 단추 · 상점 무료 선물 또는 3성 이상 분해 → 보석, 재료, 코인 교환',
+    wood: '가구의 뼈대',
+    fabric: '부드러운 덮개',
+    paint: '색을 입히는 마감재',
+    parts: '반짝이는 손잡이와 경첩',
+    gem: '별빛을 담은 보석 · 별빛 단추 교환 → 도안 뽑기, 고급 가구 제작',
+    piece: '시즌이 지나도 남는 조각 · 도안 뽑기 또는 분해 → 한정 도안, 코인 교환',
+  };
+  function inventory() {
+    return (
+      (Object.keys(info).some(qty)
+        ? ''
+        : '<center>' + img('empty', 88) + '<p>아직 모은 재료가 없어요.</p></center>') +
+      groups
+        .map(
+          ([title, ...keys]) =>
+            '<h3>' +
+            title +
+            '</h3><div class="ws-grid">' +
+            keys
+              .map((k) => button('info', k, img(k, 56) + labels[k] + '<b>' + qty(k) + '</b>'))
+              .join('') +
+            '</div>',
+        )
+        .join('')
+    );
+  }
   function gift() {
     const host = $('buttonGift');
     if (!host) return;
@@ -94,7 +143,9 @@
     );
     const taken = bag().gift >= K.period(Date.now());
     host.innerHTML =
-      '<article class="shop-good featured"><div class="shop-good-body"><b>무료 별빛 단추 ×' +
+      '<article class="shop-good featured"><div class="shop-good-body"><b>' +
+      img('button') +
+      '무료 별빛 단추 ×' +
       C.gift.amount +
       '</b><p class="shop-good-desc">매일 ' +
       hours +
@@ -108,8 +159,12 @@
     const group = C.sets[s.set];
     const total = group.filter((x) => MyRoom.state.owned[x.id]).length;
     return (
+      img('seal', 42) +
       '<h3>' +
       s.name +
+      ' · ' +
+      Math.ceil((Date.parse(s.end) - Date.now()) / 86400000) +
+      '일 남음' +
       '</h3><p>' +
       s.start.slice(0, 10) +
       ' ~ ' +
@@ -154,7 +209,9 @@
         );
       });
     return (
-      '<p>수량을 입력해 한 번에 분해하세요. 단짝과 잠긴 인형, 분수 보상은 제외돼요.</p>' +
+      '<select id="wsRank" aria-label="인형 등급"><option value="0">전체 등급</option>' +
+      [1, 2, 3, 4].map((i) => '<option value="' + i + '">' + grade(i) + '</option>').join('') +
+      '</select> <label><input type="checkbox" id="wsDup"> 중복만</label> <button id="wsAll">여분 일괄 선택</button><p>수량을 입력해 한 번에 분해하세요. 단짝과 잠긴 인형, 분수 보상은 제외돼요.</p>' +
       '<details><summary>등급별 분해 보상</summary>' +
       Object.entries(C.recycle)
         .map(
@@ -190,28 +247,33 @@
     return valid;
   }
   function trades() {
-    const max = bag().stock.piece || 0;
     return (
       C.trades
-        .map(([cost, out], id) =>
-          row(
-            amounts(out),
-            amounts(cost) + ' 필요',
-            '<input type="number" aria-label="교환 횟수" min="1" value="1">' +
-              button('trade', id, '교환', !canPay(cost)),
-          ),
+        .map(
+          ([cost, out], i) =>
+            (i === 0 ? '<h3>인형 재료 → 제작 재료</h3>' : i === 4 ? '<h3>별빛 단추 특별 교환</h3>' : '') +
+            row(
+              amounts(out),
+              '<output></output>',
+              '<input type="number" min="1" value="1" aria-label="교환 횟수"><button class="max">최대</button>' +
+                button('trade', i, '교환'),
+              img(Object.keys(out)[0], 48),
+            ),
         )
-        .join('') +
-      row(
-        '조각 1개당 ' + C.pieceCoins + '코인',
-        '<output id="wsPreview" aria-live="polite"></output>',
-        '<input id="wsCount" type="number" aria-label="교환할 도안 조각" min="1" max="' +
-          max +
-          '" value="' +
-          Math.min(1, max) +
-          '"><button type="button" id="wsMax">최대</button>' +
-          button('cash', '', '코인 교환', true),
-      )
+        .join('') + cash()
+    );
+  }
+  function cash() {
+    const max = qty('piece');
+    return row(
+      '조각 1개당 ' + C.pieceCoins + '코인',
+      '<output id="wsPreview" aria-live="polite"></output>',
+      '<input id="wsCount" type="number" aria-label="교환할 도안 조각" min="1" max="' +
+        max +
+        '" value="' +
+        Math.min(1, max) +
+        '"><button type="button" id="wsMax">최대</button>' +
+        button('cash', '', '코인 교환', true),
     );
   }
   function draw(s) {
@@ -246,10 +308,31 @@
     return (
       '<div class="ws-season">' +
       seasonCard(s) +
-      '<p>보석으로 도안, 제작 재료, 코인 또는 조각을 얻어요.</p>' +
-      button('draw', '', '별빛 보석 ' + s.cost + '개로 뽑기', !canPay({ gem: s.cost })) +
+      '<div>' +
+      img('closed', 116) +
       '</div>' +
-      '<details open><summary>전체 당첨 확률</summary>' +
+      '<p>별빛 보석 ' +
+      qty('gem') +
+      '개 보유</p>' +
+      [1, 10]
+        .map((n) => button('draw', n, n + '회 뽑기 · 보석 ' + s.cost * n, !canPay({ gem: s.cost * n })))
+        .join(' ') +
+      '</div><details><summary>시즌 한정 가구 ' +
+      C.sets[s.set].length +
+      '종</summary><div class="ws-grid">' +
+      C.sets[s.set]
+        .map(
+          (p) =>
+            '<div><img width="60" height="60" src="' +
+            item(p.id).img +
+            '" alt=""><br>' +
+            grade(p.rank) +
+            '<br>' +
+            item(p.id).name +
+            '</div>',
+        )
+        .join('') +
+      '</div></details><details><summary>전체 당첨 확률</summary>' +
       rates.join('') +
       '</details>'
     );
@@ -268,7 +351,13 @@
             cost = K.recipe(p),
             owned = MyRoom.state.owned[id] || w.crafted[id];
           const pieces = C.exchange[p.rank];
-          const title = grade(p.rank) + ' ' + it.name;
+          const title =
+            img('plan' + p.rank, 36) +
+            (C.seasons.find((s) => C.sets[s.set].some((x) => x.id === id))?.name || '별빛 오두막') +
+            '<br>' +
+            grade(p.rank) +
+            ' ' +
+            it.name;
           const sub =
             '도안 ' +
             (w.plans[id] || 0) +
@@ -279,10 +368,23 @@
               ? '한정 조각 ' + pieces + '개'
               : '보유 / 필요<br>' +
                 Object.entries(cost)
-                  .map(([k, n]) => labels[k] + ' ' + (w.stock[k] || 0) + ' / ' + n)
+                  .map(
+                    ([k, n]) =>
+                      '<span style="color:' +
+                      (qty(k) >= n ? '#377067' : '#ad4338') +
+                      '">' +
+                      img(k, 23) +
+                      labels[k] +
+                      ' ' +
+                      qty(k) +
+                      ' / ' +
+                      n +
+                      '</span>',
+                  )
                   .join(' · '));
           const actions = exchange
-            ? button('exchange', id, '도안 교환', !canPay({ piece: pieces }))
+            ? button('exchange', id, '도안 교환', !canPay({ piece: pieces })) +
+              (w.plans[id] ? button('break', id, '조각 ' + C.pieces[p.rank] + '개로 분해') : '')
             : button(
                 'craft',
                 id,
@@ -291,7 +393,9 @@
               ) + button('break', id, '조각 ' + C.pieces[p.rank] + '개로 분해');
           return row(title, sub, actions, '<img src="' + it.img + '" alt="">');
         })
-        .join('') || '<p>보유한 도안이 없어요. 재료 교환에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
+        .join('') ||
+      img('emptyplan', 100) +
+        '<p>보유한 도안이 없어요. 재료 교환에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
     );
   }
   function render() {
@@ -300,16 +404,73 @@
       host = $('bench');
     host.dataset.season = s?.id || '';
     host.dataset.revision = w.revision;
+    const home = tab < 0;
+    host.classList.toggle('ws-home', home);
     host.innerHTML =
-      '<div class="ws-stock">' +
-      Object.entries(C.names)
-        .map(([key, name]) => '<span>' + name + ' <b>' + (w.stock[key] || 0) + '</b></span>')
-        .join('') +
-      '</div>' +
-      '<nav>' +
-      tabs.map((name, i) => button('tab', i, name)).join('') +
-      '</nav>' +
-      [recycle, trades, draw, catalog, (season) => catalog(season, true)][tab](s);
+      '<header>' +
+      (home ? '<button data-go="map">‹ 마을</button>' : button('tab', -1, '‹ 공방')) +
+      '<strong>' +
+      (home ? '파코의 공방' : tabs[tab]) +
+      '</strong><span>' +
+      img('button', 26) +
+      qty('button') +
+      ' ' +
+      img('gem', 26) +
+      qty('gem') +
+      '</span></header>' +
+      (home
+        ? '<nav>' + tabs.map((name, i) => button('tab', i, img(icons[i], 65) + name)).join('') + '</nav>'
+        : '<div class="ws-panel">' +
+          [
+            recycle,
+            trades,
+            draw,
+            catalog,
+            (s) =>
+              '<b>' + img('piece') + '도안 조각 ' + qty('piece') + '개</b>' + cash() + catalog(s, true),
+            inventory,
+          ][tab](s) +
+          '</div>');
+    host.querySelectorAll('[data-ws=trade]').forEach((b) => {
+      const [cost, reward] = C.trades[b.dataset.id],
+        a = b.closest('article'),
+        input = a.querySelector('input');
+      const max = Math.min(...Object.entries(cost).map(([k, n]) => Math.floor(qty(k) / n)));
+      input.max = max;
+      input.oninput = () => {
+        const count = input.valueAsNumber;
+        b.disabled = !input.checkValidity() || !Number.isSafeInteger(count) || count < 1;
+        a.querySelector('output').textContent =
+          Object.entries(cost)
+            .map(([k, n]) => labels[k] + ' ' + qty(k) + ' / ' + n * (count || 0))
+            .join(' · ') +
+          ' → ' +
+          Object.entries(reward)
+            .map(([k, n]) => labels[k] + ' ' + n * (count || 0))
+            .join('');
+      };
+      a.querySelector('.max').onclick = () => {
+        input.value = max;
+        input.oninput();
+      };
+      input.oninput();
+    });
+    if ($('wsRank')) {
+      $('wsRank').onchange = $('wsDup').onchange = () =>
+        host.querySelectorAll('[data-doll]').forEach((el) => {
+          const id = el.dataset.doll,
+            a = el.closest('article');
+          a.hidden = !!(
+            (+$('wsRank').value && game.dollById(id).stars !== +$('wsRank').value) ||
+            ($('wsDup').checked && game.state.got[id] < 2)
+          );
+          if (a.hidden && a.querySelector('input')) a.querySelector('input').value = 0;
+        });
+      $('wsAll').onclick = () =>
+        host
+          .querySelectorAll('article:not([hidden]) [data-qty]')
+          .forEach((el) => (el.value = Math.min(+el.max, game.state.got[el.dataset.qty] - 1)));
+    }
     if ($('wsCount')) {
       $('wsCount').oninput = updateCash;
       $('wsMax').onclick = () => {
@@ -318,7 +479,6 @@
       };
       updateCash();
     }
-    host.querySelectorAll('nav button')[tab].setAttribute('aria-pressed', 'true');
     host.querySelectorAll('[data-doll]').forEach((el) => el.append(game.makeThumb(el.dataset.doll, 80)));
   }
   function command(btn) {
@@ -330,6 +490,7 @@
       revision: action === 'gift' ? bag().revision : +$('bench').dataset.revision,
       season: $('bench').dataset.season,
     };
+    if (action === 'draw') cmd.count = +id;
     if (action === 'cash') {
       if (!updateCash() || !confirm($('wsPreview').textContent + ' · 교환할까요?')) return;
       cmd.count = $('wsCount').valueAsNumber;
@@ -369,6 +530,22 @@
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-ws]');
     if (!btn || btn.disabled || !btn.isConnected) return;
+    if (btn.dataset.ws === 'info') {
+      const k = btn.dataset.id;
+      game.openModal(
+        img(k, 100) +
+          '<h2>' +
+          labels[k] +
+          '</h2><p>' +
+          info[k] +
+          (['paint', 'wood', 'parts', 'fabric'].includes(k)
+            ? ' · 재료 교환 또는 도안 뽑기 → 가구 제작'
+            : '') +
+          '</p><button class="btn" id="wsDone">확인</button>',
+      );
+      $('wsDone').onclick = game.closeModal;
+      return;
+    }
     if (btn.dataset.ws === 'tab') {
       tab = +btn.dataset.id;
       render();
@@ -382,18 +559,13 @@
       btn.disabled = true;
       const run = () => commit(cmd);
       const gains = navigator.locks ? await navigator.locks.request('claw-workshop', run) : run();
-      const name = gains.plan || gains.furniture;
-      const message = name
-        ? item(name).name + (gains.plan ? ' 도안 획득!' : ' 제작 완료!')
-        : amounts(gains) || '잠금을 변경했어요.';
-      if (cmd.action === 'recycle' || cmd.action === 'craft' || cmd.action === 'draw') {
-        game.openModal(
-          '<h2>파코의 공방</h2><p>' +
-            message +
-            '</p><button class="btn primary" id="wsDone">확인</button>',
+      if (['recycle', 'draw', 'craft'].includes(cmd.action)) reveal(cmd, gains);
+      else if (['cash', 'trade', 'break'].includes(cmd.action))
+        notice(img(gains.plan ? 'plan1' : Object.keys(gains)[0]) + amounts(gains));
+      else
+        game.toast(
+          gains.plan ? item(gains.plan).name + ' 도안 획득!' : amounts(gains) || '잠금을 변경했어요.',
         );
-        $('wsDone').onclick = game.closeModal;
-      } else game.toast(message);
       if (cmd.action === 'gift') gift();
       else render();
       season();
@@ -403,7 +575,13 @@
     }
   });
   document.addEventListener('claw:screen', (e) => {
-    if (e.detail.name === 'workshop') render();
+    if (e.detail.name === 'workshop') {
+      tab = -1;
+      render();
+      const visit = special('visit', '공방 첫 방문');
+      const opening = current && special('season-' + current.id, current.name);
+      if (visit || opening) notice(visit && opening ? visit + ' · ' + current.name : visit || opening);
+    }
     if (e.detail.name === 'events') season();
   });
   function tick() {
@@ -416,10 +594,106 @@
     if (current !== s) {
       current = s;
       season();
-      if ($('screen-workshop').classList.contains('active')) render();
+      if ($('screen-workshop').classList.contains('active')) {
+        render();
+        const badge = s && special('season-' + s.id, s.name);
+        if (badge) notice(badge);
+      }
     }
   }
-  window.Workshop = { gift };
+  window.Workshop = {
+    gift,
+    event(key, label) {
+      const badge = special(key, label, true);
+      notice(badge);
+    },
+  };
+  function notice(html) {
+    const n = document.createElement('div');
+    n.className = 'ws-notice';
+    n.innerHTML = html;
+    n.role = 'status';
+    document.body.append(n);
+    setTimeout(() => n.remove(), 2300);
+  }
+  function special(key, label, repeat = false) {
+    const id = 'workshop:' + (ClawCloud.account?.id || 'guest') + ':' + key;
+    if (!repeat && storage.get(id, false)) return '';
+    if (!repeat) storage.set(id, true);
+    document.dispatchEvent(new CustomEvent('workshop:moment', { detail: { key, character: 'paco' } }));
+    const badge = '<span class="ws-paco"></span> 파코 · ' + label;
+
+    return badge;
+  }
+  function reveal(cmd, g) {
+    const draw = cmd.action === 'draw',
+      craft = cmd.action === 'craft';
+    const rewards = g.results || Object.entries(g).map(([k, v]) => ({ [k]: v }));
+    const rank = Math.max(1, ...rewards.map((x) => K.plans.get(x.plan || x.furniture)?.rank || 0));
+    const cards = rewards
+      .map((x) => {
+        const [k, n] = Object.entries(x)[0];
+        const plan = K.plans.get(n);
+        return (
+          '<div>' +
+          (plan
+            ? (x.plan ? img('plan' + plan.rank, 38) : '') +
+              '<img width="64" height="64" src="' +
+              item(n).img +
+              '" alt=""><br>' +
+              grade(plan.rank) +
+              ' ' +
+              item(n).name +
+              (x.plan ? ' 도안' : '')
+            : img(k, 54) + '<br>' + labels[k] + ' ×' + n) +
+          '</div>'
+        );
+      })
+      .join('');
+    const duration = draw ? 2100 : craft ? 1650 : 1000;
+    const art = draw
+      ? img('closed', 155) + img('open', 155)
+      : craft
+        ? img('plan' + rank, 120) + img('hammer', 98)
+        : '';
+    let badge = '';
+    if (!draw) badge = special(cmd.action, craft ? '첫 가구 완성' : '첫 인형 분해');
+    if (draw && rank === 4) {
+      badge = special('secret', 'SECRET 도안 획득', true);
+      game.sfx('gotSecret');
+    }
+    if (craft)
+      for (const [set, plans] of Object.entries(C.sets))
+        if (plans.every((p) => MyRoom.state.owned[p.id]))
+          badge = special('complete-' + set, '시즌 가구 수집 완료') || badge;
+    game.openModal(
+      '<div id="wsShow" class="rank' +
+        rank +
+        ' ' +
+        cmd.action +
+        '"><div class="ws-stage">' +
+        art +
+        '<i>✦　✧　✦　✧</i></div><button class="btn" id="wsSkip">연출 건너뛰기</button><section hidden><h2>' +
+        (craft ? '가구 제작 완료' : draw ? '도안 뽑기 결과' : '재료 획득') +
+        '</h2><div class="ws-results">' +
+        cards +
+        '</div><p>' +
+        badge +
+        '</p><button class="btn primary" id="wsDone">확인</button></section></div>',
+    );
+    const show = $('wsShow');
+    if (cmd.selection)
+      show.querySelector('.ws-stage').prepend(game.makeThumb(Object.keys(cmd.selection)[0], 130));
+    function finish() {
+      if (!show.isConnected || show.classList.contains('done')) return;
+      show.classList.add('done');
+      show.querySelector('section').hidden = false;
+    }
+    $('wsSkip').onclick = finish;
+    $('wsDone').onclick = game.closeModal;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else setTimeout(finish, duration);
+  }
   ClawCloud.onChange(() => {
     reconcile();
     gift();
