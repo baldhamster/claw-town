@@ -2772,7 +2772,9 @@
   function closeModal(){
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden','true');
-    setTimeout(function(){ modal.classList.add('hidden'); }, 220);
+    setTimeout(function(){
+      if(modal.getAttribute('aria-hidden') === 'true') modal.classList.add('hidden');
+    }, 220);
   }
   $('modalClose').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
