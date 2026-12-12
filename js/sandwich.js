@@ -18,9 +18,20 @@
     timeLimit: 60,        /* 제한 시간(초) */
     orderGoal: 5,         /* 목표 접시 수 */
     /* 접시 순서별 알바비(코인) — 뒤로 갈수록 주문이 길어지므로 보상도 커진다.
-       1~5접시 합계 23코인 + 5접시 완주 보너스 5 = 최대 28코인(감자 깎기 20~40과 균형) */
+       1~5접시 합계 23코인은 그대로 두고, 5접시를 모두 완주하면 남은 시간에 따라
+       아래 timeBonusBands 의 완주 보너스를 더 받는다(총 40~60코인). */
     orderRewards: [2, 3, 5, 5, 8],
-    perfectBonus: 5,      /* 5접시 모두 완성했을 때 보너스 */
+    /* 5접시 완주 보너스 — 남은 시간(초) 구간별. 접시 보상 23코인에 더해진다.
+       left<=10 → +17(총 40) · <=20 → +22(총 45) · <=30 → +27(총 50)
+       · <=40 → +32(총 55) · <=50 → +37(총 60). 51초 이상 남겨도 +37 이다. */
+    timeBonusBands: [
+      { maxLeft: 10, bonus: 17 },
+      { maxLeft: 20, bonus: 22 },
+      { maxLeft: 30, bonus: 27 },
+      { maxLeft: 40, bonus: 32 },
+      { maxLeft: 50, bonus: 37 }
+    ],
+    timeBonusMax: 37,     /* 가장 높은 완주 보너스(50초 이상 남김 / 51초 이상) */
     dailyLimit: 0,        /* 하루 플레이 제한 — 0 = 제한 없음(감자 알바와 동일) */
     firstOrderMiddle: 1,  /* 1번째 주문의 속재료 수 (접시마다 1씩 늘어 최대 5) */
     middlePool: ['lettuce', 'tomato', 'cucumber', 'ham', 'cheese', 'egg']
@@ -33,11 +44,14 @@
   var ING = {
     bread_bottom: { name:'아래쪽 식빵', img:SRC+'bread_bottom.png', w:0.42, thick:0.160, dx:0,      dy:0,     rot:-1 },
     bread_top:    { name:'위쪽 식빵',   img:SRC+'bread_top.png',    w:0.40, thick:0.195, dx:0,      dy:0,     rot:1.5 },
-    lettuce:      { name:'양상추',      img:SRC+'lettuce.png',      w:0.46, thick:0.170, dx:-0.004, dy:0.002, rot:-2 },
-    tomato:       { name:'토마토',      img:SRC+'tomato.png',       w:0.44, thick:0.165, dx:0.008,  dy:0.003, rot:1.5 },
-    cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.150, dx:0.004,  dy:0.002, rot:-1.5 },
-    ham:          { name:'햄',          img:SRC+'ham.png',          w:0.46, thick:0.155, dx:-0.006, dy:0.003, rot:2 },
-    cheese:       { name:'치즈',        img:SRC+'cheese.png',       w:0.45, thick:0.140, dx:0.006,  dy:0.002, rot:-1 },
+    /* dy 는 '아래 재료의 윗면에 앉는 높이' 보정값이다. 속재료의 그림 아랫변이
+       아래쪽 식빵의 흰 윗면(식빵 그림 위에서 약 8~75% 구간)에 걸치도록 -0.055 근처로
+       내렸고, thick 도 같은 만큼 줄여 위쪽 식빵이 재료 위에 빈틈없이 얹히게 했다. */
+    lettuce:      { name:'양상추',      img:SRC+'lettuce.png',      w:0.46, thick:0.125, dx:-0.004, dy:-0.058, rot:-2 },
+    tomato:       { name:'토마토',      img:SRC+'tomato.png',       w:0.44, thick:0.120, dx:0.008,  dy:-0.052, rot:1.5 },
+    cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.105, dx:0.004,  dy:-0.055, rot:-1.5 },
+    ham:          { name:'햄',          img:SRC+'ham.png',          w:0.46, thick:0.110, dx:-0.006, dy:-0.055, rot:2 },
+    cheese:       { name:'치즈',        img:SRC+'cheese.png',       w:0.45, thick:0.100, dx:0.006,  dy:-0.055, rot:-1 },
     egg:          { name:'계란',        img:SRC+'egg.png',          w:0.44, thick:0.120, dx:0,      dy:-0.055, rot:0 }
   };
   var TRAY = ['bread_bottom','bread_top','lettuce','tomato','cucumber','ham','cheese','egg'];
@@ -85,6 +99,25 @@
     if(!arr.length) return 0;
     var i = Math.max(0, Math.min(arr.length - 1, Math.floor(Number(doneIndex) || 0)));
     return arr[i];
+  }
+
+  /* 접시 보상 합계(완주 시 23코인) */
+  function plateTotalReward(){
+    var arr = CFG.orderRewards || [];
+    var sum = 0;
+    for(var i = 0; i < arr.length; i++) sum += Math.max(0, Math.floor(Number(arr[i]) || 0));
+    return sum;
+  }
+
+  /* 5접시 완주 보너스 — 남은 시간(leftSec, 초)이 많을수록 커진다.
+     left<=10 → 17, <=20 → 22, <=30 → 27, <=40 → 32, 41초 이상 → 37 */
+  function timeBonusFor(leftSec){
+    var left = Math.max(0, Math.floor(Number(leftSec) || 0));
+    var bands = CFG.timeBonusBands || [];
+    for(var i = 0; i < bands.length; i++){
+      if(left <= bands[i].maxLeft) return Math.max(0, Math.floor(Number(bands[i].bonus) || 0));
+    }
+    return Math.max(0, Math.floor(Number(CFG.timeBonusMax) || 0));
   }
 
   function makeOrder(index){
@@ -419,10 +452,13 @@
     setBtn(false);
     document.querySelectorAll('.sw-ing').forEach(function(b){ b.disabled = true; });
     var perfect = G.done >= CFG.orderGoal;
-    if(perfect && CFG.perfectBonus > 0){
-      G.earned += CFG.perfectBonus;
+    /* 완주 보너스 — 남은 시간이 많을수록 크다(접시 보상 23코인은 이미 들어가 있음) */
+    var timeBonus = perfect ? timeBonusFor(G.left) : 0;
+    if(timeBonus > 0){
+      G.earned += timeBonus;
       var g = game();
-      if(g && g.earnCoins) g.earnCoins(CFG.perfectBonus);
+      /* earnCoins 가 코인 반영 + saveProfile(기기·클라우드 저장)까지 한다 */
+      if(g && g.earnCoins) g.earnCoins(timeBonus);
     }
     var S = state();
     if(S){
@@ -437,10 +473,11 @@
     if($('swResCoin')) $('swResCoin').textContent = '+' + G.earned;
     var brk = $('swResBreak');
     if(brk){
-      var plateTotal = G.earned - (perfect ? CFG.perfectBonus : 0);
+      var plateTotal = plateTotalReward();
       brk.textContent = perfect
-        ? '접시 보상 +' + plateTotal + ' · 완주 보너스 +' + CFG.perfectBonus
-        : '접시 보상 +' + plateTotal + ' · 5접시를 모두 채우면 +' + CFG.perfectBonus + ' 보너스';
+        ? '접시 보상 +' + plateTotal + ' · 남은 시간 보너스 +' + timeBonus
+        : '접시 보상 +' + G.earned + ' · 5접시를 모두 채우면 남은 시간 보너스 +'
+            + timeBonusFor(0) + '~+' + timeBonusFor(50);
     }
     var res = $('swResult');
     if(res) res.hidden = false;
@@ -526,6 +563,8 @@
     undo: undo,
     addIngredient: addIngredient,
     rewardForOrder: rewardForOrder,
+    plateTotalReward: plateTotalReward,
+    timeBonusFor: timeBonusFor,
     order: function(){ return G.order.slice(); }
   };
 
