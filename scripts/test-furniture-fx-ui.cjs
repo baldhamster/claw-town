@@ -109,7 +109,25 @@ const W = +process.argv[2] || 390;
     const spent = before - (await coins());
     assert(spent === 32 || spent === 16, '할인가로 결제(환급 06 발동 시 16): ' + spent);
 
-    /* ---------- 2. 16 가구 제작 비용 ---------- */
+    /* ---------- 2. 알바 보상 01·02 — 감자 알바 마감 화면 ---------- */
+    await seed(['starlit_clock', 'xmas_bell_tower', null], { starlit_clock: true, xmas_bell_tower: true });
+    await p.evaluate(() => { ClawTown.game.state.coins = 500; ClawTown.game.writeProfile(); ClawTown.game.refreshWallet(); });
+    const coinsBeforeJob = await coins();
+    await p.evaluate(() => {
+      ClawTown.game.showScreen('potato');
+    });
+    await sleep(400);
+    await click('#btnPotato');                       /* 알바 시작 */
+    await p.evaluate(() => { ClawTown.game.potato.earned = 20; });   /* 이번 수입 20코인으로 두고 */
+    await click('#btnPotato');                       /* 바로 마감 */
+    await sleep(600);
+    const msg = await p.textContent('#potatoMsg');
+    assert(/가구 효과/.test(msg), '알바 결과에 효과 안내: ' + msg);
+    const coinsAfterJob = await coins();
+    assert(coinsAfterJob - coinsBeforeJob >= 2, '01 증가분 2코인 이상: ' + (coinsAfterJob - coinsBeforeJob));
+    await shot('potato_job_effect');
+
+    /* ---------- 3. 16 가구 제작 비용 ---------- */
     await seed(['xmas_shelf', null, null], { xmas_shelf: true });
     /* 공방 연습(투어)은 이미 끝난 상태로 두고 화면만 본다 */
     await p.evaluate(() => {
