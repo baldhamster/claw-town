@@ -24,7 +24,7 @@ const { chromium } = require('playwright-core'),
       })
       .catch(() => r.abort()),
   );
-  await p.route('https://**', (r) => r.abort());
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await p.addInitScript(() => {
     window.supabase = {
       createClient: () => ({
