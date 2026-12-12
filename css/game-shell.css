@@ -52,8 +52,6 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 @media (max-width:720px){
   #screen-map .map-banner, #screen-map .map-bottom .tw-marquee { width:min(100%,560px); }
 }
-/* 짧은 화면(가로·세로가 작은 폰): 지도가 위아래로 잘려 핀이 화면 끝에 붙으므로
-   배너·전광판과 부딪히지 않게 핀을 안쪽으로 당긴다 */
 /* 세로가 짧은 폰: 전광판을 조금 줄이고, 그보다 더 짧으면 지도를 폭 86%로 줄여
    공방·명예의 전당 건물과 이름표가 전광판 위에 다 들어오게 한다
    (예전엔 이름표를 건물 위 62~72%로 올려 건물에 걸쳤다) */
