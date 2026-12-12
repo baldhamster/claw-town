@@ -63,11 +63,11 @@
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/town.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/town.css?v=20261212MapBanner1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=20261212UiTweak1">
+<link rel="stylesheet" href="css/game-shell.css?v=20261212MapBanner1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 </head>
 <body>
@@ -563,14 +563,32 @@
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 <button type="button" class="map-action" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을 가기</span></button></section>
-<section id="screen-map" class="screen" aria-label="마을 지도"><div class="atlas">
-<button class="map-pin back" type="button" style="--x:25%;--y:24%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
-<button class="map-pin" type="button" style="--x:78%;--y:32%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
+<section id="screen-map" class="screen" aria-label="마을 지도">
+<div class="map-top">
+  <div class="tw-events map-banner" role="region" aria-roledescription="carousel" aria-label="마을 이벤트 배너">
+    <button class="tw-ev-arrow prev" type="button" aria-label="이전 이벤트">‹</button>
+    <div class="tw-ev-viewport"><div class="tw-ev-track"></div></div>
+    <button class="tw-ev-arrow next" type="button" aria-label="다음 이벤트">›</button>
+    <div class="tw-ev-dots"></div>
+  </div>
+</div>
+<div class="atlas">
+<button class="map-pin back" type="button" style="--x:25%;--y:28%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
+<button class="map-pin" type="button" style="--x:78%;--y:34%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
 <button class="map-pin" type="button" style="--x:23%;--y:58%" data-go="lobby"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#claw"/></svg>뽑기방</span></button>
 <button class="map-pin" type="button" style="--x:77%;--y:52%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
-<button class="map-pin" type="button" style="--x:20%;--y:84%" data-sheet="workshopSheet"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
-<button class="map-pin" type="button" style="--x:78%;--y:82%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
-</div></section>
+<button class="map-pin" type="button" style="--x:20%;--y:80%" data-sheet="workshopSheet"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
+<button class="map-pin" type="button" style="--x:78%;--y:79%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
+</div>
+<div class="map-bottom">
+  <div class="tw-marquee" id="mapMarquee">
+    <img class="tw-mq-art" src="assets/ui/marquee-megaphone.png" width="1500" height="347"
+         alt="" aria-hidden="true" draggable="false" />
+    <div class="tw-mq-window"><div class="tw-mq-track" id="mapMqTrack"><span class="tw-mq-line"></span></div></div>
+    <span class="sr-only" id="mapMqSr" role="status" aria-live="polite"></span>
+  </div>
+</div>
+</section>
   <section id="screen-myroom-visit" class="screen mr-screen" aria-labelledby="mrVisitTitle">
     <div class="mr-visit-head">
       <button type="button" class="back" id="mrVisitBack">← 내 방으로</button>
@@ -698,7 +716,7 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=20261212Sandwich5"></script>
+<script src="js/game.js?v=20261212MapBanner1"></script>
 <script src="js/myroom-data.js?v=20261212Polish1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
 <script src="js/myroom.js?v=20261212Sandwich2"></script>

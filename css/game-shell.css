@@ -38,6 +38,31 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 .atlas .map-pin { position:absolute; left:var(--x); bottom:calc(100% - var(--y)); transform:translateX(-50%); width:40%; height:16%; background:transparent; border:0; padding:0; display:flex; justify-content:center; align-items:flex-end; box-shadow:none; }
 .map-pin span { background:#fff6e4f5; border:2px solid white; border-radius:20px; padding:3px 8px; box-shadow:0 2px 0 #a08265,0 3px 6px #57433350; font-size:13px; white-space:nowrap; }
 .map-pin .game-icon { width:19px; height:19px; }
+/* 지도 위에 얹는 상단 이벤트 배너 · 하단 소식 전광판 — 지도 그림은 그대로 두고 위에 띄운다 */
+#screen-map .map-top {
+  position:absolute; z-index:3; inset:0 0 auto;
+  display:flex; justify-content:center; pointer-events:none;
+  padding:calc(7px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));
+}
+#screen-map .map-banner { width:min(100%,56.25cqh,560px); margin:0; pointer-events:auto; }
+#screen-map .map-bottom {
+  position:absolute; z-index:3; inset:auto 0 0;
+  display:flex; justify-content:center; pointer-events:none;
+  padding:0 max(9px,env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+}
+#screen-map .map-bottom .tw-marquee { width:min(100%,56.25cqh,560px); margin:0; }
+@media (max-width:720px){
+  #screen-map .map-banner, #screen-map .map-bottom .tw-marquee { width:min(100%,560px); }
+}
+/* 짧은 화면(가로·세로가 작은 폰): 지도가 위아래로 잘려 핀이 화면 끝에 붙으므로
+   배너·전광판과 부딪히지 않게 핀을 안쪽으로 당긴다 */
+@media (max-height:720px){
+  /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
+  #screen-map .map-banner { width:min(82%,320px); }
+  #screen-map .map-pin[data-go="myroom"]{ --y:30% !important; }
+  #screen-map .map-pin[data-sheet="workshopSheet"]{ --y:77% !important; }
+  #screen-map #btnHallOfFame{ --y:76% !important; }
+}
 .atlas button:active span,.quick-menu button:active svg,.map-action:active { scale:.94; }
 .map-pin span { transition:scale .15s; }
 .game-sheet { width:min(420px,92vw); max-height:80dvh; padding:18px; border:3px solid #fff9e9; border-radius:22px; background:#fff4e8; color:#624751; box-shadow:0 12px 50px #55374466; }

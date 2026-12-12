@@ -289,6 +289,8 @@ html[data-theme="dark"] .tw-petals{ opacity:.5; }
   letter-spacing:-0.02em; line-height:1.1;
 }
 .tw-mq-track.is-short .tw-mq-line{ padding-right:0; }
+/* 한 줄이 짧아 흐르지 않을 때는 복제한 줄을 숨겨 글자가 두 번 붙어 보이지 않게 한다 */
+.tw-mq-track.is-short .tw-mq-line[aria-hidden="true"]{ display:none; }
 @keyframes tw-mq{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
 
 /* ---------- 마을 친구들 ---------- */

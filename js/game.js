@@ -620,9 +620,10 @@
   /* =========================================================
      마을 이벤트 슬라이드 배너
      — 자동 순환 · 좌우 버튼 · 인디케이터 점 · 터치 스와이프
+     — .tw-events 마크업마다 하나씩 붙는다 (마을 지도 상단 · 이벤트 시트)
      ========================================================= */
   var EV_MS = 6000;
-  var evIndex = 0, evTimer = null, evPaused = false, evDrag = null, evSwiped = false;
+  var evCars = [];
   var evReduced = false;
   try { evReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e){}
 
@@ -633,8 +634,8 @@
     });
   }
 
-  function renderEvents(){
-    var track = $('evTrack'), dots = $('evDots');
+  function renderEventsInto(car){
+    var track = car.track, dots = car.dots;
     if(!track) return;
     var list = bannerList();
     track.innerHTML = '';
@@ -655,10 +656,6 @@
       if(b.desc) body.appendChild(el('small', '', b.desc));
       slide.appendChild(body);
       if(b.icon) slide.appendChild(el('span', 'tw-ev-icon', b.icon));
-      slide.addEventListener('click', function(){
-        if(evSwiped){ evSwiped = false; return; }
-        runBannerAction(b);
-      });
       track.appendChild(slide);
     });
     if(dots){
@@ -671,33 +668,37 @@
         dots.appendChild(d);
       });
     }
-    paintEvents();
+    car.index = 0;
+    paintEvents(car);
   }
 
-  function paintEvents(){
-    var track = $('evTrack'); if(!track) return;
+  function paintEvents(car){
+    var track = car.track; if(!track) return;
     var n = bannerList().length || 1;
-    evIndex = ((evIndex % n) + n) % n;
-    track.style.transform = 'translateX(' + (-evIndex * 100) + '%)';
-    var dots = $('evDots');
+    car.index = ((car.index % n) + n) % n;
+    track.style.transform = 'translateX(' + (-car.index * 100) + '%)';
+    var dots = car.dots;
     if(dots){
       Array.prototype.forEach.call(dots.children, function(d, i){
-        var on = i === evIndex;
+        var on = i === car.index;
         d.className = on ? 'on' : '';
         d.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
   }
 
-  function restartEventTimer(){
-    if(evTimer){ clearInterval(evTimer); evTimer = null; }
+  function restartEventTimer(car){
+    if(car.timer){ clearInterval(car.timer); car.timer = null; }
     if(evReduced) return;
-    evTimer = setInterval(function(){
-      if(evPaused || document.hidden) return;
-      evIndex++; paintEvents();
+    car.timer = setInterval(function(){
+      if(car.paused || document.hidden) return;
+      /* 화면에 없을 때(다른 화면·닫힌 시트)는 돌리지 않는다 */
+      if(!car.root.getClientRects().length) return;
+      car.index++; paintEvents(car);
     }, EV_MS);
   }
-  function goEvent(step){ evIndex += step; paintEvents(); restartEventTimer(); }
+  function restartEventTimers(){ evCars.forEach(function(car){ restartEventTimer(car); }); }
+  function goEvent(car, step){ car.index += step; paintEvents(car); restartEventTimer(car); }
 
   function runBannerAction(b){
     var a = (b && b.action) || {};
@@ -717,81 +718,133 @@
     toast('🌸 클로 타운에 오신 걸 환영해요');
   }
 
-  function bindEvents(){
-    var viewport = $('evViewport'), track = $('evTrack');
-    if($('evPrev')) $('evPrev').addEventListener('click', function(){ goEvent(-1); });
-    if($('evNext')) $('evNext').addEventListener('click', function(){ goEvent(1); });
-    var dots = $('evDots');
+  function bindEventCarousel(car){
+    var viewport = car.viewport, track = car.track;
+    var prev = car.root.querySelector('.tw-ev-arrow.prev');
+    var next = car.root.querySelector('.tw-ev-arrow.next');
+    if(prev) prev.addEventListener('click', function(){ goEvent(car, -1); });
+    if(next) next.addEventListener('click', function(){ goEvent(car, 1); });
+    /* 배너 탭 → 그 이벤트로 이동. 포인터 캡처 때문에 클릭 대상이 뷰포트로 오는 경우가
+       있어(모바일·데스크톱 둘 다) 지금 보이는 슬라이드로 처리한다. */
+    car.root.addEventListener('click', function(e){
+      var slide = e.target && e.target.closest ? e.target.closest('.tw-ev-slide') : null;
+      if(!slide && e.target !== viewport) return;
+      if(car.swiped){ car.swiped = false; return; }
+      var idx = slide ? parseInt(slide.getAttribute('data-ev'), 10) : car.index;
+      var banner = bannerList()[idx];
+      if(!banner) return;
+      var dlg = car.root.closest('dialog');
+      if(dlg && dlg.open) dlg.close();
+      runBannerAction(banner);
+    });
+    var dots = car.dots;
     if(dots) dots.addEventListener('click', function(e){
       var d = e.target && e.target.getAttribute ? e.target.getAttribute('data-ev-dot') : null;
       if(d === null) return;
-      evIndex = parseInt(d, 10) || 0;
-      paintEvents(); restartEventTimer();
+      car.index = parseInt(d, 10) || 0;
+      paintEvents(car); restartEventTimer(car);
     });
     if(viewport && track){
       viewport.addEventListener('pointerdown', function(e){
         if(e.pointerType === 'mouse' && e.button !== 0) return;
-        evDrag = { x:e.clientX, dx:0 };
-        evSwiped = false;
+        car.drag = { x:e.clientX, dx:0 };
+        car.swiped = false;
         try { viewport.setPointerCapture(e.pointerId); } catch(err){}
         track.classList.add('dragging');
-        evPaused = true;
+        car.paused = true;
       });
       viewport.addEventListener('pointermove', function(e){
-        if(!evDrag) return;
-        evDrag.dx = e.clientX - evDrag.x;
-        track.style.transform = 'translateX(calc(' + (-evIndex * 100) + '% + ' + evDrag.dx + 'px))';
+        if(!car.drag) return;
+        car.drag.dx = e.clientX - car.drag.x;
+        track.style.transform = 'translateX(calc(' + (-car.index * 100) + '% + ' + car.drag.dx + 'px))';
       });
       function endDrag(){
-        if(!evDrag) return;
-        var dx = evDrag.dx;
-        evDrag = null;
+        if(!car.drag) return;
+        var dx = car.drag.dx;
+        car.drag = null;
         track.classList.remove('dragging');
-        evPaused = false;
-        evSwiped = Math.abs(dx) > 8;
-        if(Math.abs(dx) > 38) evIndex += dx < 0 ? 1 : -1;
-        paintEvents();
-        restartEventTimer();
+        car.paused = false;
+        car.swiped = Math.abs(dx) > 8;
+        if(Math.abs(dx) > 38) car.index += dx < 0 ? 1 : -1;
+        paintEvents(car);
+        restartEventTimer(car);
       }
       viewport.addEventListener('pointerup', endDrag);
       viewport.addEventListener('pointercancel', endDrag);
-      viewport.addEventListener('pointerleave', function(){ if(evDrag) endDrag(); });
+      viewport.addEventListener('pointerleave', function(){ if(car.drag) endDrag(); });
     }
-    restartEventTimer();
+  }
+
+  function initEventCarousels(){
+    evCars = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.tw-events'), function(root){
+      if(!root.querySelector('.tw-ev-track')) return;
+      var car = {
+        root: root,
+        track: root.querySelector('.tw-ev-track'),
+        viewport: root.querySelector('.tw-ev-viewport'),
+        dots: root.querySelector('.tw-ev-dots'),
+        index: 0, timer: null, paused: false, drag: null, swiped: false
+      };
+      evCars.push(car);
+      renderEventsInto(car);
+      bindEventCarousel(car);
+    });
+    restartEventTimers();
   }
 
   /* =========================================================
      마을 소식 전광판 — 오른쪽에서 왼쪽으로 흐르는 한 줄
      실제 소식(cloud.js live_events)이 없으면 게임 팁·공지를 보여 준다
+     — .tw-marquee 마다 하나씩 채운다 (마을 지도 하단 · 마을 화면)
      ========================================================= */
+  var mqLastText = '';
   function setMarquee(items){
-    var track = $('twMqTrack');
-    if(!track) return;
     var lines = (items && items.length) ? items : (DATA.MARQUEE_TIPS || []);
-    var text = lines.join('   ✦   ');
+    mqLastText = lines.join('   ✦   ');
+    Array.prototype.forEach.call(document.querySelectorAll('.tw-marquee'), function(root){
+      fillMarquee(root, mqLastText);
+    });
+  }
+
+  function fillMarquee(root, text){
+    var track = root.querySelector('.tw-mq-track');
+    if(!track) return;
     var all = track.querySelectorAll('.tw-mq-line');
     if(!all.length){ track.innerHTML = '<span class="tw-mq-line"></span>'; all = track.querySelectorAll('.tw-mq-line'); }
     all[0].textContent = text;
     if(all.length < 2){
-      var clone = el('span', 'tw-mq-line');
+      var clone = document.createElement('span');
+      clone.className = 'tw-mq-line';
       clone.setAttribute('aria-hidden', 'true');
       track.appendChild(clone);
       all = track.querySelectorAll('.tw-mq-line');
     }
     all[1].textContent = text;
-    var sr = $('twMqSr');
+    var sr = root.querySelector('[role="status"]');
     if(sr) sr.textContent = text;
+    requestAnimationFrame(function(){ measureMarquee(root); });
+  }
+
+  /* 흐를지(한 줄이 짧은지)는 실제 보이는 폭으로 정한다 — 숨은 화면에서는 0이라 나중에 다시 잰다 */
+  function measureMarquee(root){
+    var track = root.querySelector('.tw-mq-track');
+    if(!track) return;
+    var line = track.querySelector('.tw-mq-line');
     var win = track.parentNode;
+    if(!line || !win || !win.clientWidth) return;
     track.classList.remove('is-short');
     track.style.removeProperty('--mq-dur');
-    requestAnimationFrame(function(){
-      var w = all[0].scrollWidth || 0;
-      var vw = (win && win.clientWidth) || 1;
-      if(w <= vw + 24){
-        track.classList.add('is-short');
-      } else {
-        track.style.setProperty('--mq-dur', Math.max(12, Math.round(w / 52)) + 's');
-      }
+    var w = line.scrollWidth || 0, vw = win.clientWidth;
+    if(w <= vw + 24) track.classList.add('is-short');
+    else track.style.setProperty('--mq-dur', Math.max(12, Math.round(w / 52)) + 's');
+  }
+
+  function remeasureMarquees(){
+    Array.prototype.forEach.call(document.querySelectorAll('.tw-marquee'), function(root){
+      var line = root.querySelector('.tw-mq-line');
+      if(!line || !line.textContent){ if(mqLastText) fillMarquee(root, mqLastText); return; }
+      measureMarquee(root);
     });
   }
 
@@ -927,6 +980,8 @@
     document.querySelectorAll('.screen').forEach(function(sec){
       sec.classList.toggle('active', sec.id === 'screen-' + name);
     });
+    /* 화면이 바뀌면 보이게 된 전광판 폭으로 다시 잰다 */
+    remeasureMarquees();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e){ window.scrollTo(0,0); }
     if(name === 'room'){
       loadMachine();
@@ -4432,10 +4487,10 @@
     SND.apply();               /* 저장된 음소거·배경음악 설정 */
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
-    renderEvents();
-    bindEvents();
+    initEventCarousels();
     buildWeatherFx();
     setMarquee(null);
+    window.addEventListener('resize', function(){ remeasureMarquees(); });
     renderTown();
     renderMenu();
     loadMachine();          /* 첫 화면이 마을이어도 기계 상태는 준비 */
