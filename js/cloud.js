@@ -1783,9 +1783,9 @@
         return;
       }
       if (visit) {
-        window.ClawTown.game.openModal('<div class="cloud-head"><h2>' + esc(visit.nickname) + '</h2>' +
-          (title ? '<p>' + titleIconHTML(title, 'cs-title-ico') + ' ' + esc(title.name) + '</p>' : '') +
-          (visit.intro ? '<p>' + esc(visit.intro) + '</p>' : '') + '</div>');
+        window.ClawTown.game.openModal('<div class="cloud-head visit-head"><h2>' + esc(visit.nickname) + '</h2>' +
+          (title ? '<p class="visit-title">' + titleIconHTML(title, 'cs-title-ico') + '<span>' + esc(title.name) + '</span></p>' : '') +
+          (visit.intro ? '<p class="visit-intro">' + esc(visit.intro) + '</p>' : '') + '</div>');
         return;
       }
       if (!me && !welcomeClosed()) open('login', {welcome:true});
