@@ -17,8 +17,10 @@
     name: '샌드위치 만들기',
     timeLimit: 60,        /* 제한 시간(초) */
     orderGoal: 5,         /* 목표 접시 수 */
-    rewardPerOrder: 2,    /* 접시 하나당 알바비(코인) — 감자 1개 +1 과 같은 급 */
-    perfectBonus: 3,      /* 5접시 모두 완성했을 때 보너스 */
+    /* 접시 순서별 알바비(코인) — 뒤로 갈수록 주문이 길어지므로 보상도 커진다.
+       1~5접시 합계 23코인 + 5접시 완주 보너스 5 = 최대 28코인(감자 깎기 20~40과 균형) */
+    orderRewards: [2, 3, 5, 5, 8],
+    perfectBonus: 5,      /* 5접시 모두 완성했을 때 보너스 */
     dailyLimit: 0,        /* 하루 플레이 제한 — 0 = 제한 없음(감자 알바와 동일) */
     firstOrderMiddle: 1,  /* 1번째 주문의 속재료 수 (접시마다 1씩 늘어 최대 5) */
     middlePool: ['lettuce', 'tomato', 'cucumber', 'ham', 'cheese', 'egg']
@@ -36,7 +38,7 @@
     cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.150, dx:0.004,  dy:0.002, rot:-1.5 },
     ham:          { name:'햄',          img:SRC+'ham.png',          w:0.46, thick:0.155, dx:-0.006, dy:0.003, rot:2 },
     cheese:       { name:'치즈',        img:SRC+'cheese.png',       w:0.45, thick:0.140, dx:0.006,  dy:0.002, rot:-1 },
-    egg:          { name:'계란',        img:SRC+'egg.png',          w:0.44, thick:0.165, dx:0,      dy:0.003, rot:0 }
+    egg:          { name:'계란',        img:SRC+'egg.png',          w:0.44, thick:0.120, dx:0,      dy:-0.055, rot:0 }
   };
   var TRAY = ['bread_bottom','bread_top','lettuce','tomato','cucumber','ham','cheese','egg'];
 
@@ -77,6 +79,14 @@
   }
 
   /* ---------- 주문 만들기 ---------- */
+  /* doneIndex(0부터)번째 접시의 알바비 */
+  function rewardForOrder(doneIndex){
+    var arr = CFG.orderRewards || [];
+    if(!arr.length) return 0;
+    var i = Math.max(0, Math.min(arr.length - 1, Math.floor(Number(doneIndex) || 0)));
+    return arr[i];
+  }
+
   function makeOrder(index){
     var n = Math.min(CFG.orderGoal, CFG.firstOrderMiddle + index);   /* 1~5 */
     var mid = [];
@@ -164,7 +174,7 @@
       img.className = 'sw-layer' + (i === G.stack.length - 1 ? ' top' : '');
       img.draggable = false;
       img.style.width = (conf.w * m.u) + 'px';
-      img.style.bottom = (m.base + off * m.k * m.u) + 'px';
+      img.style.bottom = (m.base + (off + (conf.dy || 0)) * m.k * m.u) + 'px';
       img.style.marginLeft = ((conf.dx || 0) * m.u) + 'px';
       img.style.setProperty('--rot', (conf.rot || 0) + 'deg');
       img.style.zIndex = String(10 + i);
@@ -353,18 +363,19 @@
       return;
     }
     /* 성공 — 접시 하나 완성 */
+    var reward = rewardForOrder(G.done);
     G.busy = true;
     G.done += 1;
-    G.earned += CFG.rewardPerOrder;
+    G.earned += reward;
     sfx('win');
     showStamp();
     sparkle();
     renderHud();
-    renderNote('주문 완성! +' + CFG.rewardPerOrder + ' 코인');
+    renderNote('주문 완성! +' + reward + ' 코인');
     var S = state();
     if(S) S.sandwichOrders = Math.max(0, Math.floor(Number(S.sandwichOrders) || 0)) + 1;
     var g = game();
-    if(g && g.earnCoins) g.earnCoins(CFG.rewardPerOrder);
+    if(g && g.earnCoins) g.earnCoins(reward);
     else save();
 
     var seq = ++G.seq;
@@ -415,6 +426,13 @@
     if($('swResDone')) $('swResDone').textContent = G.done + ' / ' + CFG.orderGoal;
     if($('swResTime')) $('swResTime').textContent = fmtTime(Math.max(0, G.left));
     if($('swResCoin')) $('swResCoin').textContent = '+' + G.earned;
+    var brk = $('swResBreak');
+    if(brk){
+      var plateTotal = G.earned - (perfect ? CFG.perfectBonus : 0);
+      brk.textContent = perfect
+        ? '접시 보상 +' + plateTotal + ' · 완주 보너스 +' + CFG.perfectBonus
+        : '접시 보상 +' + plateTotal + ' · 5접시를 모두 채우면 +' + CFG.perfectBonus + ' 보너스';
+    }
     var res = $('swResult');
     if(res) res.hidden = false;
     var card = res ? res.querySelector('h3') : null;
@@ -498,6 +516,7 @@
     submit: submit,
     undo: undo,
     addIngredient: addIngredient,
+    rewardForOrder: rewardForOrder,
     order: function(){ return G.order.slice(); }
   };
 

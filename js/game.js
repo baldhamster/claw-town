@@ -3325,7 +3325,7 @@
       tags:['한 개 +1', '황금 +5', '필러'], art:'potato' },
     { id:'sandwich', go:'sandwich', name:'샌드위치 만들기',
       desc:'60초 안에 주문서대로 5접시를 완성해요',
-      tags:['접시 +2', '5접시 +3', '주문 5개'], art:'sandwich' }
+      tags:['접시 +2~8', '완주 +5'], art:'sandwich' }
   ];
   function albaArt(kind){
     if(kind === 'sandwich'){

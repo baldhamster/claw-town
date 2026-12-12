@@ -298,6 +298,8 @@
 }
 .sw-score dt{ font-size:10px; font-weight:800; color:#a4827e; }
 .sw-score dd{ margin:0; font-size:14px; font-weight:900; color:#5c4030; font-variant-numeric:tabular-nums; }
+.sw-res-break{ font-size:11px; font-weight:800; color:#a4827e; margin:-2px 0 2px; }
+.sw-res-break:empty{ display:none; }
 .sw-score .coin dd{ color:#e0762c; }
 .sw-card-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; margin-top:4px; }
 
