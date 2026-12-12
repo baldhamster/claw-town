@@ -58,9 +58,15 @@
     S.plush[slotId] = arr;
   }
 
+  function normalizeIntro(text){
+    if(typeof text !== 'string') return '';
+    return Array.from(text.replace(/\s+/gu, ' ').trim()).slice(0,30).join('');
+  }
+
   function load(){
     var p = null;
     try { p = Store.get(KEY, null); } catch(e){}
+    S.intro = normalizeIntro(p && p.intro);
     if(p && typeof p === 'object'){
       if(p.layout && typeof p.layout === 'object') S.layout = p.layout;
       if(p.owned && typeof p.owned === 'object') S.owned = p.owned;
@@ -1589,6 +1595,13 @@
 
   window.MyRoom = {
     state: S,
+    normalizeIntro: normalizeIntro,
+    setIntro: function(text){
+      var next = normalizeIntro(text);
+      if(!Store.set(KEY, Object.assign({},S,{intro:next}))) return false;
+      S.intro = next;
+      return true;
+    },
     ui: UI,
     syncCoins: syncCoins,
     render: function(name){ onScreen(name); },
