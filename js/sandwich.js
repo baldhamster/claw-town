@@ -243,6 +243,13 @@
   }
   function sfx(name){ var g = game(); if(g && g.sfx) g.sfx(name); }
   function toast(msg){ var g = game(); if(g && g.toast) g.toast(msg); }
+  /* 지난 판이 접시를 밀어낸(out) 채로 끝났을 수 있으니 접시·연출 상태를 되돌린다 */
+  function resetCounter(){
+    var box = $('swCounter');
+    if(!box) return;
+    box.classList.remove('out', 'in', 'fail', 'shake');
+    if(box.style) box.style.transform = '';
+  }
 
   /* ---------- 게임 진행 ---------- */
   function enter(){
@@ -255,6 +262,7 @@
     G.orderIndex = 0;
     G.busy = false;
     clearTimer();
+    resetCounter();
     renderTray();
     hideStamp();
     var res = $('swResult'); if(res) res.hidden = true;
@@ -294,6 +302,7 @@
     G.stack = [];
     G.order = makeOrder(0);
     G.busy = false;
+    resetCounter();
     var ready = $('swReady'); if(ready) ready.hidden = true;
     renderTray();
     renderHud();
