@@ -114,7 +114,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
-    residentTour: null, workshop:null,
+    residentTour: null, workshop:null, paco:null,
     sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
@@ -295,6 +295,7 @@
     var room = Store.get('myroom',null), data = window.MyRoomData;
     var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
     Collections.remember(next);
+    window.Paco?.discovery(S,next);
     if(!Store.set('profile',next)) return {error:'뽑기 결과를 저장하지 못했어요. 다시 시도해 주세요.'};
     Object.assign(S,next);
     updateWallet();
@@ -376,6 +377,7 @@
   function applyWishState(state,owner){
     reconcileWish(owner);
     var next = wishProfile(state,owner);
+    if(next)window.Paco?.discovery(S,next);
     if(!next || !Store.set('profile',next)) return false;
     Object.assign(S,next);
     updateWallet();
@@ -1869,6 +1871,7 @@
     SND.play(winSfx(def));       /* 일반 두 음 / 희귀 종소리 / 시크릿 팡파르 */
     var had = S.got[def.id] || 0;
     var firstDiscovery = !foundOf(def.id);
+    if(firstDiscovery) window.Paco?.discovery(S,S,def.id);
     S.got[def.id] = had + 1;
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;

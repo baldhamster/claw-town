@@ -120,3 +120,20 @@
     0 0 0 3px #ff92ab,
     0 0 15px #fff0a8;
 }
+#residentTour.rt-guest {
+  pointer-events: auto;
+}
+#residentTour.rt-guest .rt-art {
+  background-size: contain;
+  aspect-ratio: 572/504;
+  bottom: 100%;
+}
+#residentTour.rt-guest .rt-talk {
+  outline-color: #8faac4;
+}
+.rt-guest .rt-talk strong {
+  background: #597897;
+}
+.rt-guest .rt-talk small {
+  color: #526f90;
+}

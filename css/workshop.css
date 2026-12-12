@@ -288,15 +288,6 @@
   font-weight: bold;
   font-size: 14px;
 }
-.ws-paco {
-  display: inline-block;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  vertical-align: middle;
-  background: url(../assets/workshop/bg.webp) -303px -127px/400px auto;
-  border: 2px solid #d8b36a;
-}
 #wsShow {
   text-align: center;
   --light: white;

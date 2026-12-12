@@ -426,6 +426,7 @@
     var ids = (board && board.dolls ? board.dolls : []).map(function(d){ return d.id; });
     var radii = (board && board.dolls ? board.dolls : []).map(function(d){ return d.r; });
     var first = shot.frames[0];
+    if(handle) handle.dataset.shotRunning="1";
     anim = {t0:performance.now(), vt:0, i:0, frames:shot.frames, events:shot.events || [], ei:0,
       ids:ids, radii:radii, shot:shot, lastSound:-9,
       puck:{x:shot.start.x, y:shot.start.y},
@@ -475,6 +476,7 @@
     var a = anim;
     if(!a) return;
     var shot = a.shot;
+    if(handle) delete handle.dataset.shotRunning;
     anim = null;
     falls = [];
     syncBoard();
@@ -613,6 +615,7 @@
       visit++;
       clearAim();
       clearInterval(timer);
+      if(handle) delete handle.dataset.shotRunning;
       anim = null; falls = [];
       if(raf){ cancelAnimationFrame(raf); raf = 0; }
       if(e.detail.name !== 'push' && game() && game().tension) game().tension(0);

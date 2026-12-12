@@ -51,6 +51,7 @@
       item,
       doll: game.dollById,
     });
+    window.Paco?.transaction(next, cmd, gains);
     if (!storage.set('profile', next)) throw Error('저장 실패 · 저장 공간을 확인해 주세요.');
     Object.assign(game.state, next);
     if (gains.furniture) reconcile();
@@ -578,9 +579,7 @@
     if (e.detail.name === 'workshop') {
       tab = -1;
       render();
-      const visit = special('visit', '공방 첫 방문');
-      const opening = current && special('season-' + current.id, current.name);
-      if (visit || opening) notice(visit && opening ? visit + ' · ' + current.name : visit || opening);
+      window.Paco?.visit(K.active(Date.now()));
     }
     if (e.detail.name === 'events') season();
   });
@@ -596,18 +595,10 @@
       season();
       if ($('screen-workshop').classList.contains('active')) {
         render();
-        const badge = s && special('season-' + s.id, s.name);
-        if (badge) notice(badge);
       }
     }
   }
-  window.Workshop = {
-    gift,
-    event(key, label) {
-      const badge = special(key, label, true);
-      notice(badge);
-    },
-  };
+  window.Workshop = { gift };
   function notice(html) {
     const n = document.createElement('div');
     n.className = 'ws-notice';
@@ -615,15 +606,6 @@
     n.role = 'status';
     document.body.append(n);
     setTimeout(() => n.remove(), 2300);
-  }
-  function special(key, label, repeat = false) {
-    const id = 'workshop:' + (ClawCloud.account?.id || 'guest') + ':' + key;
-    if (!repeat && storage.get(id, false)) return '';
-    if (!repeat) storage.set(id, true);
-    document.dispatchEvent(new CustomEvent('workshop:moment', { detail: { key, character: 'paco' } }));
-    const badge = '<span class="ws-paco"></span> 파코 · ' + label;
-
-    return badge;
   }
   function reveal(cmd, g) {
     const draw = cmd.action === 'draw',
@@ -656,16 +638,7 @@
       : craft
         ? img('plan' + rank, 120) + img('hammer', 98)
         : '';
-    let badge = '';
-    if (!draw) badge = special(cmd.action, craft ? '첫 가구 완성' : '첫 인형 분해');
-    if (draw && rank === 4) {
-      badge = special('secret', 'SECRET 도안 획득', true);
-      game.sfx('gotSecret');
-    }
-    if (craft)
-      for (const [set, plans] of Object.entries(C.sets))
-        if (plans.every((p) => MyRoom.state.owned[p.id]))
-          badge = special('complete-' + set, '시즌 가구 수집 완료') || badge;
+    if (draw && rank === 4) game.sfx('gotSecret');
     game.openModal(
       '<div id="wsShow" class="rank' +
         rank +
@@ -677,9 +650,7 @@
         (craft ? '가구 제작 완료' : draw ? '도안 뽑기 결과' : '재료 획득') +
         '</h2><div class="ws-results">' +
         cards +
-        '</div><p>' +
-        badge +
-        '</p><button class="btn primary" id="wsDone">확인</button></section></div>',
+        '</div><button class="btn primary" id="wsDone">확인</button></section></div>',
     );
     const show = $('wsShow');
     if (cmd.selection)

@@ -189,6 +189,42 @@
     allowed,
     text = '',
     lastRun;
+  let guest = null;
+  const skip = $('.rt-skip');
+  function closeGuest(complete) {
+    const previous = guest;
+    if (!previous) return;
+    guest = null;
+    clear();
+    root.classList.remove('rt-guest');
+    art.style.removeProperty('background-image');
+    talk.querySelector('strong').textContent = '리나';
+    skip.textContent = '건너뛰기';
+    if (complete) previous.done();
+  }
+  function guestLine() {
+    const { key, lines, index, actor } = guest;
+    present(actor, key, index, lines[index], index === lines.length - 1);
+  }
+  window.NpcDialogue = {
+    get busy() {
+      return !!guest || active();
+    },
+    show(actor, key, lines, done) {
+      if (this.busy || !lines.length) return false;
+      guest = { actor, key, lines, index: 0, done, owner: account()?.id };
+      document.body.append(root);
+      root.hidden = false;
+      root.classList.add('rt-guest');
+      skip.classList.remove('low');
+      skip.textContent = '대화 종료';
+      guestLine();
+      return true;
+    },
+    dismiss() {
+      closeGuest(true);
+    },
+  };
   function stop() {
     clearInterval(typing);
     if (voice) voice.pause();
@@ -209,28 +245,44 @@
     $('#grabSub').textContent = game.pullPrice() + ' 🪙';
   }
   $('.rt-skip').onclick = () => {
+    if (guest) return closeGuest(true);
     if (
       active() &&
-      confirm('리나의 안내를 건너뛸까요? 받은 선물은 그대로 남고, 시민증은 상점에서 무료로 받을 수 있어요.')
+      confirm(
+        '리나의 안내를 건너뛸까요? 받은 선물은 그대로 남고, 시민증은 상점에서 무료로 받을 수 있어요.',
+      )
     )
       finish(true);
   };
   function say(scene) {
     const { step, line: index } = tour();
-    const id = 'rina.' + step + '.' + index;
+    present(
+      { id: 'rina', name: '리나' },
+      step,
+      index,
+      scene[index],
+      step === 'bye' && index === scene.length - 1,
+    );
+  }
+  function present(actor, step, index, [pose, phrase, voiceFile], last) {
+    const id = actor.id + '.' + step + '.' + index;
     if (cue === id) return;
     stop();
     cue = id;
     target = allowed = null;
     ring.hidden = hint.hidden = true;
     talk.hidden = false;
-    const [pose, phrase] = scene[index];
-    const cell = poses[pose] ?? poses.wave;
-    art.style.backgroundPosition = (cell % 3) * 50 + '% ' + Math.floor(cell / 3) * 50 + '%';
+    talk.querySelector('strong').textContent = actor.name;
+    if (actor.portrait) {
+      art.style.backgroundImage = 'url("' + actor.portrait(pose) + '")';
+      art.style.backgroundPosition = 'center bottom';
+    } else {
+      const cell = poses[pose] ?? poses.wave;
+      art.style.backgroundPosition = (cell % 3) * 50 + '% ' + Math.floor(cell / 3) * 50 + '%';
+    }
     text = phrase;
-    talk.setAttribute('aria-label', '리나 · ' + text);
-    talk.querySelector('small').textContent =
-      step === 'bye' && index === scene.length - 1 ? '마치기 ♥' : '다음 ▸';
+    talk.setAttribute('aria-label', actor.name + ' · ' + text);
+    talk.querySelector('small').textContent = last ? '마치기 ♥' : '다음 ▸';
     line.textContent = '';
     let count = 0;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) line.textContent = text;
@@ -240,18 +292,22 @@
         if (count >= text.length) clearInterval(typing);
       }, 34);
     document.dispatchEvent(new CustomEvent('claw:dialogue', { detail: { id, pose, text } }));
-    const src = window.RinaVoices?.[id];
+    const src = voiceFile || actor.voices?.[id] || (actor.id === 'rina' && window.RinaVoices?.[id]);
     if (src && !game.state.mute) {
       voice = new Audio(src);
       voice.play().catch(() => {});
     }
   }
   talk.onclick = () => {
-    if (!active() || !cue) return;
+    if ((!guest && !active()) || !cue) return;
     if (line.textContent !== text) {
       clearInterval(typing);
       line.textContent = text;
       return;
+    }
+    if (guest) {
+      if (++guest.index >= guest.lines.length) return closeGuest(true);
+      return guestLine();
     }
     const t = tour(),
       scene = scenes[t.step];
@@ -335,7 +391,8 @@
           if (game.phase !== 'idle') return clear();
           $('#grabSub').textContent = '무료';
           if (!game.world.pit.length) return back();
-          $('#cabHint').textContent = '◀ ▶ 로 이동한 뒤 뽑기 · 무료 ' + Math.min(3, t.attempts + 1) + '/3';
+          $('#cabHint').textContent =
+            '◀ ▶ 로 이동한 뒤 뽑기 · 무료 ' + Math.min(3, t.attempts + 1) + '/3';
           focus('#screen-room .controls', '좌우로 이동한 뒤 뽑기!', '#btnLeft,#btnRight,#btnGrab');
           ring.classList.add('rt-controls');
           hint.hidden = true;
@@ -411,8 +468,7 @@
         return select('apply', null, '적용하기를 눌러 줘!');
       case 'toWell':
       case 'wish':
-        if (screen !== 'events')
-          return focus('.game-dock [data-go="events"]', '아래 이벤트를 눌러 봐!');
+        if (screen !== 'events') return focus('.game-dock [data-go="events"]', '아래 이벤트를 눌러 봐!');
         if ($('#fountainPanel').hidden) return focus('#fountainTab', '소원의 분수를 눌러 봐!');
         if (t.step === 'toWell') return change('well');
         if (window.ClawFountain.hasWishedToday()) return change('bye', { attended: true });
@@ -425,6 +481,10 @@
 
   function refresh() {
     try {
+      if (guest) {
+        if (guest.owner !== account()?.id || active()) closeGuest(false);
+        else return;
+      }
       if (!active()) return clear();
       const t = tour(),
         screen = $('.screen.active')?.id.slice(7);
