@@ -125,7 +125,7 @@ const { chromium } = require('playwright-core'),
           (id) =>
             !ResidentTour.free() &&
             ClawTown.game.state.got[id] === 1 &&
-            MyRoom.state.owned.cozy_first_bed && MyRoom.state.owned.citizen_certificate,
+            !MyRoom.state.owned.cozy_first_bed && MyRoom.state.owned.citizen_certificate,
           id,
         ),
       );
@@ -148,12 +148,25 @@ const { chromium } = require('playwright-core'),
       assert(
         await p.evaluate(
           () =>
-            !ResidentTour.active() &&
+            ResidentTour.active() && ClawTown.game.state.residentTour.returning &&
             !document.querySelector('#townGuide').open &&
             MyRoom.state.layout.wall_left === 'citizen_certificate',
         ),
       );
-      console.log('PASS recovery skip free purchase existing');
+      p.once('dialog', d => d.accept());
+      await click('.rt-skip');
+      assert(await p.evaluate(() => !MyRoom.state.owned.cozy_first_bed && !ResidentTour.active()));
+      await click('.game-dock [data-go=map]');
+      await click('.map-pin[data-go=workshop]');
+      await p.waitForSelector('.rt-guest');
+      assert.equal(await p.textContent('.rt-guest strong'), '파코');
+      p.once('dialog', d => d.accept());
+      await click('.rt-guest .rt-skip');
+      assert(await p.evaluate(() => MyRoom.state.owned.cozy_first_bed && !WorkshopPractice.active()));
+      await p.reload();
+      await sleep(500);
+      assert(await p.evaluate(() => !ResidentTour.active() && ClawTown.game.state.workshopTour.skipped));
+      console.log('PASS recovery, returning account, independent skips and rewards');
       return;
     }
     for (let n = 0; n < 3; n++) {

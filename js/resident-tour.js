@@ -9,7 +9,7 @@
   const shifts = () => game.state.shiftsCompleted;
   const roomState = () => storage.get('myroom', {}) || {};
   const active = () =>
-    !!(account() && tour()?.started && !tour().done && !storage.get('townGuide:' + account().id, false));
+    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)));
   const free = () => active() && tour().step === 'pull' && !tour().first;
   const poses = {
     wave: 0,
@@ -132,6 +132,18 @@
       skipped: false,
     };
   }
+  // The old two-page town guide does not count as the playable tour.
+  function introduceReturningPlayer() {
+    if (!account()?.id || tour()?.started || tour()?.done) return;
+    const state = create();
+    state.returning = true;
+    state.workshopWelcome = false; // Preserve legacy mail eligibility.
+    game.state.residentTour = state;
+    game.writeProfile();
+  }
+  ClawCloud.onChange(introduceReturningPlayer);
+  introduceReturningPlayer();
+
   function start(state) {
     game.state.residentTour = state;
     MyRoom.state.welcome = true;
@@ -261,7 +273,7 @@
     if (
       active() &&
       confirm(
-        '리나의 안내를 건너뛸까요? 침대와 시민증은 보관함에 지급돼요.',
+        '리나의 안내를 건너뛸까요? 시민증은 보관함에 지급돼요. 침대는 공방에서 받을 수 있어요.',
       )
     )
       finish(true);

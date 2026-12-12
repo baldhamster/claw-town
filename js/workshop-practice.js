@@ -50,8 +50,8 @@
   const active = () => inside() && !!steps[current()];
   function reconcile() {
     const rina = game.state.residentTour;
-    if (rina?.done && rina.skipped && rina.skipGifts) MyRoom.absorbOwned([bed,'citizen_certificate']);
-    else if (record()?.granted) MyRoom.absorbOwned([bed]);
+    if (rina?.done && rina.skipped && rina.skipGifts) MyRoom.absorbOwned(['citizen_certificate']);
+    if (record()?.granted) MyRoom.absorbOwned([bed]);
   }
   function enter() {
     review = null;
