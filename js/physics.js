@@ -186,12 +186,25 @@
     }
   };
 
+  // 회전한 타원 실루엣을 접촉 방향으로 투영한다. 기본 인형은 기존 원형이다.
+  function extent(body, nx, ny){
+    var axes = body.def.collisionAxes;
+    if(!axes) return body.r;
+    var c = Math.cos(body.ang), s = Math.sin(body.ang);
+    return body.r * Math.hypot(axes[0]*(nx*c + ny*s), axes[1]*(ny*c - nx*s));
+  }
+
   World.prototype.collide = function(a, b){
     var dx = b.x - a.x, dy = b.y - a.y;
-    var minD = (a.r + b.r) * 0.94;
     var d2 = dx*dx + dy*dy;
-    if(d2 > minD*minD || d2 < 0.0001) return;
+    var minD = (a.r + b.r) * 0.94;
+    var shaped = a.def.collisionAxes || b.def.collisionAxes;
+    if(d2 < 0.0001 || (!shaped && d2 > minD*minD)) return;
     var d = Math.sqrt(d2), nx = dx/d, ny = dy/d;
+    if(shaped){
+      minD = (extent(a,nx,ny) + extent(b,nx,ny)) * 0.94;
+      if(d >= minD) return;
+    }
     var pen = minD - d;
     var wa = a.asleep ? 3.0 : 1, wb = b.asleep ? 3.0 : 1;
     var ma = a.r*a.r*wa, mb = b.r*b.r*wb, tot = ma+mb;
@@ -238,13 +251,14 @@
   World.prototype.bound = function(b){
     var ch = this.geo.chute, g = this.geo;
     if(b.asleep) return;
-    if(b.x + b.r*0.90 > g.pitR){ b.x = g.pitR - b.r*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
-    if(b.y - b.r*0.9 < g.railY + 6){ b.y = g.railY + 6 + b.r*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
+    var rx = extent(b,1,0), ry = extent(b,0,1);
+    if(b.x + rx*0.90 > g.pitR){ b.x = g.pitR - rx*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
+    if(b.y - ry*0.9 < g.railY + 6){ b.y = g.railY + 6 + ry*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
     /* 출구통 턱 — 아래에서 굴러오면 막히고, 턱 위를 넘어오면 들어간다 */
     if(!b.inChute){
       var overLip = (b.y < ch.wallTop);
-      if(!overLip && b.x - b.r*0.90 < ch.x1){
-        b.x = ch.x1 + b.r*0.90;
+      if(!overLip && b.x - rx*0.90 < ch.x1){
+        b.x = ch.x1 + rx*0.90;
         if(b.vx < 0) b.vx = -b.vx*0.38;
       } else if(overLip && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
         b.inChute = true;
@@ -252,7 +266,7 @@
         return;
       }
     }
-    var fy = g.floorY - b.r*0.93;
+    var fy = g.floorY - ry*0.93;
     if(b.y > fy){
       b.y = fy;
       if(b.vy > 0){
@@ -295,8 +309,8 @@
     for(var i=0;i<this.pit.length;i++){
       var b = this.pit[i];
       if(b.held) continue;
-      if(Math.abs(b.x - x) > b.r * 0.92) continue;
-      var top = b.y - b.r*0.92;
+      if(Math.abs(b.x - x) > extent(b,1,0) * 0.92) continue;
+      var top = b.y - extent(b,0,1)*0.92;
       if(top < bestTop){ bestTop = top; best = b; }
     }
     return best ? { b: best, top: bestTop } : null;

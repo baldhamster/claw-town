@@ -422,3 +422,14 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
   margin-top:-1px; border-radius:2px; background:#a05478; transform:rotate(-38deg);
 }
 .bgm-btn.off small{ color:#a05478; }
+
+/* 그림 왼쪽의 비눗방울 안에 홍보 문구를 배치한다. */
+.tw-ev-slide.collection-promo { container-type:inline-size; }
+.collection-promo.has-img::before { display:none; }
+.collection-promo .tw-ev-body {
+  width:36%; max-width:none; padding:0 0 0 3%; gap:1cqw;
+  text-align:center; color:#824564; text-shadow:0 1px 2px white;
+}
+.collection-promo .promo-kicker { font-size:2.1cqw; font-weight:900; letter-spacing:.1em; }
+.collection-promo .tw-ev-body b { font-size:4cqw; letter-spacing:-.06em; }
+.collection-promo .tw-ev-body small { font-size:2.65cqw; color:#753b58; white-space:pre; letter-spacing:-.04em; }
