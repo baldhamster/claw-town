@@ -361,6 +361,8 @@
       var daily = dailyMail(today, c || current());
       if(daily){
         mails.unshift({ id:'local-' + today, day:today, title:daily.title,
+          body:'매일 0시(한국 시간), 장착한 가구 효과가 오늘의 생산품을 만들어 우편함에 넣어 두었어요.\n' +
+               '받은 재화는 공방 재료 보관함에 차곡차곡 쌓여요 · 이 편지는 7일 뒤 사라져요.',
           reward_coins:daily.coins, reward_tickets:0, reward_furniture:[], reward_title:null,
           reward_items:daily.items, has_reward:true, claimed:false,
           claimed_at:null, read_at:null, created_at:new Date().toISOString() });

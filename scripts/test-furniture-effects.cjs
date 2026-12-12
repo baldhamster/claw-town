@@ -565,6 +565,7 @@ ok('하루 1회 멱등 — 같은 날 두 번 생성하지 않는다', () => {
   const first = FX.ensureDailyBox({ mails: [] }, DAY, c, 7);
   assert.equal(first.created, true);
   assert.equal(first.mails.length, 1);
+  assert.match(first.mails[0].body, /매일 0시/, '편지 본문이 함께 만들어진다');
   const again = FX.ensureDailyBox({ mails: first.mails }, DAY, c, 7);
   assert.equal(again.created, false);
   assert.equal(again.mails.length, 1);
