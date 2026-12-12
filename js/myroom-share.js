@@ -28,15 +28,17 @@
     return img.decode().then(function(){ return img; });
   }
 
-  /* 13번째 방 효과(room_fx=사르르 눈송이)가 장착돼 있으면 저장 카드에도 눈을 흩뿌린다.
-     화면의 CSS 애니메이션은 캔버스로 따라오지 않으므로, 같은 결의 눈을 한 장에 담는다. */
-  function roomSnow(){
+  /* 13번째 방 효과(room_fx)가 장착돼 있으면 저장 카드에도 같은 효과를 한 장에 담는다.
+     화면의 CSS 애니메이션은 캔버스로 따라오지 않으므로, 같은 결의 입자를 그려 넣는다. */
+  function roomFx(){
     var it = MyRoomData.itemById(MyRoom.state.layout && MyRoom.state.layout.room_fx);
-    return !!(it && it.kind === 'fx' && it.effect === 'snow');
+    return it && it.kind === 'fx' ? it : null;
+  }
+  function seedRnd(seed){
+    return function(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   }
   function drawSnow(ctx, w, h){
-    var seed = 20261213;                     /* 매번 같은 자리 — 카드를 다시 만들어도 결과가 같다 */
-    function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    var rnd = seedRnd(20261213);           /* 매번 같은 자리 — 카드를 다시 만들어도 결과가 같다 */
     for(var i = 0; i < 80; i++){
       var x = rnd() * w, y = rnd() * h;
       var r = w * (0.0035 + rnd() * 0.009);
@@ -44,6 +46,41 @@
       ctx.fillStyle = 'rgba(255,255,255,' + (0.30 + rnd() * 0.55).toFixed(2) + ')';
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+  /* 유성우 — 오른쪽 위에서 왼쪽 아래로 흐르는 금빛·연보라 별똥별 + 잔별 */
+  function drawMeteors(ctx, w, h){
+    var rnd = seedRnd(20261213);
+    var i, x, y, len, tailX, tailY, grad, pale;
+    for(i = 0; i < 4; i++){
+      x = w * (0.50 + rnd() * 0.46);
+      y = h * (0.04 + rnd() * 0.34);
+      len = w * (0.15 + rnd() * 0.11);
+      pale = i % 3 === 2;
+      tailX = x + len * Math.cos(0.62);
+      tailY = y - len * Math.sin(0.62);
+      grad = ctx.createLinearGradient(tailX, tailY, x, y);
+      grad.addColorStop(0, pale ? 'rgba(210,200,255,0)' : 'rgba(255,226,150,0)');
+      grad.addColorStop(0.55, pale ? 'rgba(218,210,255,0.45)' : 'rgba(255,232,170,0.45)');
+      grad.addColorStop(1, pale ? 'rgba(250,247,255,0.95)' : 'rgba(255,250,232,0.95)');
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(1.4, w * 0.0035);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(x, y); ctx.stroke();
+      var g2 = ctx.createRadialGradient(x, y, 0, x, y, w * 0.018);
+      g2.addColorStop(0, pale ? 'rgba(255,255,255,0.95)' : 'rgba(255,250,225,0.95)');
+      g2.addColorStop(1, 'rgba(255,230,160,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.arc(x, y, w * 0.018, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    for(i = 0; i < 34; i++){
+      x = rnd() * w; y = rnd() * h;
+      var r = w * (0.0018 + rnd() * 0.004);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,244,205,' + (0.35 + rnd() * 0.55).toFixed(2) + ')';
+      ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -133,7 +170,11 @@
         });
       }
     });
-    if(roomSnow()) drawSnow(ctx, frame.width, frame.height);
+    if(roomFx()){
+      var fx = roomFx();
+      if(fx.effect === 'snow') drawSnow(ctx, frame.width, frame.height);
+      else if(fx.effect === 'meteor') drawMeteors(ctx, frame.width, frame.height);
+    }
     ctx.restore();
   }
 

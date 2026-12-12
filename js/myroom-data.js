@@ -109,6 +109,10 @@
       sub:'알록달록한 물감과 따뜻한 햇살이 가득한 작은 작업실. 저마다 다른 색깔을 모아 세상에 하나뿐인 당신만의 공간을 완성해 보세요.',
       note:'상시 인테리어 컬렉션 · 12종', accent:'#cb7860', total:1550,
       cover:'assets/myroom/colorful_atelier_cover.jpg' },
+    { id:'starlit_cottage', name:'별빛 오두막', emoji:'🌠',
+      sub:'은하수가 흐르는 밤, 별을 담으러 온 작은 오두막. 초승달 러그와 별사탕 상자, 유성 유리돔이 함께 반짝이는 방.',
+      note:'상시 인테리어 컬렉션 · 12종 · 공방 상시 뽑기', accent:'#7f78c9',
+      cover:'assets/myroom/starlit_cottage_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -424,6 +428,67 @@
     it.theme = 'colorful_atelier';
     it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
     registerItem(it);
+  });
+
+  /* =========================================================
+     인테리어 컬렉션 04 · 🌠 별빛 오두막 (12종 + 13번째 방 효과)
+     · 공방 '상시 뽑기' 도안으로만 만든다(craftOnly) — 상점 판매·교환권 대상 아님
+     · 마루는 남보라 밤하늘 벽지에 맞춰 다크 월넛·라벤더 빛으로 보정한 그림
+     ========================================================= */
+  [
+    { id:'starlit_clock', slot:'wall_left', name:'별빛 시계', w:366, h:512,
+      desc:'별가루가 흩날리는 달빛 시계. 밤이 깊어도 소원의 시간은 천천히 흘러요.' },
+    { id:'starlit_shelf', slot:'main_display', name:'작은 천문대', w:321, h:512,
+      /* 돔 지붕 진열장 — 2열×3층, 칸마다 인형 1명 */
+      plushSlots:[ {x:44,y:41.8,w:29}, {x:77,y:41.8,w:29},
+                   {x:44,y:30.1,w:29}, {x:77,y:30.1,w:29},
+                   {x:44,y:21.9,w:29}, {x:77,y:21.9,w:29} ],
+      desc:'별이 그려진 돔 지붕 아래, 소중한 인형들이 별자리처럼 놓이는 진열장 · 인형 6명' },
+    { id:'starlit_bed', slot:'rest_area', name:'구름 침대', w:498, h:512,
+      desc:'구름 머리판과 초승달 아치가 감싸 주는 침대. 누우면 별이 내려앉은 꿈을 꿔요.' },
+    { id:'starlit_window', slot:'wall_right', name:'은하수 창문', w:400, h:512,
+      desc:'창을 열면 은하수가 흐르고 초승달이 걸린 밤하늘이 펼쳐져요.' },
+    { id:'starlit_chest', slot:'decor_left', name:'별사탕 상자', w:512, h:466,
+      desc:'별사탕을 가득 담아 둔 보물함. 뚜껑을 열면 달콤한 별빛이 쏟아져요.' },
+    { id:'starlit_table', slot:'table', name:'달맞이 테이블', w:512, h:431,
+      desc:'달과 별이 수놓인 둥근 티테이블. 포근한 스툴이 나란히 기다려요.' },
+    { id:'starlit_slippers', slot:'decor_center', name:'밤하늘 슬리퍼', w:512, h:397,
+      desc:'구름처럼 폭신한 밤하늘 슬리퍼. 별 하나가 콕 박혀 있어요.' },
+    { id:'starlit_lamp', slot:'decor_right', name:'달빛 등', w:312, h:512,
+      nightGlows:[ {x:38,y:35,r:26} ],
+      desc:'달덩이 갓에서 은은한 빛이 새어 나오는 스탠드. 밤마다 방을 포근하게 밝혀요.' },
+    { id:'starlit_background', slot:'background', name:'새벽 하늘 벽지', w:1536, h:1024,
+      kind:'bg', nightTint:'plain',
+      desc:'남보라 밤하늘에 별과 초승달, 솜구름이 흐르는 벽지.' },
+    { id:'starlit_floor', slot:'floor', name:'별무리 마루', w:1536, h:1024,
+      kind:'bg', nightTint:'plain',
+      desc:'달빛을 머금어 차분하게 가라앉은 다크 월넛 마룻바닥.' },
+    { id:'starlit_rug', slot:'rug', name:'초승달 러그', w:512, h:418,
+      desc:'구름 테두리 위로 초승달과 별이 빛나는 폭신한 러그.' },
+    { id:'starlit_display', slot:'special_display', name:'유성 유리돔', w:343, h:512,
+      /* 유리돔 속 보랏빛 좌대 1개 — 인형 1명 */
+      plushSlots:[ {x:50,y:31,w:58} ],
+      desc:'유리돔 속 보랏빛 쿠션에 가장 아끼는 인형을 올려 두는 진열대 · 인형 1명' }
+  ].forEach(function(it){
+    it.theme = 'starlit_cottage';
+    it.img = 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    it.price = null;              /* 공방 상시 뽑기 도안으로만 제작 */
+    it.limited = true;
+    it.craftOnly = true;
+    it.acquire = '🌠 공방 상시 뽑기';
+    if(it.kind !== 'bg') it.place = placeForItem(it.slot, it.w, it.h, it.id);
+    registerItem(it);
+  });
+
+  /* 13번째 슬롯 · 방 효과 — 별빛 오두막 SECRET 「소원을 담은 별」
+     · 공방 상시 뽑기 rank 4 도안으로만 얻는다(craftOnly)
+     · 무대에 그림을 두지 않고 .mr-fx 레이어에서 유성우(effect:'meteor')가 흐른다 */
+  registerItem({
+    id:'starlit_secret', slot:'room_fx', theme:'starlit_cottage', kind:'fx',
+    name:'소원을 담은 별', img:'assets/myroom/starlit_secret.png', w:386, h:512,
+    price:null, limited:true, craftOnly:true, secret:true, effect:'meteor',
+    acquire:'🌠 공방 상시 SECRET',
+    desc:'소원을 담아 매단 별등. 밤이 되면 마이룸 위로 유성우가 사르르 흘러내려요.'
   });
 
   window.ClawWishData.furniture.forEach(registerItem);

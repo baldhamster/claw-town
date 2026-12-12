@@ -11,7 +11,12 @@
     if (!ok) throw Error(msg);
   };
   const positive = (n) => Number.isSafeInteger(n) && n > 0;
-  const active = (now) => C.seasons.find((s) => Date.parse(s.start) <= now && now < Date.parse(s.end));
+  /* 시즌 뽑기 — 기간이 열린 시즌(상시 뽑기는 제외) */
+  const active = (now) =>
+    C.seasons.find((s) => s.kind !== 'always' && Date.parse(s.start) <= now && now < Date.parse(s.end));
+  /* 상시 뽑기 — 기간 없이 늘 열려 있는 도안 세트 */
+  const always = () => C.seasons.find((s) => s.kind === 'always') || null;
+  const byId = (id) => C.seasons.find((s) => s.id === id) || null;
   const period = (now) => Math.floor((now / 3600000 + C.gift.offset) / C.gift.hours);
   const inventory = (state) =>
     state.workshop || { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
@@ -146,22 +151,27 @@
       for (const [k, n] of Object.entries(cost)) spend(w.stock, k, n * cmd.count);
       for (const [k, n] of Object.entries(reward)) add(k, n * cmd.count);
     } else if (action === 'draw' || action === 'exchange') {
-      requireOk(season && season.id === cmd.season, '시즌이 변경되었어요.');
+      /* 지금 화면이 보고 있는 뽑기(시즌 또는 상시)만 허용한다 */
+      const pick = byId(cmd.season);
+      requireOk(
+        pick && (pick.kind === 'always' || pick === season),
+        '뽑기 종류가 바뀌었어요. 다시 확인해 주세요.',
+      );
       if (action === 'draw') {
         const count = cmd.count ?? 1;
         requireOk(count === 1 || count === 10, '뽑기 횟수 오류');
-        spend(w.stock, 'gem', season.cost * count);
+        spend(w.stock, 'gem', pick.cost * count);
         gains.results = [];
         for (let i = 0; i < count; i++) {
-          const result = draw(season, rng);
+          const result = draw(pick, rng);
           gains.results.push(result);
           if (result.plan) receive(result.plan);
           else for (const [k, n] of Object.entries(result)) add(k, n);
         }
       } else {
         requireOk(
-          C.sets[season.set].some((x) => x.id === id),
-          '이번 시즌 도안이 아니에요.',
+          C.sets[pick.set].some((x) => x.id === id),
+          '이번 뽑기의 도안이 아니에요.',
         );
         spend(w.stock, 'piece', C.exchange[p.rank]);
         receive(id);
@@ -184,6 +194,8 @@
   root.WorkshopCore = {
     transact,
     active,
+    always,
+    byId,
     period,
     inventory,
     recipe,

@@ -164,19 +164,17 @@
     if (!s) return '<h3>다음 시즌 준비 중</h3><p>보유한 도안은 공방에서 계속 제작할 수 있어요.</p>';
     const group = C.sets[s.set];
     const total = group.filter((x) => MyRoom.state.owned[x.id]).length;
+    const always = s.kind === 'always';
     return (
       img('seal', 42) +
       '<h3>' +
       s.name +
-      ' · ' +
-      Math.ceil((Date.parse(s.end) - Date.now()) / 86400000) +
-      '일 남음' +
+      (always ? ' · 상시' : ' · ' + Math.ceil((Date.parse(s.end) - Date.now()) / 86400000) + '일 남음') +
       '</h3><p>' +
-      s.start.slice(0, 10) +
-      ' ~ ' +
-      s.end.slice(0, 10) +
-      ' 0시 전까지 · 한국 시간</p>' +
-      '<b>한정 가구 ' +
+      (always
+        ? '기간 없이 언제나 뽑을 수 있어요 · 한국 시간'
+        : s.start.slice(0, 10) + ' ~ ' + s.end.slice(0, 10) + ' 0시 전까지 · 한국 시간') +
+      '</p><b>한정 가구 ' +
       total +
       ' / ' +
       group.length +
@@ -282,12 +280,46 @@
         button('cash', '', '코인 교환', true),
     );
   }
+  /* 도안 뽑기 — `시즌 뽑기 | 상시 뽑기`
+     · 시즌 뽑기: 지금 열린 시즌(포근한 크리스마스) 세트
+     · 상시 뽑기: 별빛 오두막 세트 — 기간 없이 언제나, 13번째 SECRET 「소원을 담은 별」 포함 */
+  let drawTab = 'season';
+  function drawTabHeader(s, always) {
+    function chip(id, label, sub, on) {
+      return (
+        '<button type="button" role="tab" aria-selected="' +
+        (on ? 'true' : 'false') +
+        '" class="ws-dtab' +
+        (on ? ' on' : '') +
+        '" data-ws="drawtab" data-id="' +
+        id +
+        '"><b>' +
+        label +
+        '</b><small>' +
+        sub +
+        '</small></button>'
+      );
+    }
+    return (
+      '<div class="ws-dtabs" role="tablist" aria-label="도안 뽑기 종류">' +
+      chip('season', '시즌 뽑기', s ? s.name : '준비 중', drawTab !== 'always') +
+      (always ? chip('always', '상시 뽑기', always.name, drawTab === 'always') : '') +
+      '</div>'
+    );
+  }
   function draw(s) {
-    if (!s) return seasonCard(s);
-    const rates = K.entries(s).map(([kind, weight, n]) => {
+    const always = K.always();
+    const showAlways = !!always && drawTab === 'always';
+    const t = showAlways ? always : s;
+    const head = drawTabHeader(s, always);
+    const host = $('bench');
+    /* 뽑기 명령이 어느 세트인지 알 수 있게 지금 보고 있는 뽑기를 심어 둔다 */
+    if (t && host) host.dataset.season = t.id;
+    if (!t) return head + seasonCard(s);
+    const rates = K.entries(t).map(([kind, weight, n]) => {
       const rate = weight / 10;
       if (kind === 'limited') {
-        const list = C.sets[s.set].filter((x) => x.rank === n);
+        const list = C.sets[t.set].filter((x) => x.rank === n);
         return (
           '<p><b>' +
           grade(n) +
@@ -307,13 +339,14 @@
         ' · ' +
         rate +
         '%</b><br>당첨 후 수량 확률 · ' +
-        s.materials[kind].map((qty, i) => qty + '개 ' + s.amountWeights[i] + '%').join(' / ') +
+        t.materials[kind].map((qty, i) => qty + '개 ' + t.amountWeights[i] + '%').join(' / ') +
         '</p>'
       );
     });
     return (
+      head +
       '<div class="ws-season">' +
-      seasonCard(s) +
+      seasonCard(t) +
       '<div>' +
       img('closed', 116) +
       '</div>' +
@@ -321,12 +354,14 @@
       qty('gem') +
       '개 보유</p>' +
       [1, 10]
-        .map((n) => button('draw', n, n + '회 뽑기 · 보석 ' + s.cost * n, !canPay({ gem: s.cost * n })))
+        .map((n) => button('draw', n, n + '회 뽑기 · 보석 ' + t.cost * n, !canPay({ gem: t.cost * n })))
         .join(' ') +
-      '</div><details><summary>시즌 한정 가구 ' +
-      C.sets[s.set].length +
+      '</div><details><summary>' +
+      (showAlways ? '상시' : '시즌 한정') +
+      ' 가구 ' +
+      C.sets[t.set].length +
       '종</summary><div class="ws-grid">' +
-      C.sets[s.set]
+      C.sets[t.set]
         .map(
           (p) =>
             '<div><img width="60" height="60" src="' +
@@ -344,10 +379,14 @@
     );
   }
   function catalog(s, exchange) {
-    if (exchange && !s) return seasonCard(s);
+    const always = K.always();
+    /* 도안 교환 — 지금 시즌 세트 + 상시(별빛 오두막) 세트를 함께 보여 준다 */
+    const exSets = exchange
+      ? [...(s ? C.sets[s.set] : []), ...(always && always !== s ? C.sets[always.set] : [])]
+      : [];
     const w = bag();
     const ids = exchange
-      ? C.sets[s.set].map((p) => p.id)
+      ? exSets.map((p) => p.id)
       : Object.keys(w.plans).filter((id) => w.plans[id] > 0 && K.plans.has(id));
     return (
       ids
@@ -401,7 +440,7 @@
         })
         .join('') ||
       img('emptyplan', 100) +
-        '<p>보유한 도안이 없어요. 재료 교환에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
+        '<p>보유한 도안이 없어요. 도안 뽑기에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
     );
   }
   function render() {
@@ -499,6 +538,11 @@
       season: $('bench').dataset.season,
     };
     if (action === 'draw') cmd.count = +id;
+    /* 도안 교환은 그 도안이 속한 뽑기(시즌/상시)로 보낸다 — 상시 도안을 시즌 탭에서 바꿔도 된다 */
+    if (action === 'exchange') {
+      const owner = C.seasons.find((x) => C.sets[x.set].some((y) => y.id === id));
+      if (owner) cmd.season = owner.id;
+    }
     if (action === 'cash') {
       if (!updateCash() || !confirm($('wsPreview').textContent + ' · 교환할까요?')) return;
       cmd.count = $('wsCount').valueAsNumber;
@@ -556,6 +600,11 @@
     }
     if (btn.dataset.ws === 'tab') {
       tab = +btn.dataset.id;
+      render();
+      return;
+    }
+    if (btn.dataset.ws === 'drawtab') {
+      drawTab = btn.dataset.id === 'always' ? 'always' : 'season';
       render();
       return;
     }

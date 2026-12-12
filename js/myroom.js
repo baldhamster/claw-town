@@ -347,6 +347,45 @@
     fx.appendChild(layer);
   }
 
+  /* =========================================================
+     🌠 방 효과 — 유성우 (room_fx · starlit_secret)
+     · 위에서 대각선으로 금빛·연보라 별똥별이 간간이 스쳐 지나가고, 작은 별빛이 반짝인다
+     · 눈송이와 같은 .mr-fx 레이어에 겹쳐 그린다 → 인형·가구·HUD 조작을 가리지 않는다
+     · 움직임은 transform·opacity 뿐. 궤적 길이·폭은 --fx-w·--fx-h 에 비례한다
+     ========================================================= */
+  var METEOR_COUNT = 5;    /* 한 번에 흐르는 별똥별 — 많으면 산만해진다 */
+  var TWINKLE_COUNT = 14;  /* 잔별 반짝임 */
+
+  function fxMeteor(fx, g){
+    var layer = el('div', 'mr-meteor');
+    layer.setAttribute('aria-hidden', 'true');
+    for(var i = 0; i < METEOR_COUNT; i++){
+      var m = el('div', 'mr-shoot' + (i % 3 === 2 ? ' pale' : ''));
+      m.style.setProperty('--px', fxNum(rnd(0.46, 1.02), 3));
+      m.style.setProperty('--py', fxNum(rnd(-0.02, 0.42), 3));
+      m.style.setProperty('--len', fxNum(rnd(0.19, 0.32), 3));
+      m.style.setProperty('--dx', fxNum(-rnd(0.36, 0.54), 3));
+      m.style.setProperty('--dy', fxNum(rnd(0.30, 0.46), 3));
+      m.style.setProperty('--ang', fxNum(rnd(136, 146), 1) + 'deg');
+      m.style.setProperty('--o', fxNum(rnd(0.8, 1), 2));
+      m.style.setProperty('--d', fxNum(rnd(6.5, 10.5), 1) + 's');
+      m.style.setProperty('--delay', fxNum(-rnd(0, 11), 1) + 's');
+      m.appendChild(el('i'));
+      layer.appendChild(m);
+    }
+    for(var j = 0; j < TWINKLE_COUNT; j++){
+      var t = el('div', 'mr-twinkle' + (j % 4 === 0 ? ' big' : ''));
+      t.style.setProperty('--px', fxNum(rnd(0.04, 0.96), 3));
+      t.style.setProperty('--py', fxNum(rnd(0.04, 0.92), 3));
+      t.style.setProperty('--sz', fxNum(rnd(6, 16), 1) + 'px');
+      t.style.setProperty('--o', fxNum(rnd(0.45, 0.95), 2));
+      t.style.setProperty('--d', fxNum(rnd(3.2, 7.5), 1) + 's');
+      t.style.setProperty('--delay', fxNum(-rnd(0, 8), 1) + 's');
+      layer.appendChild(t);
+    }
+    fx.appendChild(layer);
+  }
+
   /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
      다시 불릴 때까지 기다렸다가(화면에 나타나면) 제대로 그린다. */
   function fxFill(fx, night, force){
@@ -359,17 +398,21 @@
     if(night) fxEmbers(fx, g);
     else fxDayMotes(fx, g);
     if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
+    if(fx.getAttribute('data-meteor') === '1') fxMeteor(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
   }
 
   function buildFx(host, night, fxItem){
     if(!host) return;
-    /* 13번째 슬롯 '방 효과' — room_fx 에 눈송이가 장착돼 있으면 같은 레이어에 함께 내린다 */
+    /* 13번째 슬롯 '방 효과' — room_fx 의 효과(눈송이·유성우)를 같은 레이어에 함께 그린다 */
     var snow = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'snow');
-    var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day') + (snow ? ' mr-fx-snow' : ''));
+    var meteor = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'meteor');
+    var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day') +
+      (snow ? ' mr-fx-snow' : '') + (meteor ? ' mr-fx-meteor' : ''));
     fx.setAttribute('aria-hidden', 'true');
     if(snow) fx.setAttribute('data-snow', '1');
+    if(meteor) fx.setAttribute('data-meteor', '1');
 
     host.appendChild(fx);
     if(fxFill(fx, night)) return fx;
@@ -908,9 +951,13 @@
     return D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId && it.kind !== 'fx'; });
   }
   function missingCoins(themeId){
-    return themeItems(themeId).reduce(function(sum, it){
+    return themeItems(themeId).filter(buyableItem).reduce(function(sum, it){
       return sum + (S.owned[it.id] ? 0 : (it.price || 0));
     }, 0);
+  }
+  /* 상점에서 살 수 있는 가구만 — 공방 제작 전용(craftOnly)·우편 한정(mailOnly)은 제외 */
+  function buyableItem(it){
+    return !it.craftOnly && !it.mailOnly && it.price != null;
   }
 
   function renderThemes(host){
@@ -939,6 +986,7 @@
       var own = items.filter(function(it){ return S.owned[it.id]; }).length;
       var applied = items.filter(function(it){ return S.layout[it.slot] === it.id; }).length;
       var miss = items.filter(function(it){ return !S.owned[it.id]; });
+      var buyMiss = miss.filter(buyableItem);
       var missCoin = missingCoins(th.id);
       var full = own >= items.length && items.length > 0;
       var previewing = UI.themePreview === th.id;
@@ -959,9 +1007,11 @@
         '<button class="mr-tc-btn ghost" type="button" data-mr="theme-apply" data-v="' + th.id + '"' +
           (own === 0 ? ' disabled' : '') + '>' + (own === 0 ? '보유분 적용' : '보유 ' + own + '종 적용') + '</button>' +
         (miss.length
-          ? '<button class="mr-tc-btn gold" type="button" data-mr="theme-buy" data-v="' + th.id + '"' +
-              (coins() < missCoin || closed ? ' disabled' : '') + '>' +
-              (closed ? '시즌 종료 · 신규 구매 불가' : '미보유 ' + miss.length + '종 구매 · 🪙 ' + fmt(missCoin)) + '</button>'
+          ? (buyMiss.length
+            ? '<button class="mr-tc-btn gold" type="button" data-mr="theme-buy" data-v="' + th.id + '"' +
+                (coins() < missCoin || closed ? ' disabled' : '') + '>' +
+                (closed ? '시즌 종료 · 신규 구매 불가' : '미보유 ' + buyMiss.length + '종 구매 · 🪙 ' + fmt(missCoin)) + '</button>'
+            : '<button class="mr-tc-btn gold" type="button" data-go="workshop">🌠 공방에서 제작</button>')
           : '<button class="mr-tc-btn done" type="button" disabled>전체 보유 ✓</button>');
 
       return '<div class="mr-theme-card' + (previewing ? ' on' : '') + '" style="--tint:' + (th.accent || '#f28cab') + '">' +
@@ -976,7 +1026,11 @@
             '<small>' + esc(th.sub) + '</small>' +
             '<div class="mr-theme-bar"><i style="width:' + Math.round(own / items.length * 100) + '%"></i></div>' +
             '<span class="mr-theme-count">' + (th.total ? '총 ' + fmt(th.total) + '코인 · ' : '') +
-              (miss.length ? '미보유 ' + miss.length + '종 · 🪙 ' + fmt(missCoin) : '전체 보유') +
+              (miss.length
+                ? buyMiss.length
+                  ? '미보유 ' + buyMiss.length + '종 · 🪙 ' + fmt(missCoin)
+                  : '🌠 공방에서 제작 ' + miss.length + '종'
+                : '전체 보유') +
               (applied === items.length && items.length ? ' · 방 전체 적용 중' : applied ? ' · ' + applied + '종 적용 중' : '') + '</span>' +
             '<div class="mr-tc-actions">' + actions + '</div>' +
           '</div>' +
@@ -1464,9 +1518,9 @@
 
   function buyTheme(themeId){
     var items = themeItems(themeId);
-    var miss = items.filter(function(it){ return !S.owned[it.id]; });
+    var miss = items.filter(function(it){ return !S.owned[it.id] && buyableItem(it); });
     var total = missingCoins(themeId);
-    if(!miss.length){ toast('이 테마는 이미 전부 가지고 있어요'); return; }
+    if(!miss.length){ toast('이 테마는 상점에서 살 수 있는 가구를 모두 가지고 있어요'); return; }
     if(seasonState(D.themeById(themeId)) === 'closed'){
       toast('「' + ((D.themeById(themeId) || {}).name || '') + '」는 시즌 한정이에요 · 다음 시즌에 다시 만나요');
       return;
@@ -1474,7 +1528,7 @@
     if(coins() < total){ toast('🪙 코인이 ' + fmt(total - coins()) + '개 부족해요'); return; }
     if(!game().spendCoins(total)){ toast('코인이 부족해요'); return; }
     miss.forEach(function(it){ S.owned[it.id] = true; });
-    items.forEach(function(it){
+    items.filter(function(it){ return S.owned[it.id]; }).forEach(function(it){
       S.layout[it.slot] = it.id;
       if(D.slotById(it.slot).plush) fitPlush(it.slot);
     });

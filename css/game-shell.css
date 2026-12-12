@@ -52,17 +52,28 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 @media (max-width:720px){
   #screen-map .map-banner, #screen-map .map-bottom .tw-marquee { width:min(100%,560px); }
 }
-/* 세로가 짧은 폰: 전광판을 조금 줄이고, 그보다 더 짧으면 지도를 폭 86%로 줄여
-   공방·명예의 전당 건물과 이름표가 전광판 위에 다 들어오게 한다
-   (예전엔 이름표를 건물 위 62~72%로 올려 건물에 걸쳤다) */
-@media (max-width:720px) and (max-height:840px){
-  #screen-map .map-bottom .tw-marquee { width:min(100%,300px); }
-}
+/* 세로가 짧은 폰: 지도는 좌우 여백 없이 꽉 채우고(위아래만 잘림),
+   소식 전광판은 한 줄 띠로 줄여 공방·명예의 전당 이름표가 가려지지 않게 한다
+   · 지도 아래 기준: 87%에 놓인 공방 이름표를 화면 바닥에서 38px 위에 고정
+   · 예전엔 지도를 86→80cqw로 줄여 양옆에 흐린 여백이 생겼다 */
 @media (max-width:720px) and (max-height:770px){
-  .atlas { width:86cqw; }
-}
-@media (max-width:720px) and (max-height:680px){
-  .atlas { width:80cqw; }
+  .atlas {
+    width:max(100cqw, 56.25cqh);
+    top:calc(100cqh - 38px - 1.5467 * max(100cqw, 56.25cqh));
+    transform:translateX(-50%);
+  }
+  #screen-map .map-bottom .tw-marquee {
+    width:min(100%, 560px); height:28px; margin:0;
+    display:flex; align-items:center; gap:6px;
+    padding:0 11px; border:2px solid #fff; border-radius:16px;
+    background:linear-gradient(#fff8e9f2, #ffe9f1ef);
+    box-shadow:0 2px 0 #d9a8bd, 0 3px 8px #a06b8030;
+    overflow:hidden;
+  }
+  #screen-map .map-bottom .tw-mq-art { display:none; }
+  #screen-map .map-bottom .tw-mq-window { position:static; flex:1; min-width:0; }
+  #screen-map .map-bottom .tw-mq-line { font-size:12px; color:#8c4b60; }
+  #screen-map .map-bottom .tw-marquee::before { content:'📢'; font-size:14px; line-height:1; }
 }
 @media (max-height:720px){
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */

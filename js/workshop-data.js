@@ -1,26 +1,24 @@
 // 운영 전 조정할 수치와 임시 리소스. 기간은 한국 시각, 종료 시각 미포함.
 // 복각은 같은 set을 참조하는 기간을 추가한다. 기존 set과 ID는 삭제하지 않는다.
 (function (root) {
-  const furniture = [
-    ['clock', '별빛 시계', 1],
-    ['lamp', '달빛 등', 1],
-    ['slippers', '밤하늘 슬리퍼', 1],
-    ['chest', '별사탕 상자', 1],
-    ['rug', '초승달 러그', 1],
-    ['window', '은하수 창문', 2],
-    ['table', '달맞이 테이블', 2],
-    ['floor', '별무리 마루', 2],
-    ['shelf', '작은 천문대', 2],
-    ['display', '유성 유리돔', 3],
-    ['bed', '구름 침대', 3],
-    ['background', '새벽 하늘 벽지', 3],
-    ['lamp', '소원을 담은 별', 4],
-  ].map(([base, name, rank]) => ({
-    id: 'starlit_' + (rank === 4 ? 'secret' : base),
-    base: 'acorn_' + base,
-    name,
-    rank,
-  }));
+  /* 별빛 오두막(상시 뽑기) 13종 — 그림·정의는 MyRoomData 에 있고,
+     공방은 '도안'으로만 참조한다(existing). 임시 도토리 그림(base:'acorn_*') 참조는 없앴다. */
+  const starlit = [
+    ['clock', 1],
+    ['lamp', 1],
+    ['slippers', 1],
+    ['chest', 1],
+    ['rug', 1],
+    ['window', 2],
+    ['table', 2],
+    ['floor', 2],
+    ['shelf', 2],
+    ['display', 3],
+    ['bed', 3],
+    ['background', 3],
+    // 13번째 SECRET — 무대에 놓는 가구가 아니라 마이룸 '방 효과'(room_fx) 슬롯 아이템
+    ['secret', 4],
+  ].map(([base, rank]) => ({ id: 'starlit_' + base, rank, existing: true }));
   const config = {
     prices: { always: 1, theme: 3, season: 5 },
     names: {
@@ -68,7 +66,7 @@
       { wood: 80, fabric: 40, paint: 40, parts: 25, gem: 10 },
     ],
     sets: {
-      starlit: furniture,
+      starlit: starlit,
       christmas: [
         ...[
           'wreath',
@@ -88,6 +86,8 @@
         { id: 'xmas_snow_fx', rank: 4, existing: true },
       ],
     },
+    /* 상시 뽑기 — 기간이 없어 늘 열려 있는 도안 세트 */
+    always: 'always_starlit',
     seasons: [
       {
         id: 'winter_preview',
@@ -102,6 +102,28 @@
           coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },
           pieces: { 1: 30, 2: 50, 5: 40, 10: 15, 15: 10, 20: 5 },
           limited: { 1: 120, 2: 50, 3: 27, 4: 3 },
+        },
+        amountWeights: [50, 30, 15, 5],
+        materials: {
+          wood: [3, 7, 12, 20],
+          fabric: [2, 5, 10, 18],
+          paint: [2, 5, 10, 18],
+          parts: [1, 3, 6, 12],
+        },
+      },
+      /* 기간이 없는 상시 뽑기 — 배열 마지막에 둔다(시즌 뽑기는 기간으로 찾는다) */
+      {
+        id: 'always_starlit',
+        kind: 'always',
+        set: 'starlit',
+        name: '별빛 오두막',
+        cost: 1,
+        // 전체 가중치 합 1000. 재료 수량은 당첨 후 따로 추첨한다.
+        weights: {
+          materials: { wood: 210, fabric: 140, paint: 120, parts: 60 },
+          coins: { 30: 20, 40: 35, 50: 30, 100: 15, 200: 5 },
+          pieces: { 1: 30, 2: 50, 5: 40, 10: 20, 15: 10, 20: 5 },
+          limited: { 1: 125, 2: 55, 3: 27, 4: 3 },
         },
         amountWeights: [50, 30, 15, 5],
         materials: {

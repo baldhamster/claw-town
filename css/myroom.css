@@ -147,6 +147,10 @@ html[data-theme="light"] .myroom-nav{
   background-color:#a99ad0; background-blend-mode:multiply;
   filter:brightness(.94) saturate(1.02);
 }
+/* 이미 밤 그림인 바닥(별빛 오두막)은 야간 색보정을 얹지 않는다 */
+.mr-stage.night .mr-floor[data-night="plain"]{
+  background-color:transparent; background-blend-mode:normal; filter:none;
+}
 .mr-stage.night:has([data-night="soft"]) .mr-shade{
   background:linear-gradient(180deg, rgba(44,26,84,.34), rgba(44,26,84,.08) 62%, transparent);
 }
@@ -313,6 +317,69 @@ html[data-theme="light"] .myroom-nav{
   to  { transform:translate3d(calc(var(--sway, .03) * var(--fx-w, 360px)), 0, 0) rotate(24deg); }
 }
 
+/* ---------- 🌠 방 효과 : 유성우 (room_fx · starlit_secret) ----------
+   · 위에서 대각선으로 금빛·연보라 별똥별이 간간이 스쳐 지나가고, 작은 별빛이 반짝인다
+   · .mr-fx 안에서만 그린다 → 인형·가구·HUD 조작을 가리지 않는다
+   · 궤적·길이는 --fx-w·--fx-h 에 비례하고, 움직임은 transform·opacity 뿐이다 */
+.mr-meteor{ position:absolute; inset:0; z-index:1; overflow:hidden; }
+.mr-shoot{
+  position:absolute; left:calc(var(--px, .7) * var(--fx-w, 360px)); top:calc(var(--py, .2) * var(--fx-h, 320px));
+  width:0; height:0; opacity:0;
+  animation:mrShootGlide var(--d, 8s) linear var(--delay, 0s) infinite;
+  will-change:transform, opacity;
+}
+/* 궤적: 오른쪽 끝이 머리(별빛), 왼쪽으로 갈수록 사라지는 꼬리 */
+.mr-shoot i{
+  display:block; position:absolute; left:0; top:0;
+  width:calc(var(--len, .22) * var(--fx-w, 360px)); height:3.4px;
+  transform:translate(-100%, -50%) rotate(var(--ang, 141deg));
+  transform-origin:100% 50%; border-radius:4px;
+  background:linear-gradient(90deg,
+      rgba(255,232,170,0) 0%, rgba(255,226,150,.34) 34%,
+      rgba(255,238,196,.86) 78%, rgba(255,252,240,1) 100%);
+  box-shadow:0 0 6px 1px rgba(255,220,140,.45);
+  filter:drop-shadow(0 0 6px rgba(255,214,130,.8));
+}
+/* 연보라 별똥별 — 같은 궤적에 색만 바꿔 섞는다 */
+.mr-shoot.pale i{
+  background:linear-gradient(90deg,
+      rgba(206,196,255,0) 0%, rgba(208,198,255,.36) 34%,
+      rgba(226,220,255,.86) 78%, rgba(250,248,255,1) 100%);
+  box-shadow:0 0 6px 1px rgba(206,196,255,.45);
+  filter:drop-shadow(0 0 6px rgba(198,186,255,.75));
+}
+.mr-shoot i::after{
+  content:''; position:absolute; right:-3px; top:50%; width:9px; height:9px; margin-top:-4.5px;
+  border-radius:50%;
+  background:radial-gradient(circle, #fffdf2 0%, #ffeaa8 46%, rgba(255,214,120,0) 78%);
+}
+.mr-shoot.pale i::after{
+  background:radial-gradient(circle, #ffffff 0%, #e6deff 46%, rgba(198,186,255,0) 78%);
+}
+@keyframes mrShootGlide{
+  0%   { opacity:0; transform:translate3d(0, 0, 0); }
+  5%   { opacity:var(--o, .85); }
+  24%  { opacity:0; transform:translate3d(calc(var(--dx, -.44) * var(--fx-w, 360px)), calc(var(--dy, .36) * var(--fx-h, 320px)), 0); }
+  100% { opacity:0; transform:translate3d(calc(var(--dx, -.44) * var(--fx-w, 360px)), calc(var(--dy, .36) * var(--fx-h, 320px)), 0); }
+}
+/* 잔별 — 아주 작게 반짝였다 사라진다 */
+.mr-twinkle{
+  position:absolute; left:calc(var(--px, .5) * var(--fx-w, 360px)); top:calc(var(--py, .5) * var(--fx-h, 320px));
+  width:var(--sz, 9px); height:var(--sz, 9px); margin:calc(var(--sz, 9px) / -2) 0 0 calc(var(--sz, 9px) / -2);
+  border-radius:50%; opacity:0;
+  background:radial-gradient(circle,
+      rgba(255,253,240,.98) 0%, rgba(255,240,190,.86) 30%,
+      rgba(224,214,255,.48) 62%, rgba(210,200,255,0) 88%);
+  animation:mrTwinkle var(--d, 5s) ease-in-out var(--delay, 0s) infinite;
+}
+.mr-twinkle.big{ box-shadow:0 0 8px rgba(255,228,158,.55); }
+@keyframes mrTwinkle{
+  0%   { opacity:0; transform:scale(.55); }
+  38%  { opacity:var(--o, .8); transform:scale(1); }
+  62%  { opacity:calc(var(--o, .8) * .35); transform:scale(.8); }
+  100% { opacity:0; transform:scale(.5); }
+}
+
 /* 움직임 최소화 설정 — 자리만 은은하게 남기고 애니메이션은 끈다 */
 @media (prefers-reduced-motion: reduce){
   .mr-mote, .mr-ember, .mr-ember i{ animation:none !important; }
@@ -321,6 +388,9 @@ html[data-theme="light"] .myroom-nav{
   .mr-ember i{ opacity:.8; }
   /* 눈발은 흐르는 움직임이 핵심이라 정지 상태로는 어색하다 — 이 설정에서는 그리지 않는다 */
   .mr-snow{ display:none; }
+  /* 유성우도 흐르는 움직임이 핵심 — 별똥별은 감추고 잔별만 은은히 남긴다 */
+  .mr-shoot{ display:none; }
+  .mr-twinkle{ animation:none !important; opacity:calc(var(--o, .8) * .5); }
 }
 
 /* 유리 앞면(스노우볼) — 인형 위에 얇게 덮여 구슬 속에 들어간 것처럼 */
