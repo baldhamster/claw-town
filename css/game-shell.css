@@ -17,7 +17,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 #screen-myroom .mr-stage-wrap, #mrStageMain { width:100%; height:100%; max-width:none; margin:0; padding:0; border:0; border-radius:0; }
 #mrStageMain { container-type:size; }
 #mrStageMain .mr-layer { inset:auto; left:50%; top:60%; width:min(100%,120cqh); aspect-ratio:1.2; transform:translate(-50%,-60%); }
-.room-name, .quick-menu, .map-action { position:absolute; z-index:1; }
+.room-name, .quick-menu { position:absolute; z-index:1; }
 .room-name { top:16px; left:max(14px,env(safe-area-inset-left)); display:flex; gap:7px; align-items:center; padding:6px 13px; border:2px solid #fff9; border-radius:22px; background:#fffaeddc; color:#664b53; box-shadow:0 2px 5px #66434030; }
 .room-name h1 { font-size:16px; margin:0; }
 .quick-menu { left:max(12px,env(safe-area-inset-left)); bottom:max(18px,env(safe-area-inset-bottom)); display:grid; gap:8px; }
@@ -25,9 +25,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 .quick-menu .game-icon { box-sizing:border-box; width:46px; height:46px; padding:7px; border:2px solid #fff; border-radius:50%; background:linear-gradient(#fffaf1ec,#f5dcd8dc); box-shadow:0 3px 0 #966b775c,0 4px 8px #68445430; }
 .quick-menu button span { font-size:12px; font-weight:900; text-shadow:-1px -1px white,1px -1px white,-1px 1px white,1px 1px white,0 0 4px white; }
 .claim-count:not([hidden]) { position:absolute; right:-2px; top:-4px; min-width:20px; height:20px; padding:0 4px; border-radius:20px; background:#d92646; border:2px solid white; color:white; font:800 12px/16px system-ui; }
-.map-action, .map-pin span { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
-.map-action { right:max(16px,env(safe-area-inset-right)); bottom:max(22px,env(safe-area-inset-bottom)); padding:10px 17px; background:linear-gradient(#ffe6e7,#ffb6ca); border:2px solid #fff8e6; border-radius:20px; box-shadow:0 4px 0 #b87488,0 7px 14px #64404d50; font-size:17px; }
-.map-action .game-icon { width:30px; height:30px; }
+.map-pin span { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
 #screen-map { background:#bdc997; container-type:size; }
 #screen-map::before { content:''; position:absolute; inset:-24px; background:linear-gradient(#fff0da55,#ede6c977),url(../assets/town-map.jpg) center/cover; filter:blur(15px); z-index:-1; }
 .atlas { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100cqw,56.25cqh); aspect-ratio:9/16; background:url(../assets/town-map.jpg) center/100% 100%; }
@@ -63,7 +61,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
   #screen-map .map-pin[data-sheet="workshopSheet"]{ --y:77% !important; }
   #screen-map #btnHallOfFame{ --y:76% !important; }
 }
-.atlas button:active span,.quick-menu button:active svg,.map-action:active { scale:.94; }
+.atlas button:active span,.quick-menu button:active svg { scale:.94; }
 .map-pin span { transition:scale .15s; }
 .game-sheet { width:min(420px,92vw); max-height:80dvh; padding:18px; border:3px solid #fff9e9; border-radius:22px; background:#fff4e8; color:#624751; box-shadow:0 12px 50px #55374466; }
 .game-sheet::backdrop { background:#44344966; }
@@ -111,7 +109,7 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
   flex:1 1 0; max-width:110px; min-height:49px; padding:2px 0; font:700 12px/1.2 system-ui;
   color:#735c62; background:transparent; border:0; border-radius:13px;
 }
-.game-dock button[aria-current="page"], body:has(#eventSheet[open]) .game-dock [data-sheet],
+.game-dock button[aria-current="page"],
 body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; color:#6d394b; }
 .game-dock button .claim-count, .game-dock .wish-dot { top:0; left:calc(50% + 7px); right:auto; }
 .wish-dot:not([hidden]) { position:absolute; width:10px; height:10px; border:2px solid white; border-radius:50%; background:#df3652; }
@@ -120,7 +118,7 @@ body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; col
   width:44px; height:44px; border-radius:50%; background:#fff7e5d9; border:1px solid white;
 }
 .game-dock[hidden], .room-view .game-hud, .room-view .game-dock,
-.room-view .quick-menu, .room-view .map-action, .room-view .room-name { display:none; }
+.room-view .quick-menu, .room-view .room-name { display:none; }
 
 .game-hud .prof-ico { width:36px; height:36px; }
 .prof-ico .prof-face[hidden], .portrait-art:empty { display:none; }

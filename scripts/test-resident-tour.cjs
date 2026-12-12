@@ -86,7 +86,7 @@ const { chromium } = require('playwright-core'),
     await sleep(600);
     await snap('intro');
     await say();
-    await click('.map-action');
+    await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=lobby]');
     await say();
     await click('.machine-card:not(.is-push)');
@@ -98,7 +98,7 @@ const { chromium } = require('playwright-core'),
       assert.equal((await info()).attempts, 1);
       assert.equal((await info()).step, 'miss1');
       await say();
-      await click('.map-action');
+      await click('.game-dock [data-go=map]');
       await click('.map-pin[data-go=lobby]');
       await click('.machine-card:not(.is-push)');
       await p.evaluate(() => {
@@ -129,7 +129,7 @@ const { chromium } = require('playwright-core'),
           id,
         ),
       );
-      await click('.map-action');
+      await click('.game-dock [data-go=map]');
       await click('[data-go=myroom-interior].map-pin');
       const cash = await p.evaluate(() => ClawTown.game.state.coins);
       await click('[data-mr=certificate]');
@@ -181,7 +181,7 @@ const { chromium } = require('playwright-core'),
     await click('[data-mr=partner-set]');
     await click('#screen-myroom-plush .back');
     await say();
-    await click('.map-action');
+    await click('.game-dock [data-go=map]');
     await click('[data-go=diner].map-pin');
     await say();
     await click('[data-go=work].choice');
@@ -224,11 +224,22 @@ const { chromium } = require('playwright-core'),
     }
     await click('.game-dock [data-go=myroom]');
     await say();
-    await click('.game-dock [data-go=wish-fountain]');
+    await click('.game-dock [data-go=events]');
     await say();
+    assert(await p.isVisible('#fountainPanel'));
+    assert(await p.isVisible('.game-dock [data-go=events] #fountainRewardBadge'));
     await click('#wishMake');
     await click('.wish-popup button');
     await say();
+    await click('#seasonTab');
+    assert(await p.isVisible('#seasonPanel') && !(await p.isVisible('#wishMake')));
+    await click('#fountainTab');
+    assert(await p.isDisabled('#wishMake'));
+    await click('#seasonTab');
+    await click('.game-dock [data-go=map]');
+    assert(await p.isVisible('#screen-map.active'));
+    await click('.game-dock [data-go=events]');
+    assert(await p.isVisible('#wishMake'));
     const progress = await p.evaluate(() => ClawTown.game.state.residentTour);
     assert(
       progress.partner &&

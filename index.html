@@ -63,11 +63,11 @@
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=20261212Pr2224b" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/town.css?v=20261212BannerToggle" />
+<link rel="stylesheet" href="css/town.css?v=Events1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/wish-fountain.css?v=20261212Dock1" />
+<link rel="stylesheet" href="css/wish-fountain.css?v=Events1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=20261212Pr2224">
+<link rel="stylesheet" href="css/game-shell.css?v=Events1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Rina1">
 </head>
@@ -531,11 +531,16 @@
   </section>
 
   <!-- ================= 🏠 마이룸 ================= -->
-  <section id="screen-wish-fountain" class="screen wish-screen" aria-labelledby="wishTitle">
+  <section id="screen-events" class="screen wish-screen" aria-labelledby="eventsTitle">
     <div class="room-head">
       <button class="back" type="button" data-go="map">← 마을</button>
-      <h2 class="screen-title" id="wishTitle">소원의 우물</h2>
+      <h2 class="screen-title" id="eventsTitle">이벤트</h2>
     </div>
+    <div class="event-tabs" role="group" aria-label="이벤트 선택">
+      <button type="button" id="fountainTab" aria-controls="fountainPanel" aria-pressed="true">소원의 분수</button>
+      <button type="button" id="seasonTab" aria-controls="seasonPanel" aria-pressed="false">시즌 이벤트</button>
+    </div>
+    <div id="fountainPanel" role="region" aria-labelledby="fountainTab">
     <div class="panel wish-hero" id="wishHero">
       <div class="wish-scene" aria-hidden="true">
         <img class="wish-fountain-art" src="assets/ui/fountain-cat.png" alt="">
@@ -556,6 +561,14 @@
 <button class="btn primary" type="button" id="wishClaimAll" hidden>모두 받기</button></div>
       <ol id="wishMilestones" class="wish-milestones"></ol>
     </div>
+    </div>
+    <div id="seasonPanel" role="region" aria-labelledby="seasonTab" hidden>
+      <article class="panel season-notice">
+        <svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg>
+        <h3>시즌 이벤트 준비 중</h3>
+        <p>다음 시즌에 새로운 선물과 함께 만나요!</p>
+      </article>
+    </div>
   </section>
 
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden></span></div>
@@ -563,7 +576,7 @@
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
-<button type="button" class="map-action" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을 가기</span></button></section>
+</section>
 <section id="screen-map" class="screen" aria-label="마을 지도">
 <div class="map-top" id="mapTop">
   <button class="map-banner-chip" id="mapBannerChip" type="button" aria-controls="mapBanner" aria-expanded="true" hidden>
@@ -640,14 +653,16 @@
 <nav class="game-dock" aria-label="게임 하단 메뉴">
   <button type="button" data-go="myroom" aria-current="page"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><span>마이룸</span></button>
   <button type="button" data-go="dex"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#album"/></svg><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
-  <button type="button" data-go="wish-fountain"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#well"/></svg><span>소원의 우물</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
-  <button type="button" data-sheet="eventSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span></button>
+  <button type="button" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을</span></button>
+  <button type="button" data-go="events"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
   <button type="button" id="tabProfile"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#profile"/></svg><span>프로필</span></button>
 </nav>
 <dialog id="settingsSheet" class="game-sheet" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">게임 메뉴</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
   <div class="sheet-grid"><button type="button" id="btnBgm" aria-label="배경음악"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span>배경음악</span></button>
-<button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>안내서</span></button></div>
+<button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>안내서</span></button>
+<button type="button" id="btnCoupon"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><span>쿠폰</span></button>
+<button type="button" data-go="town"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>마을 소식</span></button></div>
 </dialog>
 <dialog id="decorSheet" class="game-sheet" aria-labelledby="decorSheetTitle"><header><h2 id="decorSheetTitle">방 꾸미기</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><div class="sheet-grid">
@@ -657,19 +672,6 @@
 <button type="button" id="mrSaveCard"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#photo"/></svg><span>카드 저장</span></button>
 <button type="button" data-go="myroom-plush" id="mrPartnerEntry"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>나의 단짝</span></button>
 <button type="button" id="themeBtn"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sun"/></svg><span><small id="themeName">낮</small> · 전환</span></button></div><p id="mrMainDolls"></p><div id="mrWelcome" class="mr-welcome" hidden></div></dialog>
-<dialog id="eventSheet" class="game-sheet" aria-labelledby="eventSheetTitle"><header><h2 id="eventSheetTitle">마을 이벤트</h2>
-<button type="button" data-dismiss aria-label="닫기">×</button></header>    <div class="tw-events" id="twEvents" role="region" aria-roledescription="carousel" aria-label="마을 이벤트 배너">
-      <button class="tw-ev-arrow prev" id="evPrev" type="button" aria-label="이전 이벤트">‹</button>
-      <div class="tw-ev-viewport" id="evViewport">
-        <div class="tw-ev-track" id="evTrack"></div>
-      </div>
-      <button class="tw-ev-arrow next" id="evNext" type="button" aria-label="다음 이벤트">›</button>
-      <div class="tw-ev-dots" id="evDots"></div>
-    </div>
-
-<div class="sheet-grid">
-<button type="button" id="btnCoupon"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><span>쿠폰</span></button>
-<button type="button" data-go="town"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>마을 소식</span></button></div></dialog>
 <dialog id="workshopSheet" class="game-sheet" aria-labelledby="workshopSheetTitle"><header><h2 id="workshopSheetTitle">파코의 인형 공방</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg><p>파코가 공방을 준비하고 있어요. 곧 만나요!</p></dialog>
 
@@ -732,7 +734,7 @@
   </footer>
 </dialog>
 <script src="js/storage.js?v=20261212Dock1"></script>
-<script src="js/data.js?v=20261212Pr2224"></script>
+<script src="js/data.js?v=Events1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
@@ -749,7 +751,7 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=Rina1"></script>
+<script src="js/game.js?v=Events1"></script>
 <script src="js/myroom-data.js?v=Rina1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
 <script src="js/myroom.js?v=20261212RinaFx1"></script>
@@ -759,11 +761,11 @@
 <script src="js/cloud.js?v=Rina1"></script>
 <script src="js/myroom-share.js?v=20261212Dock1"></script>
 <script src="js/mailbox.js?v=Rina1"></script>
-<script src="js/wish-fountain.js?v=Rina1"></script>
+<script src="js/wish-fountain.js?v=Events1"></script>
 <script src="js/push-screen.js?v=20261212Dock1"></script>
-<script src="js/town-guide.js?v=Rina1"></script>
-<script src="js/resident-tour.js?v=Rina1"></script>
-<script src="js/game-shell.js?v=20261212Dock1"></script>
+<script src="js/town-guide.js?v=Events1"></script>
+<script src="js/resident-tour.js?v=Events1"></script>
+<script src="js/game-shell.js?v=Events1"></script>
 <script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

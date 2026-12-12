@@ -66,3 +66,20 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 @keyframes wish-ripple{ from{opacity:.94;transform:scale(.2);} to{opacity:0;transform:scale(1.65);} }
 @keyframes wish-stars{ 0%{opacity:0;transform:translateY(9px) scale(.7);} 40%{opacity:1;} 100%{opacity:0;transform:translateY(-45px) scale(1.1);} }
 @media(prefers-reduced-motion:reduce){ .wishing .wish-fx{ animation:none; } }
+
+#app > #screen-events.active { max-width:620px; }
+.event-tabs {
+  display:flex; gap:5px; margin:0 0 14px; padding:5px;
+  background:#f5e6e1; border-radius:20px;
+}
+.event-tabs button {
+  flex:1; min-height:44px; border:0; border-radius:16px;
+  background:transparent; color:#775962; font:inherit; font-weight:800;
+}
+.event-tabs button[aria-pressed="true"] {
+  background:#fffdf8; color:#9f3e5e; box-shadow:0 2px 5px #935b5526;
+}
+.season-notice { text-align:center; padding:40px 14px; }
+.season-notice .game-icon { width:68px; height:68px; }
+.season-notice h3 { margin:14px 0 8px; }
+.season-notice p { margin:0; font-size:14px; }

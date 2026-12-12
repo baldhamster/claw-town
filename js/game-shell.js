@@ -2,7 +2,7 @@
   'use strict';
   var dock = document.querySelector('.game-dock');
   var roomView = document.getElementById('viewRoom');
-  var tabScreens = ['dex', 'wish-fountain'];
+  var tabScreens = ['dex', 'events'];
   var returnScreen = 'myroom';
 
   function setRoomView(enabled) {
@@ -26,7 +26,7 @@
     if (button.closest('.atlas')) document.dispatchEvent(new Event('claw:haptic'));
     if (button.dataset.sheet) document.getElementById(button.dataset.sheet).showModal();
     var dialog = button.closest('.game-sheet');
-    if (dialog && button.matches('[data-dismiss], [data-go], #btnCoupon, #mrSaveCard, [data-ev]')) dialog.close();
+    if (dialog && button.matches('[data-dismiss], [data-go], #btnCoupon, #mrSaveCard')) dialog.close();
   }, true);
 
   document.addEventListener('claw:screen', function (event) {

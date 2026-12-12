@@ -93,7 +93,7 @@
       ['proud', '잘 어울린다! 조금씩 네 집다운 모습이 되어 가는 것 같아.'],
       ['praise', '나중에는 더 예쁜 가구들로 가득 채워 보자!'],
       ['surprise', '아, 맞다! 마지막으로 꼭 알려 주고 싶은 게 있어!'],
-      ['point', '아래쪽에 소원의 우물이 보이지? 한번 눌러 봐!'],
+      ['point', '아래 이벤트를 눌러 봐! 소원의 분수가 기다리고 있어.'],
     ],
     well: [
       'wish',
@@ -321,7 +321,7 @@
     switch (t.step) {
       case 'toLobby':
       case 'pull':
-        if (house) return go('map', '마을 지도를 열어 봐!');
+        if (house) return focus('.game-dock [data-go="map"]', '마을 지도를 열어 봐!');
         if (map) return go('lobby', '분홍색 뽑기방으로 가자!');
         if (screen === 'lobby') {
           if (t.step === 'toLobby') return change('lobby');
@@ -359,7 +359,7 @@
       case 'toDiner':
       case 'work':
         if (t.worked || shifts() > t.shifts) return change('payday', { worked: true });
-        if (house) return go('map', '마을로 나가 보자!');
+        if (house) return focus('.game-dock [data-go="map"]', '마을로 나가 보자!');
         if (map) return go('diner', '마을 식당은 여기에 있어!');
         if (screen === 'diner') {
           if (t.step === 'toDiner') return change('diner');
@@ -379,7 +379,7 @@
       case 'toShop':
       case 'buy':
         if (owned) return change('citizen', { bought: true });
-        if (house) return go('map', '마을에 있는 상점으로 가자!');
+        if (house) return focus('.game-dock [data-go="map"]', '마을에 있는 상점으로 가자!');
         if (map) return go('myroom-interior', '여기가 상점이야!');
         if (!shop) return back();
         if (t.step === 'toShop') return change('shop');
@@ -411,8 +411,9 @@
         return select('apply', null, '적용하기를 눌러 줘!');
       case 'toWell':
       case 'wish':
-        if (screen !== 'wish-fountain')
-          return focus('.game-dock [data-go="wish-fountain"]', '아래 소원의 우물을 눌러 봐!');
+        if (screen !== 'events')
+          return focus('.game-dock [data-go="events"]', '아래 이벤트를 눌러 봐!');
+        if ($('#fountainPanel').hidden) return focus('#fountainTab', '소원의 분수를 눌러 봐!');
         if (t.step === 'toWell') return change('well');
         if (window.ClawFountain.hasWishedToday()) return change('bye', { attended: true });
         if ($('#wishMake').disabled) return clear();

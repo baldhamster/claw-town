@@ -6,7 +6,7 @@
   function game(){ return window.ClawTown.game; }
   function owner(){ var account = window.ClawCloud.account; return account ? account.id : null; }
   function state(){ return game().wishState(owner()); }
-  function active(){ return $('screen-wish-fountain').classList.contains('active'); }
+  function active(){ return $('screen-events').classList.contains('active') && !$('fountainPanel').hidden; }
   function now(){ return Date.now() + clockOffset; }
   function element(tag,className,label){
     var node = document.createElement(tag);
@@ -184,15 +184,31 @@
       render(true);
     }
   }
+  function selectPanel(button){
+    const fountain = button === $('fountainTab');
+    $('fountainPanel').hidden = !fountain;
+    $('seasonPanel').hidden = fountain;
+    $('fountainTab').setAttribute('aria-pressed',String(fountain));
+    $('seasonTab').setAttribute('aria-pressed',String(!fountain));
+    $('screen-events').scrollTop = 0;
+    opening++;
+    clearInterval(timer);
+    if(active()){
+      load();
+      timer=setInterval(updateClock,1000);
+    }
+  }
   function init(){
+    document.querySelectorAll('.event-tabs button').forEach(function(button){
+      button.addEventListener('click',function(){
+        if(button.getAttribute('aria-pressed') !== 'true') selectPanel(button);
+      });
+    });
     $('wishMake').addEventListener('click',function(){request('wish');});
     $('wishClaimAll').addEventListener('click',function(){request('claim');});
     document.addEventListener('claw:screen',function(e){
-      opening++;
-      clearInterval(timer);
-      if(e.detail.name!=='wish-fountain'){updateBadge();return;}
-      load();
-      timer=setInterval(updateClock,1000);
+      if(e.detail.name==='events') selectPanel($('fountainTab'));
+      else { opening++; clearInterval(timer); updateBadge(); }
     });
     window.ClawCloud.onChange(function(){ clockOffset=0; if(active()) load();else updateBadge(); });
     document.addEventListener('visibilitychange', updateBadge);
