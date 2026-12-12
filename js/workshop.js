@@ -179,62 +179,77 @@
         : '<p>아직 보유한 인형이 없어요.</p>')
     );
   }
+  function updateCash() {
+    const input = $('wsCount'),
+      n = input.valueAsNumber;
+    const valid = Number.isSafeInteger(n) && n > 0 && n <= bag().stock.piece;
+    $('wsPreview').textContent = valid
+      ? '조각 ' + n + '개 소모 → ' + n * C.pieceCoins + '코인 획득'
+      : '보유 수량 안에서 입력해 주세요.';
+    $('bench').querySelector('[data-ws=cash]').disabled = !valid;
+    return valid;
+  }
   function trades() {
-    return C.trades
-      .map(([cost, out], id) =>
-        row(
-          amounts(out),
-          amounts(cost) + ' 필요',
-          '<input type="number" aria-label="교환 횟수" min="1" value="1">' +
-            button('trade', id, '교환', !canPay(cost)),
-        ),
+    const max = bag().stock.piece || 0;
+    return (
+      C.trades
+        .map(([cost, out], id) =>
+          row(
+            amounts(out),
+            amounts(cost) + ' 필요',
+            '<input type="number" aria-label="교환 횟수" min="1" value="1">' +
+              button('trade', id, '교환', !canPay(cost)),
+          ),
+        )
+        .join('') +
+      row(
+        '조각 1개당 ' + C.pieceCoins + '코인',
+        '<output id="wsPreview" aria-live="polite"></output>',
+        '<input id="wsCount" type="number" aria-label="교환할 도안 조각" min="1" max="' +
+          max +
+          '" value="' +
+          Math.min(1, max) +
+          '"><button type="button" id="wsMax">최대</button>' +
+          button('cash', '', '코인 교환', true),
       )
-      .join('');
+    );
   }
   function draw(s) {
     if (!s) return seasonCard(s);
     const rates = K.entries(s).map(([kind, weight, n]) => {
       const rate = weight / 10;
-      const list =
-        kind === 'limited'
-          ? C.sets[s.set].filter((x) => x.rank === n).map((x) => x.id)
-          : kind === 'normal'
-            ? s.pool
-            : kind === 'material'
-              ? Object.keys(s.materials)
-              : [];
-      const label = {
-        limited: grade(n) + ' 한정 도안',
-        normal: '일반 도안',
-        material: '제작 재료',
-        piece: '한정 조각 ' + n + '개',
-      }[kind];
+      if (kind === 'limited') {
+        const list = C.sets[s.set].filter((x) => x.rank === n);
+        return (
+          '<p><b>' +
+          grade(n) +
+          ' 도안 · ' +
+          rate +
+          '%</b><br>각 ' +
+          Number((rate / list.length).toFixed(4)) +
+          '% · ' +
+          list.map((x) => item(x.id).name).join(', ') +
+          '</p>'
+        );
+      }
+      if (n) return '<p>' + labels[kind] + ' ' + n + ' · ' + rate + '%</p>';
       return (
         '<p><b>' +
-        label +
+        labels[kind] +
         ' · ' +
         rate +
-        '%</b>' +
-        (list.length
-          ? '<br>각 ' +
-            Number((rate / list.length).toFixed(4)) +
-            '% · ' +
-            list
-              .map((id) =>
-                kind === 'material' ? C.names[id] + ' ' + s.materials[id].join('~') : item(id).name,
-              )
-              .join(', ')
-          : '') +
+        '%</b><br>당첨 후 수량 확률 · ' +
+        s.materials[kind].map((qty, i) => qty + '개 ' + s.amountWeights[i] + '%').join(' / ') +
         '</p>'
       );
     });
     return (
       '<div class="ws-season">' +
       seasonCard(s) +
-      '<p>보석으로 도안, 제작 재료 또는 조각을 얻어요.</p>' +
+      '<p>보석으로 도안, 제작 재료, 코인 또는 조각을 얻어요.</p>' +
       button('draw', '', '별빛 보석 ' + s.cost + '개로 뽑기', !canPay({ gem: s.cost })) +
       '</div>' +
-      '<details open><summary>전체 당첨 확률 · 종류별 균등</summary>' +
+      '<details open><summary>전체 당첨 확률</summary>' +
       rates.join('') +
       '</details>'
     );
@@ -250,17 +265,22 @@
         .map((id) => {
           const p = K.plans.get(id),
             it = item(id),
-            cost = K.recipe(p, it),
+            cost = K.recipe(p),
             owned = MyRoom.state.owned[id] || w.crafted[id];
           const pieces = C.exchange[p.rank];
-          const title = (p.limited ? grade(p.rank) + ' ' : '일반 ') + it.name;
+          const title = grade(p.rank) + ' ' + it.name;
           const sub =
             '도안 ' +
             (w.plans[id] || 0) +
             '장' +
             (owned ? ' · 가구 보유' : '') +
             '<br>' +
-            (exchange ? '한정 조각 ' + pieces + '개' : amounts(cost));
+            (exchange
+              ? '한정 조각 ' + pieces + '개'
+              : '보유 / 필요<br>' +
+                Object.entries(cost)
+                  .map(([k, n]) => labels[k] + ' ' + (w.stock[k] || 0) + ' / ' + n)
+                  .join(' · '));
           const actions = exchange
             ? button('exchange', id, '도안 교환', !canPay({ piece: pieces }))
             : button(
@@ -268,9 +288,7 @@
                 id,
                 owned ? '보유 중' : canPay(cost) ? '제작' : '재료 부족',
                 !!owned || !canPay(cost),
-              ) +
-              button('sell', id, K.price(p) + '코인 판매') +
-              (p.limited ? button('break', id, '조각 ' + C.pieces[p.rank] + '개로 분해') : '');
+              ) + button('break', id, '조각 ' + C.pieces[p.rank] + '개로 분해');
           return row(title, sub, actions, '<img src="' + it.img + '" alt="">');
         })
         .join('') || '<p>보유한 도안이 없어요. 재료 교환에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
@@ -292,6 +310,14 @@
       tabs.map((name, i) => button('tab', i, name)).join('') +
       '</nav>' +
       [recycle, trades, draw, catalog, (season) => catalog(season, true)][tab](s);
+    if ($('wsCount')) {
+      $('wsCount').oninput = updateCash;
+      $('wsMax').onclick = () => {
+        $('wsCount').value = bag().stock.piece || 0;
+        updateCash();
+      };
+      updateCash();
+    }
     host.querySelectorAll('nav button')[tab].setAttribute('aria-pressed', 'true');
     host.querySelectorAll('[data-doll]').forEach((el) => el.append(game.makeThumb(el.dataset.doll, 80)));
   }
@@ -304,6 +330,10 @@
       revision: action === 'gift' ? bag().revision : +$('bench').dataset.revision,
       season: $('bench').dataset.season,
     };
+    if (action === 'cash') {
+      if (!updateCash() || !confirm($('wsPreview').textContent + ' · 교환할까요?')) return;
+      cmd.count = $('wsCount').valueAsNumber;
+    }
     if (action === 'trade') cmd.count = btn.parentNode.querySelector('input').valueAsNumber;
     if (action === 'recycle') {
       cmd.selection = {};
@@ -330,7 +360,7 @@
         return;
     }
     if (
-      ['sell', 'break', 'exchange', 'craft'].includes(action) &&
+      ['break', 'exchange', 'craft'].includes(action) &&
       !confirm(item(id).name + ' 도안 · ' + btn.textContent + ' 진행할까요?')
     )
       return;

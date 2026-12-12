@@ -83,7 +83,7 @@ const { chromium } = require('playwright-core'),
     assert.equal((await stock()).stock.gem, 0);
     await p.evaluate(() => {
       const g = ClawTown.game;
-      Object.assign(g.state.workshop.stock, { piece: 30, wood: 2, paint: 1 });
+      Object.assign(g.state.workshop.stock, { piece: 35, wood: 10, paint: 5, fabric: 5, parts: 2 });
       g.writeProfile();
     });
     await tab(4);
@@ -91,6 +91,15 @@ const { chromium } = require('playwright-core'),
     await tab(3);
     await act('[data-ws=craft][data-id=starlit_clock]');
     assert((await stock()).crafted.starlit_clock);
+    await tab(1);
+    await p.fill('#wsCount', '6');
+    assert(await p.isDisabled(ws('cash')));
+    await p.fill('#wsCount', '2');
+    assert((await p.textContent('#wsPreview')).includes('10코인'));
+    await click('#wsMax');
+    assert((await p.textContent('#wsPreview')).includes('25코인'));
+    await act(ws('cash'));
+    assert.equal((await stock()).stock.piece, 0);
     await p.reload();
     await sleep(500);
     assert(await p.evaluate(() => MyRoom.state.owned.starlit_clock));

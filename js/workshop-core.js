@@ -2,7 +2,6 @@
 (function (root) {
   const C = root.WorkshopData;
   const plans = new Map();
-  for (const item of C.normal) plans.set(item.id, { ...item, limited: false });
   for (const group of Object.values(C.sets))
     for (const item of group) {
       if (plans.has(item.id)) throw Error('중복 도안 ' + item.id);
@@ -16,16 +15,10 @@
   const period = (now) => Math.floor((now / 3600000 + C.gift.offset) / C.gift.hours);
   const inventory = (state) =>
     state.workshop || { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
-  const recipe = (p, item) => {
-    if (p.cost) return p.cost;
-    const result = { ...C.recipes[p.rank] };
-    for (const [id, n] of Object.entries(C.extra[item.slot] || {})) result[id] = (result[id] || 0) + n;
-    return result;
-  };
-  const price = (p) => p.sale ?? C.sale[p.limited ? 'limited' : 'normal'][p.rank];
+  const recipe = (p) => C.overrides[p.id] ?? p.cost ?? C.recipes[p.rank];
   const entries = (s) => [
-    ['material', s.weights.material],
-    ['normal', s.weights.normal],
+    ...Object.entries(s.weights.materials),
+    ...Object.entries(s.weights.coins).map(([n, w]) => ['coins', w, +n]),
     ...Object.entries(s.weights.pieces).map(([n, w]) => ['piece', w, +n]),
     ...Object.entries(s.weights.limited).map(([n, w]) => ['limited', w, +n]),
   ];
@@ -43,15 +36,30 @@
   const amount = ([lo, hi], rng) => lo + Math.floor(rng() * (hi - lo + 1));
   function draw(s, rng) {
     const [kind, , n] = pick(entries(s), 1000, rng);
-    if (kind === 'piece') return { piece: n };
-    if (kind === 'material') {
-      const id = choose(Object.keys(s.materials), rng);
-      return { [id]: amount(s.materials[id], rng) };
+    requireOk(
+      s.amountWeights.every(positive) && s.amountWeights.reduce((a, b) => a + b, 0) === 100,
+      '수량 확률 오류',
+    );
+    for (const key of Object.keys(s.weights.materials)) {
+      const amounts = s.materials[key];
+      requireOk(
+        ['wood', 'fabric', 'paint', 'parts'].includes(key) &&
+          amounts.length === s.amountWeights.length &&
+          amounts.every(positive),
+        '재료 설정 오류',
+      );
     }
-    const pool = kind === 'normal' ? s.pool : C.sets[s.set].filter((x) => x.rank === n).map((x) => x.id);
-    const plan = choose(pool, rng);
-    requireOk(plans.has(plan) && plans.get(plan).limited === (kind === 'limited'), '도안 설정 오류');
-    return { plan };
+    if (kind === 'piece' || kind === 'coins') return { [kind]: n };
+    if (kind === 'limited') {
+      const p = choose(
+        C.sets[s.set].filter((x) => x.rank === n),
+        rng,
+      );
+      requireOk(p && plans.has(p.id), '도안 설정 오류');
+      return { plan: p.id };
+    }
+    const rows = s.amountWeights.map((weight, i) => [s.materials[kind][i], weight]);
+    return { [kind]: pick(rows, 100, rng)[0] };
   }
   function displayed(room, id) {
     return Object.values(room.plush || {})
@@ -129,6 +137,9 @@
             if (n) add(mat, n);
           }
       }
+    } else if (action === 'cash') {
+      spend(w.stock, 'piece', cmd.count);
+      add('coins', cmd.count * C.pieceCoins);
     } else if (action === 'trade') {
       const [cost, reward] = C.trades[id];
       requireOk(positive(cmd.count), '교환 수량 오류');
@@ -152,13 +163,11 @@
     } else {
       requireOk(p && item(id), '없는 도안이에요.');
       spend(w.plans, id, 1);
-      if (action === 'sell') add('coins', price(p));
-      else if (action === 'break') {
-        requireOk(p.limited, '일반 도안은 분해할 수 없어요.');
+      if (action === 'break') {
         add('piece', C.pieces[p.rank]);
       } else if (action === 'craft') {
         requireOk(!room.owned[id] && !w.crafted[id], '이미 보유한 가구예요.');
-        for (const [k, n] of Object.entries(recipe(p, item(id)))) spend(w.stock, k, n);
+        for (const [k, n] of Object.entries(recipe(p))) spend(w.stock, k, n);
         w.crafted[id] = true;
         gains.furniture = id;
       } else throw Error('잘못된 작업');
@@ -172,7 +181,6 @@
     period,
     inventory,
     recipe,
-    price,
     entries,
     plans,
     protection,

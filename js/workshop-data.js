@@ -21,20 +21,6 @@
     name,
     rank,
   }));
-  const normal = [
-    'clock',
-    'basket',
-    'slippers',
-    'lamp',
-    'table',
-    'rug',
-    'window',
-    'shelf',
-    'bed',
-    'display',
-    'background',
-    'floor',
-  ].map((key, i) => ({ id: 'strawberry_' + key, rank: 1 + Math.floor(i / 4) }));
   const config = {
     prices: { always: 1, theme: 3, season: 5 },
     names: {
@@ -71,23 +57,16 @@
     ],
     pieces: [0, 5, 10, 25, 100],
     exchange: [0, 30, 60, 150, 600],
-    // 판매가와 레시피는 테스트용. 개별 도안의 cost, sale로 대체 가능.
-    sale: { normal: [0, 3, 5, 8], limited: [0, 3, 5, 8, 15] },
+    pieceCoins: 5,
+    // 가구 ID별로 전체 레시피를 대체한다. 사용하지 않는 재료는 생략한다.
+    overrides: {},
     recipes: [
       null,
-      { wood: 2, paint: 1 },
-      { wood: 4, fabric: 2, paint: 2 },
-      { wood: 8, fabric: 4, paint: 3, parts: 2 },
-      { wood: 15, fabric: 10, paint: 6, parts: 5 },
+      { wood: 10, fabric: 5, paint: 5, parts: 2 },
+      { wood: 20, fabric: 10, paint: 10, parts: 5 },
+      { wood: 40, fabric: 20, paint: 20, parts: 10, gem: 3 },
+      { wood: 80, fabric: 40, paint: 40, parts: 25, gem: 10 },
     ],
-    extra: {
-      rug: { fabric: 2 },
-      decor_center: { fabric: 1 },
-      table: { wood: 2 },
-      main_display: { wood: 3 },
-      rest_area: { fabric: 3 },
-    },
-    normal,
     sets: { starlit: furniture },
     seasons: [
       {
@@ -96,16 +75,21 @@
         name: '별빛 오두막 · 임시 시즌',
         start: '2026-12-01T00:00:00+09:00',
         end: '2027-02-01T00:00:00+09:00',
-        pool: normal.map((x) => x.id),
         cost: 3,
-        // 전체 1,000 기준. 제작 재료 4종 균등 가안
+        // 전체 가중치 합 1000. 재료 수량은 당첨 후 따로 추첨한다.
         weights: {
-          material: 500,
-          normal: 250,
-          pieces: { 1: 30, 2: 30, 5: 20, 10: 10, 15: 7, 20: 3 },
-          limited: { 1: 90, 2: 40, 3: 17, 4: 3 },
+          materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },
+          coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },
+          pieces: { 1: 30, 2: 50, 5: 40, 10: 15, 15: 10, 20: 5 },
+          limited: { 1: 120, 2: 50, 3: 27, 4: 3 },
         },
-        materials: { wood: [3, 8], fabric: [2, 6], paint: [2, 6], parts: [1, 4] },
+        amountWeights: [50, 30, 15, 5],
+        materials: {
+          wood: [3, 7, 12, 20],
+          fabric: [2, 5, 10, 18],
+          paint: [2, 5, 10, 18],
+          parts: [1, 3, 6, 12],
+        },
       },
     ],
   };

@@ -75,13 +75,20 @@ assert.equal(state.coins, 70);
 env.now = end;
 reject(cmd('exchange', { id }));
 reject(cmd('draw'));
+Object.assign(w().stock, { wood: 10, fabric: 5, paint: 5, parts: 1 });
+reject(cmd('craft', { id }));
+w().stock.parts++;
 apply(cmd('craft', { id }));
+for (const k of Object.keys(C.recipes[1])) assert.equal(w().stock[k], 0);
+C.overrides[id] = { fabric: 4 };
+assert.deepEqual(K.recipe(K.plans.get(id)), { fabric: 4 });
+delete C.overrides[id];
 reject(cmd('craft', { id }));
 assert(w().crafted[id]);
 assert.equal(w().plans[id], 1);
-apply(cmd('sell', { id }));
+
 reject(cmd('sell', { id }));
-const normal = s.pool[0];
+const normal = 'strawberry_clock';
 w().plans[normal] = 1;
 reject(cmd('break', { id: normal }));
 room.owned[normal] = true;
@@ -91,27 +98,65 @@ C.seasons.push(revival);
 reject(cmd('exchange', { id }));
 apply(cmd('exchange', { id, season: revival.id }));
 assert.equal(w().stock.piece, 10);
+for (const count of [-1, 0, 1.2, 11, NaN, Infinity, '2']) reject(cmd('cash', { count }));
+const cash = cmd('cash', { count: 5 });
+apply(cash);
+reject(cash);
+apply(cmd('cash', { count: 5 }));
+assert.equal(state.coins, 120);
+assert.equal(w().stock.piece, 0);
+assert.equal(w().plans[normal], 1);
 let direct = 0,
   salvage = 0,
-  normalHits = 0,
-  materials = 0;
-const ranks = [0, 0, 0, 0, 0];
+  coins = 0;
+const hits = {},
+  ranks = [0, 0, 0, 0, 0];
 for (let i = 0; i < 1000; i++) {
   const x = K.draw(s, () => (i + 0.5) / 1000);
-  if (x.piece) direct += x.piece;
-  else if (x.plan) {
+  const k = Object.keys(x)[0];
+  hits[k] = (hits[k] || 0) + 1;
+  direct += x.piece || 0;
+  coins += x.coins || 0;
+  if (x.plan) {
     const p = K.plans.get(x.plan);
-    if (p.limited) {
-      ranks[p.rank]++;
-      salvage += C.pieces[p.rank];
-    } else normalHits++;
-  } else materials++;
+    ranks[p.rank]++;
+    salvage += C.pieces[p.rank];
+  }
 }
-assert.deepEqual(ranks, [0, 90, 40, 17, 3]);
-assert.equal(normalHits, 250);
-assert.equal(materials, 500);
-assert.equal(direct, 455);
-assert.equal(salvage, 1575);
+assert.deepEqual(hits, {
+  wood: 210,
+  fabric: 150,
+  paint: 130,
+  parts: 60,
+  coins: 100,
+  piece: 150,
+  plan: 200,
+});
+assert.deepEqual(ranks, [0, 120, 50, 27, 3]);
+assert.equal(direct, 730);
+assert.equal(coins, 7000);
+assert.equal(salvage, 2075);
+let offset = 0;
+for (const [k, weight, n] of K.entries(s)) {
+  const counts = {};
+  for (let i = 0; i < 100; i++) {
+    const rolls = [(offset + 0.5) / 1000, (i + 0.5) / 100];
+    const x = K.draw(s, () => rolls.shift());
+    const value = Object.values(x)[0];
+    counts[value] = (counts[value] || 0) + 1;
+  }
+  if (!n)
+    assert.deepEqual(
+      s.materials[k].map((q) => counts[q]),
+      [50, 30, 15, 5],
+    );
+  else if (k === 'limited') {
+    const list = C.sets[s.set].filter((p) => p.rank === n);
+    for (const p of list) assert(Math.abs(counts[p.id] - 100 / list.length) < 1);
+  } else assert.equal(counts[n], 100);
+  offset += weight;
+}
+assert.equal(offset, 1000);
 for (const [rank, r] of Object.entries(C.recycle)) {
   const expected = r.button.reduce((a, n, i) => a + i * n, 0) / 100;
   assert.equal(expected, [0, 0, 0, 0.03, 0.5][rank]);
@@ -139,9 +184,17 @@ room.plush = { shelf: ['2', '2'] };
 reject(cmd('recycle', { selection: { 2: 1 } }));
 env.now = start;
 w().stock.gem = 3;
-s.weights.material--;
+s.weights.materials.wood--;
 reject(cmd('draw'));
-s.weights.material++;
+s.weights.materials.wood++;
+s.amountWeights[0]--;
+reject(cmd('draw'));
+s.amountWeights[0]++;
+env.rng = () => 0.55;
+apply(cmd('draw'));
+assert.equal(state.coins, 150);
+assert.equal(w().stock.gem, 0);
+
 for (const id of [1, 2, 3, 4]) {
   const qty = 100;
   let total = 0;
