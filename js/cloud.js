@@ -1817,13 +1817,28 @@
     }
     rankLoading = true;
     renderRankings();
-    var params = {};
+    var params = { p_kind: rankTab };
     if (me) { params.p_player_id = me.id; params.p_secret = me.token; }
     rpc('get_rankings', params).then(function(r){
       rankLoading = false;
       rankData = r || { ok:false, error:'응답이 비어 있어요' };
       renderRankings();
     });
+  }
+  /* 명예의 전당 탭 5종 — 서버 get_rankings 의 목록 키와 단위를 맞춘다 */
+  var RANK_TABS = [
+    { id:'dex',   label:'도감',      unit:'종',   key:'dex_count',  rankKey:'dex_rank',  empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
+    { id:'dolls', label:'보유 인형', unit:'마리', key:'doll_count', rankKey:'doll_rank', empty:'아직 보유 인형이 없어요 — 첫 인형을 뽑아 보세요!' },
+    { id:'coins', label:'보유 코인', unit:'코인', key:'coin_count', rankKey:'coin_rank', empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
+    { id:'alba',  label:'알바 횟수', unit:'회',   key:'alba_count', rankKey:'alba_rank', empty:'아직 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!' },
+    { id:'likes', label:'좋아요',    unit:'개',   key:'like_count', rankKey:'like_rank', empty:'아직 마이룸 좋아요가 없어요' }
+  ];
+  function rankTabInfo(kind){
+    for (var i = 0; i < RANK_TABS.length; i++) if (RANK_TABS[i].id === kind) return RANK_TABS[i];
+    return RANK_TABS[0];
+  }
+  function fmtNum(value){
+    return Math.max(0, Math.floor(Number(value) || 0)).toLocaleString('ko-KR');
   }
   function rankMedal(n){
     if (n === 1) return '<span class="rk-medal m1" aria-label="1위">🥇</span>';
@@ -1837,14 +1852,19 @@
     var em = (r && r.title_badge) ? String(r.title_badge).split(' ')[0] : '';
     return '<span class="rk-ico rk-ico-emoji" aria-hidden="true">' + esc(em || '🐾') + '</span>';
   }
+  function rankSub(r, kind){
+    if (kind === 'likes') return '받은 좋아요';
+    if (kind === 'dolls') return '도감 ' + fmtNum(r.dex_count) + '종';
+    if (kind === 'coins') return '보유 인형 ' + fmtNum(r.doll_count) + '마리';
+    if (kind === 'alba') return '감자 ' + fmtNum(r.potato_shifts) + '회 · 샌드위치 ' + fmtNum(r.sandwich_shifts) + '회';
+    return '시크릿 ' + fmtNum(r.secret_count) + '종';
+  }
   function rankRow(r, kind){
     var mine = !!(me && rankData && rankData.me && rankData.me.nickname === r.nickname);
+    var info = rankTabInfo(kind);
     var rank = likeCount(r.rank);
-    var score = kind === 'likes' ? '<b>' + likeCount(r.like_count) + '</b><small>개</small>'
-      : kind === 'potato' ? '<b>' + likeCount(r.potato_total) + '</b><small>개</small>'
-      : '<b>' + likeCount(r.dex_count) + '</b><small>종</small>';
-    var sub = kind === 'likes' ? '받은 좋아요' : kind === 'potato' ? '감자 알바'
-      : '시크릿 ' + likeCount(r.secret_count) + '종';
+    var score = '<b>' + fmtNum(r[info.key]) + '</b><small>' + info.unit + '</small>';
+    var sub = rankSub(r, kind);
     return '<li class="rk-row rk-' + rank + (mine ? ' me' : '') + '">' +
       '<button type="button" class="rk-visit" data-visit="' + esc(r.nickname) + '" aria-label="' + esc(r.nickname) + ' 님의 마이룸 구경">' +
       rankMedal(rank) +
@@ -1854,16 +1874,17 @@
   }
   function renderRankings(){
     if (!rankBody) return;
+    var tabInfo = rankTabInfo(rankTab);
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
-      '<h2>클로 타운 랭킹</h2>' +
-      '<p class="cloud-sub">도감 수집 · 감자 알바 · 마이룸 인기 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
+      '<h2>명예의 전당</h2>' +
+      '<p class="cloud-sub">도감 · 보유 인형 · 보유 코인 · 알바 횟수 · 좋아요 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
       '</div>';
-    html += '<div class="cloud-tabs rank-tabs" role="tablist">' +
-      '<button type="button" class="ct-tab' + (rankTab === 'dex' ? ' on' : '') + '" data-rtab="dex" role="tab" aria-selected="' + (rankTab === 'dex') + '">📖 도감 수집</button>' +
-      '<button type="button" class="ct-tab' + (rankTab === 'potato' ? ' on' : '') + '" data-rtab="potato" role="tab" aria-selected="' + (rankTab === 'potato') + '">🥔 감자 알바</button>' +
-      '<button type="button" class="ct-tab' + (rankTab === 'likes' ? ' on' : '') + '" data-rtab="likes" role="tab" aria-selected="' + (rankTab === 'likes') + '">❤️ 마이룸 인기</button>' +
-      '</div>';
+    html += '<div class="cloud-tabs rank-tabs" role="tablist">';
+    RANK_TABS.forEach(function(t){
+      html += '<button type="button" class="ct-tab' + (rankTab === t.id ? ' on' : '') + '" data-rtab="' + t.id + '" role="tab" aria-selected="' + (rankTab === t.id) + '">' + t.label + '</button>';
+    });
+    html += '</div>';
 
     if (rankLoading && !rankData) {
       html += '<p class="rank-state">순위를 불러오는 중이에요…</p>';
@@ -1873,12 +1894,9 @@
     } else {
       var source = rankData[rankTab];
       var list = Array.isArray(source) ? source : [];
-      if(rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
+      if (rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
       if (!list.length) {
-        html += '<p class="rank-state">' + (rankTab === 'likes'
-          ? (Array.isArray(source) ? '아직 마이룸 좋아요가 없어요' : '마이룸 인기 순위를 아직 불러올 수 없어요')
-          : rankTab === 'potato' ? '아직 감자 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!'
-          : '아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!') + '</p>';
+        html += '<p class="rank-state">' + (Array.isArray(source) ? tabInfo.empty : '순위를 아직 불러올 수 없어요') + '</p>';
       } else {
         html += '<ol class="rk-list">';
         list.forEach(function(r){ html += rankRow(r, rankTab); });
@@ -1887,20 +1905,11 @@
       html += '<div class="rk-me-wrap">';
       if (rankData.me) {
         var m = rankData.me;
-        if (rankTab === 'likes') {
-          var myLikeRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m.like_rank || m.likes_rank);
-          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
-            '<b class="rk-me-rank">' + (myLikeRank ? myLikeRank + '위' : '순위 없음') + '</b>' +
-            '<span class="rk-me-score"><b>' + likeCount(m.like_count) + '</b>개</span></div>';
-        } else if (rankTab === 'potato') {
-          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
-            '<b class="rk-me-rank">' + (m.potato_rank ? m.potato_rank + '위' : '순위 없음') + '</b>' +
-            '<span class="rk-me-score"><b>' + (m.potato_total || 0) + '</b>개</span></div>';
-        } else {
-          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
-            '<b class="rk-me-rank">' + (m.dex_rank ? m.dex_rank + '위' : '순위 없음') + '</b>' +
-            '<span class="rk-me-score"><b>' + (m.dex_count || 0) + '</b>종 · 시크릿 ' + (m.secret_count || 0) + '종</span></div>';
-        }
+        var myRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m[tabInfo.rankKey]);
+        html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
+          '<b class="rk-me-rank">' + (myRank ? myRank + '위' : '순위 없음') + '</b>' +
+          '<span class="rk-me-score"><b>' + fmtNum(m[tabInfo.key]) + '</b>' + tabInfo.unit +
+          (rankTab === 'dex' ? ' · 시크릿 ' + fmtNum(m.secret_count) + '종' : '') + '</span></div>';
       } else if (me) {
         html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">이 계정은 랭킹에 표시되지 않아요</span></div>';
       } else {
