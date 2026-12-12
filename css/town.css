@@ -433,3 +433,133 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
 .collection-promo .promo-kicker { font-size:2.1cqw; font-weight:900; letter-spacing:.1em; }
 .collection-promo .tw-ev-body b { font-size:4cqw; letter-spacing:-.06em; }
 .collection-promo .tw-ev-body small { font-size:2.65cqw; color:#753b58; white-space:pre; letter-spacing:-.04em; }
+
+/* =========================================================
+   이벤트 배너 정리 (2026-12-12)
+   — 좌우 화살표를 아래쪽 인디케이터 줄로 내려 화면 밖으로 삐져나오거나
+     배너 그림·글자를 가리지 않게
+   — 인디케이터 점은 옅은 알약 배경 위에 올려 어떤 그림에서도 보이게
+   ========================================================= */
+.tw-ev-arrow{
+  top:auto; bottom:9px; margin-top:0;
+  width:26px; height:26px; font-size:16px;
+  background:rgba(255,252,250,.9); border-color:rgba(246,189,210,.95);
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  box-shadow:0 3px 9px rgba(160,90,120,.26);
+}
+.tw-ev-arrow.prev{ left:9px; }
+.tw-ev-arrow.next{ right:9px; }
+/* 글자가 들어가는 배너는 아래 화살표 자리를 비워 두고 조금 안쪽에서 시작한다 */
+.tw-ev-slide:not(.collection-promo) .tw-ev-body{ padding:0 12% 0 13%; max-width:88%; }
+.tw-ev-dots{
+  bottom:9px; padding:3px 7px; border-radius:99px;
+  background:rgba(255,252,250,.52);
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+}
+.tw-ev-dots i{ background:rgba(190,110,145,.42); }
+.tw-ev-dots i.on{ background:#ff6fa4; }
+
+/* =========================================================
+   마을 지도 이벤트 배너 접기/펼치기
+   — 기본은 펼침. 접으면 지도 위쪽에 얇은 알약 칩만 남는다.
+   ========================================================= */
+#screen-map .map-top{ gap:6px; }
+#screen-map .map-top.is-collapsed .map-banner{ display:none; }
+.map-banner-collapse{
+  position:absolute; right:8px; top:8px; z-index:7;
+  display:inline-flex; align-items:center; gap:3px; padding:4px 9px 4px 10px;
+  border-radius:99px; border:1.5px solid rgba(246,189,210,.95);
+  background:rgba(255,252,250,.9); color:#c05b83;
+  font-family:inherit; font-size:11px; font-weight:900; letter-spacing:-.01em;
+  line-height:1.25; cursor:pointer; white-space:nowrap;
+  box-shadow:0 3px 8px rgba(160,90,120,.22);
+  -webkit-tap-highlight-color:transparent;
+}
+.map-banner-collapse span{ font-size:9px; line-height:1; }
+.map-banner-collapse:hover{ background:#fff; }
+.map-banner-collapse:active{ transform:scale(.96); }
+.map-banner-chip{
+  display:none; align-items:center; gap:5px;
+  max-width:min(100%,560px); padding:5px 12px; border-radius:99px;
+  border:1.6px solid #fff9e9; background:rgba(255,250,240,.94); color:#7a4a5e;
+  font-family:inherit; font-size:12px; font-weight:900; letter-spacing:-.01em;
+  line-height:1.3; box-shadow:0 3px 9px rgba(120,80,60,.24);
+  cursor:pointer; pointer-events:auto;
+  -webkit-tap-highlight-color:transparent;
+}
+.map-banner-chip:not([hidden]){ display:inline-flex; }
+.map-banner-chip b{ max-width:56vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.map-banner-chip .map-chip-mega{ font-size:13px; line-height:1; }
+.map-banner-chip .map-chip-caret{ color:#c05b83; font-size:10px; line-height:1; }
+.map-banner-chip:active{ transform:scale(.975); }
+
+/* =========================================================
+   매일 첫 방문 — 가운데 큰 이벤트 배너 팝업
+   — 파스텔·크림 테두리로 이벤트 배너와 같은 톤
+   ========================================================= */
+.modal-card.daily-card{
+  width:min(540px,100%); max-height:min(90dvh,100%); padding:0 0 16px;
+  overflow:hidden auto; border:3px solid #fff9e9; border-radius:26px;
+  background:linear-gradient(168deg,#fff8ef 0%,#fff1f6 58%,#fff6ec 100%);
+  color:#624751; box-shadow:0 26px 70px rgba(60,30,45,.5);
+}
+.modal-card.daily-card .modal-close{
+  right:12px; top:12px; width:32px; height:32px;
+  border-color:#f2c9d7; background:#fffaf3; color:#a5647f; font-size:13px;
+}
+.modal-card.daily-card .modal-close:focus-visible{ outline:2px solid #ffaecb; outline-offset:2px; }
+.modal-card.daily-card:focus{ outline:none; }
+.daily-head{ padding:20px 58px 10px 20px; }
+.daily-badge{
+  display:inline-flex; align-items:center; gap:4px; padding:3px 10px;
+  border:1px solid #ffd0e2; border-radius:99px; background:#ffe3ee;
+  color:#c4557f; font-size:11px; font-weight:900; letter-spacing:-.01em;
+}
+.daily-head h2{ margin:9px 0 4px; font-size:20px; line-height:1.2; color:#6f3350; letter-spacing:-.02em; }
+.daily-head p{ margin:0; font-size:12px; font-weight:700; line-height:1.45; color:#96697c; word-break:keep-all; }
+.daily-carousel{ margin:0 14px; }
+/* 팝업·이벤트 창은 배너가 작아 위에 얹은 조작부가 그림 글자를 덮는다.
+   배너 아래 한 줄(‹ ··· ›)로 내려 그림을 그대로 보이게 한다. */
+#dailyBannerModal .tw-events, #eventSheet .tw-events{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;
+}
+#dailyBannerModal .tw-ev-viewport, #eventSheet .tw-ev-viewport{ flex:0 0 100%; order:0; }
+#dailyBannerModal .tw-ev-arrow, #eventSheet .tw-ev-arrow{
+  position:static; order:1; margin:0; top:auto; bottom:auto;
+  width:24px; height:24px; font-size:15px;
+}
+#dailyBannerModal .tw-ev-arrow.next, #eventSheet .tw-ev-arrow.next{ order:3; }
+#dailyBannerModal .tw-ev-dots, #eventSheet .tw-ev-dots{
+  position:static; left:auto; bottom:auto; transform:none; order:2;
+  width:max-content; margin:0 2px; padding:5px 8px;
+}
+#dailyBannerModal .tw-ev-dots i, #eventSheet .tw-ev-dots i{ width:7px; height:7px; }
+.daily-carousel .tw-ev-viewport{ border-radius:18px; box-shadow:0 8px 18px rgba(205,120,160,.2); }
+.daily-actions{ display:flex; gap:8px; padding:14px 16px 0; }
+.daily-actions .btn{ flex:1; padding:11px 12px; border-radius:14px; font-weight:900; }
+@media (max-width:430px){
+  .daily-head{ padding:18px 54px 8px 16px; }
+  .daily-head h2{ font-size:18px; }
+  .daily-carousel{ margin:0 12px; }
+}
+
+/* =========================================================
+   마이룸 화면의 한 줄 소개 (2026-12-12)
+   — 모바일에서는 상단바 소개줄이 숨겨지므로 방 안에서 바로 보이게
+   — 내 방은 방 이름 알약 아래, 방문은 방 주인 이름 아래에 작게 1줄
+   ========================================================= */
+.room-intro{
+  display:none; max-width:min(76vw,320px); padding:4px 10px;
+  border:1.5px solid rgba(255,255,255,.6); border-radius:13px;
+  background:#fffaede8; color:#7a5a63;
+  font-size:11px; font-weight:800; line-height:1.35; letter-spacing:-.01em;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  box-shadow:0 2px 5px #66434028;
+}
+.room-name .room-intro{ position:absolute; left:0; top:calc(100% + 5px); }
+.mr-visit-head .room-intro{ grid-column:1/-1; grid-row:3; justify-self:start; max-width:min(80vw,340px); }
+@media (max-width:600px){
+  .room-name .room-intro:not([hidden]),
+  .mr-visit-head .room-intro:not([hidden]){ display:block; }
+}
+html[data-theme="light"] .room-intro{ background:#fffaf3f2; }

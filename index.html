@@ -63,7 +63,7 @@
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=20261212Pr2224b" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/town.css?v=20261212Pr2224" />
+<link rel="stylesheet" href="css/town.css?v=20261212BannerToggle" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
@@ -557,19 +557,25 @@
     </div>
   </section>
 
-<section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span></div>
+<section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 <button type="button" class="map-action" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을 가기</span></button></section>
 <section id="screen-map" class="screen" aria-label="마을 지도">
-<div class="map-top">
-  <div class="tw-events map-banner" role="region" aria-roledescription="carousel" aria-label="마을 이벤트 배너">
+<div class="map-top" id="mapTop">
+  <button class="map-banner-chip" id="mapBannerChip" type="button" aria-controls="mapBanner" aria-expanded="true" hidden>
+    <span class="map-chip-mega" aria-hidden="true">📢</span>
+    <b id="mapBannerChipText">이벤트 배너</b>
+    <span class="map-chip-caret" aria-hidden="true">▾</span>
+  </button>
+  <div class="tw-events map-banner" id="mapBanner" role="region" aria-roledescription="carousel" aria-label="마을 이벤트 배너">
     <button class="tw-ev-arrow prev" type="button" aria-label="이전 이벤트">‹</button>
     <div class="tw-ev-viewport"><div class="tw-ev-track"></div></div>
     <button class="tw-ev-arrow next" type="button" aria-label="다음 이벤트">›</button>
     <div class="tw-ev-dots"></div>
+    <button class="map-banner-collapse" id="mapBannerToggle" type="button" aria-controls="mapBanner" aria-expanded="true" aria-label="이벤트 배너 접기">접기 <span aria-hidden="true">▲</span></button>
   </div>
 </div>
 <div class="atlas">
@@ -594,6 +600,7 @@
       <button type="button" class="back" id="mrVisitBack">← 내 방으로</button>
       <h2 id="mrVisitTitle" class="screen-title">방을 여는 중…</h2>
       <button type="button" class="mini mr-visit-like" id="mrVisitLike" aria-pressed="false"></button>
+      <span class="room-intro" id="mrVisitIntro" hidden></span>
     </div>
     <div class="mr-stage-wrap"><div class="mr-stage" id="mrStageVisit"></div></div>
   </section>
@@ -695,6 +702,26 @@
   </div>
 </div>
 
+<div id="dailyBannerModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card daily-card" role="dialog" aria-modal="true" aria-labelledby="dailyBannerTitle" tabindex="-1">
+    <button class="modal-close" id="dailyBannerClose" type="button" aria-label="닫기">✕</button>
+    <header class="daily-head">
+      <span class="daily-badge">📢 오늘의 마을 소식</span>
+      <h2 id="dailyBannerTitle">오늘의 클로 타운</h2>
+      <p>새로 열린 이벤트를 모았어요 · 배너를 누르면 바로 이동해요</p>
+    </header>
+    <div class="tw-events daily-carousel" role="region" aria-roledescription="carousel" aria-label="오늘의 이벤트 배너">
+      <button class="tw-ev-arrow prev" type="button" aria-label="이전 이벤트">‹</button>
+      <div class="tw-ev-viewport"><div class="tw-ev-track"></div></div>
+      <button class="tw-ev-arrow next" type="button" aria-label="다음 이벤트">›</button>
+      <div class="tw-ev-dots"></div>
+    </div>
+    <div class="daily-actions">
+      <button class="btn primary" id="dailyBannerDismiss" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
 <dialog id="townGuide" class="town-guide" aria-labelledby="townGuideTitle">
   <div class="town-guide-body"></div>
   <footer class="town-guide-footer">
@@ -721,14 +748,14 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=20261212Pr2224"></script>
+<script src="js/game.js?v=20261212BannerToggle"></script>
 <script src="js/myroom-data.js?v=20261212Polish1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
 <script src="js/myroom.js?v=20261212Pr2224"></script>
 <script src="js/sandwich.js?v=20261212Sandwich7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=20261212Pr2224b"></script>
+<script src="js/cloud.js?v=20261212Intro1"></script>
 <script src="js/myroom-share.js?v=20261212Dock1"></script>
 <script src="js/mailbox.js?v=20261212Dock1"></script>
 <script src="js/wish-fountain.js?v=20261212Dock1"></script>

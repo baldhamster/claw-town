@@ -883,6 +883,27 @@
     btn.classList.toggle('on', !!person);
     btn.title = title ? title.name : nickname;
     btn.setAttribute('aria-label', person ? [nickname, title && title.name, intro, '프로필'].filter(Boolean).join(' · ') : nickname);
+    renderRoomIntro();
+  }
+
+  /* 마이룸 화면 안의 한 줄 소개 — 모바일에서는 상단바 소개줄이 숨겨지므로
+     방 이름 알약 아래(내 방)와 방 주인 이름 아래(방문)에 작게 보여 준다. */
+  function renderRoomIntro(){
+    var own = document.getElementById('mrRoomIntro');
+    if (own) {
+      var myIntro = (window.MyRoom && window.MyRoom.state)
+        ? window.MyRoom.normalizeIntro(window.MyRoom.state.intro) : '';
+      own.textContent = myIntro || '';
+      own.hidden = !myIntro;
+      if (myIntro) own.title = myIntro;
+    }
+    var guest = document.getElementById('mrVisitIntro');
+    if (guest) {
+      var visitIntro = visit ? (visit.intro || '') : '';
+      guest.textContent = visitIntro;
+      guest.hidden = !visitIntro;
+      if (visitIntro) guest.title = visitIntro;
+    }
   }
 
   /* ---------- 모달 ---------- */

@@ -689,6 +689,8 @@
         d.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
+    /* 지도 배너를 접어 두었으면 칩에 지금 배너 제목을 보여 준다 */
+    if(car.root && car.root.id === 'mapBanner') syncMapBannerChip();
   }
 
   function restartEventTimer(car){
@@ -705,6 +707,8 @@
   function goEvent(car, step){ car.index += step; paintEvents(car); restartEventTimer(car); }
 
   function runBannerAction(b){
+    /* 매일 첫 방문 팝업처럼 배너 바깥에서도 같은 동작을 알고 싶어 할 때 */
+    try { document.dispatchEvent(new CustomEvent('claw:banner-action', { detail:{ id: b && b.id } })); } catch(e){}
     var a = (b && b.action) || {};
     if(a.roomTheme && window.MyRoom){
       window.MyRoom.ui.interiorTab = 'theme';
@@ -795,6 +799,145 @@
       bindEventCarousel(car);
     });
     restartEventTimers();
+  }
+
+  /* =========================================================
+     마을 지도 이벤트 배너 접기 / 펼치기
+     — 기본은 펼침. 접으면 지도 위쪽에 얇은 알약 칩만 남아 지도가 트인다.
+     — 접힌 상태는 저장해 화면 이동·새로고침 뒤에도 그대로 유지한다.
+     ========================================================= */
+  var MAP_BANNER_KEY = 'mapBannerCollapsed';
+
+  function mapBannerCollapsed(){
+    try { return Store.get(MAP_BANNER_KEY, false) === true; } catch(e){ return false; }
+  }
+  function mapBannerCar(){
+    for(var i = 0; i < evCars.length; i++){
+      if(evCars[i].root && evCars[i].root.id === 'mapBanner') return evCars[i];
+    }
+    return null;
+  }
+  function syncMapBannerChip(){
+    var txt = $('mapBannerChipText');
+    if(!txt) return;
+    var car = mapBannerCar();
+    var b = car ? bannerList()[car.index] : null;
+    var title = (b && b.title) || '이벤트 배너';
+    txt.textContent = title;
+    var chip = $('mapBannerChip');
+    if(chip) chip.setAttribute('aria-label', '이벤트 배너 펼치기 · ' + title);
+  }
+  function applyMapBannerCollapsed(collapsed, persist){
+    var top = $('mapTop');
+    if(top) top.classList.toggle('is-collapsed', !!collapsed);
+    var chip = $('mapBannerChip');
+    if(chip){
+      chip.hidden = !collapsed;
+      chip.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
+    var btn = $('mapBannerToggle');
+    if(btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if(collapsed) syncMapBannerChip();
+    if(persist){
+      try { Store.set(MAP_BANNER_KEY, !!collapsed); } catch(e){}
+    }
+  }
+  function bindMapBannerToggle(){
+    var btn = $('mapBannerToggle');
+    var chip = $('mapBannerChip');
+    if(btn) btn.addEventListener('click', function(){ applyMapBannerCollapsed(true, true); });
+    if(chip) chip.addEventListener('click', function(){ applyMapBannerCollapsed(false, true); });
+    /* 지난번에 접어 두었으면 그대로 접힌 채로 시작한다 */
+    applyMapBannerCollapsed(mapBannerCollapsed(), false);
+  }
+
+  /* =========================================================
+     매일 첫 방문 — 가운데 큰 이벤트 배너 팝업
+     — 그날 처음 들어온 때 한 번만 뜨고, 닫으면 그날은 다시 뜨지 않는다
+     — 다른 창(로그인·마을 안내서)이 떠 있으면 비켜 준 뒤에 뜬다
+     ========================================================= */
+  var DAILY_KEY = 'dailyBannerSeen';
+  var dailyEl = null, dailyOpen = false, dailyWait = null, dailyTries = 0;
+
+  function localDayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function dailyBannerSeen(){
+    try { return Store.get(DAILY_KEY, '') === localDayKey(); } catch(e){ return true; }
+  }
+  function markDailyBannerSeen(){
+    try { Store.set(DAILY_KEY, localDayKey()); } catch(e){}
+  }
+  function otherWindowOpen(){
+    var list = document.querySelectorAll('dialog[open], .modal.on');
+    for(var i = 0; i < list.length; i++){ if(list[i] !== dailyEl) return true; }
+    return false;
+  }
+  function openDailyBanner(){
+    if(!dailyEl) dailyEl = $('dailyBannerModal');
+    if(!dailyEl || dailyOpen) return;
+    dailyOpen = true;
+    dailyEl.classList.remove('hidden');
+    dailyEl.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(function(){ dailyEl.classList.add('on'); });
+    var card = dailyEl.querySelector('.daily-card');
+    if(card) setTimeout(function(){
+      try { card.focus({ preventScroll:true }); } catch(e){ try { card.focus(); } catch(err){} }
+    }, 80);
+  }
+  function closeDailyBanner(){
+    if(!dailyEl) dailyEl = $('dailyBannerModal');
+    if(!dailyEl || !dailyOpen) return;
+    dailyOpen = false;
+    markDailyBannerSeen();
+    dailyEl.classList.remove('on');
+    dailyEl.setAttribute('aria-hidden', 'true');
+    setTimeout(function(){ if(!dailyOpen) dailyEl.classList.add('hidden'); }, 240);
+  }
+  function tryShowDailyBanner(){
+    if(dailyOpen || dailyBannerSeen() || !bannerList().length) return;
+    if(currentScreen !== 'myroom') return;
+    if(otherWindowOpen()) return;
+    openDailyBanner();
+  }
+  function scheduleDailyBanner(){
+    if(dailyWait){ clearInterval(dailyWait); dailyWait = null; }
+    if(dailyOpen || dailyBannerSeen() || currentScreen !== 'myroom') return;
+    dailyTries = 0;
+    var tick = function(){
+      dailyTries++;
+      tryShowDailyBanner();
+      if(dailyOpen || dailyBannerSeen() || dailyTries >= 25 || currentScreen !== 'myroom'){
+        if(dailyWait){ clearInterval(dailyWait); dailyWait = null; }
+      }
+    };
+    dailyWait = setInterval(tick, 700);
+    setTimeout(tick, 500);
+  }
+  function bindDailyBanner(){
+    var el = $('dailyBannerModal');
+    if(!el) return;
+    dailyEl = el;
+    var close = $('dailyBannerClose'), dismiss = $('dailyBannerDismiss');
+    if(close) close.addEventListener('click', closeDailyBanner);
+    if(dismiss) dismiss.addEventListener('click', closeDailyBanner);
+    el.addEventListener('click', function(e){ if(e.target === el) closeDailyBanner(); });
+    document.addEventListener('keydown', function(e){
+      if(dailyOpen && e.key === 'Escape'){
+        e.preventDefault(); e.stopPropagation(); closeDailyBanner();
+      }
+    }, true);
+    /* 팝업 안의 배너를 눌러 이동하면 팝업을 닫고 그 화면으로 간다 */
+    document.addEventListener('claw:banner-action', function(){ if(dailyOpen) closeDailyBanner(); });
+    document.addEventListener('claw:screen', function(e){
+      var name = e.detail && e.detail.name;
+      if(name === 'myroom') scheduleDailyBanner();
+      else if(dailyOpen) closeDailyBanner();
+    });
+    document.addEventListener('claw:account-closed', function(){ if(!dailyOpen) tryShowDailyBanner(); });
+    /* 마을 안내서 같은 <dialog>가 닫히면 바로 다시 시도한다 */
+    document.addEventListener('close', function(){ if(!dailyOpen && !dailyBannerSeen()) tryShowDailyBanner(); }, true);
   }
 
   /* =========================================================
@@ -4493,7 +4636,9 @@
     SND.apply();               /* 저장된 음소거·배경음악 설정 */
     DOLLS.forEach(function(d){ if(d.img) dollImage(d.img); });   /* PNG 인형 미리 불러오기 */
     bind();
+    bindDailyBanner();
     initEventCarousels();
+    bindMapBannerToggle();
     buildWeatherFx();
     setMarquee(null);
     window.addEventListener('resize', function(){ remeasureMarquees(); });
@@ -4512,6 +4657,8 @@
     var invitedRoom = '';
     try { invitedRoom = new URLSearchParams(location.search).get('room') || ''; } catch(e){}
     showScreen(invitedRoom.trim() ? 'myroom-visit' : 'myroom');
+    /* 오늘 처음 들어왔으면 가운데 큰 이벤트 배너 팝업을 띄운다 */
+    scheduleDailyBanner();
     updateCollectionBadges();
     requestAnimationFrame(loop);
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
@@ -4539,6 +4686,10 @@
     pushState: pushBoard,
     refreshPush: refreshPush,
     openModal: openModal, closeModal: closeModal,
+    openDailyBanner: openDailyBanner, closeDailyBanner: closeDailyBanner,
+    bannerSeenToday: dailyBannerSeen,
+    setMapBannerCollapsed: function(v){ applyMapBannerCollapsed(!!v, true); },
+    mapBannerCollapsed: mapBannerCollapsed,
     wishState: wishState,
     reconcileGuestWish: function(){ reconcileWish(null); updateWallet(); },
     applyWishState: applyWishState,
