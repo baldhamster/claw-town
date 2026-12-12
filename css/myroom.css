@@ -1100,3 +1100,10 @@ html[data-theme="dark"] .sheet-grid .sheet-wide small{ color:#c8b6e8; }
   .fx-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .fx-card-art{ aspect-ratio:1.6; }
 }
+
+/* ✨ 가구 효과 — 상점 할인가·환급 (V1.1 2차) */
+.mr-fx-price s{ color:var(--mr-dim, #9a8f97); font-weight:700; }
+.mr-fx-price b{ color:#e0a52b; }
+.mr-fx-price small{ margin-left:4px; color:#b0803a; font-weight:800; }
+.shop-was{ margin-right:3px; font-size:10px; opacity:.7; font-weight:700; }
+.shop-fx{ margin-left:2px; font-size:9px; color:#b0803a; font-weight:800; }

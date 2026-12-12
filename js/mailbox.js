@@ -38,6 +38,46 @@
   var TITLE_ICON_PATH = 'assets/titles/';
   var TITLE_ICON_VER = '20261209MR';
   var badgeTimer = null, lastBadgeAt = 0, lastAccId = null;
+  var lastDailyAt = 0;
+
+  /* ---------- 🗓️ 매일 가구 효과 생산 우편 ----------
+     · 로그인: 서버 RPC(ensure_daily_furniture_mail)가 한국 시간 날짜로 하루 1통만 만든다.
+     · 비로그인: 같은 규칙을 이 기기(localStorage)에서 지킨다 — 날짜 키로 하루 1통.
+     · 수령하면 코인은 지갑으로, 공방 재료는 workshop.stock 으로 들어간다. */
+  var LOCAL_KEY = 'fxDailyMail';
+  var MAT_NAME = {
+    cotton: ['몽글솜','☁️'], thread: ['실타래','🧵'], cloth: ['자투리 원단','🧶'],
+    button: ['별빛 단추','🔘'], wood: ['목재','🪵'], fabric: ['패브릭','🧷'],
+    paint: ['페인트','🎨'], parts: ['장식 부품','⚙️'], gem: ['별빛 보석','💎'], piece: ['도안 조각','📜']
+  };
+  function kstDay(offsetDays){
+    var t = Date.now() + (offsetDays || 0) * 86400000;
+    try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }); }
+    catch(e){
+      return new Date(t + 9 * 3600000).toISOString().slice(0, 10);
+    }
+  }
+  function localBox(){
+    var box = null;
+    try { box = Store.get(LOCAL_KEY, null); } catch(e){}
+    if(!box || typeof box !== 'object' || !Array.isArray(box.mails)) box = { mails: [] };
+    return box;
+  }
+  function localSave(box){ try { Store.set(LOCAL_KEY, box); } catch(e){} }
+  /* 비로그인 — 하루 1통, 7일 보관 (규칙은 furniture-effects.js 와 같은 코드) */
+  function syncLocalDaily(){
+    var box = localBox();
+    var FXE = window.FurnitureFX;
+    if (FXE && FXE.ensureDailyBox) {
+      var out = FXE.ensureDailyBox(box, kstDay(0), null, 7);
+      box.mails = out.mails;
+    }
+    localSave(box);
+    return box;
+  }
+  function localPending(box){
+    return (box.mails || []).filter(function(m){ return m.has_reward && !m.claimed; }).length;
+  }
 
   function $(id){ return document.getElementById(id); }
   function esc(s){
@@ -203,6 +243,14 @@
   /* ---------- 받은 우편 목록 ---------- */
   function listPane(){
     if (!account()) {
+      var box = syncLocalDaily();
+      if (box.mails.length) {
+        M.mail = box.mails;
+        M.loaded = true;
+        M.pending = localPending(box);
+        return '<div class="mail-guest-note">💡 닉네임으로 로그인하면 계정의 가구 효과 생산품을 어느 기기에서나 받아요.</div>' +
+          mailListHtml();
+      }
       return '<div class="mail-guest">' +
         '<div class="mg-art" aria-hidden="true">' + envIcon(false, 'mg-env') + '</div>' +
         '<b>아직 누구인지 몰라요</b>' +
@@ -228,6 +276,10 @@
     }
 
     /* 내 특수 재화는 '내 정보' 모달로 옮겼다 — 우편함은 편지와 보상 수령만 */
+    return mailListHtml();
+  }
+  /* 목록(로그인·비로그인이 같은 모양을 쓴다) */
+  function mailListHtml(){
     var html = '';
     if (M.pending) {
       html += '<div class="mail-sum">' +
@@ -543,12 +595,7 @@
     var btn = $('btnMail'), badge = $('mailBadge');
     if (!btn || !badge) return;
     var n = M.badge || 0;
-    if (!account()) {
-      badge.hidden = true; badge.textContent = '';
-      btn.classList.remove('has-mail');
-      btn.setAttribute('aria-label', '우편함');
-      return;
-    }
+    /* 비로그인도 이 기기의 가구 효과 생산 우편은 배지로 알린다 */
     badge.hidden = !n;
     badge.textContent = n > 99 ? '99+' : String(n);
     btn.classList.toggle('has-mail', !!n);
@@ -560,7 +607,18 @@
   var loadingMailbox = null;
   function load(force){
     var a = account();
-    if (!a) { M.mail = []; M.loaded = false; M.badge = 0; M.vouchers = {}; updateBadge(); if (M.open) render(); return Promise.resolve(); }
+    if (!a) {
+      var box = syncLocalDaily();
+      M.mail = box.mails;
+      M.loaded = true;
+      M.error = '';
+      M.pending = localPending(box);
+      M.badge = M.pending;
+      M.vouchers = {};
+      updateBadge();
+      if (M.open) render();
+      return Promise.resolve();
+    }
     if (M.busy === 'load') return loadingMailbox;
     M.busy = 'load';
     if (M.open && !M.loaded) render();
@@ -612,6 +670,19 @@
     };
     if (r.vouchers && typeof r.vouchers === 'object') st.vouchers = r.vouchers;
     var rewards = r.rewards || {};
+    /* ✨ 가구 효과 생산품 — 공방 재료 보관함(st.workshop.stock)으로 */
+    var mats = rewards.items;
+    if (mats && typeof mats === 'object') {
+      var ws = (st.workshop && typeof st.workshop === 'object') ? st.workshop :
+        { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
+      ws.stock = (ws.stock && typeof ws.stock === 'object') ? ws.stock : {};
+      Object.keys(mats).forEach(function(k){
+        if (k === 'coins') return;
+        ws.stock[k] = (Number(ws.stock[k]) || 0) + (Number(mats[k]) || 0);
+      });
+      ws.revision = (Number(ws.revision) || 0) + 1;
+      st.workshop = ws;
+    }
     if (rewards.title) {
       st.mailTitles = st.mailTitles || {};
       st.mailTitles[rewards.title] = true;
@@ -641,9 +712,49 @@
       var t = titleOf(rewards.title);
       bits.push((t ? t.name : '새 칭호') + ' 칭호');
     }
+    if (rewards.items && typeof rewards.items === 'object') {
+      Object.keys(rewards.items).forEach(function(k){
+        var meta = MAT_NAME[k] || [k, '🎁'];
+        bits.push(meta[0] + ' ' + num(rewards.items[k]));
+      });
+    }
     return bits.length ? '🎁 ' + bits.join(' · ') + ' 받았어요!' : '🎁 선물을 받았어요';
   }
+  /* 비로그인 — 이 기기 우편함의 생산품 수령 (id 가 없으면 받을 것 모두) */
+  function claimLocal(id){
+    var g = window.ClawTown && window.ClawTown.game;
+    if (!g || !g.state) return;
+    var FXE = window.FurnitureFX;
+    if (!FXE || !FXE.claimDailyBox) return;
+    var box = localBox();
+    var out = FXE.claimDailyBox(box, id, new Date().toISOString());
+    if (!out.claimed.length) { toast('이미 받은 보상이에요'); return; }
+    box.mails = out.mails;
+    localSave(box);
+    var st = g.state;
+    var ws = (st.workshop && typeof st.workshop === 'object') ? st.workshop :
+      { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
+    ws.stock = (ws.stock && typeof ws.stock === 'object') ? ws.stock : {};
+    Object.keys(out.items).forEach(function(k){ ws.stock[k] = (Number(ws.stock[k]) || 0) + out.items[k]; });
+    ws.revision = (Number(ws.revision) || 0) + 1;
+    st.workshop = ws;
+    if (out.coins > 0 && g.earnCoins) g.earnCoins(out.coins);
+    else if (g.writeProfile) g.writeProfile();
+    var bits = [];
+    if (out.coins > 0) bits.push('+' + num(out.coins) + ' 코인');
+    Object.keys(out.items).forEach(function(k){
+      var meta = MAT_NAME[k] || [k, '🎁'];
+      bits.push(meta[0] + ' ' + num(out.items[k]));
+    });
+    toast('🎁 ' + (bits.length ? bits.join(' · ') + ' 받았어요!' : '선물을 받았어요'));
+    M.mail = box.mails;
+    M.pending = localPending(box);
+    M.badge = M.pending;
+    updateBadge();
+    render();
+  }
   function claim(id){
+    if (String(id || '').indexOf('local-') === 0) { claimLocal(id); return; }
     var a = account();
     if (!a || M.busy) return;
     M.busy = 'claim';
@@ -681,6 +792,25 @@
       toast('연결을 확인한 뒤 다시 시도해 주세요');
       render();
     });
+  }
+
+  /* ---------- 🗓️ 오늘 몫 확인 (로그인) ---------- */
+  function ensureDaily(force){
+    var a = account();
+    if (!a) return Promise.resolve(null);
+    if (!force && Date.now() - lastDailyAt < 60000) return Promise.resolve(null);
+    lastDailyAt = Date.now();
+    return rpc('ensure_daily_furniture_mail', { p_player_id: a.id, p_secret: a.token })
+      .then(function(r){
+        if (!r || r.ok === false) return null;
+        if (r.created) {
+          toast('🗓️ 가구 효과 생산품이 우편함에 도착했어요');
+          if (M.open) return load(true);
+          return load(false);
+        }
+        return null;
+      })
+      .catch(function(){ return null; });
   }
 
   /* ---------- 보내기 (시장 전용) ---------- */
@@ -872,6 +1002,7 @@
     if (!window.ClawCloud.isMayor || !window.ClawCloud.isMayor()) M.tab = 'inbox';
     render();
     load(true);
+    ensureDaily(true);
     var closeBtn = $('mailClose');
     if (closeBtn) setTimeout(function(){ try { closeBtn.focus(); } catch (e) {} }, 80);
   }
@@ -907,13 +1038,14 @@
         if (!cur) {
           M.mail = []; M.loaded = false; M.vouchers = {}; M.badge = 0;
           M.tab = 'inbox'; M.view = 'list'; M.admin = null;
-          updateBadge();
-          if (M.open) render();
+          load(false);
           return;
         }
         updateBadge();
         /* 칭호·재화만 바뀐 경우(수령 직후)에는 다시 불러오지 않는다 */
         if (!switched) { if (!M.open) refreshBadgeQuiet(true); return; }
+        lastDailyAt = 0;
+        ensureDaily(true);
         if (M.open) load(true);
         else refreshBadgeQuiet(true);
       });
@@ -930,6 +1062,7 @@
 
   window.ClawMail = {
     open: open, close: close,
+    ensureDaily: ensureDaily,
     refresh: function(){
       var owner = account();
       if (M.busy !== 'load') return load(true);

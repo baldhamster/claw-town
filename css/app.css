@@ -1481,3 +1481,10 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .hud-item b{ font-size:12.5px; }
   .pool-strip{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* ✨ 가구 효과 — 결과·판매·뽑기 화면의 한 줄 안내 (V1.1 2차) */
+.sw-worth .sw-fx{ display:block; font-size:9px; color:#ffd76a; font-weight:800; }
+.win-card .win-fx{
+  margin-top:8px; padding:5px 10px; border-radius:999px;
+  background:#fff1d8; color:#8a5a2b; font-size:11.5px; font-weight:800; letter-spacing:-.02em;
+}

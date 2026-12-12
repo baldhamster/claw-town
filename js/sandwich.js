@@ -282,6 +282,21 @@
   }
   function sfx(name){ var g = game(); if(g && g.sfx) g.sfx(name); }
   function toast(msg){ var g = game(); if(g && g.toast) g.toast(msg); }
+  /* ✨ 가구 효과 — 이번 알바비 전체(접시 보상 + 완주 시간 보너스)에 01·02 를 적용한다.
+     알바비는 접시마다 이미 들어갔으니 차액만 한 번 더 넣고, 화면에는 기본/추가를 나눠 적는다. */
+  function settleFx(){
+    var out = { extra:0, line:'' };
+    if(!(G.earned > 0)) return out;
+    var c = window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null;
+    if(!c || !c.any()) return out;
+    var r = c.jobPay(G.earned);
+    if(r.extra <= 0) return out;
+    var g = game();
+    if(g && g.earnCoins) g.earnCoins(r.extra); else save();
+    out.extra = r.extra;
+    out.line = '✨ 가구 효과 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+    return out;
+  }
   /* 지난 판이 접시를 밀어낸(out) 채로 끝났을 수 있으니 접시·연출 상태를 되돌린다 */
   function resetCounter(){
     var box = $('swCounter');
@@ -474,23 +489,25 @@
       if(perfect) S.sandwichShifts = Math.max(0, Math.floor(Number(S.sandwichShifts) || 0)) + 1;
     }
     save();
+    var fxPay = settleFx();
     sfx(perfect ? 'gotRare' : 'gotCommon');
     if($('swResDone')) $('swResDone').textContent = G.done + ' / ' + CFG.orderGoal;
     if($('swResTime')) $('swResTime').textContent = fmtTime(Math.max(0, G.left));
-    if($('swResCoin')) $('swResCoin').textContent = '+' + G.earned;
+    if($('swResCoin')) $('swResCoin').textContent = '+' + (G.earned + fxPay.extra);
     var brk = $('swResBreak');
     if(brk){
       var plateTotal = plateTotalReward();
-      brk.textContent = perfect
+      var baseLine = perfect
         ? '접시 보상 +' + plateTotal + ' · 남은 시간 보너스 +' + timeBonus
         : '접시 보상 +' + G.earned + ' · 5접시를 모두 채우면 남은 시간 보너스 +'
             + timeBonusFor(0) + '~+' + timeBonusFor(50);
+      brk.innerHTML = baseLine + (fxPay.line ? '<br>' + fxPay.line : '');
     }
     var res = $('swResult');
     if(res) res.hidden = false;
     var card = res ? res.querySelector('h3') : null;
     if(card) card.textContent = perfect ? '완벽한 알바!' : '알바 끝!';
-    toast('샌드위치 알바비 +' + G.earned + ' 코인!');
+    toast('샌드위치 알바비 +' + G.earned + ' 코인!' + (fxPay.extra > 0 ? ' · ✨ 효과 +' + fxPay.extra : ''));
   }
 
   function clearTimer(){
@@ -507,7 +524,8 @@
         S.sandwichPlays = Math.max(0, Math.floor(Number(S.sandwichPlays) || 0)) + 1;
       }
       save();
-      toast('알바를 그만뒀어요 · 여기까지 ' + G.earned + ' 코인');
+      var fxPay = settleFx();
+      toast('알바를 그만뒀어요 · 여기까지 ' + G.earned + ' 코인' + (fxPay.extra > 0 ? ' · ✨ 효과 +' + fxPay.extra : ''));
     }
     clearTimer();
     G.phase = 'idle';

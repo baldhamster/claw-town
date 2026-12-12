@@ -92,6 +92,40 @@
   function fxGradeOf(id){
     return FX ? FX.grade(id) : '';
   }
+  /* =========================================================
+     ✨ 가구 효과 — 상점 (05 할인 · 06 환급)
+     · 05 는 0원 상품을 건드리지 않고, 합산 상한 50% · 할인 후 최소 1코인
+     · 장착이 0개면 shopPrice() 는 언제나 원가 그대로다
+     ========================================================= */
+  function fxctx(){
+    try { return FX && FX.current ? FX.current() : null; } catch(e){ return null; }
+  }
+  function shopPrice(price){
+    var base = Math.max(0, Math.floor(Number(price) || 0));
+    var c = fxctx();
+    if(!c || !c.any()) return { base:base, price:base, pct:0, saved:0 };
+    return c.price(base);
+  }
+  /* 가격 표기 — 할인 중이면 원가에 취소선 */
+  function priceTag(price, cls){
+    var p = shopPrice(price);
+    if(!p.pct) return '<span class="' + (cls || '') + '">🪙 ' + fmt(p.price) + '</span>';
+    return '<span class="' + (cls || '') + ' mr-fx-price">' +
+      '<s>' + fmt(p.base) + '</s> 🪙 <b>' + fmt(p.price) + '</b>' +
+      '<small>✨-' + p.pct + '%</small></span>';
+  }
+  /* 06 — 실결제 금액의 50% 환급 확률. 발동하면 코인을 돌려주고 토스트로 알린다. */
+  function refundRoll(paid){
+    var c = fxctx();
+    if(!c || !c.any() || !(paid > 0)) return 0;
+    if(!c.chance('06')) return 0;
+    var back = Math.max(1, Math.floor(paid / 2));
+    var g = game();
+    if(g && g.earnCoins) g.earnCoins(back);
+    if(g && g.sfx) g.sfx('ticket');
+    if(g && g.toast) g.toast('✨ 가구 효과 발동! 50% 환급 +' + fmt(back) + ' 코인');
+    return back;
+  }
 
   function normalizeIntro(text){
     if(typeof text !== 'string') return '';
@@ -903,7 +937,8 @@
       esc(certificate.name) + '</b><p class="shop-good-desc">이사 축하 선물 · 계정당 한 번</p></div>' +
       '<button type="button" class="shop-good-buy" data-mr="certificate">무료 구매</button></article>';
     host.innerHTML = '<div id="buttonGift"></div>' + certCard + shopProducts().map(function(it){
-      var afford = coins() >= it.price;
+      var pay = shopPrice(it.price);
+      var afford = coins() >= pay.price;
       return '<article class="shop-good' + (it.featured ? ' featured' : '') + '">' +
           '<div class="shop-good-art" aria-hidden="true">' + productArt(it) + '</div>' +
           '<div class="shop-good-body">' +
@@ -913,7 +948,9 @@
           '</div>' +
           '<button class="shop-good-buy' + (afford ? '' : ' poor') + '" type="button" data-mr="buy-good" data-v="' + it.id + '"' +
             (afford ? '' : ' aria-disabled="true"') + '>' +
-            '<i class="coin-ico" aria-hidden="true"></i>' + fmt(it.price) +
+            (pay.pct ? '<s class="shop-was">' + fmt(pay.base) + '</s>' : '') +
+            '<i class="coin-ico" aria-hidden="true"></i>' + fmt(pay.price) +
+            (pay.pct ? '<small class="shop-fx">✨-' + pay.pct + '%</small>' : '') +
           '</button>' +
         '</article>';
     }).join('') +
@@ -948,16 +985,18 @@
   function buyGood(it){
     if(!it) return;
     var g = game();
-    if(coins() < it.price){
+    var pay = shopPrice(it.price);
+    if(coins() < pay.price){
       g.toast('코인이 모자라요 · 알바로 코인을 벌어 보세요');
       g.sfx('slip');
       return;
     }
-    if(!g.spendCoins(it.price)) return;
+    if(!g.spendCoins(pay.price)) return;
     if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + 1;
     g.refreshWallet();
     g.sfx('ticket');
-    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요'));
+    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요') + (pay.pct ? ' · ✨ 할인 -' + pay.pct + '%' : ''));
+    refundRoll(pay.price);
     renderInterior();
   }
 
@@ -991,6 +1030,12 @@
     return D.ROOM_ITEMS.filter(function(it){ return it.theme === themeId && it.kind !== 'fx'; });
   }
   function missingCoins(themeId){
+    return themeItems(themeId).filter(buyableItem).reduce(function(sum, it){
+      return sum + (S.owned[it.id] ? 0 : shopPrice(it.price || 0).price);
+    }, 0);
+  }
+  /* 일괄 구매 금액 — 원가 합계(취소선 표시용) */
+  function missingCoinsBase(themeId){
     return themeItems(themeId).filter(buyableItem).reduce(function(sum, it){
       return sum + (S.owned[it.id] ? 0 : (it.price || 0));
     }, 0);
@@ -1028,6 +1073,10 @@
       var miss = items.filter(function(it){ return !S.owned[it.id]; });
       var buyMiss = miss.filter(buyableItem);
       var missCoin = missingCoins(th.id);
+      var missBase = missingCoinsBase(th.id);
+      var missTag = missCoin < missBase
+        ? '<s>' + fmt(missBase) + '</s> 🪙 <b>' + fmt(missCoin) + '</b> ✨'
+        : '🪙 ' + fmt(missCoin);
       var full = own >= items.length && items.length > 0;
       var previewing = UI.themePreview === th.id;
       var closed = seasonState(th) === 'closed';
@@ -1050,7 +1099,7 @@
           ? (buyMiss.length
             ? '<button class="mr-tc-btn gold" type="button" data-mr="theme-buy" data-v="' + th.id + '"' +
                 (coins() < missCoin || closed ? ' disabled' : '') + '>' +
-                (closed ? '시즌 종료 · 신규 구매 불가' : '미보유 ' + buyMiss.length + '종 구매 · 🪙 ' + fmt(missCoin)) + '</button>'
+                (closed ? '시즌 종료 · 신규 구매 불가' : '미보유 ' + buyMiss.length + '종 구매 · ' + missTag) + '</button>'
             : '<button class="mr-tc-btn gold" type="button" data-go="workshop">🌠 공방에서 제작</button>')
           : '<button class="mr-tc-btn done" type="button" disabled>전체 보유 ✓</button>');
 
@@ -1068,7 +1117,7 @@
             '<span class="mr-theme-count">' + (th.total ? '총 ' + fmt(th.total) + '코인 · ' : '') +
               (miss.length
                 ? buyMiss.length
-                  ? '미보유 ' + buyMiss.length + '종 · 🪙 ' + fmt(missCoin)
+                  ? '미보유 ' + buyMiss.length + '종 · 🪙 ' + fmt(missCoin) + (missCoin < missBase ? ' (✨할인)' : '')
                   : '🌠 공방에서 제작 ' + miss.length + '종'
                 : '전체 보유') +
               (applied === items.length && items.length ? ' · 방 전체 적용 중' : applied ? ' · ' + applied + '종 적용 중' : '') + '</span>' +
@@ -1142,7 +1191,7 @@
     var sel = D.itemById(UI.pickerSel);
     var st = sel ? itemState(sel) : null;
     var owned = sel ? ownsItem(sel) : false;
-    var enough = sel ? coins() >= (sel.price || 0) : false;
+    var enough = sel ? coins() >= shopPrice(sel.price || 0).price : false;
     var closed = sel ? seasonClosedFor(sel) : false;
     var vcount = voucherCount();
 
@@ -1162,7 +1211,7 @@
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
           '<span class="mr-item-price">' + (it.craftOnly ? '공방 제작' : it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
-            : it.rewardOnly ? '소원의 우물' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+            : it.rewardOnly ? '소원의 우물' : it.price > 0 ? priceTag(it.price) : '무료') + '</span>' +
           fxBadgeLine(it.id, 'mr-item-fx') +
         '</button>';
     }).join('');
@@ -1199,7 +1248,7 @@
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
           : '<button class="mr-btn-buy" type="button" data-mr="buy"' + (!enough ? ' disabled' : '') + '>' +
-              '구매하기 · 🪙 ' + fmt(sel.price || 0) + '</button>' +
+              '구매하기 · ' + priceTag(sel.price || 0) + '</button>' +
             (vcount > 0
               ? '<button class="mr-btn-voucher" type="button" data-mr="voucher">' +
                   '<span class="mvc-ico" aria-hidden="true">🎟️</span>' +
@@ -1303,11 +1352,11 @@
 
     var dailyBox = sum.dailyList.length
       ? '<div class="fx-daily">' +
-          '<div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 예정</b>' +
-            '<small>일일 생산 지급은 다음 업데이트에서 열려요</small></div>' +
+          '<div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 (보관 7일)</b>' +
+            '<small>한국 시간 0시가 지나 첫 접속에 우편 한 통으로 도착해요</small></div>' +
           '<div class="fx-daily-list">' + dailyChips + '</div>' +
         '</div>'
-      : '<div class="fx-daily off"><div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 예정</b>' +
+      : '<div class="fx-daily off"><div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 (보관 7일)</b>' +
           '<small>일일 생산 효과가 있는 가구를 담으면 여기에 모여요</small></div></div>';
 
     /* ---- 보유 가구 목록 ---- */
@@ -1630,10 +1679,10 @@
       toast('「' + (D.themeById(it.theme) || {}).name + '」는 시즌 한정이에요 · 지금은 새로 살 수 없어요');
       return;
     }
-    var price = Math.max(0, it.price || 0);
-    if(coins() < price){ toast('🪙 코인이 ' + fmt(price - coins()) + '개 부족해요'); return; }
+    var pay = shopPrice(it.price);
+    if(coins() < pay.price){ toast('🪙 코인이 ' + fmt(pay.price - coins()) + '개 부족해요'); return; }
     UI.busy = true;
-    var ok = game().spendCoins(price);
+    var ok = game().spendCoins(pay.price);
     UI.busy = false;
     if(!ok){ toast('코인이 부족해요'); return; }
     S.owned[it.id] = true;
@@ -1641,7 +1690,8 @@
     if(D.slotById(it.slot).plush) fitPlush(it.slot);
     save();
     game().sfx && game().sfx('win');
-    toast('「' + it.name + '」 구매하고 적용했어요');
+    toast('「' + it.name + '」 구매하고 적용했어요' + (pay.pct ? ' · ✨ 할인 -' + pay.pct + '%' : ''));
+    refundRoll(pay.price);
     resetPreview();
     renderInterior();
   }
@@ -1765,6 +1815,7 @@
     save();
     game().sfx && game().sfx('win');
     toast('「' + (D.themeById(themeId) || {}).name + '」 ' + miss.length + '종을 구매하고 전부 적용했어요');
+    refundRoll(total);
     resetPreview();
     renderInterior();
   }

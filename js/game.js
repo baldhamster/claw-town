@@ -153,6 +153,38 @@
     S.pity = Math.min(PITY_MAX, Math.max(0, Math.floor(S.pity || 0)));
     if(typeof S.bgm !== 'boolean') S.bgm = true;
   })();
+  /* ---------- ✨ 가구 효과 도우미 ----------
+     2차 실연동 — 장착 슬롯이 0개면 아무 값도 바뀌지 않는다(기존과 100% 동일).
+     수치는 js/furniture-effects.js 의 ctx() 만 본다. */
+  function fxctx(){
+    try { return window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null; }
+    catch(e){ return null; }
+  }
+  /* 알바 보상 — 01 증가(%) 뒤 02 확률이면 2배 */
+  function fxJobPay(base){
+    var out = { base:base, add:0, doubled:false, total:base, extra:0, line:'' };
+    var c = fxctx();
+    if(!c || !c.any() || !(base > 0)) return out;
+    var r = c.jobPay(base);
+    if(r.extra > 0){
+      r.line = '✨ 가구 효과 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+    }
+    return r;
+  }
+  /* 인형 판매(교환) — 03 판매가 증가(%). cnt 개 합계와 단가 표시를 함께 돌려준다 */
+  function fxSell(unit, cnt){
+    var base = unit * cnt;
+    var out = { unit:unit, cnt:cnt, pct:0, unitEff:unit, total:base, bonus:0 };
+    var c = fxctx();
+    if(!c || !c.any() || !(base > 0)) return out;
+    var p = c.up('03');
+    if(!p) return out;
+    out.pct = p;
+    out.unitEff = Math.round(unit * (1 + p / 100) * 100) / 100;
+    out.total = Math.round(base * (1 + p / 100));
+    out.bonus = out.total - base;
+    return out;
+  }
   function changeCoins(amount, track){
     // Capture the pre-spend balance for profiles created before peakCoins existed.
     S.peakCoins = Math.max(S.peakCoins, S.coins);
@@ -292,6 +324,14 @@
       wins.push({id:doll.id, name:doll.name, def:doll, had:had, count:had+1});
     });
     if(!wins.length && shot.won.length) return {error:'인형 정보를 찾지 못했어요. 기계를 초기화해 주세요.'};
+    /* ✨ 가구 효과 07 — 뽑기 성공 시 확률로 같은 인형 1마리 더 */
+    var pushDupCtx = fxctx();
+    if(wins.length && pushDupCtx && pushDupCtx.any() && pushDupCtx.chance('07')){
+      var dupWin = wins[Math.floor(Math.random() * wins.length)];
+      next.got[dupWin.id] = (next.got[dupWin.id] || 0) + 1;
+      dupWin.count += 1;
+      shot.dupFx = dupWin.name;
+    }
     var room = Store.get('myroom',null), data = window.MyRoomData;
     var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
     Collections.remember(next);
@@ -312,6 +352,7 @@
     wins.forEach(function(w){
       if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
     });
+    if(shot.dupFx) toast('✨ 가구 효과 · ' + shot.dupFx + ' 1마리 더 받았어요');
     if(wins.length === 1 && wins[0].had > 0){ toast(wins[0].name + ' 또 뽑음! (보유 ' + wins[0].count + '개)'); return; }
     confetti();
     if(wins.length === 1){ openWinModal(wins[0].def,'push'); return; }
@@ -1873,6 +1914,10 @@
     var firstDiscovery = !foundOf(def.id);
     if(firstDiscovery) window.Paco?.discovery(S,S,def.id);
     S.got[def.id] = had + 1;
+    /* ✨ 가구 효과 07 — 같은 인형 1마리 추가 획득 */
+    var dupCtx = fxctx();
+    var dup = !!(dupCtx && dupCtx.any() && dupCtx.chance('07'));
+    if(dup) S.got[def.id] += 1;
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
@@ -1897,10 +1942,10 @@
     }
     if(had === 0){
       confetti();
-      openWinModal(def, source);
+      openWinModal(def, source, dup);
     } else {
       saveProfile(); updateWallet();
-      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)');
+      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)' + (dup ? ' · ✨ 가구 효과! 같은 인형 1마리 더' : ''));
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
@@ -2948,7 +2993,7 @@
   $('modalClose').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
 
-  function openWinModal(def, source){
+  function openWinModal(def, source, dupFx){
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
     openModal(
       '<div class="win-card">' +
@@ -2958,6 +3003,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
           (S.got[def.id]||1) + '개</div>' +
+        (dupFx ? '<div class="win-fx">✨ 가구 효과 · 같은 인형 1마리 더 받았어요</div>' : '') +
         '<p>' + def.desc + '</p>' +
         (def.tip ? '<div class="win-tip">💡 ' + def.tip + '</div>' : '') +
         '<div class="win-actions">' +
@@ -3073,22 +3119,25 @@
     var have = S.got[id] || 0;
     var cnt = (n === 'all') ? have : Math.min(have, 1);
     if(cnt <= 0){ toast('바꿀 인형이 없어요'); return; }
-    var gain = coinValueOf(d) * cnt;
+    var pay = fxSell(coinValueOf(d), cnt);
+    var gain = pay.total;
     S.got[id] = have - cnt;
     S.found[id] = true;
     changeCoins(gain, true);
     S.dollsSold += cnt;
     saveProfile(); updateWallet(); updateHud();
-    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인');
+    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · ✨ 가구 효과 +' + pay.bonus : ''));
     renderDex();
   }
   function exchangeAll(){
-    var total = 0, count = 0;
+    var total = 0, count = 0, bonus = 0;
     DOLLS.forEach(function(d){
       if(d.source === 'wish') return;
       var have = S.got[d.id] || 0;
       if(have > 0){
-        total += coinValueOf(d) * have;
+        var pay = fxSell(coinValueOf(d), have);
+        total += pay.total;
+        bonus += pay.bonus;
         count += have;
         S.got[d.id] = 0;
         S.found[d.id] = true;
@@ -3098,7 +3147,7 @@
     changeCoins(total, true);
     S.dollsSold += count;
     saveProfile(); updateWallet(); updateHud();
-    toast('인형 ' + count + '개 교환 · +' + total + ' 코인');
+    toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · ✨ 가구 효과 +' + bonus : ''));
     renderDex();
   }
 
@@ -3108,9 +3157,14 @@
     list.innerHTML = '';
     var rows = DOLLS.filter(function(d){ return d.source !== 'wish' && (S.got[d.id] || 0) > 0; });
     var total = 0, count = 0;
-    rows.forEach(function(d){ total += coinValueOf(d) * S.got[d.id]; count += S.got[d.id]; });
+    var sellFx = fxctx();
+    var sellPct = sellFx && sellFx.any() ? sellFx.up('03') : 0;
+    rows.forEach(function(d){
+      var pay = fxSell(coinValueOf(d), S.got[d.id]);
+      total += pay.total; count += S.got[d.id];
+    });
     if($('dexSummary')) $('dexSummary').textContent = count ? (count + '개 교환 가능') : '교환할 인형 없음';
-    if($('swapTotal')) $('swapTotal').textContent = total ? '+' + total + ' 코인' : '';
+    if($('swapTotal')) $('swapTotal').textContent = total ? '+' + total + ' 코인' + (sellPct ? ' · ✨' + sellPct + '%' : '') : '';
     if($('btnSwapAll')) $('btnSwapAll').disabled = !count;
 
     if(!rows.length){
@@ -3119,13 +3173,16 @@
     }
     rows.forEach(function(d){
       var have = S.got[d.id] || 0;
-      var value = coinValueOf(d);
+      var pay = fxSell(coinValueOf(d), 1);
+      var value = pay.unitEff;
       var row = el('div', 'swap-row' + (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
       row.innerHTML =
         '<span class="sw-art"></span>' +
         '<span class="sw-info"><b>' + d.name + '</b>' +
           '<small>' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' · 보유 ' + have + '개</small></span>' +
-        '<span class="sw-worth">' + value + '<small>코인</small></span>' +
+        '<span class="sw-worth">' + value + '<small>코인</small>' +
+          (pay.pct ? '<small class="sw-fx">✨ +' + pay.pct + '%</small>' : '') +
+        '</span>' +
         '<span class="sw-actions">' +
           '<button class="sw-btn" type="button" data-act="one">1개</button>' +
           '<button class="sw-btn all" type="button" data-act="all">모두</button>' +
@@ -4370,6 +4427,10 @@
     } else {
       hidden.jobStreak = 0;
     }
+    /* ✨ 가구 효과 — 이번 알바 수입 전체(감자 합계)에 01·02 를 적용해 마지막에 정산
+       (POT.fx 는 껍질 조각 배열이므로 절대 쓰지 않는다 — POT.fxPay) */
+    POT.fxPay = POT.earned > 0 ? fxJobPay(POT.earned) : null;
+    if(POT.fxPay && POT.fxPay.extra > 0){ changeCoins(POT.fxPay.extra, true); updateWallet(); }
     saveProfile();
     clearInterval(POT.timer); POT.timer = null;
     stopPotLoop();
@@ -4377,9 +4438,11 @@
     $('btnPotato').classList.remove('running');
     $('potatoShift').textContent = '대기 중';
     $('btnThrow').disabled = true;
-    $('potatoMsg').textContent = POT.earned > 0 ? '이번 알바 수입 +' + POT.earned + ' 코인' : '알바를 마쳤어요';
+    $('potatoMsg').innerHTML = POT.earned > 0
+      ? ('이번 알바 수입 +' + POT.earned + ' 코인' + (POT.fxPay && POT.fxPay.line ? '<br>' + POT.fxPay.line : ''))
+      : '알바를 마쳤어요';
     drawPotato();
-    if(POT.earned > 0) toast('감자 알바 수입 +' + POT.earned + ' 코인!');
+    if(POT.earned > 0) toast('감자 알바 수입 +' + POT.earned + ' 코인' + (POT.fxPay && POT.fxPay.extra > 0 ? ' · ✨ 효과 +' + POT.fxPay.extra : ''));
     POT.complete = true;
   }
 

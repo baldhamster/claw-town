@@ -311,6 +311,159 @@
     return t.dailyList.map(function(d){ return d.name + ' ' + d.amount + '개'; }).join(' · ');
   }
 
+  /* =========================================================
+     2차 — 효과 실연동 도우미
+     · 게임·공방·상점은 직접 수치를 만지지 않고 ctx() 하나만 쓴다.
+     · 장착이 0개면 모든 값이 0/변화 없음이라 기존 동작과 100% 같다.
+     ========================================================= */
+
+  /* 일일 생산 효과 번호 → 저장 키 (공방 재료 키와 같다) */
+  var DAILY_KEY = {
+    '20':'coins', '21':'cotton', '22':'thread', '23':'cloth', '24':'wood',
+    '25':'fabric', '26':'paint', '27':'parts', '28':'piece', '29':'button', '30':'gem'
+  };
+  var DAILY_META = {
+    coins:  ['코인','🪙'],        cotton: ['몽글솜','☁️'],   thread: ['실타래','🧵'],
+    cloth:  ['자투리 원단','🧶'], button: ['별빛 단추','🔘'], wood:   ['목재','🪵'],
+    fabric: ['패브릭','🧷'],      paint:  ['페인트','🎨'],   parts:  ['장식 부품','⚙️'],
+    gem:    ['별빛 보석','💎'],   piece:  ['도안 조각','📜']
+  };
+  /* 하루치 우편 내용 — 로컬(게스트) 우편함과 서버 SQL 이 같은 값을 내도록 규칙은 여기 하나 */
+  function dailyMail(day, c){
+    c = c || current();
+    var gains = c.dailyGains ? c.dailyGains() : {};
+    var coins = Math.max(0, Math.round(Number(gains.coins) || 0));
+    var items = Object.keys(gains)
+      .filter(function(k){ return k !== 'coins' && gains[k] > 0; })
+      .map(function(k){
+        var m = DAILY_META[k] || [k, '🎁'];
+        return { key:k, name:m[0], icon:m[1], amount:gains[k] };
+      });
+    if(!coins && !items.length) return null;
+    return { day:day, coins:coins, items:items,
+      title:'🗓️ 가구 효과 생산품 · ' + String(day).slice(5).replace('-', '/') };
+  }
+  /* 보관 7일 — 오늘 포함 7일치만 남긴다(문자열 YYYY-MM-DD 비교) */
+  function pruneDailyMails(mails, today, keepDays){
+    var keep = keepDays || 7;
+    var start = new Date(today + 'T00:00:00Z');
+    start.setUTCDate(start.getUTCDate() - (keep - 1));
+    var from = start.toISOString().slice(0, 10);
+    return (mails || []).filter(function(m){
+      return m && typeof m.day === 'string' && m.day >= from && m.day <= today;
+    });
+  }
+  /* 로컬 우편함 — 하루 1통 · 7일 보관. 반환 { mails, created } */
+  function ensureDailyBox(box, today, c, keepDays){
+    var mails = pruneDailyMails(box && box.mails, today, keepDays || 7);
+    var created = false;
+    if(!mails.some(function(m){ return m.day === today; })){
+      var daily = dailyMail(today, c || current());
+      if(daily){
+        mails.unshift({ id:'local-' + today, day:today, title:daily.title,
+          reward_coins:daily.coins, reward_tickets:0, reward_furniture:[], reward_title:null,
+          reward_items:daily.items, has_reward:true, claimed:false,
+          claimed_at:null, read_at:null, created_at:new Date().toISOString() });
+        created = true;
+      }
+    }
+    return { mails:mails, created:created };
+  }
+  /* 수령 — id 가 없으면 받을 것 모두. 반환 { mails, coins, items, claimed } */
+  function claimDailyBox(box, id, nowIso){
+    var mails = (box && box.mails) || [];
+    var targets = (id == null)
+      ? mails.filter(function(m){ return m && m.has_reward && !m.claimed; })
+      : mails.filter(function(m){ return m && String(m.id) === String(id) && !m.claimed; });
+    var coins = 0, items = {}, ids = [];
+    targets.forEach(function(m){
+      coins += Number(m.reward_coins) || 0;
+      (m.reward_items || []).forEach(function(it){
+        if(!it || !it.key || it.key === 'coins') return;
+        items[it.key] = (items[it.key] || 0) + (Number(it.amount) || 0);
+      });
+      m.claimed = true;
+      m.claimed_at = nowIso || new Date().toISOString();
+      m.read_at = m.read_at || m.claimed_at;
+      ids.push(m.id);
+    });
+    return { mails:mails, coins:coins, items:items, claimed:ids };
+  }
+
+  /* 장착 슬롯(배열) 또는 totals() 결과 → 계산 도우미 */
+  function ctx(slots){
+    var t = (slots && slots.list) ? slots : totals(slots);
+    var m = {};
+    t.list.forEach(function(x){ m[x.e] = x.value; });
+    function val(e){ var v = m[e]; return typeof v === 'number' ? v : 0; }
+    function up(e){ return Math.max(0, val(e)); }              /* 증가 % */
+    /* 감소 % — 1차 표는 05 만 +값, 14·16·18 은 -값으로 적혀 있다. 부호와 무관하게 크기로 본다. */
+    function cut(e){ return Math.min(50, Math.abs(val(e))); }
+    function prob(e){ return Math.max(0, Math.min(100, val(e))); }
+    function chance(e, rng){
+      var p = prob(e);
+      if(!(p > 0)) return false;
+      return (rng ? rng() : Math.random()) * 100 < p;
+    }
+    /* 증가 배율 적용 — 소수점은 반올림 */
+    function scaled(n, e){
+      var p = up(e);
+      if(!p || !(n > 0)) return n;
+      return Math.round(n * (1 + p / 100));
+    }
+    /* 비용 할인 — 재료별 최소 1개, 값이 0인 항목(무료)은 그대로 */
+    function reduced(cost, e){
+      var p = cut(e), out = {}, saved = {};
+      Object.keys(cost || {}).forEach(function(k){
+        var n = Number(cost[k]) || 0;
+        if(!(n > 0)){ out[k] = n; return; }
+        var next = p ? Math.max(1, Math.round(n * (1 - p / 100))) : n;
+        out[k] = next;
+        if(n - next > 0) saved[k] = n - next;
+      });
+      return { cost: out, saved: saved, pct: p };
+    }
+    /* 알바 보상 — 01 증가 후 02 확률이면 2배 */
+    function jobPay(base){
+      base = Math.max(0, Math.round(Number(base) || 0));
+      var p = up('01');
+      var add = (p && base) ? Math.round(base * p / 100) : 0;
+      var doubled = chance('02');
+      var total = (base + add) * (doubled ? 2 : 1);
+      return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base };
+    }
+    /* 상점 가격 — 05 할인(상한 50%, 0원 제외 최소 1코인) */
+    function price(base){
+      base = Math.max(0, Math.floor(Number(base) || 0));
+      var p = cut('05');
+      if(!base || !p) return { base:base, price:base, pct:0, saved:0 };
+      var next = Math.max(1, Math.round(base * (1 - p / 100)));
+      return { base:base, price:next, pct:p, saved:base - next };
+    }
+    /* 일일 생산 재화 — {key: amount} (0개는 뺀다) */
+    function dailyGains(){
+      var out = {};
+      t.dailyList.forEach(function(d){
+        var key = DAILY_KEY[d.e];
+        if(key && d.amount > 0) out[key] = (out[key] || 0) + d.amount;
+      });
+      return out;
+    }
+    return { totals: t, list: t.list, daily: t.daily || {}, dailyList: t.dailyList || [],
+        any: function(){ return t.list.length > 0; },
+        value: val, up: up, cut: cut, prob: prob, chance: chance,
+        scaled: scaled, reduced: reduced, price: price, jobPay: jobPay, dailyGains: dailyGains };
+  }
+
+  /* 지금 이 기기에서 장착 중인 효과 — 실패해도 게임을 막지 않는다 */
+  function current(){
+    try{
+      var mr = root.MyRoom;
+      if(mr && mr.fx && mr.fx.totals) return ctx(mr.fx.totals());
+    }catch(e){}
+    return ctx([]);
+  }
+
   root.FurnitureFX = {
     SLOT_BASE: SLOT_BASE,
     SLOT_MAX: SLOT_MAX,
@@ -331,6 +484,14 @@
     unequip: unequip,
     totals: totals,
     dailyText: dailyText,
+    ctx: ctx,
+    current: current,
+    DAILY_KEY: DAILY_KEY,
+    DAILY_META: DAILY_META,
+    dailyMail: dailyMail,
+    pruneDailyMails: pruneDailyMails,
+    ensureDailyBox: ensureDailyBox,
+    claimDailyBox: claimDailyBox,
     round2: round2
   };
 })(typeof window !== 'undefined' ? window : globalThis);

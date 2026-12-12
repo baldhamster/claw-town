@@ -7,6 +7,26 @@
   const $ = (id) => document.getElementById(id);
   const bag = () => K.inventory(game.state);
   const item = D.itemById;
+  /* ✨ 가구 효과 — 공방 화면과 거래가 같은 값을 보도록 한 곳에서 읽는다 */
+  const fx = () => {
+    try {
+      return window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  /* 제작 비용(16) · 도안 교환 비용(18) — 장착이 없으면 원가 그대로 */
+  const craftCost = (p) => {
+    const c = fx();
+    const base = K.recipe(p);
+    return c && c.any() ? c.reduced(base, '16').cost : base;
+  };
+  const piecesCost = (rank) => {
+    const c = fx();
+    const base = C.exchange[rank];
+    if (!c || !c.any()) return base;
+    return c.reduced({ piece: base }, '18').cost.piece;
+  };
   for (const p of K.plans.values()) {
     if (p.existing) {
       item(p.id).craftOnly = true;
@@ -51,6 +71,7 @@
       now: Date.now(),
       item,
       doll: game.dollById,
+      fx: fx(),
     });
     window.Paco?.transaction(next, cmd, gains);
     if (!storage.set('profile', next)) throw Error('저장 실패 · 저장 공간을 확인해 주세요.');
@@ -393,9 +414,9 @@
         .map((id) => {
           const p = K.plans.get(id),
             it = item(id),
-            cost = K.recipe(p),
+            cost = craftCost(p),
             owned = MyRoom.state.owned[id] || w.crafted[id];
-          const pieces = C.exchange[p.rank];
+          const pieces = piecesCost(p.rank);
           /* ✨ 가구 효과 — 도안·제작 목록에서도 효과와 등급을 바로 보이게 */
           const fx = window.FurnitureFX && window.FurnitureFX.hasEffect(id) ? window.FurnitureFX : null;
           const fxLine = fx
@@ -625,7 +646,7 @@
       const gains = navigator.locks ? await navigator.locks.request('claw-workshop', run) : run();
       if (['recycle', 'draw', 'craft'].includes(cmd.action)) reveal(cmd, gains);
       else if (['cash', 'trade', 'break'].includes(cmd.action))
-        notice(img(gains.plan ? 'plan1' : Object.keys(gains)[0]) + amounts(gains));
+        notice(img(gains.plan ? 'plan1' : Object.keys(gains)[0]) + amounts(gains) + fxLine(gains));
       else
         game.toast(
           gains.plan ? item(gains.plan).name + ' 도안 획득!' : amounts(gains) || '잠금을 변경했어요.',
@@ -671,6 +692,11 @@
     document.body.append(n);
     setTimeout(() => n.remove(), 2300);
   }
+  /* ✨ 가구 효과 발동 내역 한 줄 */
+  function fxLine(gains) {
+    const notes = gains && gains.fx;
+    return notes && notes.length ? '<br><b class="ws-fx-on">✨ 가구 효과</b> ' + notes.join(' · ') : '';
+  }
   function reveal(cmd, g) {
     const draw = cmd.action === 'draw',
       craft = cmd.action === 'craft';
@@ -714,7 +740,9 @@
         (craft ? '가구 제작 완료' : draw ? '도안 뽑기 결과' : '재료 획득') +
         '</h2><div class="ws-results">' +
         cards +
-        '</div><button class="btn primary" id="wsDone">확인</button></section></div>',
+        '</div>' +
+        (g.fx && g.fx.length ? '<p class="ws-fx-note">✨ 가구 효과 · ' + g.fx.join(' · ') + '</p>' : '') +
+        '<button class="btn primary" id="wsDone">확인</button></section></div>',
     );
     const show = $('wsShow');
     if (cmd.selection)

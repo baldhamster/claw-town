@@ -83,3 +83,9 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 .season-notice .game-icon { width:68px; height:68px; }
 .season-notice h3 { margin:14px 0 8px; }
 .season-notice p { margin:0; font-size:14px; }
+
+/* ✨ 가구 효과 — 소원 보상 증가 안내 */
+.wish-popup .wish-fx{
+  margin:6px 0 0; padding:5px 10px; border-radius:999px;
+  background:#fff1d8; color:#8a5a2b; font-size:12px; font-weight:800;
+}

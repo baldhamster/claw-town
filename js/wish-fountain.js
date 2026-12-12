@@ -99,11 +99,12 @@
     });
     list.scrollTop=reveal && focus ? focus.offsetTop : position;
   }
-  function popup(reward,total){
+  function popup(reward,total,bonus){
     game().openModal('<div class="wish-popup"></div>');
     var body=$('modalBody').querySelector('.wish-popup');
     body.appendChild(element('h2','','소원이 이루어졌어요!'));
     body.appendChild(rewardLine([reward],false));
+    if(bonus > 0) body.appendChild(element('p','wish-fx','✨ 가구 효과 · 코인 +' + bonus + ' 더 받았어요'));
     body.appendChild(element('p','','오늘도 행운이 함께하기를!'));
     if(Data.milestones.some(function(m){return m.count===total;})){
       body.appendChild(element('p','','누적 '+total+'회 달성! 새로운 보상을 받을 수 있어요.'));
@@ -115,6 +116,18 @@
   }
   function validReward(reward){
     return reward && Data.daily.some(function(r){return r.type===reward.type && r.amount===reward.amount;});
+  }
+  /* ✨ 가구 효과 04 — 소원의 분수 코인 보상 증가(%)
+     서버가 코인을 넣어 주는 로그인 유저도, 기기에만 기록하는 게스트도 같은 규칙이 되도록
+     보너스만 이 기기에서 한 번 더 얹고 바로 저장한다(장착 0개면 아무 것도 하지 않는다). */
+  function coinBonus(reward){
+    if(!reward || reward.type !== 'coin') return 0;
+    var c = window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null;
+    if(!c || !c.any()) return 0;
+    var p = c.up('04');
+    var add = p ? Math.round((Number(reward.amount) || 0) * p / 100) : 0;
+    if(add > 0 && game().earnCoins) game().earnCoins(add);
+    return add > 0 ? add : 0;
   }
   function storeResponse(r,account){
     if(!r || !r.state || typeof r.state!=='object') return null;
@@ -152,12 +165,13 @@
         return;
       }
       if(action==='wish' && validReward(r.reward) && active() && epoch===opening){
+        var bonus = coinBonus(r.reward);
         var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if(!reduced){
           $('wishHero').classList.add('wishing');
           await new Promise(function(resolve){setTimeout(resolve,1650);});
         }
-        if(active() && epoch===opening) popup(r.reward,updated.totalWishes);
+        if(active() && epoch===opening) popup(r.reward,updated.totalWishes,bonus);
       } else if(action==='claim' && active()) {
         game().toast('누적 소원 보상을 받았어요!');
       }

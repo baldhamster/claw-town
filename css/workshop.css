@@ -474,3 +474,10 @@
   background:#fff1d8; color:#8a5a2b; font-size:11px; font-weight:800; letter-spacing:-.02em;
 }
 .ws-fx b{ color:#b0803a; font-weight:900; }
+
+/* ✨ 가구 효과 발동 안내 (V1.1 2차) */
+.ws-fx-on{ color:#8a5a2b; }
+.ws-fx-note{
+  margin:10px 0 0; padding:7px 11px; border-radius:10px;
+  background:#fff4dd; color:#8a5a2b; font-size:12px; font-weight:800; letter-spacing:-.02em;
+}

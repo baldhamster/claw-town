@@ -212,6 +212,16 @@
   function markSynced(){
     syncedFor = me ? { id: me.id, token: me.token } : null;
   }
+  /* 🗓️ 매일 가구 효과 생산 우편 — 서버가 오늘 몫을 아직 안 만들었으면 한 통 만든다.
+     실패해도 로그인·동기화를 막지 않는다(서버 함수가 없는 옛 DB여도 그대로 둔다). */
+  function ensureDailyMail(){
+    try {
+      var m = window.ClawMail;
+      if (!m || !m.ensureDaily) return;
+      var p = m.ensureDaily();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
   function markUnsynced(){
     syncedFor = null;
     baselineTry = null;
@@ -635,6 +645,7 @@
       markSynced();
       lastRefreshAt = Date.now();
       emit();
+      ensureDailyMail();
       return r;
     }).catch(function(){ markSynced(); return null; }).then(function(out){
       refreshInFlight = null;
@@ -816,7 +827,7 @@
         if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
         emit();
-        return pushSave().then(function(){ return { ok:true, pushed:true }; });
+        return pushSave().then(function(){ ensureDailyMail(); return { ok:true, pushed:true }; });
       }
       /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다.
          이 기기의 게임 기록(와 함께 지갑도 더 큰 쪽)이 올라간다 */
@@ -826,11 +837,13 @@
         reseedModules();
         markSynced();
         emit();
+        ensureDailyMail();
         return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
       }
       var res = applyCloudState(state, wallet, { foreignOwner: foreign, mergeLocal: firstLink });
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
       emit();
+      ensureDailyMail();
       /* 기기 쪽 코인·티켓이 계정보다 많아 합쳐 올렸다면 서버에도 바로 반영한다 */
       if (res.walletUp) pushSave();
       return { ok:true, restored:res.applied }; 
