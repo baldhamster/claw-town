@@ -234,14 +234,14 @@
   }
 
   /* =========================================================
-     🌤 분위기 이펙트 — 낮 햇살·빛 먼지 / 밤 불티
+     🌤 분위기 이펙트 — 낮 빛알갱이 / 밤 불티
      · 방 위에 얹히는 전용 레이어(.mr-fx)에만 그린다 — pointer-events:none 이라
        인형 배치·단짝 클릭·가구 클릭·HUD 버튼을 가리지 않는다
      · 인형 배치 편집·상점 미리보기처럼 조작 중인 화면은 그리지 않는다(CPU 절약)
      · 무대 크기(px)를 --fx-w·--fx-h 로 넘겨 입자 이동 거리를 화면 크기에 맞춘다
      ========================================================= */
   var EMBER_COUNT = 18;    /* 밤 불티 개수 — 눈이 피로하지 않은 선 */
-  var MOTE_COUNT = 14;     /* 낮 빛 먼지 개수 */
+  var MOTE_COUNT = 16;     /* 낮 빛알갱이 개수 */
 
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function fxNum(n, d){ return Number(Number(n).toFixed(d == null ? 3 : d)); }
@@ -298,38 +298,20 @@
     }
   }
 
-  /* 낮 — 창문 위치와 무관하게 화면 위(천장)에서 방 전체로 사르르 쏟아지는 햇살
-     · 좁은 손전등식 빛줄기를 없앴다. 경계를 크게 흐린 넓은 빛 띠 + 앰비언트 + 바닥 번짐뿐이다
-     · 아주 옅게 두고, 8~14초 주기로 밝기·기울기가 천천히 일렁이게 한다
-     · 움직이는 큰 레이어는 햇살 띠뿐 — 블렌드 레이어를 여러 겹 움직이면 fps가 무너진다 */
-  var SUN_RAYS = [
-    { cls: 'mr-rays',      dur: 11, delay: 0 },
-    { cls: 'mr-rays soft', dur: 14, delay: -5 }
-  ];
-  function fxSunlight(fx, g){
-    var fall = el('div', 'mr-sunfall');
-    fall.appendChild(el('div', 'mr-softshade'));
-    fall.appendChild(el('div', 'mr-sunwash'));
-    SUN_RAYS.forEach(function(r){
-      var ray = el('div', r.cls);
-      ray.style.setProperty('--dur', r.dur + 's');
-      ray.style.setProperty('--delay', r.delay + 's');
-      fall.appendChild(ray);
-    });
-    fall.appendChild(el('div', 'mr-sunpool'));
-    fx.appendChild(fall);
-
-    /* 빛 먼지 — 방 위쪽 넓은 띠에 흩뿌리고 아주 옅게 */
+  /* 낮 — 일렁이는 햇살(빛줄기·광선·바닥 번짐)은 넣지 않는다.
+     · 화면 전체를 블렌드 레이어로 덮으면 방 효과(눈송이)가 가려지고 방이 하얗게 뜬다
+     · 밤 불티와 같은 결로, 방 안을 아주 천천히 떠다니는 작은 빛알갱이만 남긴다 */
+  function fxDayMotes(fx, g){
     for(var i = 0; i < MOTE_COUNT; i++){
-      var m = el('div', 'mr-mote');
-      m.style.setProperty('--px', fxNum(rnd(0.04, 0.96), 3));
-      m.style.setProperty('--py', fxNum(rnd(0.03, 0.66), 3));
-      m.style.setProperty('--sz', fxNum(rnd(4, 9), 1) + 'px');
-      m.style.setProperty('--o', fxNum(rnd(.28, .58), 2));
-      m.style.setProperty('--d', fxNum(rnd(18, 32), 1) + 's');
-      m.style.setProperty('--delay', fxNum(-rnd(0, 28), 1) + 's');
+      var m = el('div', 'mr-mote' + (i % 6 === 0 ? ' warm' : ''));
+      m.style.setProperty('--px', fxNum(rnd(0.05, 0.95), 3));
+      m.style.setProperty('--py', fxNum(rnd(0.12, 0.92), 3));
+      m.style.setProperty('--sz', fxNum(rnd(5, 11), 1) + 'px');
+      m.style.setProperty('--o', fxNum(rnd(.30, .58), 2));
+      m.style.setProperty('--d', fxNum(rnd(19, 33), 1) + 's');
+      m.style.setProperty('--delay', fxNum(-rnd(0, 30), 1) + 's');
       m.style.setProperty('--sway', fxNum(rnd(-0.05, 0.05), 3));
-      m.style.setProperty('--rise', fxNum(-rnd(0.08, 0.22), 3));
+      m.style.setProperty('--rise', fxNum(-rnd(0.10, 0.26), 3));
       fx.appendChild(m);
     }
   }
@@ -375,7 +357,7 @@
       g = { w: 360, h: 300, bx: 0, by: 0, bw: 360, bh: 300 };
     }
     if(night) fxEmbers(fx, g);
-    else fxSunlight(fx, g);
+    else fxDayMotes(fx, g);
     if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
@@ -832,11 +814,12 @@
     var has = (g && g.state && Number(g.state.tickets)) || 0;
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
-    host.innerHTML = '<div id="buttonGift"></div><article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
+    /* 계정당 한 번 받는 시민증 — 이미 보유 중이면 일반 상품 목록에서 카드 자체를 숨긴다 */
+    var certCard = owned ? '' : '<article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
       certificate.img + '" alt=""></div><div class="shop-good-body"><b class="shop-good-name">' +
       esc(certificate.name) + '</b><p class="shop-good-desc">이사 축하 선물 · 계정당 한 번</p></div>' +
-      '<button type="button" class="shop-good-buy" data-mr="certificate"' +
-      (owned ? ' disabled>보유 중' : '>무료 구매') + '</button></article>' + shopProducts().map(function(it){
+      '<button type="button" class="shop-good-buy" data-mr="certificate">무료 구매</button></article>';
+    host.innerHTML = '<div id="buttonGift"></div>' + certCard + shopProducts().map(function(it){
       var afford = coins() >= it.price;
       return '<article class="shop-good' + (it.featured ? ' featured' : '') + '">' +
           '<div class="shop-good-art" aria-hidden="true">' + productArt(it) + '</div>' +

@@ -57,9 +57,11 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 @media (max-height:720px){
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
   #screen-map .map-banner { width:min(82%,320px); }
-  #screen-map .map-pin[data-go="myroom"]{ --y:30% !important; }
-  #screen-map .map-pin[data-go="workshop"]{ --y:77% !important; }
-  #screen-map #btnHallOfFame{ --y:76% !important; }
+  /* 배너가 짧은 화면에서 더 내려오므로 '내 집' 이름표를 그 아래로 내린다 */
+  #screen-map .map-pin[data-go="myroom"]{ --y:36% !important; }
+  /* 전광판이 지도 아래쪽을 더 덮으므로 공방·명예의 전당 이름표를 그 위로 올린다 */
+  #screen-map .map-pin[data-go="workshop"]{ --y:72% !important; }
+  #screen-map #btnHallOfFame{ --y:62% !important; }
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }
 .map-pin span { transition:scale .15s; }

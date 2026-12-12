@@ -83,7 +83,7 @@
   left: 2%;
   width: min(59vw, 29dvh, 244px);
   aspect-ratio: 1;
-  background: url(../assets/rina/guide.webp) no-repeat;
+  background: url(../assets/rina/guide.webp?v=Tweak20261213) no-repeat;
   background-size: 300% 300%;
   filter: drop-shadow(0 5px 6px #5a2c3938);
 }

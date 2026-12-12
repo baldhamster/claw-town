@@ -132,7 +132,7 @@ const { chromium } = require('playwright-core'),
       await click('.game-dock [data-go=map]');
       await click('[data-go=myroom-interior].map-pin');
       const cash = await p.evaluate(() => ClawTown.game.state.coins);
-      assert(await p.isDisabled('[data-mr=certificate]'));
+      assert.equal(await p.locator('[data-mr=certificate]').count(), 0);   /* 보유 중이면 상점 목록에서 카드 자체를 숨긴다 */
       assert.equal(await p.evaluate(() => ClawTown.game.state.coins), cash);
       await p.reload({ timeout: 20000 });
       await sleep(400);
@@ -273,6 +273,35 @@ const { chromium } = require('playwright-core'),
     await p.reload();
     await sleep(500);
     assert(await p.evaluate(() => ClawTown.game.state.residentTour.done && !ResidentTour.active()));
+
+    /* 회귀: 하단 독이 숨는 '주방 알바' 화면에서도 튜토리얼이 갇히지 않는다.
+       알바를 마친 뒤 시민증을 이미 보유한 계정은 'returnHome' 단계에서 주방 알바 화면에
+       남는데, 그 화면에는 마이룸 버튼(하단 독)이 없어 안내가 끊겼다.
+       이제는 지금 화면의 뒤로가기를 안내하고, 식당으로 나가면 마이룸 안내가 이어진다. */
+    await p.evaluate(() => {
+      const g = ClawTown.game;
+      g.state.residentTour = {
+        started: true, workshopWelcome: false, run: Date.now(), revision: 0,
+        step: 'returnHome', line: 1, attempts: 0, first: 'ragdoll', partner: false,
+        shifts: g.state.shiftsCompleted, worked: true, bought: true, placed: true,
+        attended: true, done: false, skipped: false, returning: true,
+      };
+      g.writeProfile();
+      g.showScreen('work');
+    });
+    await sleep(500);
+    assert.equal(
+      await p.evaluate(() => document.querySelector('.screen.active')?.id),
+      'screen-work',
+    );
+    assert(await p.isVisible('#residentTour .rt-ring'));
+    assert.equal(await p.textContent('#residentTour .rt-hint'), '화살표를 눌러 돌아가자!');
+    await click('.screen.active .back');
+    assert.equal(
+      await p.evaluate(() => document.querySelector('.screen.active')?.id),
+      'screen-diner',
+    );
+    assert.equal(await p.textContent('#residentTour .rt-hint'), '마이룸으로 돌아가자!');
     console.log('PASS');
   } catch (e) {
     console.log(e.message.slice(0, 400));

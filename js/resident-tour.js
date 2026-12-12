@@ -354,8 +354,13 @@
     const node = $(selector);
     allowed = controls;
     if (!node || !node.getClientRects().length) {
-      ring.hidden = hint.hidden = true;
       target = null;
+      /* 안내할 버튼이 지금 화면에 없다(하단 독이 숨는 주방 알바 화면 등) —
+         그대로 두면 누를 것이 없어 갇힌다. 지금 화면의 뒤로가기는 열어 둔다. */
+      const exit = $('.screen.active .back');
+      if (selector !== '.screen.active .back' && exit && exit.getClientRects().length)
+        return focus('.screen.active .back', '화살표를 눌러 돌아가자!');
+      ring.hidden = hint.hidden = true;
       return;
     }
     if (node !== target) {
@@ -383,6 +388,15 @@
 
   const home = () => focus('.game-dock [data-go="myroom"]', '마이룸으로 돌아가자!');
   const back = () => focus('.screen.active .back', '화살표를 눌러 돌아가자!');
+  /* 집으로 돌아가라는 단계에서 하단 독이 숨는 화면(주방 알바 등)이면 마이룸 버튼이 없다.
+     그때는 지금 화면의 뒤로가기로 먼저 빠져나가게 해서 안내가 끊기거나 갇히지 않게 한다. */
+  function leave() {
+    const dockHome = $('.game-dock [data-go="myroom"]');
+    if (dockHome && dockHome.getClientRects().length) return home();
+    const exit = $('.screen.active .back');
+    if (exit && exit.getClientRects().length) return back();
+    return focus('.screen.active [data-go="map"]', '마을 지도로 나가 보자!');
+  }
   const go = (name, label) => focus('.screen.active [data-go="' + name + '"]', label);
   const mr = (act, v) => '[data-mr="' + act + '"]' + (v ? '[data-v="' + v + '"]' : '');
   const select = (act, v, label) => focus(mr(act, v), label);
@@ -422,17 +436,17 @@
           hint.hidden = true;
           return;
         }
-        return home();
+        return leave();
       case 'toHome':
         if (house) return change('house');
-        return screen === 'room' ? back() : home();
+        return screen === 'room' ? back() : leave();
       case 'partner':
         if (saved.partner === t.first && game.state.got[t.first] > 0) {
           if (!house) return back();
           return change('friends', { partner: true });
         }
         if (house) return decorate(true);
-        if (screen !== 'myroom-plush') return home();
+        if (screen !== 'myroom-plush') return leave();
         if (ui.plushTab !== 'partner') return select('plush-tab', 'partner', '나의 단짝을 눌러 봐!');
         if (!ui.partnerChoosing) return select('partner-change', null, '첫 인형을 찾아보자!');
         if (ui.partnerPick !== t.first) return select('partner-pick', t.first, '방금 뽑은 친구야!');
@@ -456,7 +470,7 @@
             return focus('[data-sw="start"]', '알바를 시작해 봐!', '[data-sw="start"],[data-sw="exit"]');
           return clear();
         }
-        return home();
+        return leave();
       case 'toShop':
       case 'buy':
         if (owned) return change('citizen', { bought: true });
@@ -468,15 +482,15 @@
         return select('certificate', null, '클로타운 시민증을 무료로 받자!');
       case 'returnHome':
         if (house) return change('decor');
-        return home();
+        return leave();
       case 'place':
         if (!owned) return change('buy', { bought: false });
         if (saved.layout?.wall_left === certificate) {
-          if (!house) return home();
+          if (!house) return leave();
           return change('furnished', { placed: true });
         }
         if (house) return decorate(false);
-        if (!shop) return home();
+        if (!shop) return leave();
         if (ui.shopCat !== 'furniture') return select('shop-cat', 'furniture', '가구를 눌러 봐!');
         if (ui.interiorTab !== 'kind') return select('int-tab', 'kind', '종류별로 찾아보자!');
         if (ui.pickerSlot && ui.pickerSlot !== 'wall_left')
