@@ -298,55 +298,38 @@
     }
   }
 
-  /* 낮 — 창문에서 비스듬히 내려오는 햇살 줄기 + 빛줄기 속 먼지 */
-  var SUN_TILT = 24;                       /* 창문에서 아래-왼쪽으로 기우는 각도(도) */
-  function fxSunlight(fx, g, wxPct, wyPct){
-    var wx = g.bx + g.bw * wxPct / 100;     /* 창문 자리(무대 px) */
-    var wy = g.by + g.bh * wyPct / 100;
-    var rad = SUN_TILT * Math.PI / 180;
-    var beamLen = Math.max(g.h * 0.95, g.bh * 1.1);
-
-    fx.appendChild(el('div', 'mr-sunwash'));
-    var sun = el('div', 'mr-sun');
-    [
-      { rot: -16, bl: 1.02, bw: 12, o: .44, sk: -5, dur: 15, delay: 0 },
-      { rot: -3,  bl: 1.18, bw: 7,  o: .38, sk: 3,  dur: 18, delay: -5 },
-      { rot: 9,   bl: 0.92, bw: 16, o: .28, sk: -2, dur: 13, delay: -8 },
-      { rot: 21,  bl: 0.78, bw: 5,  o: .34, sk: 7,  dur: 21, delay: -11 }
-    ].forEach(function(b){
-      /* 색을 입히는 줄기(multiply)와 밝은 심(screen)을 따로 그린다 —
-         둘을 한 요소에 중첩하면 블렌드가 겹겹으로 막혀 빛이 살지 않는다 */
-      ['mr-beam', 'mr-beam-core'].forEach(function(cls){
-        var beam = el('div', cls);
-        beam.style.setProperty('--rot', (SUN_TILT + b.rot) + 'deg');
-        beam.style.setProperty('--lenf', fxNum(b.bl * beamLen / g.h, 3));
-        beam.style.setProperty('--bwf', fxNum(b.bw / 100 * (cls === 'mr-beam-core' ? .5 : 1), 3));
-        beam.style.setProperty('--o', cls === 'mr-beam-core' ? fxNum(b.o * .8, 2) : b.o);
-        beam.style.setProperty('--sk', b.sk + 'deg');
-        beam.style.setProperty('--dur', b.dur + 's');
-        beam.style.setProperty('--delay', b.delay + 's');
-        sun.appendChild(beam);
-      });
+  /* 낮 — 창문 위치와 무관하게 화면 위(천장)에서 방 전체로 사르르 쏟아지는 햇살
+     · 좁은 손전등식 빛줄기를 없앴다. 경계를 크게 흐린 넓은 빛 띠 + 앰비언트 + 바닥 번짐뿐이다
+     · 아주 옅게 두고, 8~14초 주기로 밝기·기울기가 천천히 일렁이게 한다
+     · 움직이는 큰 레이어는 햇살 띠뿐 — 블렌드 레이어를 여러 겹 움직이면 fps가 무너진다 */
+  var SUN_RAYS = [
+    { cls: 'mr-rays',      dur: 11, delay: 0 },
+    { cls: 'mr-rays soft', dur: 14, delay: -5 }
+  ];
+  function fxSunlight(fx, g){
+    var fall = el('div', 'mr-sunfall');
+    fall.appendChild(el('div', 'mr-softshade'));
+    fall.appendChild(el('div', 'mr-sunwash'));
+    SUN_RAYS.forEach(function(r){
+      var ray = el('div', r.cls);
+      ray.style.setProperty('--dur', r.dur + 's');
+      ray.style.setProperty('--delay', r.delay + 's');
+      fall.appendChild(ray);
     });
-    fx.appendChild(sun);
+    fall.appendChild(el('div', 'mr-sunpool'));
+    fx.appendChild(fall);
 
+    /* 빛 먼지 — 방 위쪽 넓은 띠에 흩뿌리고 아주 옅게 */
     for(var i = 0; i < MOTE_COUNT; i++){
-      /* 창가에서 방 안쪽으로 내려오는 빛줄기 근처에 뿌린다 */
-      var t = Math.random();
-      t = t * t * 0.9 + 0.06;
-      var mx = wx - Math.sin(rad) * beamLen * t + rnd(-0.06, 0.06) * g.w;
-      var my = wy + Math.cos(rad) * beamLen * t + rnd(-0.04, 0.05) * g.h;
-      mx = Math.min(g.w - 6, Math.max(6, mx)) / g.w;
-      my = Math.min(g.h - 6, Math.max(6, my)) / g.h;
       var m = el('div', 'mr-mote');
-      m.style.setProperty('--px', fxNum(mx, 3));
-      m.style.setProperty('--py', fxNum(my, 3));
-      m.style.setProperty('--sz', fxNum(rnd(3.5, 7), 1) + 'px');
-      m.style.setProperty('--o', fxNum(rnd(.45, .85), 2));
-      m.style.setProperty('--d', fxNum(rnd(17, 30), 1) + 's');
-      m.style.setProperty('--delay', fxNum(-rnd(0, 26), 1) + 's');
-      m.style.setProperty('--sway', fxNum(rnd(-0.045, 0.045), 3));
-      m.style.setProperty('--rise', fxNum(-rnd(0.10, 0.26), 3));
+      m.style.setProperty('--px', fxNum(rnd(0.04, 0.96), 3));
+      m.style.setProperty('--py', fxNum(rnd(0.03, 0.66), 3));
+      m.style.setProperty('--sz', fxNum(rnd(4, 9), 1) + 'px');
+      m.style.setProperty('--o', fxNum(rnd(.28, .58), 2));
+      m.style.setProperty('--d', fxNum(rnd(18, 32), 1) + 's');
+      m.style.setProperty('--delay', fxNum(-rnd(0, 28), 1) + 's');
+      m.style.setProperty('--sway', fxNum(rnd(-0.05, 0.05), 3));
+      m.style.setProperty('--rise', fxNum(-rnd(0.08, 0.22), 3));
       fx.appendChild(m);
     }
   }
@@ -360,34 +343,16 @@
       if(!force) return false;
       g = { w: 360, h: 300, bx: 0, by: 0, bw: 360, bh: 300 };
     }
-    var wxPct = Number(fx.getAttribute('data-wx') || 70);
-    var wyPct = Number(fx.getAttribute('data-wy') || 12);
-    /* 창문 자리를 이펙트 레이어 기준 % 로 (무대 전체가 레이어다) */
-    fx.style.setProperty('--wx', fxNum((g.bx + g.bw * wxPct / 100) / g.w * 100, 2) + '%');
-    fx.style.setProperty('--wy', fxNum((g.by + g.bh * wyPct / 100) / g.h * 100, 2) + '%');
     if(night) fxEmbers(fx, g);
-    else fxSunlight(fx, g, wxPct, wyPct);
+    else fxSunlight(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
   }
 
-  function buildFx(host, night, winIt){
+  function buildFx(host, night){
     if(!host) return;
     var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day'));
     fx.setAttribute('aria-hidden', 'true');
-
-    /* 창문 자리(방 좌표 %) — 창문 가구가 없으면 오른쪽 위 기본값 */
-    var wxPct = 70, wyPct = 12;
-    if(winIt && winIt.place){
-      wxPct = winIt.place.left + winIt.place.w / 2;
-      wyPct = (100 - winIt.place.bottom - itemHeightPct(winIt)) + itemHeightPct(winIt) * 0.34;
-    }
-    if(wxPct < 18) wxPct = 18;
-    if(wxPct > 92) wxPct = 92;
-    if(wyPct < 4) wyPct = 4;
-    if(wyPct > 26) wyPct = 26;      /* 창이 아닌 벽 장식(성탄 종탑 등)이어도 햇살은 위쪽에서 */
-    fx.setAttribute('data-wx', fxNum(wxPct, 2));
-    fx.setAttribute('data-wy', fxNum(wyPct, 2));
 
     host.appendChild(fx);
     if(fxFill(fx, night)) return fx;
@@ -525,7 +490,6 @@
     host.appendChild(shade);
 
     /* 3~6 — 벽면 장식 · 후면 가구 · 러그 · 전면 가구·소품 */
-    var winIt = D.itemById(layout.wall_right);   /* 햇살이 들어오는 오른쪽 위 창 */
     var layers = {};
     D.ROOM_SLOTS.forEach(function(sl){
       if(sl.layer < 3) return;
@@ -671,7 +635,7 @@
 
     /* 10 — 분위기 이펙트 (낮 햇살·빛 먼지 / 밤 불티)
        · 인형 배치 편집·상점 미리보기처럼 조작하는 화면은 opt.fx:false 로 끈다 */
-    if(!plushMode && opt.fx !== false) buildFx(host, night, winIt);
+    if(!plushMode && opt.fx !== false) buildFx(host, night);
   }
 
   /* ---------- 화면 헤더 ---------- */
