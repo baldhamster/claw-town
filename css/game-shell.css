@@ -56,7 +56,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
    소식 전광판은 한 줄 띠로 줄여 공방·명예의 전당 이름표가 가려지지 않게 한다
    · 지도 아래 기준: 87%에 놓인 공방 이름표를 화면 바닥에서 38px 위에 고정
    · 예전엔 지도를 86→80cqw로 줄여 양옆에 흐린 여백이 생겼다 */
-@media (max-width:720px) and (max-height:770px){
+@media (max-width:720px) and (max-height:840px){
   .atlas {
     width:max(100cqw, 56.25cqh);
     top:calc(100cqh - 38px - 1.5467 * max(100cqw, 56.25cqh));
