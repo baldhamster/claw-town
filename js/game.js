@@ -114,7 +114,7 @@
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
-    residentTour: null,
+    residentTour: null, workshop:null, paco:null,
     sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
@@ -249,6 +249,8 @@
     updateWallet();
     return {board:next,changed:true};
   }
+  const prices = window.WorkshopData.prices;
+  function pullPrice(){ return prices[machineById(S.machine).cat]; }
   function playPush(id, aim){
     if(typeof id === 'object' && id !== null){ aim = id; id = null; }   /* playPush(aim) 옛 호출 */
     id = pushMachineId(id);
@@ -257,7 +259,7 @@
     var refresh = refreshPush(id,false);
     if(refresh.error) return refresh;
     if(refresh.changed) return {error:'새 인형이 채워졌어요. 다시 조준해 주세요.'};
-    if(S.coins<1) return {error:'코인이 없어요 · 마을 식당에서 코인을 벌 수 있어요'};
+    if(S.coins<prices.theme) return {error:'코인이 부족해요 · 마을 식당에서 코인을 벌 수 있어요'};
     reconcileCollectionClaims();
     var account = window.ClawCloud && window.ClawCloud.account;
     reconcileWish(account ? account.id : null);
@@ -271,7 +273,7 @@
     }
     var boards = Object.assign({},pushBoards()); boards[id] = savedBoard;
     var next = Object.assign({},S,{
-      pushMachines:boards, coins:S.coins-1, coinsSpent:S.coinsSpent+1, tries:S.tries+1,
+      pushMachines:boards, coins:S.coins-prices.theme, coinsSpent:S.coinsSpent+prices.theme, tries:S.tries+1,
       peakCoins:Math.max(S.peakCoins,S.coins), got:Object.assign({},S.got),found:Object.assign({},S.found),
       hiddenTitles:S.hiddenTitles ? JSON.parse(JSON.stringify(S.hiddenTitles)) : null,
       collectionCompleted:Object.assign({},S.collectionCompleted)
@@ -293,6 +295,7 @@
     var room = Store.get('myroom',null), data = window.MyRoomData;
     var unlocked = Hidden.check(next,room && data ? Object.assign({},room,{itemById:data.itemById}) : null,DOLLS_BY);
     Collections.remember(next);
+    window.Paco?.discovery(S,next);
     if(!Store.set('profile',next)) return {error:'뽑기 결과를 저장하지 못했어요. 다시 시도해 주세요.'};
     Object.assign(S,next);
     updateWallet();
@@ -374,6 +377,7 @@
   function applyWishState(state,owner){
     reconcileWish(owner);
     var next = wishProfile(state,owner);
+    if(next)window.Paco?.discovery(S,next);
     if(!next || !Store.set('profile',next)) return false;
     Object.assign(S,next);
     updateWallet();
@@ -1391,7 +1395,7 @@
       (badges ? '<span class="mc-badges">' + badges + '</span>' : '') +
       '<span class="mc-head">' +
         ((machineIconHTML(m) || m.emoji) ? '<span class="mc-ico" aria-hidden="true">' + (machineIconHTML(m) || m.emoji) + '</span>' : '') +
-        '<span class="mc-name"><b>' + m.name + '</b><small>' + m.blurb + '</small></span>' +
+        '<span class="mc-name"><b>' + m.name + '</b><small>' + prices[m.cat] + '코인 · ' + m.blurb + '</small></span>' +
       '</span>' +
       (thumbs ? '<span class="mc-strip">' + thumbs + '</span>' : '') +
       '<span class="mc-foot">' +
@@ -1435,7 +1439,7 @@
       '<span class="mc-badges"><span class="mc-live">LIVE</span><span class="mc-push">푸쉬</span></span>' +
       '<span class="mc-head">' +
         '<span class="mc-ico" aria-hidden="true">🐠</span>' +
-        '<span class="mc-name"><b>' + def.name + '</b><small>' + (def.note || '푸쉬 뽑기 · 테마') + '</small></span>' +
+        '<span class="mc-name"><b>' + def.name + '</b><small>' + prices.theme + '코인 · ' + (def.note || '푸쉬 뽑기 · 테마') + '</small></span>' +
       '</span>' +
       '<span class="mc-strip"></span>' +
       '<span class="mc-foot">' +
@@ -1527,7 +1531,7 @@
     $('ticketNum').textContent = S.tickets;
     if($('hudCoin')) $('hudCoin').textContent = S.coins;
     if($('ticketCount')) $('ticketCount').textContent = S.tickets;
-    if($('grabSub')) $('grabSub').textContent = window.ResidentTour?.free() ? '무료' : '1 🪙';
+    if($('grabSub')) $('grabSub').textContent = window.ResidentTour?.free() ? '무료' : pullPrice()+' 🪙';
   }
   function updateHud(){
     updateWallet();
@@ -1678,10 +1682,11 @@
     if(!world.pit.length){ toast('인형이 다 떨어졌어요 · 🎟️ 초기화 티켓을 써 보세요'); return; }
     var free = window.ResidentTour?.free();
     if(window.ResidentTour?.active() && !free) return;
-    if(!free && S.coins <= 0){ toast('코인이 없어요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
+    if(!seasonOpen(machineById(S.machine))){ toast('시즌 운영 기간이 아니에요'); return; }
+    if(!free && S.coins < pullPrice()){ toast('코인이 부족해요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
     if(free){
       if(!window.ResidentTour.reserve()) return;
-    } else changeCoins(-1, true);
+    } else changeCoins(-pullPrice(), true);
     S.tries++; S.streak++;
     firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
     pullPending = true;
@@ -1866,6 +1871,7 @@
     SND.play(winSfx(def));       /* 일반 두 음 / 희귀 종소리 / 시크릿 팡파르 */
     var had = S.got[def.id] || 0;
     var firstDiscovery = !foundOf(def.id);
+    if(firstDiscovery) window.Paco?.discovery(S,S,def.id);
     S.got[def.id] = had + 1;
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
@@ -4746,6 +4752,7 @@
     },
     refreshWallet: function(){ saveProfile(); updateWallet(); },
     /* 지금 메모리 사본을 이 기기 저장소에 기록한다 (클라우드 저장의 기준 만들기용) */
+    pullPrice:pullPrice,
     writeProfile: function(){ return saveProfile(); },
     /* 로그아웃 — 이 기기에 남은 계정 세이브를 버리고 게스트 기본값으로 되돌린다.
        · 메모리 사본(S)만 되돌리고 저장소에는 쓰지 않는다. 저장소의 계정 세이브는

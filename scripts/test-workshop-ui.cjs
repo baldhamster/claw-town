@@ -1,0 +1,198 @@
+const { chromium } = require('playwright-core'),
+  assert = require('assert');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
+  let w = +process.argv[2] || 390;
+  const p = await b.newPage({
+    viewport: { width: w, height: w === 390 ? 844 : 800 },
+    reducedMotion: w === 390 ? 'no-preference' : 'reduce',
+  });
+  const errors = [];
+  p.setDefaultTimeout(10000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (e) => {
+    if (e.type() === 'warning') console.log(e.text().slice(0, 100));
+  });
+  await p.route('http://127.0.0.1:8086/**', (r) =>
+    r
+      .fulfill({
+        path:
+          require('node:path').resolve(__dirname, '..') +
+          (new URL(r.request().url()).pathname === '/'
+            ? '/index.html'
+            : decodeURIComponent(new URL(r.request().url()).pathname)),
+      })
+      .catch(() => r.abort()),
+  );
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  const sleep = (ms) => p.waitForTimeout(ms),
+    click = async (s) => {
+      await p.locator(s).first().click();
+      await sleep(165);
+    };
+  const snap = async (s) =>
+    process.env.TOUR_SCREENSHOTS &&
+    p.screenshot({ path: require('node:path').join(process.env.TOUR_SCREENSHOTS, s + w + '.png') });
+  try {
+    await p.goto('http://127.0.0.1:8086/', { timeout: 20000 });
+    await click('#dailyBannerDismiss');
+    p.on('dialog', (d) => d.accept());
+    await p.evaluate(() => {
+      const clock = Date.parse('2026-12-12T12:30:00+09:00');
+      Date.now = () => clock;
+      const g = ClawTown.game;
+      g.state.got.ragdoll = 3;
+      g.state.got.siamese = 2;
+      g.writeProfile();
+    });
+    const drain = async () => {
+      await sleep(320);
+      for (let i = 0; i < 6 && (await p.isVisible('.rt-guest .rt-skip')); i++) {
+        await click('.rt-guest .rt-skip');
+        await sleep(210);
+      }
+    };
+    const act = async (s) => {
+      await sleep(470);
+      await click(s);
+      if (await p.isVisible('#wsSkip')) await click('#wsSkip');
+      if (await p.isVisible('#modal.on #wsDone')) {
+        assert(!(await p.isVisible('.rt-guest')));
+        await click('#wsDone');
+      }
+      await drain();
+    };
+    const stock = () => p.evaluate(() => ClawTown.game.state.workshop);
+    const ws = (a) => '[data-ws="' + a + '"]';
+    const tab = async (i) => {
+      if (await p.isVisible('.ws-panel')) await click('[data-ws=tab]');
+      await click('[data-ws=tab][data-id="' + i + '"]');
+    };
+    await click('.game-dock [data-go=map]');
+    await click('.map-pin[data-go=myroom-interior]');
+    await p.evaluate(() => {
+      window.writer = ClawTown.storage.set;
+      ClawTown.storage.set = () => false;
+    });
+    await act(ws('gift'));
+    assert.equal(await stock(), null);
+    await p.evaluate(() => {
+      ClawTown.storage.set = window.writer;
+    });
+    await act(ws('gift'));
+    assert.equal((await stock()).stock.button, 3);
+    assert(await p.isDisabled(ws('gift')));
+    await click('.game-dock [data-go=map]');
+    await click('.map-pin[data-go=workshop]');
+    await p.waitForSelector('.rt-guest .rt-talk');
+    await sleep(1050);
+    assert.equal(await p.textContent('.rt-guest strong'), '파코');
+    assert((await p.textContent('.rt-line')).includes('내가 파코야'));
+    await snap('paco');
+    await click('.rt-talk');
+    await drain();
+    assert.equal(await p.evaluate(() => ClawTown.game.state.paco.events.visit), 'done');
+    const rect = await p.locator('#bench').boundingBox();
+    const scale = Math.max(rect.width / 864, rect.height / 1536);
+    const balance = await stock();
+    await p.mouse.click(rect.x + rect.width - 165 * scale, rect.y + 350 * scale);
+    await p.waitForSelector('.rt-guest');
+    await drain();
+    assert.deepEqual(await stock(), balance);
+    await snap('home');
+    assert.equal(await p.locator('#bench nav button').count(), 6);
+    assert(
+      await p.evaluate(() =>
+        WorkshopData.sets.christmas.every((x) => MyRoomData.itemById(x.id).craftOnly),
+      ),
+    );
+
+    await tab(0);
+    await p.fill('[data-qty=ragdoll]', '1');
+    await p.fill('[data-qty=siamese]', '1');
+    await act(ws('recycle'));
+    assert((await stock()).stock.cotton >= 5);
+    await tab(1);
+    await p.locator('#bench .max').nth(4).click();
+    assert.equal(
+      await p.locator('#bench input').nth(4).inputValue(),
+      String((await stock()).stock.button),
+    );
+    await p.locator('#bench input').nth(4).fill('3');
+    await act('[data-ws=trade][data-id="4"]');
+    assert.equal((await stock()).stock.gem, 3);
+    await tab(2);
+    await snap('workshop');
+    await act(ws('draw'));
+    assert.equal((await stock()).stock.gem, 0);
+    await p.evaluate(() => {
+      const g = ClawTown.game;
+      g.state.workshop.stock.gem = 30;
+      g.writeProfile();
+    });
+    await tab(5);
+    await snap('stock');
+    await click('[data-ws=info][data-id=button]');
+    await click('#wsDone');
+    await tab(2);
+    await sleep(500);
+    await click('[data-ws=draw][data-id="10"]');
+    assert.equal(await p.locator('.ws-results>div').count(), 10);
+    await p.waitForSelector('#wsDone', { state: 'visible' });
+    await sleep(520);
+    await snap('results');
+    await click('#wsDone');
+    await drain();
+    assert.equal((await stock()).stock.gem, 0);
+    await p.evaluate(() => {
+      const g = ClawTown.game;
+      Object.assign(g.state.workshop.stock, { piece: 35, wood: 10, paint: 5, fabric: 5, parts: 2 });
+      g.writeProfile();
+    });
+    await tab(4);
+    await act('[data-ws=exchange][data-id=xmas_wreath]');
+    await tab(3);
+    await act('[data-ws=craft][data-id=xmas_wreath]');
+    assert((await stock()).crafted.xmas_wreath);
+    await tab(1);
+    await p.fill('#wsCount', '6');
+    assert(await p.isDisabled(ws('cash')));
+    await p.fill('#wsCount', '2');
+    assert((await p.textContent('#wsPreview')).includes('10코인'));
+    await click('#wsMax');
+    assert((await p.textContent('#wsPreview')).includes('25코인'));
+    await act(ws('cash'));
+    assert.equal((await stock()).stock.piece, 0);
+    await p.reload();
+    await sleep(500);
+    assert(await p.evaluate(() => MyRoom.state.owned.xmas_wreath));
+    const events = await p.evaluate(() => ClawTown.game.state.paco.events);
+    for (const key of ['visit', 'season:winter_preview', 'plan', 'craft', 'recycle'])
+      assert.equal(events[key], 'done');
+    await click('.game-dock [data-go=map]');
+    await click('.map-pin[data-go=myroom-interior]');
+    for (const [a, v] of [
+      ['shop-cat', 'furniture'],
+      ['slot', 'wall_left'],
+      ['pick', 'xmas_wreath'],
+      ['apply'],
+    ]) {
+      await click('[data-mr=' + a + ']' + (v ? '[data-v=' + v + ']' : ''));
+    }
+    assert(await p.evaluate(() => MyRoom.state.layout.wall_left === 'xmas_wreath'));
+    assert.deepEqual(
+      await p.evaluate(() => {
+        const g = ClawTown.game;
+        return ['always', 'theme', 'season'].map((cat) => {
+          g.state.machine = g.machines.find((m) => m.cat === cat).id;
+          return g.pullPrice();
+        });
+      }),
+      [1, 3, 5],
+    );
+    assert.deepEqual(errors, []);
+    console.log('PASS', w);
+  } finally {
+    await b.close();
+  }
+})();

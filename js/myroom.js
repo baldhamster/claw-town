@@ -795,7 +795,7 @@
     var has = (g && g.state && Number(g.state.tickets)) || 0;
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
-    host.innerHTML = '<article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
+    host.innerHTML = '<div id="buttonGift"></div><article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
       certificate.img + '" alt=""></div><div class="shop-good-body"><b class="shop-good-name">' +
       esc(certificate.name) + '</b><p class="shop-good-desc">이사 축하 선물 · 계정당 한 번</p></div>' +
       '<button type="button" class="shop-good-buy" data-mr="certificate"' +
@@ -825,6 +825,7 @@
         '<small>유료 재화·한정 소모품도 차례로 이 자리에 들어와요</small>' +
       '</div>' +
       '<p class="shop-hint">코인은 <b>마을 식당 주방 알바</b>(감자 깎기 · 샌드위치 만들기)로 모아요.</p>';
+    window.Workshop?.gift();
     syncCoins();
   }
 
@@ -1043,7 +1044,7 @@
           '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
-          '<span class="mr-item-price">' + (it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
+          '<span class="mr-item-price">' + (it.craftOnly ? '공방 제작' : it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
             : it.rewardOnly ? '소원의 우물' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
         '</button>';
     }).join('');
@@ -1073,6 +1074,7 @@
           ? '<button class="mr-btn-primary" type="button" data-mr="apply"' +
               (st === 'applied' ? ' disabled' : '') + '>' +
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
+          : sel && sel.craftOnly ? '<button class="mr-btn-buy" type="button" data-go="workshop">공방에서 제작</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 우물 보상</button>'
           : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
           : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
@@ -1315,6 +1317,7 @@
   function buyItem(it){
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
+    if(it.craftOnly) return;
     if(it.mailOnly){ toast('💌 우편함에서 받을 수 있는 특별 가구예요'); return; }
     if(it.rewardOnly){ toast('소원의 우물에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){
@@ -1343,6 +1346,7 @@
   function exchangeVoucher(it){
     if(!it || UI.busy) return;
     if(ownsItem(it)){ applyItem(it); return; }
+    if(it.craftOnly) return;
     if(it.mailOnly){ toast('💌 우편함 한정 가구는 교환권으로 바꿀 수 없어요'); return; }
     if(it.rewardOnly){ toast('소원의 우물에서 받을 수 있어요'); return; }
     if(seasonClosedFor(it)){

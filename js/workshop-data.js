@@ -1,0 +1,116 @@
+// 운영 전 조정할 수치와 임시 리소스. 기간은 한국 시각, 종료 시각 미포함.
+// 복각은 같은 set을 참조하는 기간을 추가한다. 기존 set과 ID는 삭제하지 않는다.
+(function (root) {
+  const furniture = [
+    ['clock', '별빛 시계', 1],
+    ['lamp', '달빛 등', 1],
+    ['slippers', '밤하늘 슬리퍼', 1],
+    ['chest', '별사탕 상자', 1],
+    ['rug', '초승달 러그', 1],
+    ['window', '은하수 창문', 2],
+    ['table', '달맞이 테이블', 2],
+    ['floor', '별무리 마루', 2],
+    ['shelf', '작은 천문대', 2],
+    ['display', '유성 유리돔', 3],
+    ['bed', '구름 침대', 3],
+    ['background', '새벽 하늘 벽지', 3],
+    ['lamp', '소원을 담은 별', 4],
+  ].map(([base, name, rank]) => ({
+    id: 'starlit_' + (rank === 4 ? 'secret' : base),
+    base: 'acorn_' + base,
+    name,
+    rank,
+  }));
+  const config = {
+    prices: { always: 1, theme: 3, season: 5 },
+    names: {
+      cotton: '몽글솜',
+      thread: '실타래',
+      cloth: '자투리 원단',
+      button: '별빛 단추',
+      wood: '목재',
+      fabric: '패브릭',
+      paint: '페인트',
+      parts: '장식 부품',
+      gem: '별빛 보석',
+      piece: '한정 도안 조각',
+    },
+    gift: { amount: 3, hours: 12, offset: 9 },
+    // 일반 재료는 범위 내 정수 균등 가안, 단추는 수량 0부터의 가중치
+    recycle: {
+      1: { cotton: [1, 3], thread: [0, 1], button: [100] },
+      2: { cotton: [2, 4], thread: [0, 2], cloth: [0, 1], button: [100] },
+      3: { cotton: [3, 6], thread: [1, 3], cloth: [0, 2], button: [97, 3] },
+      4: { cotton: [5, 10], thread: [2, 5], cloth: [1, 3], button: [55, 40, 5] },
+    },
+    trades: [
+      [{ cotton: 5 }, { wood: 1 }],
+      [{ cotton: 2, thread: 2 }, { fabric: 1 }],
+      [{ thread: 3 }, { paint: 1 }],
+      [{ cloth: 2 }, { parts: 1 }],
+      [{ button: 1 }, { gem: 1 }],
+      [{ button: 1 }, { coins: 50 }],
+      [{ button: 1 }, { wood: 5 }],
+      [{ button: 1 }, { fabric: 4 }],
+      [{ button: 1 }, { paint: 4 }],
+      [{ button: 1 }, { parts: 3 }],
+    ],
+    pieces: [0, 5, 10, 25, 100],
+    exchange: [0, 30, 60, 150, 600],
+    pieceCoins: 5,
+    // 가구 ID별로 전체 레시피를 대체한다. 사용하지 않는 재료는 생략한다.
+    overrides: {},
+    recipes: [
+      null,
+      { wood: 10, fabric: 5, paint: 5, parts: 2 },
+      { wood: 20, fabric: 10, paint: 10, parts: 5 },
+      { wood: 40, fabric: 20, paint: 20, parts: 10, gem: 3 },
+      { wood: 80, fabric: 40, paint: 40, parts: 25, gem: 10 },
+    ],
+    sets: {
+      starlit: furniture,
+      christmas: [
+        ...[
+          'wreath',
+          'gifts',
+          'snowman',
+          'rug',
+          'floor',
+          'bell_tower',
+          'cocoa_stall',
+          'sleigh',
+          'snowglobe',
+          'shelf',
+          'background',
+          'tree',
+        ].map((key, i) => ({ id: 'xmas_' + key, rank: i < 5 ? 1 : i < 9 ? 2 : 3, existing: true })),
+        { id: 'winter_star_lamp', name: '성탄의 별빛 등', base: 'acorn_lamp', rank: 4 },
+      ],
+    },
+    seasons: [
+      {
+        id: 'winter_preview',
+        set: 'christmas',
+        name: '포근한 크리스마스',
+        start: '2026-12-01T00:00:00+09:00',
+        end: '2027-02-01T00:00:00+09:00',
+        cost: 3,
+        // 전체 가중치 합 1000. 재료 수량은 당첨 후 따로 추첨한다.
+        weights: {
+          materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },
+          coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },
+          pieces: { 1: 30, 2: 50, 5: 40, 10: 15, 15: 10, 20: 5 },
+          limited: { 1: 120, 2: 50, 3: 27, 4: 3 },
+        },
+        amountWeights: [50, 30, 15, 5],
+        materials: {
+          wood: [3, 7, 12, 20],
+          fabric: [2, 5, 10, 18],
+          paint: [2, 5, 10, 18],
+          parts: [1, 3, 6, 12],
+        },
+      },
+    ],
+  };
+  root.WorkshopData = config;
+})(globalThis);
