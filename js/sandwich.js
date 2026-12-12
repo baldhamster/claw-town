@@ -470,6 +470,7 @@
     if(S){
       if(S.sandwichDay !== todayKey()){ S.sandwichDay = todayKey(); S.sandwichPlays = 0; }
       S.sandwichPlays = Math.max(0, Math.floor(Number(S.sandwichPlays) || 0)) + 1;
+      window.ResidentTour?.worked();
       if(perfect) S.sandwichShifts = Math.max(0, Math.floor(Number(S.sandwichShifts) || 0)) + 1;
     }
     save();

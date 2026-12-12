@@ -84,6 +84,7 @@
   }
 
   function maybeOpen(){
+    if(window.ResidentTour?.active()) return;
     if(!waitingForVisit && pending() && document.querySelector('#screen-myroom.active') &&
        !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
   }

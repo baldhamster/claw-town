@@ -200,7 +200,7 @@
     updateBadge();
   }
 
-  window.ClawFountain={state:state,updateBadge:updateBadge,ownsFurniture:function(id){
+  window.ClawFountain={state:state,hasWishedToday:function(){return !busy && state().lastWishDate>=Data.date(now());},updateBadge:updateBadge,ownsFurniture:function(id){
     return Data.awards(state(),'furniture').some(function(r){return r.id===id;});
   }};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
