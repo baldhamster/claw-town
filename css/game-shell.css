@@ -54,16 +54,20 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 }
 /* 짧은 화면(가로·세로가 작은 폰): 지도가 위아래로 잘려 핀이 화면 끝에 붙으므로
    배너·전광판과 부딪히지 않게 핀을 안쪽으로 당긴다 */
+/* 세로가 짧은 폰: 전광판을 조금 줄이고, 그보다 더 짧으면 지도를 폭 86%로 줄여
+   공방·명예의 전당 건물과 이름표가 전광판 위에 다 들어오게 한다
+   (예전엔 이름표를 건물 위 62~72%로 올려 건물에 걸쳤다) */
+@media (max-width:720px) and (max-height:840px){
+  #screen-map .map-bottom .tw-marquee { width:min(100%,300px); }
+}
+@media (max-width:720px) and (max-height:770px){
+  .atlas { width:86cqw; }
+}
 @media (max-height:720px){
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
   #screen-map .map-banner { width:min(82%,320px); }
-  /* 짧은 화면은 지도가 화면보다 커 아래가 잘린다. 이름표가 건물 아래에 오도록
-     지도를 살짝 위로 올리고, 전광판은 조금 작게 해서 공방·명예의 전당 이름표와
-     겹치지 않는 선을 띄운다 (예전엔 이름표를 건물 위 62~72%로 올려 건물에 걸쳤다) */
-  .atlas { transform:translate(-50%,-50%) translateY(-6.5%); }
-  #screen-map .map-bottom .tw-marquee { width:min(100%,300px); }
   /* 배너가 더 내려오므로 '내 집' 이름표는 그 아래로 내린다 */
-  #screen-map .map-pin[data-go="myroom"]{ --y:36% !important; }
+  #screen-map .map-pin[data-go="myroom"]{ --y:33% !important; }
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }
 .map-pin span { transition:scale .15s; }
