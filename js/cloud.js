@@ -192,6 +192,9 @@
 
   /* ---------- 저장 스냅숏 / 동기화 ---------- */
   var saveTimer = null;
+  /* 마지막으로 서버에 성공적으로 올린 뒤 이 기기에서 바뀐 내용이 있는지.
+     탭·앱으로 돌아왔을 때 '이 기기 변경을 먼저 올릴지'를 이 값으로 판단한다. */
+  var pendingSave = false;
 
   /* 저장 게이트 — 로그인·세션 복원에서 서버 상태를 이 기기에 적용하기 전에는
      자동 저장이 클라우드 세이브를 덮어쓰지 못하게 막는다.
@@ -212,10 +215,12 @@
   function markUnsynced(){
     syncedFor = null;
     baselineTry = null;
+    pendingSave = false;
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   }
-  /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다 */
-  if (me) markSynced();
+  /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다.
+     다만 저장을 풀기 전에 서버의 최신 상태를 한 번 받아 맞춘다(bootSync).
+     옛 로컬 캐시의 코인·히든 칭호가 서버와 다른 기기를 덮어쓰지 않도록, 복원 전에는 저장을 막는다. */
   /* 이 표식이 없던 시절에 저장된 기기도, 계정이 남아 있으면 그 계정 것으로 본다 */
   if (me) setLocalOwner(me.id);
 
@@ -266,6 +271,8 @@
       p_player_id: me.id, p_secret: me.token,
       p_coins: coins, p_tickets: tickets, p_state: st
     }).then(function(r){
+      /* 서버가 받아 준 저장만 '올릴 것 없음'으로 친다 — 실패하면 다음 복귀 때 다시 올린다 */
+      if (r && r.ok) pendingSave = false;
       if (me === account && r && r.ok && r.player) {
         me.nickname = r.player.nickname || me.nickname;
         me.title_id = r.player.title_id;
@@ -328,6 +335,7 @@
   }
   function saveSoon(){
     if (!me || !saveAllowed()) return;
+    pendingSave = true;
     if (saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; pushSave(); }, 5000);
   }
@@ -379,9 +387,19 @@
     if (key === 'profile' || key === 'myroom') saveSoon();
     return ok;
   };
-  window.addEventListener('pagehide', function(){ if (saveTimer && saveAllowed()) pushSave(); });
+  window.addEventListener('pagehide', function(){ if (saveAllowed() && (saveTimer || pendingSave)) pushSave(); });
   document.addEventListener('visibilitychange', function(){
-    if (document.visibilityState === 'hidden' && saveTimer && saveAllowed()) pushSave();
+    if (document.visibilityState === 'hidden') {
+      /* 아직 못 올린 변경이 있으면(저장 실패·대기 중) 앱을 떠나기 전에 다시 시도한다 */
+      if (saveAllowed() && (saveTimer || pendingSave)) pushSave();
+      return;
+    }
+    /* 탭·앱으로 돌아오면 다른 기기에서 바뀐 서버 상태(코인·히든 칭호)를 다시 받아 맞춘다.
+       뽑기 판이 돌아가는 중에는 판을 건드리지 않도록 건너뛴다. */
+    if (document.visibilityState === 'visible' && me && !pullingNow() &&
+        Date.now() - lastRefreshAt >= REFRESH_MIN_GAP) {
+      refreshFromServer({ visible:true });
+    }
   });
 
   function countDolls(game){
@@ -473,11 +491,42 @@
     out.welcome = !!((cloudRoom && cloudRoom.welcome) || (localRoom && localRoom.welcome));
     return out;
   }
-  /* 계정 상태를 이 기기에 적용한다. 지갑(코인·티켓)은 기기 값과 계정 값 중 큰 쪽을 남긴다.
+  /* 히든 칭호 기록 — 한 번 열린 칭호(unlocked)·야간 접속(nights)은 어느 기기의 세이브로도
+     줄어들지 않는다. 서버(save_player)가 같은 규칙으로 합집합을 남기고, 서버 상태를 이 기기에
+     적용할 때도 이 기기 기록과 합친다. */
+  function boolMap(v){ return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  function mergeHiddenTitles(local, cloud){
+    var l = boolMap(local), c = boolMap(cloud);
+    if (!Object.keys(l).length) return c;
+    if (!Object.keys(c).length) return l;
+    var out = Object.assign({}, l, c);       /* 서버가 모르는 기기 필드(연속 기록 등)는 남긴다 */
+    ['unlocked','nights'].forEach(function(k){
+      var a = boolMap(l[k]), b = boolMap(c[k]), m = {};
+      Object.keys(a).forEach(function(key){ if (a[key]) m[key] = true; else if (!(key in m)) m[key] = false; });
+      Object.keys(b).forEach(function(key){ if (b[key]) m[key] = true; else if (!(key in m)) m[key] = false; });
+      out[k] = m;
+    });
+    return out;
+  }
+  /* 누적 통계 — 서버·기기 중 큰 값. 한쪽이 더 크다고 기록을 잃지 않게 한다 */
+  var MONO_STATS = ['coinsEarned','coinsSpent','peakCoins','pulls','wins','tries',
+    'shiftsCompleted','sandwichShifts','sandwichOrders','sandwichPlays','dollsSold','potatoTotal'];
+  function keepMonotonic(game, prev){
+    MONO_STATS.forEach(function(k){
+      var a = (typeof prev[k] === 'number' && isFinite(prev[k])) ? prev[k] : null;
+      var b = (typeof game[k] === 'number' && isFinite(game[k])) ? game[k] : null;
+      if (a === null && b === null) return;
+      game[k] = Math.max(a === null ? 0 : a, b === null ? 0 : b);
+    });
+  }
+  /* 계정 상태를 이 기기에 적용한다.
+     지갑(코인·티켓)은 **서버 값이 정본**이다. 기기 캐시가 더 크다고 그 값을 되살리면,
+     다른 기기에서 코인을 쓴 결과가 이 기기의 옛 코인으로 덮어써지기 때문이다.
      applied    : 적용했는지
-     walletUp   : 이 기기 사본이 더 커서 계정보다 올라간 지갑이 있는지 (바로 서버에 올릴 때)
+     walletUp   : 첫 연동(mergeLocal)에서 이 기기 지갑이 더 커 계정보다 올라간 경우 (바로 서버에 올릴 때)
      opts.foreignOwner : 이 기기 세이브가 **다른 계정** 것이다 → 지갑 병합·끌어올리기를 전부 건너뛰고
-                         계정 값만 쓴다. (남은 이전 계정의 코인·티켓이 새 계정을 덮어쓰는 사고 차단) */
+                         계정 값만 쓴다. (남은 이전 계정의 코인·티켓이 새 계정을 덮어쓰는 사고 차단)
+     opts.mergeLocal   : 계정에 아직 기록이 없는 첫 연동에서만 — 기기 진행도와 겹쳐 올린다 */
   function applyCloudState(state, cloud, opts){
     var applied = false, walletUp = false;
     var trustLocal = !(opts && opts.foreignOwner);
@@ -495,11 +544,19 @@
       if (!game.vouchers && prev.vouchers) game.vouchers = prev.vouchers;
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
-      /* 이 기기 세이브가 이 계정 것이고, 지킬 진행도가 있을 때만 지갑을 견준다 */
-      var keepLocal = trustLocal && !pristineGuestSave(prev);
-      game.coins = keepLocal ? Math.max(walletNum(prev.coins), cloudCoins) : cloudCoins;
-      game.tickets = keepLocal ? Math.max(walletNum(prev.tickets), cloudTickets) : cloudTickets;
-      walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
+      if (opts && opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {
+        game.coins = Math.max(walletNum(prev.coins), cloudCoins);
+        game.tickets = Math.max(walletNum(prev.tickets), cloudTickets);
+        walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
+      } else {
+        game.coins = cloudCoins;
+        game.tickets = cloudTickets;
+      }
+      if (trustLocal) {
+        game.hiddenTitles = mergeHiddenTitles(prev.hiddenTitles, game.hiddenTitles);
+        keepMonotonic(game, prev);
+      }
+      game.peakCoins = Math.max(walletNum(game.peakCoins), walletNum(game.coins));
       if(me && game.wishFountain) game.wishOwner=me.id;
       origSet('profile', game); applied = true;
     }
@@ -508,6 +565,74 @@
     }
     if (applied) reseedModules();
     return { applied: applied, walletUp: walletUp };
+  }
+
+  /* ---------- 서버 최신 상태로 다시 맞추기 ----------
+     앱을 새로 열거나 탭·앱으로 돌아오면 서버가 확정한 상태를 받아 이 기기를 맞춘다.
+     (다른 기기에서 쓴 코인·해금한 히든 칭호가 이 기기의 옛 캐시로 남거나 되살아나는 문제) */
+  var refreshInFlight = null;
+  var lastRefreshAt = 0;
+  var REFRESH_MIN_GAP = 5000;       /* 탭을 오갈 때마다 서버를 부르지 않게 */
+  var bootFallback = null;
+  /* 뽑기 판이 돌아가는 중인지 — 이때는 판을 다시 읽지 않는다 */
+  function pullingNow(){
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      var phase = g && g.phase;
+      return !!(phase && phase !== 'idle');
+    } catch (e) { return false; }
+  }
+  /* 서버에서 get_player 로 받아 이 기기를 서버 상태에 맞춘다.
+     · 이 기기에 아직 못 올린 변경이 있으면 먼저 올리고, 그것이 서버에 닿지 않았으면
+       (오프라인) 서버 값으로 덮지 않고 이 기기 세이브로 계속 놀게 둔다.
+     · 서버 지갑(coins·tickets)·state 가 정본이다. */
+  function refreshFromServer(opts){
+    opts = opts || {};
+    if (!me || !me.id || !me.token) return Promise.resolve(null);
+    if (!sb) { markSynced(); return Promise.resolve(null); }
+    if (refreshInFlight) return refreshInFlight;
+    var account = me;
+    var pre = (pendingSave && saveAllowed()) ? pushSave() : Promise.resolve({ ok:true });
+    refreshInFlight = Promise.resolve(pre).then(function(pushed){
+      if (me !== account) return null;
+      if (pushed && pushed.ok === false && !pushed.skipped) return null;
+      if (opts.boot && pendingSave) return null;   /* 부팅 직후 이미 새로 바뀐 내용은 덮지 않는다 */
+      return rpc('get_player', { p_player_id: account.id, p_secret: account.token });
+    }).then(function(r){
+      if (me !== account) return null;
+      if (!r || r.ok === false) { markSynced(); return null; }  /* 서버에 못 물었으면 이 기기 세이브로 계속 */
+      var player = r.player || {};
+      var state = (player.state && typeof player.state === 'object') ? player.state : {};
+      applyCloudState(state, cloudWallet(player, state), {});
+      if (typeof r.coupons_used === 'number') me.coupons_used = r.coupons_used;
+      if (player.nickname) me.nickname = player.nickname;
+      if ('title_id' in player) me.title_id = player.title_id || null;
+      if ('title_badge' in player) me.title_badge = player.title_badge || null;
+      saveAcc();
+      pendingSave = false;
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      markSynced();
+      lastRefreshAt = Date.now();
+      emit();
+      return r;
+    }).catch(function(){ markSynced(); return null; }).then(function(out){
+      refreshInFlight = null;
+      return out;
+    });
+    return refreshInFlight;
+  }
+  /* 다시 방문한 기기 — 저장을 풀기 전에 서버 상태를 한 번 받아 맞춘다.
+     서버 응답이 늦어도 놀이가 멈추지 않게, 4초 뒤에는 이 기기 세이브로 저장을 허용한다. */
+  function bootSync(){
+    if (!me || bootFallback) return;
+    bootFallback = setTimeout(function(){
+      bootFallback = null;
+      if (!saveAllowed()) markSynced();
+    }, 4000);
+    refreshFromServer({ boot:true }).then(function(){
+      if (bootFallback) { clearTimeout(bootFallback); bootFallback = null; }
+      if (!saveAllowed()) markSynced();
+    });
   }
 
   /* 링크 후보는 탭에만, 서버가 확인한 추천인은 계정별로 보관한다. */
@@ -622,9 +747,14 @@
       };
       restoreReferrer(me, r.player);
       saveAcc();
+      lastRefreshAt = Date.now();   /* 방금 서버 상태를 받았다 — 복귀 직후 또 부르지 않는다 */
       /* 이 기기 세이브가 **다른 계정**의 것인가 — 로그아웃을 거치지 않은 예외 경로까지 막는다.
          그렇다면 이 기기의 코인·티켓·도감·마이룸·기계 판을 전부 버리고 계정 값만 불러온다. */
       var foreign = !!(ownerBefore && ownerBefore !== me.id);
+      /* 이 기기가 한 번도 계정에 묶인 적 없는 '게스트 기기'인가 — 이때만 기기 진행도의 지갑을
+         계정과 겹쳐 올리는 첫 연동 예외를 준다. 같은 계정의 옛 캐시(ownerBefore === me.id)는
+         예외가 아니다: 서버 지갑이 정본이다. */
+      var firstLink = !ownerBefore;
       if (foreign) resetDeviceSave();
       setLocalOwner(me.id);
       var state = (r.player && r.player.state) || {};
@@ -677,7 +807,7 @@
         emit();
         return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
       }
-      var res = applyCloudState(state, wallet, { foreignOwner: foreign });
+      var res = applyCloudState(state, wallet, { foreignOwner: foreign, mergeLocal: firstLink });
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
       emit();
       /* 기기 쪽 코인·티켓이 계정보다 많아 합쳐 올렸다면 서버에도 바로 반영한다 */
@@ -1860,7 +1990,9 @@
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
     startTicker();
-    /* 다시 방문한 기기 — 세이브가 우편 보상 누계를 잃었으면 서버 값으로 조용히 되살린다 */
+    /* 다시 방문한 기기 — 서버의 최신 상태(코인·티켓·히든 칭호)를 먼저 받아 이 기기를 맞춘다 */
+    if (me) bootSync();
+    /* 세이브가 우편 보상 누계를 잃었으면 서버 값으로 조용히 되살린다 */
     if (me) ensureMailboxBaseline();
     var invitedRoom = new URLSearchParams(location.search).get('room');
     if(invitedRoom && invitedRoom.trim()){
@@ -1895,6 +2027,8 @@
     applyPlayer: applyPlayer,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,
+    /* 서버 최신 상태로 다시 맞추기 (탭 복귀·테스트·디버깅) */
+    refresh: refreshFromServer,
     postCollection: function(name){
       if(me) return rpc('post_live_event',{p_player_id:me.id,p_secret:me.token,p_event_type:'collection',p_doll_name:name,p_stars:0});
     },
