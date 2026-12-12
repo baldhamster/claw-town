@@ -9,7 +9,7 @@
   const shifts = () => game.state.shiftsCompleted;
   const roomState = () => storage.get('myroom', {}) || {};
   const active = () =>
-    !!(account() && tour()?.started && !tour().done && !storage.get('townGuide:' + account().id, false));
+    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)));
   const free = () => active() && tour().step === 'pull' && !tour().first;
   const poses = {
     wave: 0,
@@ -115,6 +115,7 @@
   function create() {
     return {
       started: true,
+      workshopWelcome: true,
       run: Date.now(),
       revision: 0,
       step: 'arrival',
@@ -131,6 +132,18 @@
       skipped: false,
     };
   }
+  // The old two-page town guide does not count as the playable tour.
+  function introduceReturningPlayer() {
+    if (!account()?.id || tour()?.started || tour()?.done) return;
+    const state = create();
+    state.returning = true;
+    state.workshopWelcome = false; // Preserve legacy mail eligibility.
+    game.state.residentTour = state;
+    game.writeProfile();
+  }
+  ClawCloud.onChange(introduceReturningPlayer);
+  introduceReturningPlayer();
+
   function start(state) {
     game.state.residentTour = state;
     MyRoom.state.welcome = true;
@@ -217,7 +230,7 @@
       root.hidden = false;
       root.classList.add('rt-guest');
       skip.classList.remove('low');
-      skip.textContent = '대화 종료';
+      skip.textContent = actor.onSkip ? '건너뛰기' : '대화 종료';
       guestLine();
       return true;
     },
@@ -238,18 +251,29 @@
     allowed = target = null;
   }
   function finish(skipped) {
-    change('done', { done: true, skipped, pending: false });
+    const previous = { ...tour() };
+    if (skipped) tour().skipGifts = true;
+    change('done', { done: true, skipped, pending: false }, false);
+    if (!game.writeProfile()) {
+      game.state.residentTour = previous;
+      return game.toast('저장하지 못했어요. 다시 시도해 주세요.');
+    }
+    if (skipped) window.WorkshopPractice.reconcile();
     storage.set('townGuide:' + account().id, true);
     window.ClawCloud.saveSoon();
     clear();
     $('#grabSub').textContent = game.pullPrice() + ' 🪙';
   }
   $('.rt-skip').onclick = () => {
-    if (guest) return closeGuest(true);
+    if (guest) {
+      if (!guest.actor.onSkip) return closeGuest(true);
+      if (guest.actor.onSkip()) closeGuest(false);
+      return;
+    }
     if (
       active() &&
       confirm(
-        '리나의 안내를 건너뛸까요? 받은 선물은 그대로 남고, 시민증은 상점에서 무료로 받을 수 있어요.',
+        '리나의 안내를 건너뛸까요? 시민증은 보관함에 지급돼요. 침대는 공방에서 받을 수 있어요.',
       )
     )
       finish(true);

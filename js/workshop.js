@@ -28,6 +28,7 @@
   // The profile holds both consumed resources and permanent craft receipts.
   // Replay missing room grants after interruption, without charging again.
   function reconcile() {
+    WorkshopPractice.reconcile();
     const ids = Object.keys(bag().crafted);
     if (ids.length) MyRoom.absorbOwned(ids);
   }
@@ -407,6 +408,7 @@
     const s = K.active(Date.now()),
       w = bag(),
       host = $('bench');
+    if (WorkshopPractice.render(host, { tabs, icons, img, amounts, grade, reveal, render })) return;
     host.dataset.season = s?.id || '';
     host.dataset.revision = w.revision;
     const home = tab < 0;
@@ -424,7 +426,7 @@
       qty('gem') +
       '</span></header>' +
       (home
-        ? '<nav>' + tabs.map((name, i) => button('tab', i, img(icons[i], 65) + name)).join('') + '</nav>'
+        ? '<button class="ws-replay">공방 이용 가이드 다시 보기</button><nav>' + tabs.map((name, i) => button('tab', i, img(icons[i], 65) + name)).join('') + '</nav>'
         : '<div class="ws-panel">' +
           [
             recycle,
@@ -436,6 +438,7 @@
             inventory,
           ][tab](s) +
           '</div>');
+    if (home) host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
     host.querySelectorAll('[data-ws=trade]').forEach((b) => {
       const [cost, reward] = C.trades[b.dataset.id],
         a = b.closest('article'),
@@ -582,8 +585,9 @@
   document.addEventListener('claw:screen', (e) => {
     if (e.detail.name === 'workshop') {
       tab = -1;
+      WorkshopPractice.enter();
+      window.Paco?.visit(WorkshopPractice.active() ? null : K.active(Date.now()), true);
       render();
-      window.Paco?.visit(K.active(Date.now()));
     }
     if (e.detail.name === 'events') season();
   });
@@ -619,7 +623,7 @@
     const cards = rewards
       .map((x) => {
         const [k, n] = Object.entries(x)[0];
-        const plan = K.plans.get(n);
+        const plan = cmd.practice && n === WorkshopPractice.bed ? {rank:1} : K.plans.get(n);
         return (
           '<div>' +
           (plan
