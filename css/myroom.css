@@ -923,10 +923,13 @@ html[data-theme="dark"] .mr-btn-primary{ background:linear-gradient(150deg,#a982
 .fx-slot.empty{ border-style:dashed; background:var(--mr-card2); justify-content:center; }
 .fx-slot-no{ position:absolute; top:5px; left:7px; font-size:9px; font-weight:900; color:var(--mr-dim); }
 .fx-slot-art{
-  position:relative; display:grid; place-items:center; height:64px; border-radius:12px;
+  position:relative; display:block; height:64px; border-radius:12px;
   overflow:hidden; background:color-mix(in srgb, var(--mr-card2) 72%, transparent);
 }
-.fx-slot-art img{ width:78%; height:78%; object-fit:contain; }
+.fx-slot-art img{
+  display:block; width:100%; height:100%; object-fit:contain;
+  padding:3px; box-sizing:border-box;
+}
 .fx-slot-name{
   font-size:11px; font-weight:900; letter-spacing:-.03em; line-height:1.2;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
@@ -1006,10 +1009,13 @@ html[data-theme="dark"] .fx-slot-fx{ color:#ffc3d8; }
 }
 .fx-card.on{ border-color:var(--mr-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--mr-accent) 20%, transparent); }
 .fx-card-art{
-  position:relative; display:grid; place-items:center; aspect-ratio:1.3;
+  position:relative; display:block; aspect-ratio:1.3;
   border-radius:12px; overflow:hidden; background:var(--mr-card2);
 }
-.fx-card-art img{ width:70%; height:82%; object-fit:contain; }
+.fx-card-art img{
+  display:block; width:100%; height:100%; object-fit:contain;
+  padding:4px; box-sizing:border-box;
+}
 .fx-card-name{ font-size:11.5px; font-weight:900; letter-spacing:-.02em; line-height:1.2; }
 .fx-card-fx{ display:inline-flex; align-items:center; gap:3px; font-size:9.5px; font-weight:800; color:#b3576d; letter-spacing:-.02em; }
 .fx-card-fx i{ font-style:normal; }
@@ -1085,3 +1091,12 @@ html[data-theme="dark"] .fx-badge{ color:#ffd7ab; }
 .sheet-grid .sheet-wide small{ grid-column:2; font-size:10px; font-weight:700; color:#8c6470; line-height:1.3; }
 html[data-theme="dark"] .sheet-grid .sheet-wide{ background:linear-gradient(150deg,#4a3566,#5a3f6e); border-color:#8a63e0; color:#f7efff; }
 html[data-theme="dark"] .sheet-grid .sheet-wide small{ color:#c8b6e8; }
+
+/* 넓은 화면 — 슬롯 카드가 가로로 길어지므로 그림을 키워 빈 공간을 줄인다 */
+@media (min-width:760px){
+  .fx-slot{ min-height:0; }
+  .fx-slot-art{ height:104px; }
+  .fx-slot-name{ font-size:12px; }
+  .fx-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .fx-card-art{ aspect-ratio:1.6; }
+}
