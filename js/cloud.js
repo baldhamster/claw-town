@@ -429,6 +429,7 @@
      도감이 0이어도 방을 꾸며 둔 계정이라면 이 기기의 빈 방으로 덮어쓰지 않기 위한 판정. */
   function roomHasContent(mr){
     if (!mr || typeof mr !== 'object') return false;
+    if (window.MyRoom.normalizeIntro(mr.intro)) return true;
     if (mr.partner) return true;              /* 나의 단짝을 맞이해 둔 방도 꾸민 방이다 */
     var D = window.MyRoomData || null;
     function isPlain(id){
@@ -867,21 +868,21 @@
     if (!btn) return;
     var badge = document.getElementById('profileBadge');
     var name = document.getElementById('profileName');
-    var ttl = document.getElementById('profileTitle');
-    if (me) {
-      var t = me.title_id ? titleById(me.title_id) : null;
-      if (badge) badge.innerHTML = t ? titleIconHTML(t, 'cn-badge-img') : '';
-      name.textContent = me.nickname;
-      if (ttl) { ttl.textContent = t ? t.name : ''; ttl.hidden = !t; }
-      btn.classList.add('on');
-      btn.setAttribute('aria-label', me.nickname + (t ? ' · ' + t.name : '') + ' 내 정보');
-    } else {
-      if (badge) badge.innerHTML = '';
-      name.textContent = '로그인';
-      if (ttl) { ttl.textContent = ''; ttl.hidden = true; }
-      btn.classList.remove('on');
-      btn.setAttribute('aria-label', '로그인 / 회원가입');
-    }
+    var visiting = document.querySelector('#screen-myroom-visit.active');
+    var person = visiting ? visit : me;
+    var title = person && titleById(person.title_id);
+    var nickname = person ? person.nickname : visiting ? '방을 여는 중…' : '로그인';
+    var intro = person ? (visiting ? person.intro : window.MyRoom.state.intro) : '';
+    var line = document.getElementById('profileIntro');
+    badge.innerHTML = title ? titleIconHTML(title, 'portrait-symbol') : '';
+    document.getElementById('profileFallback').hidden = !!title;
+    name.textContent = nickname;
+    line.textContent = intro;
+    line.hidden = !intro;
+    btn.disabled = !!visiting && !person;
+    btn.classList.toggle('on', !!person);
+    btn.title = title ? title.name : nickname;
+    btn.setAttribute('aria-label', person ? [nickname, title && title.name, intro, '프로필'].filter(Boolean).join(' · ') : nickname);
   }
 
   /* ---------- 모달 ---------- */
@@ -1162,6 +1163,12 @@
           '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
           '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
         '</div>' +
+        '<form id="roomIntroForm" class="cloud-form"><label>한 줄 소개' +
+          '<input name="intro" type="text" autocomplete="off" aria-describedby="introHint" value="' +
+          esc(window.MyRoom.state.intro) + '"></label>' +
+          '<small id="introHint">30자까지 · 내 방을 방문한 사람에게 보여요.</small>' +
+          '<button class="cloud-submit" type="submit">소개 저장</button>' +
+          '<span role="status" class="intro-status"></span></form>' +
         voucherCard() + referralCard() +
         '<div class="cloud-rows">' +
           '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
@@ -1233,6 +1240,39 @@
   }
 
   function bindProfile(){
+    var form = body.querySelector('#roomIntroForm');
+    if(form) {
+      var account = me;
+      form.addEventListener('submit', async function(event){
+        event.preventDefault();
+        var field = form.elements.intro;
+        var status = form.querySelector('.intro-status');
+        if (Array.from(field.value.trim()).length > 30) {
+          status.textContent = '30자 이내로 입력해 주세요.';
+          field.focus();
+          return;
+        }
+        if (me !== account || !saveAllowed()) {
+          status.textContent = '계정 복원이 끝나면 다시 저장해 주세요.';
+          return;
+        }
+        if (!window.MyRoom.setIntro(field.value)) {
+          status.textContent = '기기에 저장하지 못했어요. 다시 시도해 주세요.';
+          return;
+        }
+        field.value = window.MyRoom.state.intro;
+        renderTopbar();
+        var submit = form.querySelector('button');
+        submit.disabled = true;
+        status.textContent = '저장 중…';
+        try {
+          var result = await pushSave();
+          if (me === account) status.textContent = result && result.ok ? '소개를 저장했어요.' : '기기에 저장했어요. 서버에 다시 저장해 주세요.';
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    }
     var guide = body.querySelector('[data-act="town-guide"]');
     if (guide) guide.addEventListener('click', function(){
       window.ClawTownGuide.open();
@@ -1499,7 +1539,9 @@
         return;
       }
       var active = document.querySelector('.screen.active');
-      visit = { nickname:r.nickname, likes:likeCount(r.like_count), liked:!!r.liked_by_me,
+      visit = { nickname:r.nickname, title_id:r.title_id,
+        intro:window.MyRoom.normalizeIntro(r.myroom && r.myroom.intro),
+        likes:likeCount(r.like_count), liked:!!r.liked_by_me,
         returnScreen: opts.returnScreen || (active ? active.id.replace(/^screen-/,'') : 'town'),
         tab: opts.tab || rankTab, fromRank: fromRank, pending:false };
       var title = titleById(r.title_id);
@@ -1716,6 +1758,7 @@
       if(!e.detail) return;
       if(e.detail.name === 'myroom') renderOwnLikes();
       if(e.detail.name !== 'myroom-visit') visit = null;
+      renderTopbar();
     });
     onChange(function(){
       if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
@@ -1725,11 +1768,26 @@
         if(visit !== room || me !== account || room.pending || r.ok === false || r.like_count == null) return;
         room.likes = likeCount(r.like_count);
         room.liked = !!r.liked_by_me;
+        room.title_id = r.title_id;
+        room.intro = window.MyRoom.normalizeIntro(r.myroom && r.myroom.intro);
+        renderTopbar();
         renderVisitButton();
       });
     });
     var pb = document.getElementById('btnProfile');
-    if (pb) pb.addEventListener('click', function(){
+    if (pb) pb.addEventListener('click', function(event){
+      var person = visit || me;
+      var title = person && titleById(person.title_id);
+      if (title && event.target.closest('.prof-ico')) {
+        toast(title.name);
+        return;
+      }
+      if (visit) {
+        window.ClawTown.game.openModal('<div class="cloud-head"><h2>' + esc(visit.nickname) + '</h2>' +
+          (title ? '<p>' + titleIconHTML(title, 'cs-title-ico') + ' ' + esc(title.name) + '</p>' : '') +
+          (visit.intro ? '<p>' + esc(visit.intro) + '</p>' : '') + '</div>');
+        return;
+      }
       if (!me && !welcomeClosed()) open('login', {welcome:true});
       else open('info');
     });

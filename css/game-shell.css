@@ -121,3 +121,11 @@ body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; col
 }
 .game-dock[hidden], .room-view .game-hud, .room-view .game-dock,
 .room-view .quick-menu, .room-view .map-action, .room-view .room-name { display:none; }
+
+.game-hud .prof-ico { width:36px; height:36px; }
+.prof-ico .prof-face[hidden], .portrait-art:empty { display:none; }
+.portrait-art, .portrait-art .portrait-symbol { display:grid; place-items:center; width:100%; height:100%; }
+.portrait-art img { object-fit:contain; }
+.game-hud .prof-txt small { max-width:100%; }
+#roomIntroForm { margin:12px 0; }
+#introHint, .intro-status { font-size:12px; }
