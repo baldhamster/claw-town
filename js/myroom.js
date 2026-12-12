@@ -34,7 +34,11 @@
     plush: {},         /* displaySlotId -> [dollId|null, ...] */
     partner: null,     /* 나의 단짝 — 방 한가운데 대왕 인형(인형 id) */
     granted: false,    /* starter_room 최초 지급 완료 */
-    welcome: false     /* 최초 안내 닫음 */
+    welcome: false,    /* 최초 안내 닫음 */
+    /* ✨ 가구 효과 슬롯 — 보유한 효과 가구를 장착한다(방 배치와 무관).
+       unlockedEffectSlots 는 열린 칸 수(기본 3 · 최대 5, 추후 해금). */
+    effectSlots: [null, null, null],
+    unlockedEffectSlots: 3
   };
 
   function defaultLayout(){
@@ -58,6 +62,37 @@
     S.plush[slotId] = arr;
   }
 
+  /* =========================================================
+     ✨ 가구 효과 — 슬롯 저장값 · 보유 판정
+     ========================================================= */
+  var FX = window.FurnitureFX || null;
+  function fxEnsure(raw, unlocked){
+    if(!FX) return [null, null, null];
+    return FX.ensure(raw, unlocked);
+  }
+  function fxSlots(){
+    S.effectSlots = fxEnsure(S.effectSlots, S.unlockedEffectSlots);
+    S.unlockedEffectSlots = S.effectSlots.length;
+    return S.effectSlots;
+  }
+  /* 효과 가구 보유 판정 — 소원의 분수 보상 가구는 분수 기록에서 본다.
+     분수 모듈이 아직 없으면(스크립트 순서) 함부로 '미보유'로 빼지 않는다. */
+  function ownsFx(id){
+    var it = D.itemById(id);
+    if(!it) return false;
+    if(it.rewardOnly){
+      if(window.ClawFountain && window.ClawFountain.ownsFurniture) return window.ClawFountain.ownsFurniture(id);
+      return true;
+    }
+    return !!S.owned[id];
+  }
+  function fxLabelOf(id){
+    return FX ? FX.label(id) : '';
+  }
+  function fxGradeOf(id){
+    return FX ? FX.grade(id) : '';
+  }
+
   function normalizeIntro(text){
     if(typeof text !== 'string') return '';
     return Array.from(text.replace(/\s+/gu, ' ').trim()).slice(0,30).join('');
@@ -74,6 +109,8 @@
       S.partner = (typeof p.partner === 'string' && p.partner) ? p.partner : null;
       S.granted = !!p.granted;
       S.welcome = !!p.welcome;
+      S.effectSlots = fxEnsure(p.effectSlots, p.unlockedEffectSlots);
+      S.unlockedEffectSlots = S.effectSlots.length;
     }
   }
   function save(starterReturned){
@@ -88,6 +125,7 @@
   function reloadFromStore(){
     S.layout = {}; S.owned = {}; S.plush = {}; S.partner = null;
     S.granted = false; S.welcome = false;
+    S.effectSlots = [null, null, null]; S.unlockedEffectSlots = 3;
     load();
     var name = currentScreen();
     if(name === 'myroom'){ resetPreview(); renderMain(); }
@@ -146,6 +184,8 @@
     partnerPick: null,       /* 단짝으로 맞이할 인형 미리보기 */
     partnerChoosing: false,  /* 단짝 고르는 목록 펼침 */
     voucherItem: null,     /* 교환 확인 중인 가구 id */
+    fxFilter: 'all',       /* ✨ 가구 효과 — 보유 가구 필터 */
+    fxSlot: null,          /* ✨ 가구 효과 — 장착할 칸 (null 이면 목록 모드) */
     busy: false
   };
 
@@ -162,7 +202,7 @@
     if(UI.pickerSlot && UI.pickerSel) map[UI.pickerSlot] = UI.pickerSel;
     return map;
   }
-  function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; UI.themePreview = null; }
+  function resetPreview(){ UI.pickerSlot = null; UI.pickerSel = null; UI.pickerFilter = 'all'; UI.themePreview = null; UI.fxSlot = null; }
 
   /* =========================================================
      시즌 한정 판매
@@ -1064,6 +1104,7 @@
             '<span class="mr-sp-tag">' + esc(it.acquire || '💌 우편함 한정') + '</span>' +
             '<b>' + esc(it.name) + '</b>' +
             '<small>' + esc(it.desc || '') + '</small>' +
+            fxBadgeLine(it.id, 'fx-badge'),
             '<span class="mr-sp-state">' +
               (own ? (on ? '지금 이 방에 있어요' : '보유 중 · 다른 테마 방에도 어울려요') : '아직 받지 않았어요') +
             '</span>' +
@@ -1117,11 +1158,12 @@
                 : '<span class="mr-item-badge lock">미보유</span>';
       return '<button class="mr-item-card' + (UI.pickerSel === it.id ? ' sel' : '') + '" type="button" ' +
           'data-mr="pick" data-v="' + it.id + '">' +
-          '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false"></span>' +
+          '<span class="mr-item-art"><img src="' + it.img + '" alt="" draggable="false">' + gradeChip(it.id) + '</span>' +
           badge +
           '<span class="mr-item-name">' + esc(it.name) + '</span>' +
           '<span class="mr-item-price">' + (it.craftOnly ? '공방 제작' : it.mailOnly ? esc(it.acquire || '💌 우편함 한정')
             : it.rewardOnly ? '소원의 우물' : it.price > 0 ? '🪙 ' + fmt(it.price) : '무료') + '</span>' +
+          fxBadgeLine(it.id, 'mr-item-fx') +
         '</button>';
     }).join('');
 
@@ -1166,6 +1208,194 @@
               : '')) +
       '</div>'
     ;
+  }
+
+  /* =========================================================
+     ✨ 가구 효과 화면
+     · 보유한 효과 가구를 슬롯(기본 3칸 · 최대 5칸)에 장착한다 — 방 배치와 무관
+     · 같은 가구는 한 칸만, 같은 효과는 서로 더해진다(상점 할인 50% · 확률 100% 상한)
+     ========================================================= */
+  var FX_GRADE_ORDER = { 'B':1, '★':2, '★★':3, '★★★':4, 'SECRET':5, '한정':6 };
+
+  function gradeChip(id){
+    var g = fxGradeOf(id);
+    if(!g || g === '기본') return '';
+    return '<i class="fx-grade" data-g="' + esc(g) + '">' + esc(g) + '</i>';
+  }
+  function fxBadgeLine(id, cls){
+    var text = fxLabelOf(id);
+    if(!text) return '';
+    var def = FX.effect(id);
+    return '<span class="' + (cls || 'fx-badge') + '"><i aria-hidden="true">' +
+      (def ? def.icon : '✨') + '</i>' + esc(text) + '</span>';
+  }
+  function fxOwnedList(){
+    if(!FX) return [];
+    return D.ROOM_ITEMS.filter(function(it){ return FX.hasEffect(it.id) && ownsFx(it.id); });
+  }
+  function fxSortValue(it){
+    var f = FX.of(it.id) || {};
+    return (FX_GRADE_ORDER[fxGradeOf(it.id)] || 0) * 1000 + Number(f.e || 0);
+  }
+  function fxFilterMatch(it, filter){
+    if(!FX || filter === 'all') return true;
+    var def = FX.effect(it.id);
+    if(!def) return false;
+    if(filter === 'always') return FX.acquireOf(it.id) !== 'season';
+    if(filter === 'season') return FX.acquireOf(it.id) === 'season';
+    return def.cat === filter;
+  }
+
+  function renderEffects(){
+    if(!FX) return;
+    var head = $('fxHead');
+    if(head) head.innerHTML = headHTML('가구 효과', 'myroom', '마이룸으로', '✨');
+    var host = $('fxBody');
+    if(!host) return;
+
+    var slots = fxSlots();
+    var picking = UI.fxSlot != null;
+    var sum = FX.totals(slots);
+    var filled = slots.filter(Boolean).length;
+
+    /* ---- 슬롯 ---- */
+    var slotHTML = slots.map(function(id, i){
+      var it = id ? D.itemById(id) : null;
+      var no = '<span class="fx-slot-no">' + (i + 1) + '</span>';
+      var pick = UI.fxSlot === i ? ' picking' : '';
+      if(!it){
+        return '<div class="fx-slot-wrap">' +
+            '<button class="fx-slot empty' + pick + '" type="button" data-mr="fx-slot" data-i="' + i + '">' +
+              no +
+              '<span class="fx-slot-plus" aria-hidden="true">＋</span>' +
+              '<span class="fx-slot-hint">가구 고르기</span>' +
+            '</button>' +
+          '</div>';
+      }
+      return '<div class="fx-slot-wrap">' +
+          '<button class="fx-slot' + pick + '" type="button" data-mr="fx-slot" data-i="' + i + '">' +
+            no +
+            '<span class="fx-slot-art"><img src="' + it.img + '" alt="" draggable="false">' + gradeChip(it.id) + '</span>' +
+            '<b class="fx-slot-name">' + esc(it.name) + '</b>' +
+            '<span class="fx-slot-fx">' + esc(fxLabelOf(it.id)) + '</span>' +
+          '</button>' +
+          '<button class="fx-slot-free" type="button" data-mr="fx-unequip" data-i="' + i + '">해제</button>' +
+        '</div>';
+    }).join('');
+
+    var lockHTML = '';
+    for(var li = slots.length; li < FX.SLOT_MAX; li++){
+      lockHTML += '<div class="fx-lock"><span aria-hidden="true">🔒</span>' +
+        '<b>' + (li + 1) + '번 칸</b><small>추후 해금 예정</small></div>';
+    }
+
+    /* ---- 합산 요약 ---- */
+    var effectChips = sum.list.filter(function(x){ return x.type !== 'daily'; }).map(function(x){
+      return '<span class="fx-sum-chip" data-t="' + x.type + '">' +
+          '<i aria-hidden="true">' + x.icon + '</i>' +
+          '<b>' + esc(x.text) + '</b>' +
+          (x.capped ? '<small>최대 ' + x.cap + '%</small>' : '') +
+        '</span>';
+    }).join('');
+    var dailyChips = sum.dailyList.map(function(d){
+      return '<span class="fx-daily-chip"><i aria-hidden="true">' + d.icon + '</i>' + esc(d.text) + '</span>';
+    }).join('');
+
+    var dailyBox = sum.dailyList.length
+      ? '<div class="fx-daily">' +
+          '<div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 예정</b>' +
+            '<small>일일 생산 지급은 다음 업데이트에서 열려요</small></div>' +
+          '<div class="fx-daily-list">' + dailyChips + '</div>' +
+        '</div>'
+      : '<div class="fx-daily off"><div class="fx-daily-head"><b>🗓️ 매일 0시 우편함 지급 예정</b>' +
+          '<small>일일 생산 효과가 있는 가구를 담으면 여기에 모여요</small></div></div>';
+
+    /* ---- 보유 가구 목록 ---- */
+    var owned = fxOwnedList().sort(function(a, b){ return fxSortValue(b) - fxSortValue(a); });
+    var filtered = owned.filter(function(it){ return fxFilterMatch(it, UI.fxFilter); });
+
+    var filters = FX.FILTERS.map(function(f){
+      return '<button class="fx-filter' + (UI.fxFilter === f.id ? ' on' : '') + '" type="button" ' +
+        'data-mr="fx-filter" data-v="' + f.id + '">' + esc(f.name) + '</button>';
+    }).join('');
+
+    var cards = filtered.map(function(it){
+      var at = slots.indexOf(it.id);
+      var here = at === UI.fxSlot && picking;
+      var cls = at >= 0 ? ' on' : '';
+      var btn = picking
+        ? '<button class="fx-card-btn' + (here ? ' done' : at >= 0 ? ' move' : '') + '" type="button" ' +
+            'data-mr="fx-pick" data-v="' + it.id + '"' + (here ? ' disabled' : '') + '>' +
+            (here ? '이 칸에 있음' : at >= 0 ? '이리로 옮기기' : '이 칸에 장착') + '</button>'
+        : '<button class="fx-card-btn' + (at >= 0 ? ' done' : '') + '" type="button" ' +
+            'data-mr="fx-equip" data-v="' + it.id + '"' + (at >= 0 ? ' disabled' : '') + '>' +
+            (at >= 0 ? (at + 1) + '번 칸 장착 중' : '장착하기') + '</button>';
+      return '<article class="fx-card' + cls + '">' +
+          '<span class="fx-card-art"><img src="' + it.img + '" alt="" draggable="false">' + gradeChip(it.id) + '</span>' +
+          '<b class="fx-card-name">' + esc(it.name) + '</b>' +
+          fxBadgeLine(it.id, 'fx-card-fx') +
+          btn +
+        '</article>';
+    }).join('');
+
+    var ownEmpty = owned.length
+      ? ''
+      : '<div class="fx-empty">' +
+          '<b>아직 효과가 있는 가구가 없어요</b>' +
+          '<small>상점의 테마 가구나 공방 도안으로 만든 가구에 효과가 붙어 있어요.</small>' +
+          '<button type="button" class="fx-empty-btn" data-go="myroom-interior">가구 상점 가기</button>' +
+        '</div>';
+
+    var pickBar = picking
+      ? '<div class="fx-pickbar">' +
+          '<b>' + (UI.fxSlot + 1) + '번 칸에 담을 가구</b>' +
+          '<small>같은 가구는 한 칸에만 담을 수 있어요</small>' +
+          '<button type="button" data-mr="fx-cancel">취소</button>' +
+        '</div>'
+      : '';
+
+    host.innerHTML =
+      '<section class="fx-panel">' +
+        '<div class="fx-panel-head"><h3>✨ 가구 효과 슬롯</h3>' +
+          '<small>보유한 가구를 담으면 효과가 켜져요 · 방에 놓지 않아도 돼요</small></div>' +
+        '<div class="fx-slots">' + slotHTML + '</div>' +
+        (lockHTML ? '<div class="fx-locks">' + lockHTML + '</div>' : '') +
+      '</section>' +
+      /* 가구를 고르는 동안에는 합산 요약을 잠시 접는다 — 슬롯 바로 아래에서 고른다 */
+      (picking ? '' :
+      '<section class="fx-panel">' +
+        '<div class="fx-panel-head"><h3>지금 적용 중인 효과</h3>' +
+          '<small>' + (filled ? filled + '개 가구 · 효과 ' + sum.list.length + '종' : '장착한 가구가 없어요') + '</small></div>' +
+        (effectChips
+          ? '<div class="fx-sums">' + effectChips + '</div>'
+          : sum.dailyList.length
+            ? '<p class="fx-none">매일 생산 효과만 담겨 있어요 · 아래 지급 예정을 확인해 주세요</p>'
+            : '<p class="fx-none">슬롯에 가구를 담으면 여기에 합산 효과가 보여요</p>') +
+        dailyBox +
+      '</section>') +
+      '<section class="fx-panel fx-list-panel">' +
+        '<div class="fx-panel-head"><h3>보유 가구</h3>' +
+          '<small>' + (owned.length ? owned.length + '종 · 효과 있는 가구만' : '효과 있는 가구만 모아 보여요') + '</small></div>' +
+        pickBar +
+        '<div class="fx-filters">' + filters + '</div>' +
+        (ownEmpty || (cards
+          ? '<div class="fx-cards">' + cards + '</div>'
+          : '<p class="fx-none">이 분류에 담을 가구가 없어요</p>')) +
+      '</section>';
+
+    if(picking && host.querySelector('.fx-pickbar')) host.querySelector('.fx-pickbar').scrollIntoView({ block:'nearest' });
+    syncCoins();
+  }
+
+  /* 장착/해제 — 저장까지 한 번에 */
+  function fxApply(next, msg){
+    if(!next) return false;
+    S.effectSlots = next;
+    S.unlockedEffectSlots = next.length;
+    save();
+    if(game().sfx) game().sfx('tap');
+    if(msg) game().toast(msg);
+    return true;
   }
 
   /* =========================================================
@@ -1597,7 +1827,7 @@
   /* =========================================================
      화면 전환 훅
      ========================================================= */
-  var MY = { myroom:1, 'myroom-interior':1, 'myroom-plush':1 };
+  var MY = { myroom:1, 'myroom-interior':1, 'myroom-plush':1, 'myroom-fx':1 };
 
   function onScreen(name){
     if(!MY[name]){ resetPreview(); return; }
@@ -1612,6 +1842,9 @@
       UI.partnerPick = null;
       UI.partnerChoosing = false;
       renderPlush();
+    } else if(name === 'myroom-fx'){
+      UI.fxSlot = null;
+      renderEffects();
     }
   }
 
@@ -1643,6 +1876,7 @@
     if(n === 'myroom') renderMain();
     else if(n === 'myroom-interior') renderInterior();
     else if(n === 'myroom-plush') renderPlush();
+    else if(n === 'myroom-fx') renderEffects();
   }
   function currentScreen(){
     var sec = document.querySelector('.screen.active');
@@ -1686,6 +1920,43 @@
         }
         absorbOwned([cert.id]);
         toast(cert.name + '을 받았어요');
+        return;
+      }
+      if(act === 'fx-slot'){
+        if(!FX || currentScreen() !== 'myroom-fx') return;
+        UI.fxSlot = Number(t.getAttribute('data-i'));
+        renderEffects();
+        return;
+      }
+      if(act === 'fx-cancel'){ UI.fxSlot = null; renderEffects(); return; }
+      if(act === 'fx-filter'){ UI.fxFilter = t.getAttribute('data-v'); renderEffects(); return; }
+      if(act === 'fx-unequip'){
+        if(!FX) return;
+        var fi = Number(t.getAttribute('data-i'));
+        var was = fxSlots()[fi];
+        fxApply(FX.unequip(fxSlots(), fi), was ? (D.itemById(was) || {}).name + ' 효과를 뺐어요' : '');
+        if(UI.fxSlot === fi) UI.fxSlot = null;
+        renderEffects();
+        return;
+      }
+      if(act === 'fx-pick'){
+        if(!FX || UI.fxSlot == null) return;
+        var pickId = t.getAttribute('data-v');
+        var pickIt = D.itemById(pickId);
+        if(!pickIt) return;
+        if(!fxApply(FX.equip(fxSlots(), UI.fxSlot, pickId, ownsFx), pickIt.name + ' 효과를 담았어요')) return;
+        UI.fxSlot = null;
+        renderEffects();
+        return;
+      }
+      if(act === 'fx-equip'){
+        if(!FX) return;
+        var fxId = t.getAttribute('data-v');
+        var fxIt = D.itemById(fxId);
+        if(!fxIt) return;
+        var free = FX.firstEmpty(fxSlots());
+        if(free < 0){ game().toast('슬롯이 가득 찼어요 · 바꿀 칸을 먼저 눌러 주세요'); return; }
+        if(fxApply(FX.equip(fxSlots(), free, fxId, ownsFx), fxIt.name + ' 효과를 ' + (free + 1) + '번 칸에 담았어요')) renderEffects();
         return;
       }
       if(act === 'shop-cat'){
@@ -1859,6 +2130,13 @@
       return isNight() ? 'night' : 'day';
     },
     specialItems: function(){ return D.specialItems ? D.specialItems() : []; },
+    /* ✨ 가구 효과 — 테스트·다른 모듈이 합산 결과를 읽을 수 있게 */
+    fx: {
+      slots: function(){ return fxSlots().slice(); },
+      totals: function(){ return FX ? FX.totals(fxSlots()) : { list: [], daily: {}, dailyList: [] }; },
+      owns: function(id){ return ownsFx(id); },
+      render: renderEffects
+    },
     _renderStage: renderStage
   };
 })();

@@ -23,7 +23,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 .quick-menu { left:max(12px,env(safe-area-inset-left)); bottom:max(18px,env(safe-area-inset-bottom)); display:grid; gap:8px; }
 .quick-menu button { position:relative; border:0; color:#644652; background:transparent; padding:0; display:grid; place-items:center; gap:2px; font:inherit; }
 .quick-menu .game-icon { box-sizing:border-box; width:46px; height:46px; padding:7px; border:2px solid #fff; border-radius:50%; background:linear-gradient(#fffaf1ec,#f5dcd8dc); box-shadow:0 3px 0 #966b775c,0 4px 8px #68445430; }
-.quick-menu button span { font-size:12px; font-weight:900; text-shadow:-1px -1px white,1px -1px white,-1px 1px white,1px 1px white,0 0 4px white; }
+.quick-menu button span { font-size:11px; font-weight:900; white-space:nowrap; letter-spacing:-.03em; text-shadow:-1px -1px white,1px -1px white,-1px 1px white,1px 1px white,0 0 4px white; }
 .claim-count:not([hidden]) { position:absolute; right:-2px; top:-4px; min-width:20px; height:20px; padding:0 4px; border-radius:20px; background:#d92646; border:2px solid white; color:white; font:800 12px/16px system-ui; }
 .map-pin span { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
 #screen-map { background:#bdc997; container-type:size; }
@@ -114,7 +114,7 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
 .game-hud .chip { background:transparent; border:0; box-shadow:none; }
 .quick-menu { inset:24% max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left)); display:flex; justify-content:space-between; pointer-events:none; }
 .quick-menu button {
-  width:55px; min-height:62px; padding:5px 2px; pointer-events:auto;
+  width:58px; min-height:62px; padding:5px 2px; pointer-events:auto;
   border:1.5px solid #fff9; border-radius:15px;
   background:linear-gradient(145deg,#fff7e4da,#dcbfabb8); box-shadow:0 3px 6px #54364830;
 }

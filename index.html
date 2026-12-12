@@ -59,7 +59,7 @@
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/myroom.css?v=Starlit1" />
+<link rel="stylesheet" href="css/myroom.css?v=FxV1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=Ranking5Tabs1" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
@@ -67,10 +67,10 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=Events1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=Starlit2">
+<link rel="stylesheet" href="css/game-shell.css?v=FxV1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Tweak20261213">
-<link rel="stylesheet" href="css/workshop.css?v=Starlit1">
+<link rel="stylesheet" href="css/workshop.css?v=FxV1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -575,7 +575,8 @@
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
-<button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button></nav>
+<button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button>
+<button type="button" data-go="myroom-fx"><b class="qm-ico" aria-hidden="true">✨</b><span>가구 효과</span></button></nav>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 </section>
 <section id="screen-workshop" class="screen" aria-label="파코의 공방">
@@ -653,6 +654,12 @@
     </div>
     <div class="mr-plush-list" id="mrPlushList" aria-label="보유 인형"></div>
   </section>
+
+  <!-- ================= ✨ 마이룸 · 가구 효과 ================= -->
+  <section id="screen-myroom-fx" class="screen mr-screen" aria-label="가구 효과">
+    <div class="mr-head" id="fxHead"></div>
+    <div id="fxBody" class="fx-body"></div>
+  </section>
 </main>
 <nav class="game-dock" aria-label="게임 하단 메뉴">
   <button type="button" data-go="myroom" aria-current="page"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><span>마이룸</span></button>
@@ -670,6 +677,7 @@
 </dialog>
 <dialog id="decorSheet" class="game-sheet" aria-labelledby="decorSheetTitle"><header><h2 id="decorSheetTitle">방 꾸미기</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><div class="sheet-grid">
+<button type="button" data-go="myroom-fx" class="sheet-wide"><b aria-hidden="true">✨</b><span>가구 효과</span><small>장착한 가구가 매일 보상을 만들어요</small></button>
 <button type="button" data-go="myroom-interior"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>인테리어</span></button>
 <button type="button" data-go="myroom-plush"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#bear"/></svg><span>인형 배치</span></button>
 <button type="button" id="mrInvite"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#link"/></svg><span>초대 링크 복사</span></button>
@@ -758,12 +766,13 @@
 <script src="js/workshop-core.js?v=Starlit1"></script>
 <script src="js/game.js?v=Practice1"></script>
 <script src="js/myroom-data.js?v=Starlit1"></script>
+<script src="js/furniture-effects.js?v=FxV1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
-<script src="js/myroom.js?v=Starlit1"></script>
+<script src="js/myroom.js?v=FxV1"></script>
 <script src="js/sandwich.js?v=Rina1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=Ranking5Tabs1"></script>
+<script src="js/cloud.js?v=FxV1"></script>
 <script src="js/myroom-share.js?v=Starlit1"></script>
 <script src="js/mailbox.js?v=Practice1"></script>
 <script src="js/wish-fountain.js?v=Events1"></script>
@@ -773,7 +782,7 @@
 <script src="js/game-shell.js?v=Events1"></script>
 <script src="js/paco.js?v=Practice1"></script>
 <script src="js/workshop-practice.js?v=Practice2"></script>
-<script src="js/workshop.js?v=Starlit1"></script>
+<script src="js/workshop.js?v=FxV1"></script>
 <script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

@@ -1,0 +1,336 @@
+/* =========================================================
+   furniture-effects.js — ✨ 가구 효과 데이터 · 슬롯 · 합산
+   · 이 파일 하나에 "효과 30종 정의 + 92종 가구 고정 효과 + 슬롯 합산 규칙"이 모인다.
+   · 수치를 조정할 때는 EFFECTS(정의) 또는 ITEM_ROWS(가구별 배정)만 고치면 된다.
+   · 화면(myroom.js)·공방(workshop.js)은 여기 함수만 부르고 수치를 직접 다루지 않는다.
+   ========================================================= */
+(function(root){
+  'use strict';
+
+  /* ---------- 슬롯 ---------- */
+  var SLOT_BASE = 3;    /* 처음부터 열려 있는 칸 */
+  var SLOT_MAX  = 5;    /* 최대 확장 칸 (추후 해금) */
+
+  /* ---------- 효과 정의 30종 ----------
+     type : 'pct'   증가/감소 %   (v 는 부호 있는 값, 할인은 음수로 적는다)
+            'prob'  확률 %        (합산 상한 100)
+            'daily' 하루 생산 개수 (정수)
+     cap  : 합산 상한 (절댓값 기준). 없으면 상한 없음.
+     cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · recycle(분해) · craft(공방) · daily(일일 생산)
+     name : 배지·목록에 쓰는 짧은 이름   full : 합산 요약에 쓰는 정식 이름 */
+  var EFFECTS = {
+    '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
+    '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:100 },
+    '03': { no:'03', name:'인형 판매가',      full:'인형 판매 가격 증가',          unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
+    '04': { no:'04', name:'소원 보상',        full:'소원의 분수 보상 증가',        unit:'%', type:'pct',   cat:'economy', icon:'⛲' },
+    '05': { no:'05', name:'상점 할인',        full:'상점 아이템 할인',             unit:'%', type:'pct',   cat:'economy', icon:'🏷️', cap:50 },
+    '06': { no:'06', name:'구매 환급 확률',   full:'구매 비용 50% 환급 확률',      unit:'%', type:'prob',  cat:'economy', icon:'💸', cap:100 },
+    '07': { no:'07', name:'동일 인형 추가',   full:'동일 인형 추가 획득 확률',     unit:'%', type:'prob',  cat:'pull',    icon:'🎰', cap:100 },
+    '08': { no:'08', name:'몽글솜 추가',      full:'몽글솜 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'recycle', icon:'☁️', cap:100 },
+    '09': { no:'09', name:'실타래 추가',      full:'실타래 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'recycle', icon:'🧵', cap:100 },
+    '10': { no:'10', name:'자투리 원단 추가', full:'자투리 원단 1개 추가 획득 확률',unit:'%', type:'prob', cat:'recycle', icon:'🧶', cap:100 },
+    '11': { no:'11', name:'별빛 단추 추가',   full:'별빛 단추 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'recycle', icon:'🔘', cap:100 },
+    '12': { no:'12', name:'분해 재료',        full:'전체 분해 재료 획득량 증가',   unit:'%', type:'pct',   cat:'recycle', icon:'♻️' },
+    '13': { no:'13', name:'분해 대성공',      full:'분해 결과 2배(대성공) 획득 확률',unit:'%',type:'prob', cat:'recycle', icon:'✨', cap:100 },
+    '14': { no:'14', name:'재료 교환 비용',   full:'재료 교환 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔄', cap:50 },
+    '15': { no:'15', name:'교환 재료 추가',   full:'교환 재료 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'craft',   icon:'🎁', cap:100 },
+    '16': { no:'16', name:'가구 제작 비용',   full:'가구 제작 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔨', cap:50 },
+    '17': { no:'17', name:'도안 분해 보상',   full:'도안 분해 보상 증가',          unit:'%', type:'pct',   cat:'craft',   icon:'📜' },
+    '18': { no:'18', name:'도안 교환 비용',   full:'도안 교환 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🗂️', cap:50 },
+    '19': { no:'19', name:'별빛 보석 반환',   full:'별빛 보석 1개 반환 확률',      unit:'%', type:'prob',  cat:'craft',   icon:'💎', cap:100 },
+    '20': { no:'20', name:'코인',             full:'일일 코인 생산',               unit:'개',type:'daily', cat:'daily', icon:'🪙' },
+    '21': { no:'21', name:'몽글솜',           full:'일일 몽글솜 생산',             unit:'개',type:'daily', cat:'daily', icon:'☁️' },
+    '22': { no:'22', name:'실타래',           full:'일일 실타래 생산',             unit:'개',type:'daily', cat:'daily', icon:'🧵' },
+    '23': { no:'23', name:'자투리 원단',      full:'일일 자투리 원단 생산',        unit:'개',type:'daily', cat:'daily', icon:'🧶' },
+    '24': { no:'24', name:'목재',             full:'일일 목재 생산',               unit:'개',type:'daily', cat:'daily', icon:'🪵' },
+    '25': { no:'25', name:'패브릭',           full:'일일 패브릭 생산',             unit:'개',type:'daily', cat:'daily', icon:'🧷' },
+    '26': { no:'26', name:'페인트',           full:'일일 페인트 생산',             unit:'개',type:'daily', cat:'daily', icon:'🎨' },
+    '27': { no:'27', name:'장식 부품',        full:'일일 장식 부품 생산',          unit:'개',type:'daily', cat:'daily', icon:'⚙️' },
+    '28': { no:'28', name:'도안 조각',        full:'일일 도안 조각 생산',          unit:'개',type:'daily', cat:'daily', icon:'📜' },
+    '29': { no:'29', name:'별빛 단추',        full:'일일 별빛 단추 생산',          unit:'개',type:'daily', cat:'daily', icon:'🔘' },
+    '30': { no:'30', name:'별빛 보석',        full:'일일 별빛 보석 생산',          unit:'개',type:'daily', cat:'daily', icon:'💎' }
+  };
+
+  /* 화면 필터 — 획득 분류(상시·시즌) + 효과 분류 */
+  var FILTERS = [
+    { id:'all',     name:'전체',      kind:'all' },
+    { id:'always',  name:'상시',      kind:'acquire' },
+    { id:'season',  name:'시즌',      kind:'acquire' },
+    { id:'economy', name:'경제',      kind:'effect' },
+    { id:'pull',    name:'뽑기',      kind:'effect' },
+    { id:'recycle', name:'분해',      kind:'effect' },
+    { id:'craft',   name:'공방',      kind:'effect' },
+    { id:'daily',   name:'일일 생산', kind:'effect' }
+  ];
+
+  /* ---------- 가구 92종 고정 효과 ----------
+     [가구 id, 효과 번호, 수치, 등급, 획득 분류]
+     · 효과 번호 null = 효과 없음(기본 자취방 12종)
+     · 등급 : B(테마 컬렉션) · ★/★★/★★★/SECRET(별빛·크리스마스) · 한정(소원·기념)
+     · 획득 : shop(상점 구매) · craft(공방 상시 도안) · season(시즌 한정) · wish(소원의 분수) · gift(우편·기념) · base(기본)
+     효과가 실제로 붙은 80종은 모두 슬롯에 장착할 수 있다. */
+  var ITEM_ROWS = [
+    /* 기본 자취방 12종 — 효과 없음 */
+    ['starter_clock',      null, 0, '기본', 'base'],
+    ['starter_shelf',      null, 0, '기본', 'base'],
+    ['starter_bed',        null, 0, '기본', 'base'],
+    ['starter_window',     null, 0, '기본', 'base'],
+    ['starter_moving_box', null, 0, '기본', 'base'],
+    ['starter_table',      null, 0, '기본', 'base'],
+    ['starter_slippers',   null, 0, '기본', 'base'],
+    ['starter_lamp',       null, 0, '기본', 'base'],
+    ['starter_background', null, 0, '기본', 'base'],
+    ['starter_floor',      null, 0, '기본', 'base'],
+    ['starter_rug',        null, 0, '기본', 'base'],
+    ['starter_display',    null, 0, '기본', 'base'],
+
+    /* 🍓 딸기우유 코티지 12종 (등급 B) */
+    ['strawberry_clock',      '01',  5, 'B', 'shop'],
+    ['strawberry_shelf',      '25',  1, 'B', 'shop'],
+    ['strawberry_bed',        '20',  5, 'B', 'shop'],
+    ['strawberry_window',     '04',  5, 'B', 'shop'],
+    ['strawberry_basket',     '20',  5, 'B', 'shop'],
+    ['strawberry_table',      '01',  5, 'B', 'shop'],
+    ['strawberry_slippers',   '08',  5, 'B', 'shop'],
+    ['strawberry_lamp',       '26',  1, 'B', 'shop'],
+    ['strawberry_background', '05',  3, 'B', 'shop'],
+    ['strawberry_floor',      '24',  1, 'B', 'shop'],
+    ['strawberry_rug',        '06',  1, 'B', 'shop'],
+    ['strawberry_display',    '03',  5, 'B', 'shop'],
+
+    /* 🌰 도토리 오두막 12종 (등급 B) */
+    ['acorn_clock',      '01',  5, 'B', 'shop'],
+    ['acorn_shelf',      '24',  1, 'B', 'shop'],
+    ['acorn_bed',        '21',  3, 'B', 'shop'],
+    ['acorn_window',     '04',  5, 'B', 'shop'],
+    ['acorn_chest',      '12',  3, 'B', 'shop'],
+    ['acorn_table',      '14', -3, 'B', 'shop'],
+    ['acorn_slippers',   '08',  5, 'B', 'shop'],
+    ['acorn_lamp',       '22',  1, 'B', 'shop'],
+    ['acorn_background', '23',  1, 'B', 'shop'],
+    ['acorn_floor',      '24',  1, 'B', 'shop'],
+    ['acorn_rug',        '10',  1, 'B', 'shop'],
+    ['acorn_display',    '15',  3, 'B', 'shop'],
+
+    /* 🐚 바닷속 진주 궁전 12종 (등급 B) */
+    ['pearl_clock',     '01',  5, 'B', 'shop'],
+    ['pearl_shelf',     '03',  5, 'B', 'shop'],
+    ['pearl_bed',       '20',  5, 'B', 'shop'],
+    ['pearl_window',    '04',  5, 'B', 'shop'],
+    ['pearl_box',       '20',  5, 'B', 'shop'],
+    ['pearl_table',     '05',  3, 'B', 'shop'],
+    ['pearl_accessory', '09',  3, 'B', 'shop'],
+    ['pearl_lamp',      '27',  1, 'B', 'shop'],
+    ['pearl_wallpaper', '26',  1, 'B', 'shop'],
+    ['pearl_floor',     '27',  1, 'B', 'shop'],
+    ['pearl_rug',       '06',  1, 'B', 'shop'],
+    ['pearl_display',   '03',  5, 'B', 'shop'],
+
+    /* 🎨 알록달록 아틀리에 12종 (등급 B) */
+    ['atelier_clock',     '01',  5, 'B', 'shop'],
+    ['atelier_shelf',     '17',  5, 'B', 'shop'],
+    ['atelier_bed',       '25',  1, 'B', 'shop'],
+    ['atelier_window',    '04',  5, 'B', 'shop'],
+    ['atelier_box',       '15',  3, 'B', 'shop'],
+    ['atelier_table',     '14', -3, 'B', 'shop'],
+    ['atelier_accessory', '10',  1, 'B', 'shop'],
+    ['atelier_lamp',      '26',  1, 'B', 'shop'],
+    ['atelier_wallpaper', '23',  1, 'B', 'shop'],
+    ['atelier_floor',     '24',  1, 'B', 'shop'],
+    ['atelier_rug',       '26',  1, 'B', 'shop'],
+    ['atelier_display',   '17',  5, 'B', 'shop'],
+
+    /* ⛲ 소원의 분수 한정 4종 */
+    ['wish_star_lamp',     '20', 10, '한정', 'wish'],
+    ['wish_moon_musicbox', '03', 10, '한정', 'wish'],
+    ['wish_star_window',   '04', 10, '한정', 'wish'],
+    ['wish_star_dome',     '07',  2, '한정', 'wish'],
+
+    /* 🎁 튜토리얼·기념 한정 2종 */
+    ['citizen_certificate', '01', 5, '한정', 'gift'],
+    ['cozy_first_bed',      '20', 5, '한정', 'gift'],
+
+    /* 🌠 별빛 오두막 13종 (공방 상시 도안) */
+    ['starlit_clock',      '01',   8, '★',      'craft'],
+    ['starlit_lamp',       '22',   4, '★',      'craft'],
+    ['starlit_slippers',   '08',  16, '★',      'craft'],
+    ['starlit_chest',      '11', 0.8, '★',      'craft'],
+    ['starlit_rug',        '23',   2, '★',      'craft'],
+    ['starlit_window',     '04',  16, '★★',     'craft'],
+    ['starlit_table',      '14',  -8, '★★',     'craft'],
+    ['starlit_floor',      '28',   2, '★★',     'craft'],
+    ['starlit_shelf',      '17',  16, '★★',     'craft'],
+    ['starlit_display',    '07',   8, '★★★',    'craft'],
+    ['starlit_bed',        '20',  40, '★★★',    'craft'],
+    ['starlit_background', '19',   8, '★★★',    'craft'],
+    ['starlit_secret',     '30',   1, 'SECRET', 'craft'],
+
+    /* 🎄 포근한 크리스마스 13종 (시즌 한정) */
+    ['xmas_wreath',       '05', 10, '★',      'season'],
+    ['xmas_gifts',        '06',  3, '★',      'season'],
+    ['xmas_snowman',      '21', 10, '★',      'season'],
+    ['xmas_rug',          '01', 10, '★',      'season'],
+    ['xmas_floor',        '20', 15, '★',      'season'],
+    ['xmas_bell_tower',   '02',  5, '★★',     'season'],
+    ['xmas_cocoa_stall',  '01', 20, '★★',     'season'],
+    ['xmas_sleigh',       '15', 20, '★★',     'season'],
+    ['xmas_snowglobe',    '13',  5, '★★',     'season'],
+    ['xmas_shelf',        '16', -15,'★★★',    'season'],
+    ['xmas_background',   '18', -15,'★★★',    'season'],
+    ['xmas_tree',         '29',  1, '★★★',    'season'],
+    ['xmas_snow_fx',      '29',  2, 'SECRET', 'season']
+  ];
+
+  var ITEM_FX = {};
+  ITEM_ROWS.forEach(function(r){
+    ITEM_FX[r[0]] = { id:r[0], e:r[1] || null, v:r[2] || 0, grade:r[3] || '', acquire:r[4] || '' };
+  });
+
+  /* ---------- 숫자 표기 ---------- */
+  function round2(n){ return Math.round(n * 100) / 100; }
+  function num(n){
+    var v = round2(n);
+    return String(v);
+  }
+  function signed(n){
+    var v = round2(n);
+    return (v > 0 ? '+' : '') + num(v);
+  }
+
+  /* ---------- 조회 ---------- */
+  function of(id){ return ITEM_FX[id] || null; }
+  function effect(id){
+    var f = ITEM_FX[id];
+    return f && f.e ? EFFECTS[f.e] : null;
+  }
+  function hasEffect(id){ return !!(ITEM_FX[id] && ITEM_FX[id].e); }
+  function grade(id){ var f = ITEM_FX[id]; return f ? f.grade : ''; }
+  function acquireOf(id){ var f = ITEM_FX[id]; return f ? f.acquire : ''; }
+
+  /* 배지 한 줄 — "알바 보상 +5%" · "매일 코인 5개" */
+  function label(id){
+    var f = ITEM_FX[id];
+    if(!f || !f.e) return '';
+    var e = EFFECTS[f.e];
+    if(e.type === 'daily') return '매일 ' + e.name + ' ' + num(f.v) + e.unit;
+    return e.name + ' ' + signed(f.v) + e.unit;
+  }
+
+  /* ---------- 슬롯 ---------- */
+  function clampSlots(n){
+    n = Math.floor(Number(n));
+    if(!isFinite(n)) return SLOT_BASE;
+    return Math.max(SLOT_BASE, Math.min(SLOT_MAX, n));
+  }
+  /* 저장값 → 항상 같은 모양의 배열 (길이 = 열린 칸 수, 최소 3 · 최대 5) */
+  function ensure(raw, unlocked){
+    var len = clampSlots(unlocked || (Array.isArray(raw) ? raw.length : SLOT_BASE));
+    var out = [];
+    for(var i = 0; i < len; i++){
+      var v = Array.isArray(raw) ? raw[i] : null;
+      out.push(typeof v === 'string' && v ? v : null);
+    }
+    return out;
+  }
+  /* 보유한 효과 가구만 · 같은 가구 두 번 장착 금지 · 효과 없는 가구 제외 */
+  function sanitize(slots, owns){
+    var seen = {}, out = ensure(slots);
+    for(var i = 0; i < out.length; i++){
+      var id = out[i];
+      if(!id || seen[id] || !hasEffect(id) || (owns && !owns(id))){ out[i] = null; continue; }
+      seen[id] = true;
+    }
+    return out;
+  }
+  function indexOf(slots, id){
+    for(var i = 0; i < (slots || []).length; i++) if(slots[i] === id) return i;
+    return -1;
+  }
+  function firstEmpty(slots){
+    for(var i = 0; i < (slots || []).length; i++) if(!slots[i]) return i;
+    return -1;
+  }
+  /* 장착 — 같은 가구가 이미 다른 칸에 있으면 그 칸을 비운 뒤 옮긴다.
+     효과 없는 가구·모르는 id·범위 밖 칸이면 null (저장하지 않는다). */
+  function equip(slots, index, id, owns){
+    var out = ensure(slots);
+    if(!(index >= 0 && index < out.length)) return null;
+    if(!id || !hasEffect(id)) return null;
+    if(owns && !owns(id)) return null;
+    var prev = indexOf(out, id);
+    if(prev >= 0 && prev !== index) out[prev] = null;
+    out[index] = id;
+    return out;
+  }
+  function unequip(slots, index){
+    var out = ensure(slots);
+    if(!(index >= 0 && index < out.length)) return null;
+    out[index] = null;
+    return out;
+  }
+
+  /* ---------- 합산 ----------
+     · 서로 다른 가구의 같은 효과는 더한다 (0.8% 같은 소수점도 그대로)
+     · 할인 계열(05·14·16·18)은 절댓값 50% 상한, 확률 계열은 100% 상한
+     · 일일 생산은 개수 합 */
+  function totals(slots){
+    var sums = {}, order = [];
+    (slots || []).forEach(function(id){
+      var f = ITEM_FX[id];
+      if(!f || !f.e) return;
+      if(!sums[f.e]){ sums[f.e] = { e:f.e, def:EFFECTS[f.e], raw:0, items:[] }; order.push(f.e); }
+      sums[f.e].raw += Number(f.v) || 0;
+      sums[f.e].items.push(id);
+    });
+    var list = [], daily = {}, dailyList = [];
+    order.sort().forEach(function(eid){
+      var s = sums[eid], def = s.def;
+      var value = round2(s.raw), capped = false;
+      if(def.type === 'daily'){
+        value = Math.round(value);
+        var d = { e:eid, name:def.name, icon:def.icon, amount:value,
+          text:def.name + ' ' + value + def.unit, items:s.items.slice() };
+        daily[def.name] = value;
+        dailyList.push(d);
+        list.push({ e:eid, name:def.name, full:def.full, icon:def.icon, type:'daily',
+          value:value, unit:def.unit, text:d.text, cap:null, capped:false, items:s.items.slice() });
+        return;
+      }
+      if(def.cap != null && Math.abs(value) > def.cap){ value = value < 0 ? -def.cap : def.cap; capped = true; }
+      list.push({ e:eid, name:def.name, full:def.full, icon:def.icon, type:def.type,
+        value:value, unit:def.unit, text:def.name + ' ' + signed(value) + def.unit,
+        cap:def.cap == null ? null : def.cap, capped:capped, items:s.items.slice() });
+    });
+    return { list:list, daily:daily, dailyList:dailyList };
+  }
+
+  /* 일일 생산 한 줄 요약 — "코인 10개 · 목재 2개" */
+  function dailyText(slots){
+    var t = totals(slots);
+    if(!t.dailyList.length) return '';
+    return t.dailyList.map(function(d){ return d.name + ' ' + d.amount + '개'; }).join(' · ');
+  }
+
+  root.FurnitureFX = {
+    SLOT_BASE: SLOT_BASE,
+    SLOT_MAX: SLOT_MAX,
+    EFFECTS: EFFECTS,
+    FILTERS: FILTERS,
+    ITEM_ROWS: ITEM_ROWS,
+    of: of,
+    effect: effect,
+    hasEffect: hasEffect,
+    grade: grade,
+    acquireOf: acquireOf,
+    label: label,
+    ensure: ensure,
+    sanitize: sanitize,
+    indexOf: indexOf,
+    firstEmpty: firstEmpty,
+    equip: equip,
+    unequip: unequip,
+    totals: totals,
+    dailyText: dailyText,
+    round2: round2
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

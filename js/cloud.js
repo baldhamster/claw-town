@@ -489,6 +489,17 @@
     out.v = (cloudRoom && cloudRoom.v) || (localRoom && localRoom.v) || 1;
     out.granted = !!((cloudRoom && cloudRoom.granted) || (localRoom && localRoom.granted));
     out.welcome = !!((cloudRoom && cloudRoom.welcome) || (localRoom && localRoom.welcome));
+    /* ✨ 가구 효과 슬롯 — 클라우드(계정) 값을 우선하되, 아직 비어 있는 옛 세이브면
+       이 기기의 장착을 살린다. 열린 칸 수는 둘 중 큰 값(해금 기록은 줄지 않는다). */
+    var cSlots = (cloudRoom && Array.isArray(cloudRoom.effectSlots)) ? cloudRoom.effectSlots : null;
+    var lSlots = (localRoom && Array.isArray(localRoom.effectSlots)) ? localRoom.effectSlots : null;
+    var anySlot = function(arr){ return !!(arr && arr.some(function(v){ return !!v; })); };
+    out.effectSlots = anySlot(cSlots) ? cSlots.slice()
+      : anySlot(lSlots) ? lSlots.slice()
+      : (cSlots || lSlots || null);
+    var cu = Number(cloudRoom && cloudRoom.unlockedEffectSlots) || 0;
+    var lu = Number(localRoom && localRoom.unlockedEffectSlots) || 0;
+    out.unlockedEffectSlots = Math.max(3, Math.min(5, Math.max(cu, lu) || 3));
     return out;
   }
   /* 히든 칭호 기록 — 한 번 열린 칭호(unlocked)·야간 접속(nights)은 어느 기기의 세이브로도
@@ -561,7 +572,17 @@
       origSet('profile', game); applied = true;
     }
     if (state.myroom && typeof state.myroom === 'object' && Object.keys(state.myroom).length) {
-      origSet('myroom', state.myroom); applied = true;
+      /* ✨ 가구 효과 슬롯 — 계정 세이브가 아직 이 필드를 모르는 옛 저장이면, 이 기기의
+         장착을 지우지 않고 실어 둔다(바로 다음 저장에서 계정에 올라간다). */
+      var roomOut = state.myroom;
+      if (!Array.isArray(roomOut.effectSlots)) {
+        var localRoom = Store.get('myroom', null);
+        if (localRoom && Array.isArray(localRoom.effectSlots)) {
+          roomOut = Object.assign({}, roomOut, { effectSlots: localRoom.effectSlots,
+            unlockedEffectSlots: localRoom.unlockedEffectSlots || 3 });
+        }
+      }
+      origSet('myroom', roomOut); applied = true;
     }
     if (applied) reseedModules();
     return { applied: applied, walletUp: walletUp };
@@ -2045,6 +2066,8 @@
     redeem: redeem, setTitle: setTitle,
     titles: TITLES, unlocked: unlocked, ctx: ctx, progressOf: progressOf, rarity: RARITY,
     onChange: onChange,
+    /* 두 기기·계정 세이브 병합 규칙 (검증·디버깅용) */
+    _mergeCloudRoom: mergeCloudRoom,
     _reloadTopbar: renderTopbar
   };
 

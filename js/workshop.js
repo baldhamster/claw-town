@@ -396,13 +396,20 @@
             cost = K.recipe(p),
             owned = MyRoom.state.owned[id] || w.crafted[id];
           const pieces = C.exchange[p.rank];
+          /* ✨ 가구 효과 — 도안·제작 목록에서도 효과와 등급을 바로 보이게 */
+          const fx = window.FurnitureFX && window.FurnitureFX.hasEffect(id) ? window.FurnitureFX : null;
+          const fxLine = fx
+            ? '<br><span class="ws-fx"><b>' + (fx.grade(id) || '') + '</b> ' +
+              (fx.effect(id)?.icon || '✨') + ' ' + fx.label(id) + '</span>'
+            : '';
           const title =
             img('plan' + p.rank, 36) +
             (C.seasons.find((s) => C.sets[s.set].some((x) => x.id === id))?.name || '별빛 오두막') +
             '<br>' +
             grade(p.rank) +
             ' ' +
-            it.name;
+            it.name +
+            fxLine;
           const sub =
             '도안 ' +
             (w.plans[id] || 0) +
