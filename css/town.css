@@ -518,22 +518,22 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
 .daily-head h2{ margin:9px 0 4px; font-size:20px; line-height:1.2; color:#6f3350; letter-spacing:-.02em; }
 .daily-head p{ margin:0; font-size:12px; font-weight:700; line-height:1.45; color:#96697c; word-break:keep-all; }
 .daily-carousel{ margin:0 14px; }
-/* 팝업·이벤트 창은 배너가 작아 위에 얹은 조작부가 그림 글자를 덮는다.
+/* 첫 방문 팝업은 배너가 작아 위에 얹은 조작부가 그림 글자를 덮는다.
    배너 아래 한 줄(‹ ··· ›)로 내려 그림을 그대로 보이게 한다. */
-#dailyBannerModal .tw-events, #eventSheet .tw-events{
+#dailyBannerModal .tw-events{
   display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;
 }
-#dailyBannerModal .tw-ev-viewport, #eventSheet .tw-ev-viewport{ flex:0 0 100%; order:0; }
-#dailyBannerModal .tw-ev-arrow, #eventSheet .tw-ev-arrow{
+#dailyBannerModal .tw-ev-viewport{ flex:0 0 100%; order:0; }
+#dailyBannerModal .tw-ev-arrow{
   position:static; order:1; margin:0; top:auto; bottom:auto;
   width:24px; height:24px; font-size:15px;
 }
-#dailyBannerModal .tw-ev-arrow.next, #eventSheet .tw-ev-arrow.next{ order:3; }
-#dailyBannerModal .tw-ev-dots, #eventSheet .tw-ev-dots{
+#dailyBannerModal .tw-ev-arrow.next{ order:3; }
+#dailyBannerModal .tw-ev-dots{
   position:static; left:auto; bottom:auto; transform:none; order:2;
   width:max-content; margin:0 2px; padding:5px 8px;
 }
-#dailyBannerModal .tw-ev-dots i, #eventSheet .tw-ev-dots i{ width:7px; height:7px; }
+#dailyBannerModal .tw-ev-dots i{ width:7px; height:7px; }
 .daily-carousel .tw-ev-viewport{ border-radius:18px; box-shadow:0 8px 18px rgba(205,120,160,.2); }
 .daily-actions{ display:flex; gap:8px; padding:14px 16px 0; }
 .daily-actions .btn{ flex:1; padding:11px 12px; border-radius:14px; font-weight:900; }

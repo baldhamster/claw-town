@@ -1126,11 +1126,11 @@
       image:'assets/ui/banner-myroom.jpg',
       bg:'linear-gradient(110deg,#e2f7e8 0%,#f2fcf5 55%,#fbfffc 100%)',
       action:{ go:'myroom' } },
-    { id:'fountain', title:'소원의 우물',
+    { id:'fountain', title:'소원의 분수',
       desc:'매일 무료로 소원을 빌고 보상을 받아 보세요',
       image:'assets/ui/banner-fountain.jpg',
       bg:'linear-gradient(110deg,#ffe7f6 0%,#f7f0ff 55%,#eef8ff 100%)',
-      action:{ go:'wish-fountain' } }
+      action:{ go:'events' } }
   ];
 
   /* 실제 소식(live_events)이 없을 때 전광판에 흐르는 게임 팁·공지 */
@@ -1140,7 +1140,7 @@
     '🎟️ 초기화 티켓은 상점 > 일반 상품에서 35코인으로 살 수 있어요',
     '🕹️ 상시 3대 · 테마 6대 · 시즌 1대, 10분마다 새 인형이 채워져요',
     '🥔 주방 알바로 코인을 모아 보세요 — 감자 +1(황금 +5) · 샌드위치 접시 +2~+8, 5접시 완주 40~60',
-    '🪄 소원의 우물에서 하루에 한 번 무료로 소원을 빌 수 있어요'
+    '🪄 소원의 분수에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
 
   window.CLAW_DATA = {

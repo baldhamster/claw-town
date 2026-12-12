@@ -621,7 +621,7 @@
   /* =========================================================
      마을 이벤트 슬라이드 배너
      — 자동 순환 · 좌우 버튼 · 인디케이터 점 · 터치 스와이프
-     — .tw-events 마크업마다 하나씩 붙는다 (마을 지도 상단 · 이벤트 시트)
+     — .tw-events 마크업마다 하나씩 붙는다 (마을 지도 상단 · 첫 방문 팝업)
      ========================================================= */
   var EV_MS = 6000;
   var evCars = [];
@@ -2980,7 +2980,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 우물</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
+        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
           : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
@@ -3388,7 +3388,7 @@
       renderSourceCollection(host,{id:def.id,name:def.name,
         members:(t.machineGroup && t.machineGroup.members) || def.dolls || [],title:t});
     });
-    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 우물',members:Wish.dolls.map(function(d){return d.id;})});
+    renderSourceCollection(host,{id:'wish:fountain',name:'소원의 분수',members:Wish.dolls.map(function(d){return d.id;})});
   }
   function renderSourceCollection(host,group){
     var progress = Collections.progress(S,group,0);
