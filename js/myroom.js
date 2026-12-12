@@ -234,6 +234,177 @@
   }
 
   /* =========================================================
+     🌤 분위기 이펙트 — 낮 햇살·빛 먼지 / 밤 불티
+     · 방 위에 얹히는 전용 레이어(.mr-fx)에만 그린다 — pointer-events:none 이라
+       인형 배치·단짝 클릭·가구 클릭·HUD 버튼을 가리지 않는다
+     · 인형 배치 편집·상점 미리보기처럼 조작 중인 화면은 그리지 않는다(CPU 절약)
+     · 무대 크기(px)를 --fx-w·--fx-h 로 넘겨 입자 이동 거리를 화면 크기에 맞춘다
+     ========================================================= */
+  var EMBER_COUNT = 18;    /* 밤 불티 개수 — 눈이 피로하지 않은 선 */
+  var MOTE_COUNT = 14;     /* 낮 빛 먼지 개수 */
+
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function fxNum(n, d){ return Number(Number(n).toFixed(d == null ? 3 : d)); }
+
+  function fxSize(host){
+    var w = host.clientWidth || host.offsetWidth || 0;
+    var h = host.clientHeight || host.offsetHeight || 0;
+    if(!w && host.getBoundingClientRect) w = Math.round(host.getBoundingClientRect().width);
+    if(!h && host.getBoundingClientRect) h = Math.round(host.getBoundingClientRect().height);
+    if(!w) w = 360;
+    if(!h) h = Math.round(w / 1.2);
+    return { w: w, h: h };
+  }
+  /* 방 좌표계 — .mr-layer 상자가 실제 방(가구가 서는 자리)이다.
+     전체 화면 마이룸(#mrStageMain)에서는 이 상자가 무대보다 작고 가운데에 떠 있어,
+     창문 자리·입자를 방 좌표로 환산해야 무대 위에서 제자리에 맞는다. */
+  function fxGeom(host){
+    var s = fxSize(host);
+    var g = { w: s.w, h: s.h, bx: 0, by: 0, bw: s.w, bh: s.h };
+    var box = host.querySelector('.mr-layer');
+    if(box && host.getBoundingClientRect){
+      var hr = host.getBoundingClientRect(), br = box.getBoundingClientRect();
+      if(br.width > 1 && br.height > 1){
+        g.bx = br.left - hr.left; g.by = br.top - hr.top;
+        g.bw = br.width; g.bh = br.height;
+      }
+    }
+    return g;
+  }
+  function fitFx(fx){
+    var host = fx && fx.parentNode;
+    if(!host) return null;
+    var g = fxGeom(host);
+    fx.style.setProperty('--fx-w', g.w + 'px');
+    fx.style.setProperty('--fx-h', g.h + 'px');
+    return g;
+  }
+
+  /* 밤 — 은은한 금빛 불티 (자리·이동거리는 비율로 넣어 무대 크기가 바뀜에 따라 같이 움직인다) */
+  function fxEmbers(fx, g){
+    for(var i = 0; i < EMBER_COUNT; i++){
+      var e = el('div', 'mr-ember' + (i % 5 === 0 ? ' hot' : ''));
+      e.style.setProperty('--px', fxNum(rnd(0.06, 0.94), 3));
+      e.style.setProperty('--py', fxNum(rnd(0.16, 0.94), 3));
+      e.style.setProperty('--sz', fxNum(rnd(10, 21), 1) + 'px');
+      e.style.setProperty('--d', fxNum(rnd(14, 25), 1) + 's');
+      e.style.setProperty('--delay', fxNum(-rnd(0, 24), 1) + 's');
+      e.style.setProperty('--gd', fxNum(rnd(4.5, 8.5), 1) + 's');
+      e.style.setProperty('--gdelay', fxNum(-rnd(0, 8), 1) + 's');
+      e.style.setProperty('--sway', fxNum(rnd(-0.055, 0.055), 3));
+      e.style.setProperty('--rise', fxNum(-rnd(0.13, 0.33), 3));
+      e.appendChild(el('i'));
+      fx.appendChild(e);
+    }
+  }
+
+  /* 낮 — 창문에서 비스듬히 내려오는 햇살 줄기 + 빛줄기 속 먼지 */
+  var SUN_TILT = 24;                       /* 창문에서 아래-왼쪽으로 기우는 각도(도) */
+  function fxSunlight(fx, g, wxPct, wyPct){
+    var wx = g.bx + g.bw * wxPct / 100;     /* 창문 자리(무대 px) */
+    var wy = g.by + g.bh * wyPct / 100;
+    var rad = SUN_TILT * Math.PI / 180;
+    var beamLen = Math.max(g.h * 0.95, g.bh * 1.1);
+
+    fx.appendChild(el('div', 'mr-sunwash'));
+    var sun = el('div', 'mr-sun');
+    [
+      { rot: -16, bl: 1.02, bw: 12, o: .44, sk: -5, dur: 15, delay: 0 },
+      { rot: -3,  bl: 1.18, bw: 7,  o: .38, sk: 3,  dur: 18, delay: -5 },
+      { rot: 9,   bl: 0.92, bw: 16, o: .28, sk: -2, dur: 13, delay: -8 },
+      { rot: 21,  bl: 0.78, bw: 5,  o: .34, sk: 7,  dur: 21, delay: -11 }
+    ].forEach(function(b){
+      /* 색을 입히는 줄기(multiply)와 밝은 심(screen)을 따로 그린다 —
+         둘을 한 요소에 중첩하면 블렌드가 겹겹으로 막혀 빛이 살지 않는다 */
+      ['mr-beam', 'mr-beam-core'].forEach(function(cls){
+        var beam = el('div', cls);
+        beam.style.setProperty('--rot', (SUN_TILT + b.rot) + 'deg');
+        beam.style.setProperty('--lenf', fxNum(b.bl * beamLen / g.h, 3));
+        beam.style.setProperty('--bwf', fxNum(b.bw / 100 * (cls === 'mr-beam-core' ? .5 : 1), 3));
+        beam.style.setProperty('--o', cls === 'mr-beam-core' ? fxNum(b.o * .8, 2) : b.o);
+        beam.style.setProperty('--sk', b.sk + 'deg');
+        beam.style.setProperty('--dur', b.dur + 's');
+        beam.style.setProperty('--delay', b.delay + 's');
+        sun.appendChild(beam);
+      });
+    });
+    fx.appendChild(sun);
+
+    for(var i = 0; i < MOTE_COUNT; i++){
+      /* 창가에서 방 안쪽으로 내려오는 빛줄기 근처에 뿌린다 */
+      var t = Math.random();
+      t = t * t * 0.9 + 0.06;
+      var mx = wx - Math.sin(rad) * beamLen * t + rnd(-0.06, 0.06) * g.w;
+      var my = wy + Math.cos(rad) * beamLen * t + rnd(-0.04, 0.05) * g.h;
+      mx = Math.min(g.w - 6, Math.max(6, mx)) / g.w;
+      my = Math.min(g.h - 6, Math.max(6, my)) / g.h;
+      var m = el('div', 'mr-mote');
+      m.style.setProperty('--px', fxNum(mx, 3));
+      m.style.setProperty('--py', fxNum(my, 3));
+      m.style.setProperty('--sz', fxNum(rnd(3.5, 7), 1) + 'px');
+      m.style.setProperty('--o', fxNum(rnd(.45, .85), 2));
+      m.style.setProperty('--d', fxNum(rnd(17, 30), 1) + 's');
+      m.style.setProperty('--delay', fxNum(-rnd(0, 26), 1) + 's');
+      m.style.setProperty('--sway', fxNum(rnd(-0.045, 0.045), 3));
+      m.style.setProperty('--rise', fxNum(-rnd(0.10, 0.26), 3));
+      fx.appendChild(m);
+    }
+  }
+
+  /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
+     다시 불릴 때까지 기다렸다가(화면에 나타나면) 제대로 그린다. */
+  function fxFill(fx, night, force){
+    if(fx.getAttribute('data-filled') === '1') return true;
+    var g = fitFx(fx);
+    if(!g || g.w < 8 || g.h < 8){
+      if(!force) return false;
+      g = { w: 360, h: 300, bx: 0, by: 0, bw: 360, bh: 300 };
+    }
+    var wxPct = Number(fx.getAttribute('data-wx') || 70);
+    var wyPct = Number(fx.getAttribute('data-wy') || 12);
+    /* 창문 자리를 이펙트 레이어 기준 % 로 (무대 전체가 레이어다) */
+    fx.style.setProperty('--wx', fxNum((g.bx + g.bw * wxPct / 100) / g.w * 100, 2) + '%');
+    fx.style.setProperty('--wy', fxNum((g.by + g.bh * wyPct / 100) / g.h * 100, 2) + '%');
+    if(night) fxEmbers(fx, g);
+    else fxSunlight(fx, g, wxPct, wyPct);
+    fx.setAttribute('data-filled', '1');
+    return true;
+  }
+
+  function buildFx(host, night, winIt){
+    if(!host) return;
+    var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day'));
+    fx.setAttribute('aria-hidden', 'true');
+
+    /* 창문 자리(방 좌표 %) — 창문 가구가 없으면 오른쪽 위 기본값 */
+    var wxPct = 70, wyPct = 12;
+    if(winIt && winIt.place){
+      wxPct = winIt.place.left + winIt.place.w / 2;
+      wyPct = (100 - winIt.place.bottom - itemHeightPct(winIt)) + itemHeightPct(winIt) * 0.34;
+    }
+    if(wxPct < 18) wxPct = 18;
+    if(wxPct > 92) wxPct = 92;
+    if(wyPct < 4) wyPct = 4;
+    if(wyPct > 26) wyPct = 26;      /* 창이 아닌 벽 장식(성탄 종탑 등)이어도 햇살은 위쪽에서 */
+    fx.setAttribute('data-wx', fxNum(wxPct, 2));
+    fx.setAttribute('data-wy', fxNum(wyPct, 2));
+
+    host.appendChild(fx);
+    if(fxFill(fx, night)) return fx;
+
+    /* 아직 화면이 꺼져 있어 크기를 못 읽었다 — 나타날 때까지 잠깐 기다렸다 그린다 */
+    var tries = 0;
+    (function retry(){
+      if(!fx.isConnected) return;
+      if(fxFill(fx, night)) return;
+      if(++tries > 40){ fxFill(fx, night, true); return; }   /* 최대 ~0.7초 */
+      if(window.requestAnimationFrame) requestAnimationFrame(retry);
+      else setTimeout(retry, 24);
+    })();
+    return fx;
+  }
+
+  /* =========================================================
      🧸 나의 단짝 — 방 한가운데 대왕 인형 · 머리 위 말풍선
      · 자리: 왼쪽 진열장과 오른쪽 창문 사이, 러그·침대 위쪽 가운데
      · 좌표는 방 무대 기준 left(가로 %) · bottom(세로 %) · w(가로 %)
@@ -354,6 +525,7 @@
     host.appendChild(shade);
 
     /* 3~6 — 벽면 장식 · 후면 가구 · 러그 · 전면 가구·소품 */
+    var winIt = D.itemById(layout.wall_right);   /* 햇살이 들어오는 오른쪽 위 창 */
     var layers = {};
     D.ROOM_SLOTS.forEach(function(sl){
       if(sl.layer < 3) return;
@@ -496,6 +668,10 @@
         host.appendChild(glow);
       }
     }
+
+    /* 10 — 분위기 이펙트 (낮 햇살·빛 먼지 / 밤 불티)
+       · 인형 배치 편집·상점 미리보기처럼 조작하는 화면은 opt.fx:false 로 끈다 */
+    if(!plushMode && opt.fx !== false) buildFx(host, night, winIt);
   }
 
   /* ---------- 화면 헤더 ---------- */
@@ -579,6 +755,7 @@
     renderStage($('mrStageInt'), {
       layout: previewLayout(),
       highlight: UI.pickerSlot,
+      fx: false,                 /* 상점 미리보기는 조작 중 — 반짝임 없이 가볍게 */
       cls: 'mr-stage-int'
     });
 
@@ -976,12 +1153,12 @@
     var bar = $('mrPlushBar'), list = $('mrPlushList');
     bar.hidden = $('mrPlushFilters').hidden = partner;
     if(partner){
-      renderStage($('mrStagePlush'), {partner:UI.partnerPick || S.partner || null, cls:'mr-stage-plush'});
+      renderStage($('mrStagePlush'), {partner:UI.partnerPick || S.partner || null, fx:false, cls:'mr-stage-plush'});
       list.className = 'mr-plush-list mr-partner-panel';
       renderPartnerPanel(list);
     } else {
       if(UI.target && UI.target.index >= capacityOf(UI.target.display)) UI.target = null;
-      renderStage($('mrStagePlush'), {plushMode:true, showEmpty:true, cls:'mr-stage-plush'});
+      renderStage($('mrStagePlush'), {plushMode:true, showEmpty:true, fx:false, cls:'mr-stage-plush'});
       renderSlotBar(bar);
       list.className = 'mr-plush-list mr-doll-grid';
       renderOwnedDolls(list);
@@ -1552,6 +1729,12 @@
       $('hudVoucher').textContent = fmt(voucherCount());
       if(MY[currentScreen()]) syncCoins();
     }, 1000);
+
+    /* 방 무대 크기가 바뀌면 이펙트 입자 이동 거리를 다시 맞춘다 (회전·창 크기 변경) */
+    window.addEventListener('resize', function(){
+      var list = document.querySelectorAll('.mr-fx');
+      for(var i = 0; i < list.length; i++) fitFx(list[i]);
+    });
   }
 
   /* =========================================================
@@ -1606,6 +1789,11 @@
     partnerSet: setPartner,
     partnerClear: clearPartner,
     partnerState: function(){ return { id:S.partner, choosing:!!UI.partnerChoosing, pick:UI.partnerPick }; },
+    /* 테스트용 — 낮/밤을 바로 바꿔 이펙트를 확인한다 ( 낮 = light 테마 ) */
+    fxMode: function(mode){
+      if(mode && game().setTheme) game().setTheme(mode === 'day' || mode === 'light' ? 'light' : 'dark');
+      return isNight() ? 'night' : 'day';
+    },
     specialItems: function(){ return D.specialItems ? D.specialItems() : []; },
     _renderStage: renderStage
   };

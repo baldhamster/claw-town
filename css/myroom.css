@@ -193,6 +193,121 @@ html[data-theme="light"] .myroom-nav{
   filter:drop-shadow(0 0 6px rgba(255,200,120,.55)) drop-shadow(0 0 16px rgba(255,170,74,.32));
 }
 
+/* =========================================================
+   분위기 이펙트 — 낮 햇살·빛 먼지 / 밤 불티
+   · .mr-fx 는 방 위에 얹히는 전용 레이어다. 인형·가구·HUD 조작을 절대 가리지 않는다
+   · 위치·크기는 JS가 넣는 변수(--fx-w·--fx-h·--wx·--wy, 입자별 --x·--y·--d …)로만 정한다
+   ========================================================= */
+.mr-fx{
+  position:absolute; inset:0; z-index:8; pointer-events:none; overflow:hidden;
+}
+.mr-fx, .mr-fx *{ pointer-events:none !important; }
+
+/* ---------- 낮 : 창문에서 비스듬히 퍼지는 햇살 줄기 ---------- */
+.mr-sunwash{
+  position:absolute; left:0; top:0; width:100%; height:100%;
+  background:radial-gradient(56% 42% at var(--wx, 70%) var(--wy, 12%),
+      rgba(255,232,160,.12) 0%, rgba(255,226,154,.06) 46%, rgba(255,220,150,0) 78%);
+  mix-blend-mode:soft-light;
+}
+.mr-sun{ position:absolute; left:var(--wx, 70%); top:var(--wy, 12%); width:0; height:0; }
+.mr-beam{
+  position:absolute; left:0; top:0;
+  width:calc(var(--bwf, .14) * var(--fx-w, 360px)); height:calc(var(--lenf, .9) * var(--fx-h, 320px));
+  transform-origin:0 0;
+  transform:rotate(var(--rot, 24deg)) skewX(var(--sk, 0deg));
+  background:linear-gradient(to bottom,
+      rgba(255,232,170, var(--o, .5)) 0%,
+      rgba(255,226,158, calc(var(--o, .5) * .78)) 28%,
+      rgba(255,220,146, calc(var(--o, .5) * .38)) 60%,
+      rgba(255,216,140, 0) 92%);
+  -webkit-mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 24%, #000 76%, rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 24%, #000 76%, rgba(0,0,0,0) 100%);
+  filter:blur(2.5px); mix-blend-mode:multiply;
+  animation:mrBeamBreathe var(--dur, 14s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+/* 빛줄기 가운데 밝은 심 — 바닥·가구에 햇살이 밝게 내려앉는 부분 */
+.mr-beam-core{
+  position:absolute; left:0; top:0;
+  width:calc(var(--bwf, .07) * var(--fx-w, 360px)); height:calc(var(--lenf, .9) * var(--fx-h, 320px));
+  transform-origin:0 0;
+  transform:rotate(var(--rot, 24deg)) skewX(var(--sk, 0deg));
+  background:linear-gradient(to bottom,
+      rgba(255,253,238, var(--o, .3)) 0%,
+      rgba(255,250,226, calc(var(--o, .3) * .72)) 34%,
+      rgba(255,246,208, calc(var(--o, .3) * .30)) 66%,
+      rgba(255,242,198, 0) 92%);
+  -webkit-mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 34%, #000 66%, rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, #000 34%, #000 66%, rgba(0,0,0,0) 100%);
+  filter:blur(4px); mix-blend-mode:screen;
+  animation:mrBeamBreathe var(--dur, 14s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+@keyframes mrBeamBreathe{ from{ opacity:.5; } to{ opacity:1; } }
+
+/* 낮 : 빛줄기 사이를 아주 느리게 떠다니는 먼지 */
+.mr-mote{
+  position:absolute; left:calc(var(--px, .5) * var(--fx-w, 360px)); top:calc(var(--py, .5) * var(--fx-h, 320px));
+  width:var(--sz, 4px); height:var(--sz, 4px);
+  margin:calc(var(--sz, 4px) / -2) 0 0 calc(var(--sz, 4px) / -2);
+  border-radius:50%;
+  background:radial-gradient(circle,
+      rgba(255,255,248,.95) 0%, rgba(255,247,214,.72) 38%, rgba(255,238,182,0) 72%);
+  animation:mrMoteFloat var(--d, 20s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes mrMoteFloat{
+  0%   { opacity:0;                     transform:translate3d(0, 0, 0) scale(.85); }
+  18%  { opacity:var(--o, .55); }
+  50%  { opacity:calc(var(--o, .55) * .8); transform:translate3d(calc(var(--sway, .03) * var(--fx-w, 360px)), calc(var(--rise, -.2) * var(--fx-h, 320px) * .48), 0) scale(1.08); }
+  82%  { opacity:var(--o, .55); }
+  100% { opacity:0;                     transform:translate3d(calc(var(--sway, .03) * var(--fx-w, 360px) * .3), calc(var(--rise, -.2) * var(--fx-h, 320px)), 0) scale(.9); }
+}
+
+/* ---------- 밤 : 은은하게 떠다니는 금빛 불티 ---------- */
+.mr-fx-night::before{
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(64% 52% at 50% 80%, rgba(255,176,96,.10), rgba(255,152,72,0) 72%);
+  mix-blend-mode:screen;
+}
+.mr-ember{
+  position:absolute; left:calc(var(--px, .5) * var(--fx-w, 360px)); top:calc(var(--py, .5) * var(--fx-h, 320px));
+  width:0; height:0;
+  animation:mrEmberDrift var(--d, 17s) ease-in-out var(--delay, 0s) infinite;
+}
+.mr-ember i{
+  display:block; position:absolute;
+  width:var(--sz, 16px); height:var(--sz, 16px);
+  margin:calc(var(--sz, 16px) / -2) 0 0 calc(var(--sz, 16px) / -2);
+  border-radius:50%;
+  background:radial-gradient(circle,
+      rgba(255,236,182,.96) 0%, rgba(255,208,120,.74) 24%,
+      rgba(255,180,76,.34) 52%, rgba(255,160,48,.10) 72%, rgba(255,150,40,0) 86%);
+  animation:mrEmberGlow var(--gd, 6s) ease-in-out var(--gdelay, -1s) infinite alternate;
+}
+.mr-ember.hot i{
+  background:radial-gradient(circle,
+      rgba(255,246,214,.98) 0%, rgba(255,222,146,.82) 22%,
+      rgba(255,192,96,.40) 50%, rgba(255,168,58,.12) 72%, rgba(255,150,40,0) 86%);
+}
+@keyframes mrEmberDrift{
+  0%   { opacity:0; transform:translate3d(0, 0, 0); }
+  14%  { opacity:.92; }
+  36%  { transform:translate3d(calc(var(--sway, .05) * var(--fx-w, 360px)), calc(var(--rise, -.24) * var(--fx-h, 320px) * .30), 0); }
+  62%  { transform:translate3d(calc(var(--sway, .05) * var(--fx-w, 360px) * -.62), calc(var(--rise, -.24) * var(--fx-h, 320px) * .60), 0); }
+  80%  { opacity:.92; }
+  100% { opacity:0; transform:translate3d(calc(var(--sway, .05) * var(--fx-w, 360px) * .24), calc(var(--rise, -.24) * var(--fx-h, 320px)), 0); }
+}
+@keyframes mrEmberGlow{ from{ opacity:.32; transform:scale(.7); } to{ opacity:1; transform:scale(1.12); } }
+
+/* 움직임 최소화 설정 — 자리만 은은하게 남기고 애니메이션은 끈다 */
+@media (prefers-reduced-motion: reduce){
+  .mr-beam, .mr-beam-core, .mr-mote, .mr-ember, .mr-ember i{ animation:none !important; }
+  .mr-beam{ opacity:.7; }
+  .mr-beam-core{ opacity:.7; }
+  .mr-mote{ opacity:var(--o, .55); }
+  .mr-ember{ opacity:.8; }
+  .mr-ember i{ opacity:.8; }
+}
+
 /* 유리 앞면(스노우볼) — 인형 위에 얇게 덮여 구슬 속에 들어간 것처럼 */
 .mr-glass{
   position:absolute; z-index:8; pointer-events:none; border-radius:50%;
