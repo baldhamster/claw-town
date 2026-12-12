@@ -135,7 +135,8 @@
     pickerFilter: 'all',
     themePreview: null,    /* 테마 전체 미리보기 중인 테마 id */
     plushTab: 'manage',
-    target: { display: null, index: -1 },
+    target: null,
+    chosenDoll: null,
     partnerPick: null,       /* 단짝으로 맞이할 인형 미리보기 */
     partnerChoosing: false,  /* 단짝 고르는 목록 펼침 */
     voucherItem: null,     /* 교환 확인 중인 가구 id */
@@ -401,16 +402,14 @@
         var doll = arr[idx];
         if(!doll) return;
         var r = plushRect(it, ps);
-        var node = el('div', 'mr-plush');
+        var node = el(plushMode ? 'button' : 'div', 'mr-plush');
         node.setAttribute('data-plush', sl.id + ':' + idx);
         node.style.left = r.left + '%';
         node.style.bottom = r.bottom + '%';
         node.style.width = r.width + '%';
         if(plushMode){
           node.classList.add('live');
-          node.setAttribute('role', 'button');
-          node.setAttribute('tabindex', '0');
-          node.title = '눌러서 회수';
+          bindPlushSlot(node, sl.id, idx, doll);
         }
         var cv = game().makeThumb(doll, 132);
         node.appendChild(cv);
@@ -421,7 +420,8 @@
         it.plushSlots.forEach(function(ps, idx){
           if(arr[idx]) return;
           var r = plushRect(it, ps);
-          var e2 = el('div', 'mr-plush-empty');
+          var e2 = el('button', 'mr-plush-empty');
+          bindPlushSlot(e2, sl.id, idx);
           e2.setAttribute('data-plush-empty', sl.id + ':' + idx);
           e2.style.left = (r.left + r.width * 0.19) + '%';
           e2.style.bottom = r.bottom + '%';
@@ -938,78 +938,81 @@
      인형 배치 화면
      ========================================================= */
   var DISPLAYS = [
-    { id:'main_display', label:'대형 진열장', ico:'📦' },
-    { id:'special_display', label:'특별 진열대', ico:'🎁' }
+    { id:'main_display', label:'대형 진열장' },
+    { id:'special_display', label:'특별 진열대' }
   ];
 
+  function slotName(display, index){
+    var shelf = DISPLAYS.find(function(d){ return d.id === display; });
+    return shelf.label + ' ' + (index + 1) + '번';
+  }
+
+  function bindPlushSlot(button, display, index, id){
+    button.type = 'button';
+    button.dataset.mr = 'pslot';
+    button.dataset.d = display;
+    button.dataset.i = index;
+    var doll = game().dollById(id);
+    button.setAttribute('aria-label', slotName(display,index) + ' · ' + (doll ? doll.name : '빈칸'));
+    button.setAttribute('aria-pressed', String(!!UI.target && UI.target.display === display && UI.target.index === index));
+  }
+
   function renderPlush(){
-    var head = $('mrHeadPlush');
-    if(head) head.innerHTML = headHTML('인형 배치', 'myroom', '마이룸으로');
-
-    var tabs = $('mrPlushTabs');
-    if(tabs){
-      tabs.innerHTML =
-        '<button class="mr-tab' + (UI.plushTab==='manage'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='manage') + '" data-mr="plush-tab" data-v="manage">진열 관리</button>' +
-        '<button class="mr-tab' + (UI.plushTab==='owned'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='owned') + '" data-mr="plush-tab" data-v="owned">보유 인형</button>' +
-        '<button class="mr-tab' + (UI.plushTab==='partner'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.plushTab==='partner') + '" data-mr="plush-tab" data-v="partner">나의 단짝</button>';
-    }
-
-    var isPartner = UI.plushTab === 'partner';
-
-    if(!isPartner && !D.itemById(S.layout[UI.target.display])){
-      var first = DISPLAYS.filter(function(d){ return capacityOf(d.id) > 0; })[0];
-      UI.target.display = first ? first.id : null;
-      UI.target.index = -1;
-    }
-
-    if(isPartner){
-      renderStage($('mrStagePlush'), {
-        partner: UI.partnerPick || S.partner || null,
-        cls: 'mr-stage-plush'
-      });
+    var partner = UI.plushTab === 'partner';
+    var screen = $('screen-myroom-plush');
+    screen.classList.toggle('placing', !partner);
+    $('mrHeadPlush').innerHTML = headHTML('인형 배치', 'myroom', '마이룸으로');
+    $('mrPlushTabs').innerHTML = ['manage','partner'].map(function(tab){
+      var on = tab === UI.plushTab;
+      return '<button class="mr-tab' + (on ? ' on' : '') + '" type="button" role="tab" aria-selected="' + on +
+        '" data-mr="plush-tab" data-v="' + tab + '">' + (tab === 'manage' ? '인형 배치' : '나의 단짝') + '</button>';
+    }).join('');
+    var bar = $('mrPlushBar'), list = $('mrPlushList');
+    bar.hidden = $('mrPlushFilters').hidden = partner;
+    if(partner){
+      renderStage($('mrStagePlush'), {partner:UI.partnerPick || S.partner || null, cls:'mr-stage-plush'});
+      list.className = 'mr-plush-list mr-partner-panel';
+      renderPartnerPanel(list);
     } else {
-      renderStage($('mrStagePlush'), {
-        plushMode: true,
-        showEmpty: true,
-        highlight: UI.target.display,
-        cls: 'mr-stage-plush'
-      });
-    }
-
-    var bar = $('mrPlushBar');
-    if(bar) bar.hidden = isPartner;
-    if(bar && !isPartner){
-      var rows = DISPLAYS.map(function(d){
-        var cap = capacityOf(d.id);
-        var arr = S.plush[d.id] || [];
-        var n = arr.filter(Boolean).length + (arr.indexOf(null) === -1 && arr.length===cap ? 0 : 0);
-        n = arr.filter(function(x){ return !!x; }).length;
-        var on = UI.target.display === d.id;
-        var chips = '';
-        for(var i=0;i<cap;i++){
-          chips += '<button class="mr-pslot' + (on && UI.target.index===i ? ' on' : '') +
-            '" type="button" data-mr="pslot" data-d="' + d.id + '" data-i="' + i + '">' +
-            (arr[i] ? '●' : (i+1)) + '</button>';
-        }
-        return '<div class="mr-disp' + (on ? ' on' : '') + (cap ? '' : ' off') + '">' +
-            '<button class="mr-disp-head" type="button" data-mr="display" data-v="' + d.id + '">' +
-              '<span class="mr-disp-ico">' + d.ico + '</span>' +
-              '<span class="mr-disp-name">' + d.label + '</span>' +
-              '<span class="mr-disp-count">' + n + ' / ' + cap + '</span>' +
-            '</button>' +
-            '<div class="mr-pslots">' + (cap ? chips : '<span class="mr-disp-none">진열할 수 있는 가구가 없어요</span>') + '</div>' +
-          '</div>';
-      }).join('');
-      bar.innerHTML = '<p class="mr-bar-note">인형을 배치할 진열 위치를 선택해주세요</p>' + rows;
-    }
-
-    var list = $('mrPlushList');
-    if(list){
-      if(isPartner){ list.className = 'mr-plush-list mr-partner-panel'; renderPartnerPanel(list); }
-      else if(UI.plushTab === 'owned'){ list.className = 'mr-plush-list mr-doll-grid'; renderOwnedDolls(list); }
-      else { list.className = 'mr-plush-list'; renderManaged(list); }
+      if(UI.target && UI.target.index >= capacityOf(UI.target.display)) UI.target = null;
+      renderStage($('mrStagePlush'), {plushMode:true, showEmpty:true, cls:'mr-stage-plush'});
+      renderSlotBar(bar);
+      list.className = 'mr-plush-list mr-doll-grid';
+      renderOwnedDolls(list);
     }
     syncCoins();
+  }
+
+  function renderSlotBar(bar){
+    var target = UI.target;
+    var current = target && game().dollById(S.plush[target.display][target.index]);
+    var chosen = game().dollById(UI.chosenDoll);
+    var note = '칸이나 인형을 먼저 골라 주세요';
+    if(chosen) note = chosen.name + ' · 놓을 칸을 골라 주세요';
+    if(target) note = slotName(target.display,target.index) + (current ? ' · ' + current.name : ' · 빈칸');
+    bar.innerHTML = '<div class="mr-selection"><b aria-live="polite">' + esc(note) + '</b>' +
+      (current ? '<button type="button" data-mr="remove">회수</button>' : '') +
+      (target || chosen ? '<button type="button" data-mr="unselect">선택 해제</button>' : '') +
+      '<button type="button" data-mr="clear-shelves">전체 회수</button></div>';
+    var strip = el('div','mr-slot-strip');
+    DISPLAYS.forEach(function(shelf){
+      var items = S.plush[shelf.id] || [];
+      if(!items.length) return;
+      strip.appendChild(el('span','mr-shelf-label',shelf.label));
+      items.forEach(function(id,index){
+        var button = el('button','mr-pslot');
+        bindPlushSlot(button,shelf.id,index,id);
+        if(id) button.appendChild(game().makeThumb(id,72));
+        else button.textContent = index + 1;
+        strip.appendChild(button);
+      });
+    });
+    bar.prepend(strip);
+    var selected = strip.querySelector('[aria-pressed=true]');
+    if(selected) strip.scrollLeft = selected.offsetLeft - (strip.clientWidth - selected.offsetWidth)/2;
+    bar.querySelector('[data-mr=clear-shelves]').disabled = !DISPLAYS.some(function(shelf){
+      return (S.plush[shelf.id] || []).some(Boolean);
+    });
   }
 
   /* =========================================================
@@ -1095,52 +1098,37 @@
     renderPlush();
   }
 
-  function renderManaged(host){
-    var rows = [];
-    DISPLAYS.forEach(function(d){
-      var cap = capacityOf(d.id);
-      if(!cap) return;
-      var arr = S.plush[d.id] || [];
-      arr.forEach(function(doll, idx){
-        var on = UI.target.display === d.id && UI.target.index === idx;
-        var dd = doll ? game().dollById(doll) : null;
-        rows.push('<div class="mr-manage-row' + (on ? ' on' : '') + '" data-mr="pslot" data-d="' + d.id + '" data-i="' + idx + '">' +
-            '<span class="mr-mr-slotno">' + (idx+1) + '</span>' +
-            '<span class="mr-manage-art" data-thumb="' + (doll || '') + '"></span>' +
-            '<span class="mr-manage-body"><b>' + (dd ? esc(dd.name) : '비어 있음') + '</b>' +
-              '<small>' + d.label + ' ' + (idx+1) + '번 칸</small></span>' +
-            (doll ? '<button class="mr-manage-out" type="button" data-mr="remove" data-d="' + d.id + '" data-i="' + idx + '">회수</button>' : '') +
-          '</div>');
+  function displayedCounts(){
+    var counts = {};
+    DISPLAYS.forEach(function(shelf){
+      (S.plush[shelf.id] || []).forEach(function(id){
+        if(id) counts[id] = (counts[id] || 0) + 1;
       });
     });
-    host.innerHTML = rows.join('') || '<p class="mr-empty">진열할 수 있는 가구가 없어요</p>';
-    /* 썸네일 */
-    host.querySelectorAll('[data-thumb]').forEach(function(box){
-      var id = box.getAttribute('data-thumb');
-      if(!id) return;
-      box.appendChild(game().makeThumb(id, 84));
-    });
+    return counts;
   }
 
   function renderOwnedDolls(host){
+    var query = $('mrDollSearch').value.trim().toLowerCase();
+    var grade = $('mrDollGrade').value;
     var owned = game().ownedDolls();
-    if(!owned.length){
-      host.innerHTML = '<p class="mr-empty">아직 보유한 인형이 없어요.<br>뽑기방에서 인형을 뽑아 오면 여기에 모여요!</p>';
-      return;
-    }
-    var placed = {};
-    for(var k in S.plush) (S.plush[k]||[]).forEach(function(id){ if(id) placed[id] = (placed[id]||0)+1; });
-    host.innerHTML = owned.map(function(d){
-      var left = d.count - (placed[d.id] || 0);
-      return '<button class="mr-doll' + (left<=0 ? ' full' : '') + '" type="button" data-mr="place" data-v="' + d.id + '">' +
-          '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
-          '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
-          '<span class="mr-doll-count">보유 ' + d.count + ' · 진열 가능 ' + Math.max(0, left) + '</span>' +
-        '</button>';
-    }).join('');
+    var placed = displayedCounts();
+    var scroll = host.scrollTop;
+    host.innerHTML = owned.filter(function(d){
+      return (!grade || d.grade === grade) && d.name.toLowerCase().includes(query);
+    }).map(function(d){
+      var count = placed[d.id] || 0;
+      var available = d.count > count;
+      return '<button class="mr-doll' + (available ? '' : ' full') + '" type="button" data-mr="place" data-v="' + d.id +
+        '" aria-pressed="' + (UI.chosenDoll === d.id) + '"' + (available ? '' : ' disabled') + '>' +
+        '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
+        '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
+        '<span class="mr-doll-count">' + (count ? '진열 중 ' + count + '/' + d.count : '보유 ' + d.count) + '</span></button>';
+    }).join('') || '<p class="mr-empty">' + (owned.length ? '조건에 맞는 인형이 없어요.' : '뽑기방에서 인형을 뽑아 보세요!') + '</p>';
     host.querySelectorAll('[data-thumb]').forEach(function(box){
-      box.appendChild(game().makeThumb(box.getAttribute('data-thumb'), 96));
+      box.appendChild(game().makeThumb(box.dataset.thumb,96));
     });
+    host.scrollTop = scroll;
   }
 
   /* =========================================================
@@ -1326,47 +1314,47 @@
     renderInterior();
   }
 
-  function targetOrFirstEmpty(){
-    var d = UI.target.display;
-    if(!d || !capacityOf(d)){
-      var first = DISPLAYS.filter(function(x){ return capacityOf(x.id) > 0; })[0];
-      d = first ? first.id : null;
-    }
-    if(!d) return null;
-    var arr = S.plush[d] || [];
-    var idx = UI.target.index;
-    if(idx < 0 || idx >= arr.length || arr[idx] !== null) idx = arr.indexOf(null);
-    if(idx < 0) return { display:d, index:-1 };
-    return { display:d, index:idx };
+  function resetPlacement(){
+    UI.target = null;
+    UI.chosenDoll = null;
   }
 
-  function placeDoll(dollId){
-    var owned = game().ownedDolls().filter(function(d){ return d.id === dollId; })[0];
-    if(!owned){ toast('보유하지 않은 인형이에요'); return; }
-    var placed = {};
-    for(var k in S.plush) (S.plush[k]||[]).forEach(function(id){ if(id) placed[id] = (placed[id]||0)+1; });
-    if((placed[dollId]||0) >= owned.count){
-      toast('「' + owned.name + '」은(는) 이미 다 진열했어요');
-      return;
-    }
-    var t = targetOrFirstEmpty();
-    if(!t){ toast('진열할 수 있는 가구가 없어요'); return; }
-    if(t.index < 0){ toast('빈 자리가 없어요 · 하나를 회수해 주세요'); return; }
-    S.plush[t.display][t.index] = dollId;
-    save();
-    game().sfx && game().sfx('drop');
-    UI.target.display = t.display;
-    UI.target.index = t.index;
-    renderPlush();
+  function nextEmpty(target){
+    var slots = [];
+    DISPLAYS.forEach(function(shelf){
+      (S.plush[shelf.id] || []).forEach(function(id,index){
+        slots.push({display:shelf.id, index:index});
+      });
+    });
+    var start = slots.findIndex(function(s){ return s.display === target.display && s.index === target.index; }) + 1;
+    return slots.slice(start).concat(slots.slice(0,start)).find(function(s){
+      return !S.plush[s.display][s.index];
+    }) || null;
   }
 
-  function removeDoll(display, index){
-    var arr = S.plush[display];
-    if(!arr || !arr[index]) return;
-    var name = arr[index];
-    arr[index] = null;
-    save();
-    toast('인형을 회수했어요 · 보유 수량은 그대로예요');
+  function selectPlacement(display,index,dollId){
+    if(display){
+      if(index < 0 || index >= capacityOf(display)) return;
+      UI.target = {display:display, index:index};
+    } else {
+      UI.chosenDoll = UI.chosenDoll === dollId ? null : dollId;
+    }
+    var target = UI.target, id = UI.chosenDoll;
+    if(target && id){
+      var owned = game().ownedDolls().find(function(d){ return d.id === id; });
+      var items = S.plush[target.display];
+      if(!owned || (displayedCounts()[id] || 0) >= owned.count){
+        toast('진열할 수 있는 인형이 없어요');
+      } else if(items[target.index] !== id){
+        var replaced = items[target.index];
+        items[target.index] = id;
+        save();
+        if(replaced) toast('기존 인형은 보유 목록으로 돌아갔어요');
+        if(game().sfx) game().sfx('drop');
+        UI.target = nextEmpty(target);
+      }
+      UI.chosenDoll = null;
+    }
     renderPlush();
   }
 
@@ -1384,6 +1372,7 @@
     } else if(name === 'myroom-interior'){
       renderInterior();
     } else if(name === 'myroom-plush'){
+      resetPlacement();
       UI.partnerPick = null;
       UI.partnerChoosing = false;
       renderPlush();
@@ -1428,6 +1417,21 @@
      이벤트
      ========================================================= */
   function bind(){
+    var grade = $('mrDollGrade');
+    Object.keys(window.CLAW_DATA.GRADE).forEach(function(key){
+      grade.add(new Option(window.CLAW_DATA.GRADE[key].label,key));
+    });
+    function filterDolls(){
+      $('mrPlushList').scrollTop = 0;
+      renderOwnedDolls($('mrPlushList'));
+    }
+    $('mrDollSearch').addEventListener('input',filterDolls);
+    grade.addEventListener('change',filterDolls);
+    document.querySelectorAll('[data-go="myroom-plush"]').forEach(function(button){
+      button.addEventListener('click',function(){
+        UI.plushTab = button.id === 'mrPartnerEntry' ? 'partner' : 'manage';
+      });
+    });
     document.addEventListener('click', function(e){
       var t = e.target.closest('[data-mr]');
       if(!t) return;
@@ -1475,6 +1479,7 @@
         return;
       }
       if(act === 'plush-tab'){
+        resetPlacement();
         UI.plushTab = t.getAttribute('data-v');
         if(UI.plushTab === 'partner'){ UI.partnerPick = null; UI.partnerChoosing = false; }
         renderPlush();
@@ -1484,31 +1489,30 @@
       if(act === 'partner-set'){ setPartner(UI.partnerPick); return; }
       if(act === 'partner-clear'){ clearPartner(); return; }
       if(act === 'partner-change'){ UI.partnerChoosing = true; UI.partnerPick = null; renderPlush(); return; }
-      if(act === 'display'){
-        var d = t.getAttribute('data-v');
-        UI.target.display = d;
-        var arr = S.plush[d] || [];
-        UI.target.index = arr.indexOf(null);
+      if(act === 'pslot'){ selectPlacement(t.dataset.d, Number(t.dataset.i)); return; }
+      if(act === 'place'){ selectPlacement(null, null, t.dataset.v); return; }
+      if(act === 'unselect'){ resetPlacement(); renderPlush(); return; }
+      if(act === 'remove' && UI.target){
+        S.plush[UI.target.display][UI.target.index] = null;
+        save();
         renderPlush();
         return;
       }
-      if(act === 'pslot'){
-        UI.target.display = t.getAttribute('data-d');
-        UI.target.index = parseInt(t.getAttribute('data-i'), 10) || 0;
-        renderPlush();
+      if(act === 'clear-shelves'){
+        game().openModal('<h2>진열한 인형을 모두 회수할까요?</h2><p>단짝과 보유 수량은 그대로예요.</p>' +
+          '<button type="button" class="btn ghost" data-mr="keep-shelves">취소</button> ' +
+          '<button type="button" class="btn primary" data-mr="confirm-clear">전체 회수</button>');
         return;
       }
-      if(act === 'place'){ placeDoll(t.getAttribute('data-v')); return; }
-      if(act === 'remove'){ removeDoll(t.getAttribute('data-d'), parseInt(t.getAttribute('data-i'),10)); return; }
-    });
-
-    /* 진열된 인형을 눌러 회수 */
-    document.addEventListener('click', function(e){
-      var p = e.target.closest('[data-plush]');
-      if(!p) return;
-      if(currentScreen() !== 'myroom-plush') return;
-      var pair = p.getAttribute('data-plush').split(':');
-      removeDoll(pair[0], parseInt(pair[1],10));
+      if(act === 'keep-shelves'){ game().closeModal(); return; }
+      if(act === 'confirm-clear'){
+        game().closeModal();
+        if(currentScreen() !== 'myroom-plush') return;
+        DISPLAYS.forEach(function(shelf){ (S.plush[shelf.id] || []).fill(null); });
+        resetPlacement();
+        save();
+        renderPlush();
+      }
     });
 
     /* 나의 단짝 — 터지면 통통 튀며 머리 위에 말풍선 */
@@ -1535,15 +1539,6 @@
       if(!p) return;
       e.preventDefault();
       p.click();
-    });
-
-    /* 방 꾸미기 > 나의 단짝 바로가기 */
-    var partnerEntry = $('mrPartnerEntry');
-    if(partnerEntry) partnerEntry.addEventListener('click', function(){
-      UI.plushTab = 'partner';
-      UI.partnerPick = null;
-      UI.partnerChoosing = false;
-      if(currentScreen() === 'myroom-plush') renderPlush();
     });
 
     /* 코인 표시 동기화 (10분 충전 등) */

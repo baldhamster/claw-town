@@ -59,7 +59,7 @@
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/myroom.css?v=20261212Sandwich2" />
+<link rel="stylesheet" href="css/myroom.css?v=20261212Plush1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/mailbox.css?v=20261212Dock1" />
@@ -604,7 +604,11 @@
       <div class="mr-stage" id="mrStagePlush"></div>
     </div>
     <div class="mr-plush-bar" id="mrPlushBar"></div>
-    <div class="mr-plush-list" id="mrPlushList"></div>
+    <div id="mrPlushFilters">
+      <input id="mrDollSearch" type="search" placeholder="인형 이름 검색" aria-label="인형 이름 검색">
+      <select id="mrDollGrade" aria-label="인형 등급"><option value="">전체 등급</option></select>
+    </div>
+    <div class="mr-plush-list" id="mrPlushList" aria-label="보유 인형"></div>
   </section>
 </main>
 <nav class="game-dock" aria-label="게임 하단 메뉴">
@@ -698,10 +702,10 @@
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
-<script src="js/game.js?v=20261212Sandwich3"></script>
+<script src="js/game.js?v=20261212Plush1"></script>
 <script src="js/myroom-data.js?v=20261212Polish1"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
-<script src="js/myroom.js?v=20261212Sandwich2"></script>
+<script src="js/myroom.js?v=20261212Plush1"></script>
 <script src="js/sandwich.js?v=20261212Sandwich4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
