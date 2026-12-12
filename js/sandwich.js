@@ -42,11 +42,15 @@
      thick : 위에 쌓이는 두께(무대 너비 대비) — 빵/채소/햄 두께 차이를 여기서 낸다
      dx/dy : 접시 중심에서의 미세 보정, rot: 손맛 나는 살짝 기울기 */
   var ING = {
-    bread_bottom: { name:'아래쪽 식빵', img:SRC+'bread_bottom.png', w:0.42, thick:0.160, dx:0,      dy:0,     rot:-1 },
+    /* bread_bottom.thick 은 '아래쪽 식빵 위에 다음 재료가 앉는 높이'다.
+       0.160 이면 첫 속재료가 식빵 흰 면 한가운데쯤에 걸려 흰 속살이 크게 드러났다.
+       0.085 로 내려 첫 속재료가 식빵을 거의 덮고 앞쪽 갈색 테두리/밑면만 살짝 보이게 했다. */
+    bread_bottom: { name:'아래쪽 식빵', img:SRC+'bread_bottom.png', w:0.42, thick:0.085, dx:0,      dy:0,     rot:-1 },
     bread_top:    { name:'위쪽 식빵',   img:SRC+'bread_top.png',    w:0.40, thick:0.195, dx:0,      dy:0,     rot:1.5 },
     /* dy 는 '아래 재료의 윗면에 앉는 높이' 보정값이다. 속재료의 그림 아랫변이
-       아래쪽 식빵의 흰 윗면(식빵 그림 위에서 약 8~75% 구간)에 걸치도록 -0.055 근처로
-       내렸고, thick 도 같은 만큼 줄여 위쪽 식빵이 재료 위에 빈틈없이 얹히게 했다. */
+       아래 재료의 윗면에 살짝 겹치도록 -0.055 근처로 내렸고, thick 도 같은 만큼 줄여
+       위쪽 식빵이 재료 위에 빈틈없이 얹히게 했다. 첫 속재료는 아래쪽 식빵(thick 0.085)과
+       dy 가 만나 식빵 흰 면을 덮고 갈색 밑면만 남기는 높이에 앉는다. */
     lettuce:      { name:'양상추',      img:SRC+'lettuce.png',      w:0.46, thick:0.125, dx:-0.004, dy:-0.058, rot:-2 },
     tomato:       { name:'토마토',      img:SRC+'tomato.png',       w:0.44, thick:0.120, dx:0.008,  dy:-0.052, rot:1.5 },
     cucumber:     { name:'오이',        img:SRC+'cucumber.png',     w:0.45, thick:0.105, dx:0.004,  dy:-0.055, rot:-1.5 },
