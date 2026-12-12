@@ -105,6 +105,7 @@
 #app > #screen-workshop.active {
   max-width: none;
   overflow: hidden;
+  overflow: clip;
   padding: 0;
   background: #8faac4;
   isolation: isolate;
@@ -407,4 +408,24 @@
   #wsShow * {
     animation: none !important;
   }
+}
+#bench .practice-panel {
+  margin: auto 4% 5%;
+  text-align: center;
+  padding: 20px 12px;
+}
+#bench .practice-action {
+  outline: 3px solid #ffdf89;
+  box-shadow: 0 0 16px #f7b54a;
+}
+#bench .practice-panel .practice-action {
+  display: block;
+  margin: 16px auto 5px;
+  background: #def0ff;
+  padding-inline: 18px;
+}
+#bench .ws-replay {
+  align-self: flex-start;
+  margin-left: 4%;
+  font-size: 12px;
 }

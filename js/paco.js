@@ -55,9 +55,10 @@
     profile.paco = { owner: owner(), events: { ...seen, [key]: prior ? 'done' : 'queued' } };
     return true;
   }
-  function visit(season) {
+  function visit(season, practice = false) {
     const s = game.state;
-    let changed = mark(s, 'visit');
+    let changed = mark(s, 'visit', practice);
+    if (practice && s.paco.events.visit === 'queued') { s.paco.events.visit = 'done'; changed = true; }
     if (season) changed = mark(s, 'season:' + season.id) || changed;
     if (changed) game.writeProfile();
   }
@@ -102,6 +103,7 @@
   }
   function blocked() {
     return (
+      window.WorkshopPractice?.active() ||
       NpcDialogue.busy ||
       document.hidden ||
       document.querySelector(
@@ -139,6 +141,6 @@
     const i = Math.floor(Math.random() * memories.length);
     NpcDialogue.show(actor, 'photo' + i, [memories[i]], () => {});
   });
-  window.Paco = { transaction, discovery, visit };
+  window.Paco = { actor, transaction, discovery, visit };
   setInterval(pump, 180);
 })();

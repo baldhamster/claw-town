@@ -43,6 +43,7 @@ const { chromium } = require('playwright-core'),
       const g = ClawTown.game;
       g.state.got.ragdoll = 3;
       g.state.got.siamese = 2;
+      g.state.found.ragdoll = g.state.found.siamese = true;
       g.writeProfile();
     });
     const drain = async () => {
@@ -89,7 +90,51 @@ const { chromium } = require('playwright-core'),
     assert.equal(await p.textContent('.rt-guest strong'), '파코');
     assert((await p.textContent('.rt-line')).includes('내가 파코야'));
     await snap('paco');
-    await click('.rt-talk');
+    const holdings = () => p.evaluate(() => {
+      const {coins,tickets,got,found,workshop} = ClawTown.game.state;
+      return {coins,tickets,got,found,workshop};
+    });
+    const original = await holdings();
+    const enter = async () => {
+      await click('.game-dock [data-go=map]');
+      await click('.map-pin[data-go=workshop]');
+    };
+    if (w === 390 && !process.env.FULL_PRACTICE) {
+      await click('.rt-guest .rt-skip');
+      assert(await p.evaluate(() => ClawTown.game.state.workshopTour.skipped && MyRoom.state.owned.cozy_first_bed));
+    } else {
+      for (const step of ['recycleMenu','select','recycle','tradeMenu','wood','gem','drawMenu','draw','craftMenu','bed','craft','exchangeMenu','rates','end']) {
+        for (let i=0;i<12;i++) {
+          await sleep(240);
+          if (!await p.isVisible('.rt-guest')) break;
+          await click('.rt-guest .rt-talk');
+        }
+        if(step==='end') break;
+        const selector='[data-practice='+step+']';
+        if(step==='gem'){
+          await p.reload();
+          await sleep(500);
+          await p.evaluate(()=>{ WorkshopData.seasons[0].end='2026-12-02'; });
+          await enter();
+        }
+        if(step==="craft") {
+          await sleep(400);
+          const bounds = await p.locator("#bench").boundingBox();
+          assert(bounds.x >= -1 && bounds.x + bounds.width <= w + 1, JSON.stringify(bounds));
+          await snap("practice");
+        }
+        await click(selector);
+        if(await p.isVisible('#wsSkip')) await click('#wsSkip');
+        if(await p.isVisible('#modal.on #wsDone')) await click('#wsDone');
+        assert.deepEqual(await holdings(),original);
+      }
+    }
+    assert(await p.evaluate(() => MyRoom.state.owned.cozy_first_bed));
+    await click('.ws-replay');
+    await click('.rt-guest .rt-skip');
+    assert.deepEqual(await holdings(),original);
+    await p.evaluate(()=>{ WorkshopData.seasons[0].end='2027-02-01'; Date.now=()=>Date.parse('2026-12-12T12:30:00+09:00'); });
+    await enter();
     await drain();
     assert.equal(await p.evaluate(() => ClawTown.game.state.paco.events.visit), 'done');
     const rect = await p.locator('#bench').boundingBox();

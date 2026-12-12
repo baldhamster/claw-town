@@ -125,14 +125,13 @@ const { chromium } = require('playwright-core'),
           (id) =>
             !ResidentTour.free() &&
             ClawTown.game.state.got[id] === 1 &&
-            !MyRoom.state.owned.citizen_certificate,
+            MyRoom.state.owned.cozy_first_bed && MyRoom.state.owned.citizen_certificate,
           id,
         ),
       );
       await click('.game-dock [data-go=map]');
       await click('[data-go=myroom-interior].map-pin');
       const cash = await p.evaluate(() => ClawTown.game.state.coins);
-      await click('[data-mr=certificate]');
       assert(await p.isDisabled('[data-mr=certificate]'));
       assert.equal(await p.evaluate(() => ClawTown.game.state.coins), cash);
       await p.reload({ timeout: 20000 });
