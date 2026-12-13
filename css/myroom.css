@@ -1078,8 +1078,8 @@ html[data-theme="dark"] .fx-badge{ color:#ffd7ab; }
 
 /* ---------- 마이룸 빠른 메뉴 · 방 꾸미기 시트의 가구 효과 진입 ---------- */
 .quick-menu .qm-ico{
-  display:grid; place-items:center; width:33px; height:33px;
-  font-size:22px; line-height:1;
+  display:grid; place-items:center; width:27px; height:27px;
+  font-size:18px; line-height:1;
 }
 .sheet-grid .sheet-wide{
   grid-column:1/-1; display:grid; grid-template-columns:auto 1fr; align-items:center;
