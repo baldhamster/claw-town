@@ -300,8 +300,8 @@
             wnx = 0.35; var wl = Math.hypot(wnx, wny); wnx /= wl; wny /= wl;
           }
           if(wnx < 0){
-            /* 벽 안쪽으로 파고든 인형은 오른쪽으로 되돌린다(안전망) */
-            b.x = fx + reach;
+            /* 벽 두께 안으로 파고든 인형은 오른쪽으로 민다 — 한 프레임에 통째로 튀지 않게 조금씩 */
+            b.x += Math.min(reach - wd, 3);
             if(b.vx < 0) b.vx = -b.vx*0.38;
           } else {
             b.x += wnx*(reach - wd); b.y += wny*(reach - wd);
