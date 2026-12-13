@@ -78,7 +78,10 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 @media (max-height:720px){
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
   #screen-map .map-banner { width:min(82%,320px); }
-  /* 배너가 더 내려오므로 '내 집' 이름표는 그 아래로 내린다 */
+}
+@media (max-height:660px){
+  /* 배너와 지도가 겹쳐 '내 집' 이름표까지 덮는 아주 짧은 화면(360×640 등):
+     이름표를 배너 아래로 내린다 */
   #screen-map .map-pin[data-go="myroom"]{ --y:33% !important; }
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }
@@ -112,7 +115,10 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
 }
 .game-hud .wallet { align-items:center; gap:2px; }
 .game-hud .chip { background:transparent; border:0; box-shadow:none; }
-.quick-menu { inset:24% max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left)); display:flex; justify-content:space-between; pointer-events:none; }
+/* 마이룸 빠른 메뉴 — '마이룸' 이름표 바로 아래 왼쪽 툴바로 붙여 두고,
+   방 가운데(시민증 액자·진열장·침대·창)는 비워 둔다. 화면 높이와 상관없이
+   이름표 아래 고정 위치라 짧은 화면에서도 벽 장식과 겹치지 않는다. */
+.quick-menu { inset:calc(65px + env(safe-area-inset-top) + 46px) auto auto max(12px,env(safe-area-inset-left)); display:flex; justify-content:flex-start; gap:4px; pointer-events:none; }
 .quick-menu button {
   width:58px; min-height:62px; padding:5px 2px; pointer-events:auto;
   border:1.5px solid #fff9; border-radius:15px;
