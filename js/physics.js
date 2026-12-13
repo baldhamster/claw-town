@@ -13,7 +13,7 @@
      slop    — 이 정도 파고듦은 그냥 둔다(두 인형이 계속 서로 밀어내지 않게)
      correct — 넘은 파고듦을 미는 비율. 1이면 매 프레임 위치를 뒤집어 떨린다
      restCut — 이보다 느린 접촉은 반발 없이 붙여 둔다(미세 튕김 제거) */
-  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18 };
+  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18, wakeSpeed: 55 };
 
   var GRAB_BASE = { easy:0.115, mid:0.095, hard:0.068, secret:0.048 };
 
@@ -259,9 +259,10 @@
         }
       }
       if(vn < -60 && !this.simQuiet){ a.touched = true; b.touched = true; }
-      /* 깨우는 건 실제로 부딪혔을 때만. 파고듦만으로 깨우면
-         벽에 낀 더미가 영원히 잠들지 못하고 부들부들 떤다. */
-      if(vn < -18 || pen > Math.max(7, Math.min(a.r, b.r)*0.40)){ this.wake(a); this.wake(b); }
+      /* 깨우는 건 실제로 부딪혔을 때만.
+         한 스텝마다 중력이 더하는 속도(약 20px/s)보다 큰 문턱을 써야
+         가만히 쌓인 더미가 매 스텝 깨어나지 않고 잠들 수 있다. */
+      if(vn < -CONTACT.wakeSpeed || pen > Math.max(10, Math.min(a.r, b.r)*0.45)){ this.wake(a); this.wake(b); }
     }
   };
 
@@ -272,35 +273,41 @@
     if(b.x + rx*0.90 > g.pitR){ b.x = g.pitR - rx*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
     if(b.y - ry*0.9 < g.railY + 6){ b.y = g.railY + 6 + ry*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
     /* 출구통 턱 — 윗모서리를 둥글린 세로 칸막이.
-       벽면이든 모서리든 가장 가까운 점에서 밀어 내므로, 턱에 걸친 인형은
-       한 프레임에 통째로 튕겨 나가지 않고 옆으로 미끄러지거나 얌전히 멈춘다. */
+       통 바깥(인형이 있는 쪽)에서는 벽면·모서리에서 가장 가까운 점으로 부드럽게 밀어 내고,
+       통 안쪽은 예전 그대로 두어 턱을 넘어 들어온 인형의 획득 판정을 그대로 살린다. */
     if(!b.inChute){
       var lipR = ch.lipR || 0;
-      var fx = ch.x1 + lipR;                       /* 벽면(캡 중심) x */
-      var cy = clamp(b.y, ch.wallTop, ch.yBot);    /* 벽에서 가장 가까운 점의 y */
-      var wdx = b.x - fx, wdy = b.y - cy;
-      var wd = Math.hypot(wdx, wdy);
-      var reach = rx*0.90 + lipR;
-      if(wd < reach){
-        if(wd < 0.001){ wdx = 1; wdy = 0; wd = 1; }
-        var wnx = wdx/wd, wny = wdy/wd;
-        if(wny < 0 && Math.abs(wnx) < 0.35){
-          /* 턱 위에 얹힌 인형은 통 안이 아니라 바깥(오른쪽)으로 흘러내린다 */
-          wnx = 0.35; var wl = Math.hypot(wnx, wny); wnx /= wl; wny /= wl;
-        }
-        if(wnx < 0 && b.y > ch.wallTop){
-          /* 벽 안쪽으로 파고든 인형은 오른쪽으로 되돌린다(안전망) */
-          b.x = fx + reach;
-          if(b.vx < 0) b.vx = -b.vx*0.38;
-        } else {
-          b.x += wnx*(reach - wd); b.y += wny*(reach - wd);
-          var wvn = b.vx*wnx + b.vy*wny;
-          if(wvn < 0){
-            var we = wvn < -40 ? 0.28 : 0;          /* 세게 부딪을 때만 살짝 튕긴다 */
-            b.vx -= wnx*wvn*(1 + we); b.vy -= wny*wvn*(1 + we);
+      if(b.x >= ch.x1){
+        var fx = ch.x1 + lipR;                       /* 벽면(캡 중심) x */
+        var cy = clamp(b.y, ch.wallTop, ch.yBot);    /* 벽에서 가장 가까운 점의 y */
+        var wdx = b.x - fx, wdy = b.y - cy;
+        var wd = Math.hypot(wdx, wdy);
+        var reach = rx*0.90 + lipR;
+        if(wd < reach){
+          if(wd < 0.001){ wdx = 1; wdy = 0; wd = 1; }
+          var wnx = wdx/wd, wny = wdy/wd;
+          if(wny < 0 && Math.abs(wnx) < 0.35){
+            /* 턱 위에 얹힌 인형은 통 안이 아니라 바깥(오른쪽)으로 흘러내린다 */
+            wnx = 0.35; var wl = Math.hypot(wnx, wny); wnx /= wl; wny /= wl;
+          }
+          if(wnx < 0){
+            /* 벽 안쪽으로 파고든 인형은 오른쪽으로 되돌린다(안전망) */
+            b.x = fx + reach;
+            if(b.vx < 0) b.vx = -b.vx*0.38;
+          } else {
+            b.x += wnx*(reach - wd); b.y += wny*(reach - wd);
+            var wvn = b.vx*wnx + b.vy*wny;
+            if(wvn < 0){
+              var we = wvn < -40 ? 0.28 : 0;          /* 세게 부딪을 때만 살짝 튕긴다 */
+              b.vx -= wnx*wvn*(1 + we); b.vy -= wny*wvn*(1 + we);
+            }
           }
         }
-      } else if(b.y < ch.wallTop && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
+      } else if(b.y > ch.wallTop){
+        /* 턱 아래인데 통 안쪽으로 들어간 인형 — 오른쪽으로 되돌린다(안전망) */
+        b.x = ch.x1 + rx*0.90 + lipR;
+        if(b.vx < 0) b.vx = -b.vx*0.38;
+      } else if(b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
         b.inChute = true;
         b.chuteOverWall = true;
         return;
@@ -317,7 +324,7 @@
       }
     }
     if(b.y > g.floorY + 40){ b.y = g.floorY - b.r*3; b.vx=0; b.vy=0; }
-    if(b.x < g.pitL - 40){ b.x = g.pitL + b.r*1.4; b.vx=0; }
+    if(b.x < g.pitL - 40){ b.x = g.pitL + b.r*1.4; b.vx=0; b.inChute = false; b.chuteOverWall = false; }
     if(b.x > g.pitR + 40){ b.x = g.pitR - b.r; b.vx=0; }
   };
 
