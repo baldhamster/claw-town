@@ -71,7 +71,7 @@
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Tweak20261213">
 <link rel="stylesheet" href="css/workshop.css?v=FxV2">
-<link rel="stylesheet" href="css/garden.css?v=Garden8">
+<link rel="stylesheet" href="css/garden.css?v=Garden13">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -675,7 +675,7 @@
       <header class="gd-head">
         <button type="button" class="back gd-back" data-go="myroom">← 마이룸</button>
         <h2 class="gd-name">🌿 마법의 정원</h2>
-        <span class="gd-coin" title="보유 코인"><i aria-hidden="true">🪙</i><b id="gdCoins">0</b></span>
+        <span class="gd-purse"><span class="gd-coin" title="보유 코인"><i aria-hidden="true">🪙</i><b id="gdCoins">0</b></span><span class="gd-coin gd-gem" title="별빛 보석"><i aria-hidden="true">💎</i><b id="gdGems">0</b></span></span>
       </header>
       <div class="gd-can-row">
         <span class="gd-can-face" id="gdCanFace" aria-hidden="true"></span>
@@ -687,11 +687,12 @@
       </div>
       <div class="gd-grid" id="gdGrid" role="grid" aria-label="정원 밭 3×3"></div>
       <p class="gd-sum" id="gdSum"></p>
+      <div class="gd-tour" id="gdTour" hidden></div>
       <nav class="gd-acts" aria-label="정원 메뉴">
         <button type="button" id="gdShopBtn"><b aria-hidden="true">🌱</b><span>씨앗 상점</span></button>
         <button type="button" id="gdDexBtn"><b aria-hidden="true">📖</b><span>정원 도감</span></button>
-        <button type="button" id="gdWaterAll"><b aria-hidden="true">💧</b><span>모두 물주기</span></button>
-        <button type="button" id="gdHarvestAll"><b aria-hidden="true">🧺</b><span>모두 수확</span></button>
+        <button type="button" id="gdWaterAll" hidden><b aria-hidden="true">💧</b><span>모두 물주기</span></button>
+        <button type="button" id="gdHarvestAll" hidden><b aria-hidden="true">🧺</b><span>모두 수확</span></button>
       </nav>
     </div>
   </section>
@@ -725,6 +726,11 @@
   <header><h2 id="gdSeedTitle">🌱 씨앗 상점</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
   <p class="gd-sub" id="gdSeedSub"></p>
   <div class="gd-seeds" id="gdSeedList"></div>
+</dialog>
+<dialog id="gdSeedPickSheet" class="game-sheet gd-sheet" aria-labelledby="gdPickTitle">
+  <header><h2 id="gdPickTitle">🌱 씨앗 심기</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <p class="gd-sub" id="gdPickSub"></p>
+  <div class="gd-seeds" id="gdPickBody"></div>
 </dialog>
 <dialog id="gdCanSheet" class="game-sheet gd-sheet" aria-labelledby="gdCanTitle">
   <header><h2 id="gdCanTitle">💧 물뿌리개 강화</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
@@ -840,8 +846,8 @@
 <script src="js/paco.js?v=Practice1"></script>
 <script src="js/workshop-practice.js?v=Practice2"></script>
 <script src="js/workshop.js?v=FxV2"></script>
-<script src="js/garden-data.js?v=Garden2"></script>
-<script src="js/garden.js?v=Garden2"></script>
+<script src="js/garden-data.js?v=Garden4"></script>
+<script src="js/garden.js?v=Garden5"></script>
 <script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

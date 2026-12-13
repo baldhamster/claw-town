@@ -45,16 +45,13 @@ assert.equal(w().stock.button, 6);
 env.now += 86400000 * 3;
 apply(cmd('gift'));
 assert.equal(w().stock.button, 9);
+/* 인형 분해는 V1 에서 없어졌다 — 어떤 요청도 거부되고 재료가 늘지 않는다 */
 reject(cmd('recycle', { selection: { 1: 2, buddy: 1 } }));
-reject(cmd('recycle', { selection: { wish: 1 }, last: ['wish'] }));
-apply(cmd('lock', { id: '1' }));
-reject(cmd('recycle', { selection: { 1: 1 } }));
-apply(cmd('lock', { id: '1' }));
-reject(cmd('recycle', { selection: { 1: 3 } }));
-apply(cmd('recycle', { selection: { 1: 3, 2: 1, 3: 1, 4: 1 }, last: ['1'] }));
-assert.equal(state.got[1], 0);
-assert(state.found[1]);
-assert.equal(w().stock.button, 12);
+reject(cmd('recycle', { selection: { 1: 3, 2: 1, 3: 1, 4: 1 }, last: ['1'] }));
+assert.equal(state.got[1], 3);
+assert.equal(w().stock.button, 9);
+/* 정원 수확으로 들어오는 별빛 단추를 흉내 낸다 */
+w().stock.button = 12;
 reject(cmd('trade', { id: 4, count: -1 }));
 reject(cmd('trade', { id: 4, count: 13 }));
 apply(cmd('trade', { id: 4, count: 3 }));
@@ -68,6 +65,9 @@ const id = 'xmas_wreath';
 apply(cmd('exchange', { id }));
 apply(cmd('exchange', { id }));
 reject(cmd('craft', { id }));
+/* 정원 수확으로 들어오는 몽글솜·실타래도 흉내 낸다 */
+w().stock.cotton = 10;
+w().stock.thread = 6;
 apply(cmd('trade', { id: 0, count: 2 }));
 apply(cmd('trade', { id: 2, count: 1 }));
 apply(cmd('trade', { id: 5, count: 1 }));
@@ -181,7 +181,7 @@ console.log('PASS workshop');
 // Additional fixtures: no changing the inventory of a displayed plush,
 // and no deduction if a season contains broken probability data.
 room.plush = { shelf: ['2', '2'] };
-reject(cmd('recycle', { selection: { 2: 1 } }));
+reject(cmd('recycle', { selection: { 2: 1 } }));   /* 분해 기능 자체가 없다 */
 env.now = start;
 w().stock.gem = 3;
 s.weights.materials.wood--;
@@ -195,21 +195,6 @@ apply(cmd('draw'));
 assert.equal(state.coins, 150);
 assert.equal(w().stock.gem, 0);
 
-for (const id of [1, 2, 3, 4]) {
-  const qty = 100;
-  let total = 0;
-  for (let i = 0; i < qty; i++) {
-    const example = { got: { [id]: 2 }, found: {} };
-    const { gains } = K.transact(
-      example,
-      { partner: null },
-      { action: 'recycle', revision: 0, selection: { [id]: 1 } },
-      { ...env, rng: () => (i + 0.5) / qty },
-    );
-    total += gains.button || 0;
-  }
-  assert.equal(total, [0, 0, 0, 3, 50][id]);
-}
 const salvageCoins = C.trades[5][1].coins;
 for (const [i, price] of [3, 5, 8, 15].entries()) {
   const buttonReturn = [0, 0, 0.03, 0.5][i] * salvageCoins;

@@ -459,27 +459,24 @@ function run(state, cmd, fxIds, rngValue){
 }
 const stockOf = (st) => st.workshop.stock;
 
-ok('공방 — 장착 0칸이면 분해량·비용이 예전과 같다', () => {
-  const st = wsState();
-  const { next, gains } = run(st, { action:'recycle', revision:0, selection:{ d4:1 }, last:['d4'] }, null, 0.999);
-  assert.equal(gains.cotton, 10);            /* recycle[4].cotton [5,10] 최대 */
-  assert.equal(gains.thread, 5);
-  assert.equal(gains.cloth, 3);
-  assert.equal(gains.fx, undefined);
-  assert.ok(next.workshop.revision > 0);
+/* 인형 분해는 V1 에서 정원 수확으로 옮겨졌다 — 12·08~11·13 의 수치는 그대로 두고
+   정원 수확(js/garden.js rollHarvest)이 이 값을 한 번씩만 쓴다. */
+ok('정원 수확으로 옮겨진 효과 12·13 — 수치와 분류', () => {
+  const c = C(['acorn_chest', 'xmas_snowglobe']);
+  assert.equal(c.up('12'), 3);                 /* acorn_chest 3% */
+  assert.equal(withRandom(0.001, () => c.chance('13')), true);   /* 성탄 snowglobe 5% */
+  assert.equal(withRandom(0.9, () => c.chance('13')), false);
+  assert.equal(FX.EFFECTS['12'].cat, 'garden');
+  assert.equal(FX.EFFECTS['13'].cat, 'garden');
+  assert.equal(FX.EFFECTS['08'].cat, 'garden');
+  assert.equal(FX.EFFECTS['11'].cat, 'garden');
 });
-
-ok('공방 — 12(+50%)·08~11·13 이 분해에 함께 적용된다', () => {
-  const st = wsState();
-  const fxIds = [...Array(17).fill('acorn_chest'), 'starlit_slippers', 'starlit_chest', 'acorn_rug', 'atl']; // atl 무시
-  fxIds.pop();
-  fxIds.push('xmas_snowglobe');                /* 13 5% */
-  const { gains } = run(st, { action:'recycle', revision:0, selection:{ d4:1 }, last:['d4'] }, fxIds, 0.001);
-  /* 4성 cotton 기본 [5,10] — 난수 0.001 이면 5개 → +51% = 8 → 08(16%, 발동) +1 = 9 → 13 대성공 ×2 = 18 */
-  assert.equal(gains.cotton, 18);
-  assert.ok(gains.fx.includes('분해 대성공 · 결과 2배'));
+ok('정원 수확 재료 추가 확률 08~11 — 예전 분해 수치 그대로', () => {
+  const c = C(['strawberry_slippers']);
+  assert.equal(withRandom(0.01, () => c.chance('08')), true);    /* 5% */
+  assert.equal(withRandom(0.2, () => c.chance('08')), false);
+  assert.equal(FX.EFFECTS['08'].full.indexOf('수확'), 0);
 });
-
 ok('공방 — 14 재료 교환 비용 감소 + 15 재료 1개 추가', () => {
   const st = wsState();
   const fxIds = [...Array(8).fill('starlit_table'), 'xmas_sleigh'];   /* 14 -64→-50% · 15 20% */

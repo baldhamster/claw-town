@@ -85,7 +85,8 @@
     Object.entries(obj)
       .map(([key, n]) => labels[key] + ' ' + n)
       .join(' · ');
-  const tabs = ['인형 분해', '재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함'];
+  /* 인형 분해는 V1 에서 정원 수확으로 옮겼다 — 탭에서 뺀다 */
+  const tabs = ['재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함'];
   let tab = -1,
     lastAction = -Infinity,
     period,
@@ -112,7 +113,7 @@
     '</footer></article>';
   const canPay = (cost) => Object.entries(cost).every(([k, n]) => bag().stock[k] >= n);
   const grade = (n) => (n === 4 ? 'SECRET' : '★'.repeat(n));
-  const icons = ['dismantle', 'exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory'];
+  const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory'];
   const img = (key, size = 32) =>
     '<img class="ws-icon" src="' +
     (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
@@ -123,15 +124,15 @@
     '" alt="">';
   const qty = (k) => bag().stock[k] || 0;
   const groups = [
-    ['인형 분해 재료', 'cotton', 'thread', 'cloth', 'button'],
+    ['정원 재료', 'cotton', 'thread', 'cloth', 'button'],
     ['가구 제작 재료', 'wood', 'fabric', 'paint', 'parts', 'gem'],
     ['기타 재화', 'piece'],
   ];
   const info = {
-    cotton: '포근한 솜뭉치 · 인형 분해 → 목재, 패브릭 교환',
-    thread: '촘촘히 감은 실 · 인형 분해 → 패브릭, 페인트 교환',
-    cloth: '작은 천 조각 · 2성 이상 인형 분해 → 장식 부품 교환',
-    button: '별을 새긴 단추 · 상점 무료 선물 또는 3성 이상 분해 → 보석, 재료, 코인 교환',
+    cotton: '포근한 솜뭉치 · 정원 수확 → 목재, 패브릭 교환',
+    thread: '촘촘히 감은 실 · 정원 수확 → 패브릭, 페인트 교환',
+    cloth: '작은 천 조각 · 정원 수확 → 장식 부품 교환',
+    button: '별을 새긴 단추 · 상점 무료 선물 또는 정원 수확 → 보석, 재료, 코인 교환',
     wood: '가구의 뼈대',
     fabric: '부드러운 덮개',
     paint: '색을 입히는 마감재',
@@ -208,59 +209,6 @@
     host.innerHTML =
       seasonCard(s) + '<p><button class="btn primary" data-go="workshop">공방으로 가기</button></p>';
   }
-  function recycle() {
-    const rows = game.dolls
-      .filter((d) => game.state.got[d.id] > 0)
-      .map((d) => {
-        const w = bag(),
-          id = d.id,
-          qty = game.state.got[id];
-        const shown = K.displayed(MyRoom.state, id);
-        const reason = K.protection(id, w, MyRoom.state, d) || (shown >= qty ? '진열 중' : '');
-        const select = reason
-          ? ''
-          : '<input type="number" aria-label="' +
-            d.name +
-            ' 분해 수량" data-qty="' +
-            id +
-            '" min="0" max="' +
-            (qty - shown) +
-            '" value="0">';
-        return row(
-          d.name,
-          grade(d.stars) + ' · 보유 ' + qty + ' ' + (shown ? '진열 ' + shown + ' ' : '') + reason,
-          select + (d.source === 'wish' ? '' : button('lock', id, w.locked[id] ? '잠금 해제' : '잠금')),
-          '<span data-doll="' + id + '"></span>',
-        );
-      });
-    return (
-      '<select id="wsRank" aria-label="인형 등급"><option value="0">전체 등급</option>' +
-      [1, 2, 3, 4].map((i) => '<option value="' + i + '">' + grade(i) + '</option>').join('') +
-      '</select> <label><input type="checkbox" id="wsDup"> 중복만</label> <button id="wsAll">여분 일괄 선택</button><p>수량을 입력해 한 번에 분해하세요. 단짝과 잠긴 인형, 분수 보상은 제외돼요.</p>' +
-      '<details><summary>등급별 분해 보상</summary>' +
-      Object.entries(C.recycle)
-        .map(
-          ([rank, r]) =>
-            '<p>' +
-            grade(+rank) +
-            ' · ' +
-            Object.entries(r)
-              .map(
-                ([key, v]) =>
-                  labels[key] +
-                  ' ' +
-                  (key === 'button' ? v.map((n, i) => i + '개 ' + n + '%').join(', ') : v.join('~')),
-              )
-              .join(' / ') +
-            '</p>',
-        )
-        .join('') +
-      '</details>' +
-      (rows.length
-        ? rows.join('') + '<div class="ws-bar">' + button('recycle', '', '선택 인형 분해') + '</div>'
-        : '<p>아직 보유한 인형이 없어요.</p>')
-    );
-  }
   function updateCash() {
     const input = $('wsCount'),
       n = input.valueAsNumber;
@@ -276,7 +224,7 @@
       C.trades
         .map(
           ([cost, out], i) =>
-            (i === 0 ? '<h3>인형 재료 → 제작 재료</h3>' : i === 4 ? '<h3>별빛 단추 특별 교환</h3>' : '') +
+            (i === 0 ? '<h3>정원 재료 → 제작 재료</h3>' : i === 4 ? '<h3>별빛 단추 특별 교환</h3>' : '') +
             row(
               amounts(out),
               '<output></output>',
@@ -496,7 +444,6 @@
         ? '<button class="ws-replay">공방 이용 가이드 다시 보기</button><nav>' + tabs.map((name, i) => button('tab', i, img(icons[i], 65) + name)).join('') + '</nav>'
         : '<div class="ws-panel">' +
           [
-            recycle,
             trades,
             draw,
             catalog,
@@ -530,22 +477,6 @@
       };
       input.oninput();
     });
-    if ($('wsRank')) {
-      $('wsRank').onchange = $('wsDup').onchange = () =>
-        host.querySelectorAll('[data-doll]').forEach((el) => {
-          const id = el.dataset.doll,
-            a = el.closest('article');
-          a.hidden = !!(
-            (+$('wsRank').value && game.dollById(id).stars !== +$('wsRank').value) ||
-            ($('wsDup').checked && game.state.got[id] < 2)
-          );
-          if (a.hidden && a.querySelector('input')) a.querySelector('input').value = 0;
-        });
-      $('wsAll').onclick = () =>
-        host
-          .querySelectorAll('article:not([hidden]) [data-qty]')
-          .forEach((el) => (el.value = Math.min(+el.max, game.state.got[el.dataset.qty] - 1)));
-    }
     if ($('wsCount')) {
       $('wsCount').oninput = updateCash;
       $('wsMax').onclick = () => {
@@ -576,30 +507,6 @@
       cmd.count = $('wsCount').valueAsNumber;
     }
     if (action === 'trade') cmd.count = btn.parentNode.querySelector('input').valueAsNumber;
-    if (action === 'recycle') {
-      cmd.selection = {};
-      cmd.last = [];
-      $('bench')
-        .querySelectorAll('[data-qty]')
-        .forEach((el) => {
-          const n = el.valueAsNumber,
-            key = el.dataset.qty;
-          if (!el.checkValidity() || !Number.isInteger(n)) throw Error('분해 수량을 확인해 주세요.');
-          if (n) cmd.selection[key] = n;
-          if (n === game.state.got[key]) cmd.last.push(key);
-        });
-      const count = Object.values(cmd.selection).reduce((a, b) => a + b, 0);
-      if (!count) throw Error('분해할 수량을 입력해 주세요.');
-      const last = cmd.last.map((key) => game.dollById(key).name);
-      if (
-        !confirm(
-          (last.length ? '마지막 인형 포함 · ' + last.join(', ') + '\n' : '') +
-            count +
-            '개를 분해할까요? 복구할 수 없어요.',
-        )
-      )
-        return;
-    }
     if (
       ['break', 'exchange', 'craft'].includes(action) &&
       !confirm(item(id).name + ' 도안 · ' + btn.textContent + ' 진행할까요?')
@@ -644,7 +551,7 @@
       btn.disabled = true;
       const run = () => commit(cmd);
       const gains = navigator.locks ? await navigator.locks.request('claw-workshop', run) : run();
-      if (['recycle', 'draw', 'craft'].includes(cmd.action)) reveal(cmd, gains);
+      if (['draw', 'craft'].includes(cmd.action)) reveal(cmd, gains);
       else if (['cash', 'trade', 'break'].includes(cmd.action))
         notice(img(gains.plan ? 'plan1' : Object.keys(gains)[0]) + amounts(gains) + fxLine(gains));
       else

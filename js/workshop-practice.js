@@ -12,12 +12,11 @@
       ['guide','이곳에서는 인형을 재료로 바꾸거나 새로운 가구를 만들 수 있어.'],
       ['guide','말로 설명하는 것보다 직접 만들어 보는 게 좋겠지?']]],
     [2,'intro',[
-      ['sewing','가지고 있는 인형 중에 남는 인형이 있다면 공방에 가져와 봐.'],
-      ['sewing','인형을 분해하면 몽글솜이나 실타래 같은 재료를 얻을 수 있어.'],
-      ['sewing','등급이 높은 인형일수록 귀한 재료를 얻을 기회도 많아지지.']]],
-    [2,'recycleMenu',0],[2,'select'],[2,'recycle'],
+      ['sewing','가구를 만들려면 몽글솜이나 실타래 같은 재료가 필요해.'],
+      ['sewing','요즘은 그 재료를 마이룸 뒤편의 마법의 정원에서 얻을 수 있어.'],
+      ['sewing','정원에 씨앗을 심고 꽃을 수확하면 재료가 차곡차곡 쌓이지.']]],
     [3,'tradeIntro',[
-      ['guide','방금 얻은 재료들은 가구 제작에 필요한 재료로 교환할 수 있어.'],
+      ['guide','정원에서 얻은 재료들은 가구 제작에 필요한 재료로 교환할 수 있어.'],
       ['guide','몽글솜은 목재로, 실타래는 페인트 같은 재료로 바꿀 수 있지.'],
       ['guide','그리고 별빛 단추는 아주 귀한 재료니까 사용하기 전에 잘 생각해 봐.']]],
     [3,'tradeMenu',1],[3,'wood'],[3,'gem'],
@@ -142,13 +141,12 @@
           C.exchange.slice(1).map((n,i)=>'<p>'+grade(i+1)+' · 분해 +'+C.pieces[i+1]+' / 교환 '+n+'개</p>').join('')+action('교환 비용 확인');
       }
       host.insertAdjacentHTML('beforeend','<div class="ws-panel practice-panel">'+panel+'</div>');
-      host.querySelector('#practiceDoll')?.append(game.makeThumb(doll,100));
     }
     const target=host.querySelector('.practice-action');
     target.onclick=()=>{
       if (!target.isConnected || !advance(index)) return;
-      const gains={recycle:supplies,draw:{results:[{plan:bed}]},craft:{furniture:bed}}[key];
-      if(gains) reveal({action:key,practice:true,selection:key==='recycle'?{[doll]:1}:null},gains);
+      const gains={draw:{results:[{plan:bed}]},craft:{furniture:bed}}[key];
+      if(gains) reveal({action:key,practice:true},gains);
     };
     return true;
   }

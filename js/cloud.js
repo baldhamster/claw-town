@@ -99,6 +99,9 @@
     { id:'pearl_palace_master', name:'진주 궁전의 주인', icon:'title_pearl_palace_master.png', emoji:'🐚',
       category:'myroom', rarity:'legendary', themeId:'pearl_palace', cond:'바닷속 진주 궁전 가구 12종 모두 보유',
       desc:'깊은 바닷속에 당신만의 아름다운 궁전이 완성되었어요. 진주처럼 빛나는 행복이 이곳에 오래도록 머물기를.' },
+    { id:'flower_wizard', name:'꽃의 마법사', icon:null, emoji:'🌸',
+      category:'garden', rarity:'legendary', metric:'gardenDex', goal:24, unit:'종',
+      cond:'정원 도감 24종 완성', desc:'작은 정원 하나를 온갖 꽃으로 가득 채운 마법사. 계절이 바뀌어도 당신의 정원은 늘 꽃이 피어 있어요.' },
     { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
@@ -998,6 +1001,11 @@
       displayPlaced: mr.placed,
       themeDone: mr.themeDone,
       myroomThemes: mr.themes,
+      gardenDex: (function(){
+        var gd = prof.garden;
+        if (!gd || typeof gd !== 'object' || !gd.dex || typeof gd.dex !== 'object') return 0;
+        return Object.keys(gd.dex).length;
+      })(),
       couponsUsed: (me && me.coupons_used) || 0
     };
   }

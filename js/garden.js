@@ -1,10 +1,10 @@
 /* =========================================================
-   마법의 정원 (Magic Garden) — 마이룸 뒤편의 작은 비밀 정원
-   · 3×3 밭 9칸 (기본 3칸 · 나머지는 코인 해금)
-   · 씨앗 4종 → 물 주기 → 시간 성장 → 개화 → 수확 → 정원 도감
-   · 물뿌리개 Lv.1~10 (성장 시간 단축 · 보너스 수확)
-   저장은 profile.game.garden 하나에 들어간다(클라우드 세이브가 통째로 실어 나른다).
-   그림은 assets/garden/... 파일이 있으면 그것을, 없으면 이 파일의 SVG 를 쓴다.
+   마법의 정원 (Magic Garden) — V1 확정 기획 (2026-12-14)
+   · 3×3 밭 9칸 · 씨앗 4종(재고) · 물뿌리개 Lv.1~10 · 정원 도감 24종
+   · 수확 = 공방 재료(몽글솜·실타래·자투리 원단·별빛 단추) → 공방 가구 제작
+   · 도감 등급 완성 보상 · 리나 정원 튜토리얼 8단계
+   저장은 profile.game.garden 하나 (기기 저장 + Supabase save_player 그대로).
+   일괄 파종/물주기/수확은 추후 BM용으로 코드에 남겨 두고 `garden.bulk` 로만 보인다.
    ========================================================= */
 (function () {
   'use strict';
@@ -18,17 +18,16 @@
   /* ---------- 작은 도우미 ---------- */
   function num(v, def) { v = Math.floor(Number(v)); return isFinite(v) ? v : def; }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function fmt(n) { return (Math.round(Number(n || 0) * 10) / 10).toLocaleString('ko-KR'); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function timeText(ms) {
     ms = Math.max(0, ms);
     var s = Math.ceil(ms / 1000);
     if (s >= 3600) return Math.floor(s / 3600) + '시간 ' + pad2(Math.floor((s % 3600) / 60)) + '분';
     if (s >= 60) return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
-    return pad2(0) + ':' + pad2(s);
+    return '00:' + pad2(s);
   }
   function sound(name) { try { if (window.ClawAudio) window.ClawAudio.sfx(name); } catch (e) {} }
-
   var toastTimer = null;
   function say(msg) {
     var t = $('toast');
@@ -39,22 +38,62 @@
     toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
   }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
   function weighted(odds) {
     var roll = Math.random() * 100, acc = 0;
     for (var i = D.GRADE_ORDER.length - 1; i >= 0; i--) {
-      var g = D.GRADE_ORDER[i], w = odds[g] || 0;
-      acc += w;
+      var g = D.GRADE_ORDER[i];
+      acc += odds[g] || 0;
       if (roll < acc) return g;
     }
     return 'common';
   }
+  /* 소수점은 정수 확정 + 남은 확률로 +1 (예: 2.4 → 2개 + 40%로 1개 더) */
+  function withFraction(v) {
+    var n = Math.floor(v + 1e-9), frac = v - n;
+    if (frac > 0 && Math.random() < frac) n += 1;
+    return n;
+  }
+  /* 100%를 넘는 확률 — 정수 확정 + 나머지 확률 (예: 140% → 1개 + 40%) */
+  function chanceCount(pct) {
+    var n = Math.floor(pct / 100), rest = pct - n * 100;
+    if (rest > 0 && Math.random() * 100 < rest) n += 1;
+    return n;
+  }
+
+  /* ---------- 공방 재료 ---------- */
+  var MAT_NAME = { cotton: '몽글솜', thread: '실타래', cloth: '자투리 원단', button: '별빛 단추', gem: '별빛 보석' };
+  function workshopBag(create) {
+    var p = profile();
+    if (!p.workshop && create) {
+      p.workshop = { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
+    }
+    return p.workshop || null;
+  }
+  function stockOf(key) { var w = workshopBag(false); return w && w.stock ? (w.stock[key] || 0) : 0; }
+  function addStock(key, n, bag) {
+    n = Math.floor(n || 0);
+    if (!n) return;
+    var w = bag || workshopBag(true);
+    if (!w) return;
+    w.stock[key] = (w.stock[key] || 0) + n;
+    w.revision = (w.revision || 0) + 1;
+  }
+  function fxctx() {
+    try { return window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null; }
+    catch (e) { return null; }
+  }
+  /* 분해 → 정원 수확으로 옮겨진 가구 효과 번호 */
+  var MAT_FX = { cotton: '08', thread: '09', cloth: '10', button: '11' };
 
   /* ---------- 상태 ---------- */
   function emptyPlots() { var a = [], i; for (i = 0; i < D.PLOT_COUNT; i++) a.push(null); return a; }
   function freshGarden() {
-    return { v: 1, can: 1, unlocked: D.FREE_PLOTS, plots: emptyPlots(), dex: {}, harvests: 0, planted: 0, earned: 0, seen: 0 };
+    return {
+      v: 2, can: 1, unlocked: D.FREE_PLOTS, plots: emptyPlots(), dex: {}, seeds: {},
+      harvests: 0, planted: 0, dexRewards: {}, bulk: false, tour: null, seen: 0,
+    };
   }
-  /* profile.game.garden 을 항상 쓸 수 있는 모양으로 돌려준다 */
   function G() {
     var p = profile(), g = p.garden;
     if (!g || typeof g !== 'object' || Array.isArray(g)) { g = freshGarden(); p.garden = g; }
@@ -65,6 +104,7 @@
       if (!pl || typeof pl !== 'object') return null;
       if (!(pl.seed >= 1 && pl.seed <= 4)) return null;
       if (!D.plantById(pl.plant)) return null;
+      if (!(pl.readyAt > 0)) return null;
       return pl;
     });
     g.can = clamp(num(g.can, 1), 1, 10);
@@ -74,40 +114,49 @@
       if (!D.plantById(k)) { delete g.dex[k]; return; }
       g.dex[k] = Math.max(0, num(g.dex[k], 0));
     });
+    if (!g.seeds || typeof g.seeds !== 'object' || Array.isArray(g.seeds)) g.seeds = {};
+    [1, 2, 3, 4].forEach(function (id) { g.seeds[id] = Math.max(0, num(g.seeds[id], 0)); });
+    if (!g.dexRewards || typeof g.dexRewards !== 'object' || Array.isArray(g.dexRewards)) g.dexRewards = {};
+    if (typeof g.bulk !== 'boolean') g.bulk = false;
+    if (g.tour && typeof g.tour !== 'object') g.tour = null;
     g.harvests = Math.max(0, num(g.harvests, 0));
     g.planted = Math.max(0, num(g.planted, 0));
-    g.earned = Math.max(0, num(g.earned, 0));
     return g;
   }
   function save() { try { game().writeProfile(); } catch (e) {} }
 
-  /* 밭 상태 계산 — 저장값은 시각뿐, 단계는 지금 시각으로 매번 계산한다 */
+  /* ---------- 성장 ---------- */
   function stageOf(plot, now) {
-    if (!plot) return 'watered-empty';
+    if (!plot) return 'empty';
     now = now || Date.now();
-    if (!plot.wateredAt) return 'planted';
     if (now >= plot.readyAt) return 'bloomed';
-    var total = Math.max(1000, plot.readyAt - plot.wateredAt);
-    var r = (now - plot.wateredAt) / total;
+    var total = Math.max(1000, plot.readyAt - plot.plantedAt);
+    var r = (now - plot.plantedAt) / total;
     if (r >= 0.72) return 'bud';
     if (r >= 0.45) return 'sprout2';
     if (r >= 0.18) return 'sprout1';
-    return 'watered';
+    return 'planted';
   }
-  function growMs(seedId, canLevel) {
-    return Math.round(D.seedById(seedId).minutes * 60000 * (1 - D.canReduction(canLevel || 1)));
-  }
+  function baseMs(seedId) { return D.seedById(seedId).seconds * 1000; }
   function readyCount() {
     var g = G(), now = Date.now(), n = 0;
     g.plots.forEach(function (p) { if (p && now >= p.readyAt) n++; });
     return n;
   }
-  function plantedCount() {
+  function seedTotal() {
+    var g = G();
+    return [1, 2, 3, 4].reduce(function (s, id) { return s + (g.seeds[id] || 0); }, 0);
+  }
+  function emptyPlotsCount() {
     var g = G(), n = 0;
-    g.plots.forEach(function (p) { if (p && !p.wateredAt) n++; });
+    for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) n++;
     return n;
   }
-  function dexCount() { var g = G(); return Object.keys(g.dex).length; }
+  function dexCount() { return Object.keys(G().dex).length; }
+  function dexGradeCount(grade) {
+    var g = G(), list = D.plantsByGrade(grade);
+    return list.filter(function (p) { return g.dex[p.id]; }).length;
+  }
 
   /* =========================================================
      SVG 아트 — assets/garden 이미지가 없을 때의 그림
@@ -397,7 +446,8 @@
   }
 
   function canArt(level) {
-    var look = D.canLook(level), tone = look.tone, trim = look.trim;
+    var pal = [['#fff1d6','#e6c48f'],['#fff1d6','#e6c48f'],['#d7f6e6','#7fc9a6'],['#d7f6e6','#7fc9a6'],['#ffdcea','#ef93b5'],['#ffdcea','#ef93b5'],['#e4ecf6','#8fb6d6'],['#e4ecf6','#8fb6d6'],['#ffe9ad','#d19a2e'],['#ffe9ad','#d19a2e']][Math.max(1, Math.min(10, level)) - 1];
+    var tone = pal[0], trim = pal[1];
     var star = level >= 9 ? star4(50, 44, 5, '#ffd97a') : '';
     return svg('<path d="M30 56h28c4 0 6 3 6 7v12c0 5-4 9-9 9H33c-5 0-9-4-9-9V63c0-4 2-7 6-7z" fill="' + tone +
       '" stroke="' + trim + '" stroke-width="2.4"/>' +
@@ -449,6 +499,7 @@
     return '<img class="gd-img' + (cls ? ' ' + cls : '') + '" src="' + path + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">';
   }
 
+
   /* =========================================================
      화면 그리기
      ========================================================= */
@@ -457,23 +508,28 @@
   var active = false;
 
   function coinNow() { try { return game().coins(); } catch (e) { return 0; } }
+  function wallet() { return { coins: coinNow(), gems: stockOf('gem') }; }
+  function canMul(lv) { return D.canByLevel(lv || G().can).mul; }
 
-  function renderWallet() { var el = $('gdCoins'); if (el) el.textContent = fmt(coinNow()); }
+  function renderWallet() {
+    var el = $('gdCoins'); if (el) el.textContent = fmt(coinNow());
+    var gm = $('gdGems'); if (gm) gm.textContent = fmt(stockOf('gem'));
+  }
 
   function renderCan() {
-    var g = G(), look = D.canLook(g.can), lv = g.can, nextCost = D.canCost(lv);
+    var g = G(), look = D.canByLevel(g.can), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
     var face = $('gdCanFace');
-    if (face) face.innerHTML = imgOr(look.img) + canArt(lv);
+    if (face) face.innerHTML = imgOr(look.img) + canArt(g.can);
     var name = $('gdCanName');
-    if (name) name.innerHTML = look.name + ' <em>Lv.' + lv + '</em>';
+    if (name) name.innerHTML = look.name + ' <em>Lv.' + g.can + '</em>';
     var eff = $('gdCanEffect');
-    if (eff) eff.textContent = '성장 ' + Math.round(D.canReduction(lv) * 100) + '% 단축 · 보너스 수확 ' + Math.round(D.canBonus(lv) * 100) + '%';
+    if (eff) eff.textContent = '물 주면 성장 ×' + canMul(g.can) + (next ? ' → ×' + canMul(g.can + 1) : ' (최고)');
     var btn = $('gdCanUp');
     if (btn) {
-      if (!nextCost) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
+      if (!next) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
       else {
         btn.disabled = false; btn.classList.remove('is-max');
-        btn.innerHTML = '강화<i>' + fmt(nextCost) + '🪙</i>';
+        btn.innerHTML = '강화<i>' + fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '') + '</i>';
       }
     }
   }
@@ -487,48 +543,44 @@
     if (!unlocked) {
       plotImg = D.ASSETS.plot.locked;
       extra = '<span class="gd-lock"><b aria-hidden="true">🔒</b><i>' + fmt(D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS] || 0) + '🪙</i></span>';
-    } else if (stage === 'empty' || stage === 'watered-empty') {
+    } else if (!p) {
       plotImg = D.ASSETS.plot.empty;
       extra = '<span class="gd-plus" aria-hidden="true">＋</span>';
     } else {
-      plotImg = D.ASSETS.plot[stage] || D.ASSETS.plot.empty;
+      plotImg = D.ASSETS.plot[stage] || D.ASSETS.plot.planted;
       if (stage === 'bloomed') {
-        var def = D.plantById(p.plant);
         artImg = plantImg(p.plant);
-        artSvg = plantArt(def);
+        artSvg = plantArt(D.plantById(p.plant));
         timer = '<span class="gd-timer is-ready">수확!</span>';
       } else {
         artImg = D.ASSETS.grow[stage] || '';
         artSvg = stageArt(stage);
-        if (stage === 'planted') timer = '<span class="gd-timer is-need">💧 물 주기</span>';
-        else timer = '<span class="gd-timer" data-timer="' + i + '">' + timeText(p.readyAt - now) + '</span>';
+        timer = '<span class="gd-timer' + (p.wateredAt ? '' : ' is-need') + '">' +
+          (p.wateredAt ? '' : '💧 ') + timeText(p.readyAt - now) + '</span>';
       }
     }
-    var pileKind = (!unlocked) ? 'locked' : (stage === 'bloomed' || stage === 'sprout1' || stage === 'sprout2' || stage === 'bud' || stage === 'watered') ? 'wet' : 'dry';
+    var pileKind = (!unlocked) ? 'locked' : (p ? 'wet' : 'dry');
     return '<button type="button" class="gd-plot gd-' + stage + '" role="gridcell" data-plot="' + i + '"' +
       (unlocked ? '' : ' data-locked="1"') + ' aria-label="' + (i + 1) + '번 밭 · ' + label + '">' +
       '<span class="gd-pile">' +
         (plotImg ? imgOr(plotImg) : '') + plotFallbackArt(pileKind) +
         (artImg || artSvg ? '<span class="gd-art">' + (artImg ? imgOr(artImg) : '') + artSvg + '</span>' : '') +
-      '</span>' +
-      timer + extra +
-      '</button>';
+      '</span>' + timer + extra + '</button>';
   }
 
   function renderPlots(force) {
     var g = G(), now = Date.now(), grid = $('gdGrid');
     if (!grid) return;
     var sig = g.unlocked + '|' + g.plots.map(function (p) {
-      return p ? (stageOf(p, now) + ':' + p.plant + ':' + p.seed) : '-';
+      return p ? (stageOf(p, now) + ':' + p.plant + ':' + p.seed + ':' + (p.wateredAt ? 'w' : '')) : '-';
     }).join(',');
     if (!force && sig === lastSig) {
-      /* 단계는 그대로 — 남은 시간만 갱신 */
       grid.querySelectorAll('.gd-plot').forEach(function (btn, i) {
         var p = g.plots[i], t = btn.querySelector('.gd-timer');
         if (!p || !t || btn.dataset.locked) return;
         var st = stageOf(p, now);
-        if (st === 'planted' || st === 'bloomed') return;
-        t.textContent = timeText(p.readyAt - now);
+        if (st === 'bloomed') return;
+        t.textContent = (p.wateredAt ? '' : '💧 ') + timeText(p.readyAt - now);
       });
       return;
     }
@@ -536,14 +588,15 @@
     var html = '';
     for (var i = 0; i < D.PLOT_COUNT; i++) html += plotCell(i, g, now);
     grid.innerHTML = html;
+    applyTourHint();
   }
 
   function renderSum() {
     var el = $('gdSum'), g = G();
     if (!el) return;
-    var ready = readyCount(), open = g.unlocked;
+    var ready = readyCount();
     el.innerHTML = '<span>🌼 도감 ' + dexCount() + '/' + D.PLANTS.length + '</span>' +
-      '<span>🧺 수확 ' + fmt(g.harvests) + '번</span>' +
+      '<span>🌱 씨앗 ' + seedTotal() + '</span>' +
       (ready ? '<b class="gd-ready">수확할 꽃 ' + ready + '송이</b>' : '');
   }
 
@@ -555,8 +608,18 @@
     else b.hidden = true;
   }
 
+  function renderBulk() {
+    var g = G(), on = !!g.bulk;
+    ['gdWaterAll', 'gdHarvestAll'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.hidden = !on;
+    });
+    var acts = document.querySelector('.gd-acts');
+    if (acts) acts.classList.toggle('gd-no-bulk', !on);
+  }
+
   function render() {
-    renderWallet(); renderCan(); renderPlots(true); renderSum(); renderBadge();
+    renderWallet(); renderCan(); renderPlots(true); renderSum(); renderBadge(); renderBulk(); renderTour();
   }
 
   /* ---------- 애니메이션 · 보상 표시 ---------- */
@@ -566,114 +629,14 @@
     s.className = 'gd-float' + (cls ? ' ' + cls : '');
     s.textContent = text;
     cell.appendChild(s);
-    setTimeout(function () { s.remove(); }, 1400);
+    setTimeout(function () { s.remove(); }, 1500);
   }
 
-  /* ---------- 동작 ---------- */
+  /* =========================================================
+     동작 — 파종 · 물주기 · 수확
+     ========================================================= */
   function spend(n) { return game().spendCoins(n); }
   function earn(n) { game().earnCoins(n); }
-
-  function waterPlot(i, silent) {
-    var g = G(), p = g.plots[i];
-    if (!p || p.wateredAt) return false;
-    var now = Date.now();
-    p.wateredAt = now;
-    p.readyAt = now + growMs(p.seed, g.can);
-    if (!silent) { save(); sound('drop'); }
-    return true;
-  }
-
-  function water(i) {
-    var g = G(), p = g.plots[i];
-    if (!p) return;
-    if (p.wateredAt) { say('이미 물을 줬어요 · ' + timeText(p.readyAt - Date.now()) + ' 뒤에 피어요'); return; }
-    waterPlot(i);
-    lastSig = '';
-    render();
-    floatText($('gdGrid').querySelector('[data-plot="' + i + '"]'), '💧', 'is-water');
-    say('💧 물을 줬어요! ' + timeText(g.plots[i].readyAt - Date.now()) + ' 뒤에 피어요');
-  }
-
-  function waterAll() {
-    var g = G(), n = 0;
-    for (var i = 0; i < D.PLOT_COUNT; i++) if (waterPlot(i, true)) n++;
-    if (!n) { say('물을 줄 씨앗이 없어요 · 먼저 씨앗을 심어 주세요'); return; }
-    save(); sound('drop'); lastSig = '';
-    render();
-    say('💧 ' + n + '칸에 물을 줬어요');
-  }
-
-  function harvest(i, silent) {
-    var g = G(), p = g.plots[i];
-    if (!p || Date.now() < p.readyAt) return null;
-    var def = D.plantById(p.plant);
-    if (!def) { g.plots[i] = null; save(); return null; }
-    var grade = D.GRADES[def.grade];
-    var bonus = Math.random() < D.canBonus(g.can);
-    var coins = grade.coin + (bonus ? Math.round(grade.coin * 0.5) : 0);
-    var first = !g.dex[def.id];
-    g.dex[def.id] = (g.dex[def.id] || 0) + 1;
-    g.harvests++;
-    g.earned += coins;
-    g.plots[i] = null;
-    earn(coins);
-    save();
-    var mat = '';
-    if (bonus) {
-      var roll = D.BONUS_MATERIAL[def.grade];
-      if (roll && Math.random() < 0.5) {
-        var row = pick(roll), stock = profile().workshop && profile().workshop.stock;
-        if (stock) { stock[row[0]] = (stock[row[0]] || 0) + row[1] + Math.floor(Math.random() * (row[2] - row[1] + 1)); mat = row[0]; save(); }
-      }
-    }
-    lastSig = '';
-    render();
-    var cell = $('gdGrid') && $('gdGrid').querySelector('[data-plot="' + i + '"]');
-    floatText(cell, '+' + fmt(coins) + '🪙' + (bonus ? ' ✨' : ''), 'is-coin');
-    if (!silent) {
-      sound(def.grade === 'secret' ? 'gotSecret' : def.grade === 'rare' ? 'gotRare' : 'gotCommon');
-      say((first ? '🌼 새로운 꽃! ' : '🌼 ') + def.name + ' 수확 · +' + fmt(coins) + '코인' + (bonus ? ' (보너스 수확 ✨)' : '') + (mat ? ' · ' + matName(mat) + ' 보너스' : ''));
-    }
-    return { def: def, coins: coins, first: first, bonus: bonus };
-  }
-
-  function matName(k) {
-    var names = { cotton: '몽글솜', thread: '실타래', cloth: '자투리 원단', button: '별빛 단추', wood: '목재', fabric: '패브릭', paint: '페인트', parts: '장식 부품', gem: '별빛 보석' };
-    return names[k] || k;
-  }
-
-  function harvestAll() {
-    var got = 0, coins = 0, firstList = [];
-    for (var i = 0; i < D.PLOT_COUNT; i++) {
-      var r = harvest(i, true);
-      if (r) { got++; coins += r.coins; if (r.first) firstList.push(r.def.name); }
-    }
-    if (!got) { say('아직 수확할 꽃이 없어요'); return; }
-    render();
-    sound(got > 1 ? 'gotRare' : 'gotCommon');
-    say('🧺 ' + got + '송이 수확 · +' + fmt(coins) + '코인' + (firstList.length ? ' · 새 꽃 ' + firstList[0] : ''));
-  }
-
-  function plantSeed(seedId, plotIndex) {
-    var g = G(), seed = D.seedById(seedId);
-    var idx = (plotIndex == null) ? -1 : plotIndex;
-    if (idx < 0) {
-      for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) { idx = i; break; }
-    }
-    if (idx < 0 || idx >= g.unlocked) { say('빈 밭이 없어요 · 밭을 해금하거나 꽃을 수확해 주세요'); return false; }
-    if (g.plots[idx]) { say('이미 씨앗이 있는 밭이에요'); return false; }
-    if (coinNow() < seed.price) { say('코인이 모자라요 · 알바나 정원 수확으로 모아 보세요'); sound('clawMiss'); return false; }
-    if (!spend(seed.price)) { say('코인이 모자라요'); return false; }
-    g.plots[idx] = { seed: seed.id, plant: rollPlant(seed), plantedAt: Date.now(), wateredAt: null, readyAt: null };
-    g.planted++;
-    save(); sound('tap');
-    lastSig = '';
-    render();
-    closeSheet('gdSeedSheet');
-    floatText($('gdGrid').querySelector('[data-plot="' + idx + '"]'), '🌱', 'is-plant');
-    say('🌱 ' + seed.name + '을(를) 심었어요 · 물을 주면 자라기 시작해요');
-    return true;
-  }
 
   function rollPlant(seed) {
     var grade = weighted(seed.odds);
@@ -682,39 +645,196 @@
     return pick(list).id;
   }
 
-  function upgradeCan() {
-    var g = G(), cost = D.canCost(g.can);
-    if (!cost) { say('물뿌리개는 이미 최고 레벨이에요'); return; }
-    if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return; }
-    var oldRed = D.canReduction(g.can), oldLv = g.can;
-    if (!spend(cost)) return;
-    g.can = oldLv + 1;
-    var newRed = D.canReduction(g.can);
-    /* 자라고 있는 꽃은 남은 시간을 새 단축률만큼 줄여 준다 */
+  function plantSeed(seedId, plotIndex) {
+    var g = G(), seed = D.seedById(seedId);
+    var idx = (plotIndex == null) ? -1 : plotIndex;
+    if (idx < 0) {
+      for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) { idx = i; break; }
+    }
+    if (idx < 0 || idx >= g.unlocked) { say('빈 밭이 없어요 · 꽃을 수확하거나 밭을 열어 주세요'); return false; }
+    if (g.plots[idx]) { say('이미 씨앗이 있는 밭이에요'); return false; }
+    if (!(g.seeds[seed.id] > 0)) { say(seed.name + '이 없어요 · 씨앗 상점에서 사 주세요'); sound('clawMiss'); return false; }
     var now = Date.now();
-    g.plots.forEach(function (p) {
-      if (!p || !p.wateredAt || now >= p.readyAt) return;
-      var left = p.readyAt - now;
-      p.readyAt = now + Math.max(1000, Math.round(left * (1 - newRed) / Math.max(0.01, 1 - oldRed)));
+    g.seeds[seed.id] -= 1;
+    /* 어떤 꽃이 필지는 여기서 정해지고 저장된다 — 새로고침해도 바뀌지 않는다 */
+    g.plots[idx] = {
+      seed: seed.id, plant: rollPlant(seed),
+      plantedAt: now, baseReadyAt: now + baseMs(seed.id),
+      readyAt: now + baseMs(seed.id), wateredAt: null, mult: 1,
+    };
+    g.planted++;
+    save(); sound('tap'); lastSig = '';
+    render();
+    closeSheet('gdSeedSheet');
+    closeSheet('gdSeedPickSheet');
+    floatText($('gdGrid').querySelector('[data-plot="' + idx + '"]'), '🌱', 'is-plant');
+    var left = g.plots[idx].readyAt - Date.now();
+    say('🌱 ' + seed.name + '을(를) 심었어요 · ' + timeText(left) + ' 뒤에 필 거예요' + (g.can > 1 ? ' · 물을 주면 더 빨라요' : ''));
+    tourEvent('plant');
+    return true;
+  }
+
+  function waterPlot(i, silent) {
+    var g = G(), p = g.plots[i];
+    if (!p || p.wateredAt) return false;
+    var now = Date.now();
+    if (now >= p.readyAt) return false;
+    p.wateredAt = now;
+    p.mult = canMul(g.can);
+    p.readyAt = now + Math.max(1000, Math.round((p.readyAt - now) / p.mult));
+    if (!silent) { save(); sound('drop'); }
+    return true;
+  }
+
+  function water(i) {
+    var g = G(), p = g.plots[i];
+    if (!p) return;
+    if (p.wateredAt) { say('이미 물을 줬어요 · ' + timeText(p.readyAt - Date.now()) + ' 뒤에 피어요'); return; }
+    if (Date.now() >= p.readyAt) { say('이미 다 피었어요 · 수확해 주세요'); return; }
+    var before = p.readyAt - Date.now();
+    waterPlot(i);
+    lastSig = '';
+    render();
+    floatText($('gdGrid').querySelector('[data-plot="' + i + '"]'), '💧', 'is-water');
+    var after = g.plots[i].readyAt - Date.now();
+    say('💧 물을 줬어요! 성장 ×' + canMul(g.can) + ' · ' + timeText(before) + ' → ' + timeText(after));
+    tourEvent('water');
+  }
+
+  /* ---------- 수확 ---------- */
+  function rollHarvest(plot) {
+    var plant = D.plantById(plot.plant), seed = D.seedById(plot.seed);
+    var trait = D.traitOf(plant), g = plant.grade;
+    var range = D.GRADE_YIELD[g];
+    var fx = fxctx();
+    var multiEffect = fx && fx.any ? fx.any() : false;
+    var matPct = multiEffect ? (fx.up('12') || 0) : 0;   /* 전체 수확 재료 % (한 번만) */
+    var double = multiEffect ? fx.chance('13') : false;  /* 수확 결과 2배 (한 번만) */
+    var out = { cotton: 0, thread: 0, cloth: 0, button: 0 };
+    var notes = [];
+    ['cotton', 'thread', 'cloth'].forEach(function (k) {
+      var lo = range[k][0], hi = range[k][1];
+      if (!hi) return;
+      var base = randInt(lo, hi);
+      if (!base) return;
+      var v = base * seed.yieldMul * (trait.mul[k] || 1) * (1 + matPct / 100);
+      var n = withFraction(v);
+      /* 08~11 — 수확 시 해당 재료 1개 추가 확률 */
+      if (multiEffect && MAT_FX[k] && fx.chance(MAT_FX[k])) n += 1;
+      if (double) n *= 2;
+      out[k] = n;
     });
+    /* 별빛 단추 — 씨앗 등급 × 식물 등급, 별빛형은 ×2 */
+    var chance = (D.BUTTON_CHANCE[plot.seed] && D.BUTTON_CHANCE[plot.seed][g]) || 0;
+    chance *= trait.button || 1;
+    var btn = chanceCount(chance);
+    if (multiEffect && fx.chance('11')) btn += 1;
+    if (double) btn *= 2;
+    out.button = btn;
+    if (matPct) notes.push('수확 재료 +' + matPct + '%');
+    if (double) notes.push('수확 대성공 · 결과 2배');
+    return { plant: plant, seed: seed, mats: out, notes: notes, earned: { button: btn }, buttonPct: chance };
+  }
+
+  function harvest(i, silent) {
+    var g = G(), p = g.plots[i];
+    if (!p || Date.now() < p.readyAt) return null;
+    var res = rollHarvest(p);
+    var bag = workshopBag(true);
+    ['cotton', 'thread', 'cloth', 'button'].forEach(function (k) { addStock(k, res.mats[k], bag); });
+    var first = !g.dex[res.plant.id];
+    g.dex[res.plant.id] = (g.dex[res.plant.id] || 0) + 1;
+    g.harvests++;
+    g.plots[i] = null;
+    save();
+    lastSig = '';
+    render();
+    var parts = [];
+    ['cotton', 'thread', 'cloth', 'button'].forEach(function (k) {
+      if (res.mats[k]) parts.push(MAT_NAME[k] + ' ' + res.mats[k]);
+    });
+    var cell = $('gdGrid') && $('gdGrid').querySelector('[data-plot="' + i + '"]');
+    floatText(cell, parts.join(' · ') || '수확!', 'is-coin');
+    if (!silent) {
+      sound(res.plant.grade === 'secret' ? 'gotSecret' : res.plant.grade === 'rare' ? 'gotRare' : 'gotCommon');
+      say((first ? '🌼 새 꽃! ' : '🌼 ') + res.plant.name + ' 수확 · ' +
+        (parts.length ? parts.join(' · ') : '재료 없음') + (res.notes.length ? ' (' + res.notes.join(' · ') + ')' : ''));
+    }
+    tourEvent('harvest');
+    return res;
+  }
+
+  /* ---------- 일괄 기능 (BM 예정 · garden.bulk 로만 열린다) ---------- */
+  function plantAll(seedId) {
+    var g = G(), n = 0;
+    for (var i = 0; i < g.unlocked; i++) {
+      if (!g.plots[i] && g.seeds[seedId] > 0) { if (plantSeed(seedId, i)) n++; }
+    }
+    if (!n) say('심을 밭이나 씨앗이 없어요');
+    return n;
+  }
+  function waterAll() {
+    var g = G(), n = 0;
+    for (var i = 0; i < D.PLOT_COUNT; i++) if (waterPlot(i, true)) n++;
+    if (!n) { say('물을 줄 씨앗이 없어요 · 먼저 씨앗을 심어 주세요'); return 0; }
+    save(); sound('drop'); lastSig = '';
+    render();
+    say('💧 ' + n + '칸에 물을 줬어요');
+    tourEvent('water');
+    return n;
+  }
+  function harvestAll() {
+    var got = 0, mats = { cotton: 0, thread: 0, cloth: 0, button: 0 }, firsts = [];
+    for (var i = 0; i < D.PLOT_COUNT; i++) {
+      var r = harvest(i, true);
+      if (!r) continue;
+      got++;
+      Object.keys(mats).forEach(function (k) { mats[k] += r.mats[k]; });
+      if (G().dex[r.plant.id] === 1) firsts.push(r.plant.name);
+    }
+    if (!got) { say('아직 수확할 꽃이 없어요'); return 0; }
+    render();
+    sound('gotRare');
+    say('🧺 ' + got + '송이 수확 · 몽글솜 ' + mats.cotton + ' · 실타래 ' + mats.thread +
+      ' · 원단 ' + mats.cloth + (mats.button ? ' · 별빛 단추 ' + mats.button : ''));
+    tourEvent('harvest');
+    return got;
+  }
+
+  /* ---------- 물뿌리개 · 밭 ---------- */
+  function upgradeCan() {
+    var g = G(), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
+    if (!next) { say('물뿌리개는 이미 최고 레벨이에요'); return false; }
+    var coins = coinNow(), gems = stockOf('gem');
+    if (coins < next.coins) { say('코인이 모자라요 · ' + fmt(next.coins) + '코인 필요'); sound('clawMiss'); return false; }
+    if (gems < next.gems) { say('별빛 보석이 모자라요 · 💎' + next.gems + ' 필요 (도감 보상·공방)'); sound('clawMiss'); return false; }
+    if (next.coins && !spend(next.coins)) return false;
+    if (next.gems) {
+      var bag = workshopBag(true);
+      bag.stock.gem = Math.max(0, (bag.stock.gem || 0) - next.gems);
+      bag.revision = (bag.revision || 0) + 1;
+    }
+    g.can += 1;
     save(); sound('ticket');
     render(); openCanSheet();
-    say('💧 물뿌리개 Lv.' + g.can + '! 성장 ' + Math.round(newRed * 100) + '% 단축');
+    say('💧 물뿌리개 Lv.' + g.can + '! 물 주면 성장 ×' + canMul(g.can));
+    return true;
   }
 
   function unlockPlot(i) {
     var g = G();
-    if (i < g.unlocked) return;
-    if (i !== g.unlocked) { say('앞쪽 밭부터 차례로 열 수 있어요'); return; }
+    if (i < g.unlocked) return false;
+    if (i !== g.unlocked) { say('앞쪽 밭부터 차례로 열 수 있어요'); return false; }
     var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
-    if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return; }
-    if (!spend(cost)) return;
+    if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return false; }
+    if (!spend(cost)) return false;
     g.unlocked = i + 1;
     save(); sound('ticket');
     closeSheet('gdUnlockSheet');
     lastSig = '';
     render();
     say('🪴 ' + (i + 1) + '번 밭을 열었어요!');
+    return true;
   }
 
   /* =========================================================
@@ -727,51 +847,84 @@
   }
   function closeSheet(id) { var d = $(id); if (d && d.open) d.close(); }
 
-  var seedTarget = null;
-  function openSeedSheet(plotIndex) {
-    seedTarget = (plotIndex == null) ? null : plotIndex;
-    var g = G(), sub = $('gdSeedSub'), list = $('gdSeedList');
-    if (!sub || !list) return;
-    var empty = 0;
-    for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) empty++;
-    sub.textContent = seedTarget != null
-      ? (seedTarget + 1) + '번 밭에 심을 씨앗을 골라요 · 개화 전까지는 무슨 꽃인지 알 수 없어요'
-      : (empty ? '빈 밭 ' + empty + '칸 · 심으면 빈 밭부터 차례로 심어요' : '빈 밭이 없어요 · 꽃을 수확하거나 밭을 해금해 주세요');
-    var coins = coinNow();
+  /* ---------- 씨앗 상점 (수량 구매 → 재고) ---------- */
+  function openSeedSheet() {
+    var g = G(), list = $('gdSeedList'), sub = $('gdSeedSub');
+    if (!list || !sub) return;
+    sub.textContent = '씨앗을 사서 보관해 두고, 빈 밭을 눌러 심어요 · 개화 전까지 무슨 꽃인지 알 수 없어요';
     list.innerHTML = D.SEEDS.map(function (s) {
       var odds = D.GRADE_ORDER.filter(function (k) { return s.odds[k] > 0; }).map(function (k) {
         return D.GRADES[k].label + s.odds[k] + '%';
       }).join('·');
-      var can = coins >= s.price && (seedTarget != null ? !g.plots[seedTarget] : empty > 0);
       return '<article class="gd-seed" data-seed="' + s.id + '">' +
         '<span class="gd-seed-art">' + imgOr(s.img) + seedArt(s) + '</span>' +
-        '<div class="gd-seed-txt"><b>' + s.name + '</b>' +
-        '<small>' + D.seedById(s.id).minutes + '분 기본 · ' + s.line + '</small>' +
+        '<div class="gd-seed-txt"><b>' + s.name + ' <em class="gd-own">보유 ' + (g.seeds[s.id] || 0) + '</em></b>' +
+        '<small>' + s.line + '</small>' +
         '<em>' + odds + '</em></div>' +
-        '<button type="button" class="gd-seed-buy" data-buy="' + s.id + '"' + (can ? '' : ' disabled') + '>' +
-        '<b>' + fmt(s.price) + '🪙</b><span>심기</span></button>' +
+        '<div class="gd-buy"><span class="gd-qty"><button type="button" data-step="-1" aria-label="줄이기">−</button><b>' +
+        '<input type="number" min="1" max="99" value="1" aria-label="' + s.name + ' 수량">' +
+        '</b><button type="button" data-step="1" aria-label="늘리기">＋</button></span>' +
+        '<button type="button" class="gd-seed-buy" data-buy="' + s.id + '"><b>' + fmt(s.price) + '🪙</b><span>사기</span></button></div>' +
         '</article>';
     }).join('');
     openSheet('gdSeedSheet');
   }
 
+  function buySeed(id, qty) {
+    var g = G(), seed = D.seedById(id);
+    qty = clamp(num(qty, 1), 1, 99);
+    var cost = seed.price * qty;
+    if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return false; }
+    if (!spend(cost)) return false;
+    g.seeds[seed.id] = (g.seeds[seed.id] || 0) + qty;
+    save(); sound('tap');
+    openSeedSheet();
+    render();
+    say('🌱 ' + seed.name + ' ' + qty + '개를 샀어요');
+    return true;
+  }
+
+  /* ---------- 빈 밭 → 가진 씨앗 고르기 ---------- */
+  var pickTarget = null;
+  function openSeedPick(plotIndex) {
+    pickTarget = plotIndex;
+    var g = G(), body = $('gdPickBody'), sub = $('gdPickSub');
+    if (!body || !sub) return;
+    sub.textContent = (plotIndex + 1) + '번 밭에 심을 씨앗을 골라요 · 심으면 1개를 써요';
+    var any = seedTotal() > 0;
+    body.innerHTML = (any ? '' : '<p class="gd-empty-pick">보유한 씨앗이 없어요.<br>씨앗 상점에서 먼저 사 주세요.</p>') +
+      D.SEEDS.map(function (s) {
+        var n = g.seeds[s.id] || 0;
+        return '<article class="gd-seed is-pick' + (n ? '' : ' is-none') + '">' +
+          '<span class="gd-seed-art">' + imgOr(s.img) + seedArt(s) + '</span>' +
+          '<div class="gd-seed-txt"><b>' + s.name + '</b><small>' + s.line + '</small><em>보유 ' + n + '개</em></div>' +
+          '<button type="button" class="gd-seed-buy" data-plant="' + s.id + '"' + (n ? '' : ' disabled') + '>심기</button>' +
+          '</article>';
+      }).join('') +
+      '<button type="button" class="gd-big gd-shop-link" id="gdPickShop">🌱 씨앗 상점 열기</button>';
+    openSheet('gdSeedPickSheet');
+    var link = $('gdPickShop');
+    if (link) link.onclick = function () { closeSheet('gdSeedPickSheet'); openSeedSheet(); };
+  }
+
+  /* ---------- 물뿌리개 강화 ---------- */
   function openCanSheet() {
     var g = G(), body = $('gdCanBody');
     if (!body) return;
-    var lv = g.can, cost = D.canCost(lv), look = D.canLook(lv);
-    var nextLook = D.canLook(Math.min(10, lv + 1));
-    var rows = D.CAN_LOOK.filter(function (l, i) { return i % 2 === 0; });
+    var lv = g.can, cur = D.canByLevel(lv), next = lv < 10 ? D.canByLevel(lv + 1) : null;
+    var coins = coinNow(), gems = stockOf('gem');
     body.innerHTML = '<div class="gd-cannow">' +
-      '<span class="gd-cannow-art">' + imgOr(look.img) + canArt(lv) + '</span>' +
-      '<div><b>' + look.name + ' Lv.' + lv + '</b>' +
-      '<small>성장 시간 ' + Math.round(D.canReduction(lv) * 100) + '% 단축 · 보너스 수확 ' + Math.round(D.canBonus(lv) * 100) + '%</small></div></div>' +
-      (cost
-        ? '<p class="gd-cannext">다음 단계 <b>Lv.' + (lv + 1) + '</b> · ' + nextLook.name +
-          '<br>성장 ' + Math.round(D.canReduction(lv + 1) * 100) + '% 단축 · 보너스 ' + Math.round(D.canBonus(lv + 1) * 100) + '%</p>' +
-          '<button type="button" class="gd-big" id="gdCanBuy"' + (coinNow() < cost ? ' disabled' : '') + '>강화하기 · ' + fmt(cost) + '🪙</button>'
+      '<span class="gd-cannow-art">' + imgOr(cur.img) + canArt(lv) + '</span>' +
+      '<div><b>' + cur.name + ' Lv.' + lv + '</b><small>물을 주면 남은 성장 시간 ÷ ' + cur.mul + '</small></div></div>' +
+      (next
+        ? '<p class="gd-cannext">다음 <b>Lv.' + (lv + 1) + '</b> · ' + next.name +
+          '<br>물 주면 성장 ×' + next.mul + ' (지금 ×' + cur.mul + ')' +
+          '<br>비용 ' + fmt(next.coins) + '🪙' + (next.gems ? ' + 💎' + next.gems + ' (보유 💎' + fmt(gems) + ')' : '') + '</p>' +
+          '<button type="button" class="gd-big" id="gdCanBuy"' + (coins < next.coins || gems < next.gems ? ' disabled' : '') + '>강화하기</button>'
         : '<p class="gd-cannext is-max">최고 레벨이에요 ✨</p>') +
-      '<div class="gd-canlooks">' + rows.map(function (r) {
-        return '<span class="gd-canlook"><span>' + imgOr(r.img) + '</span><small>' + r.name.replace(' 물뿌리개', '') + '</small></span>';
+      '<div class="gd-canlooks">' + [1, 3, 5, 7, 9].map(function (base) {
+        var l = D.canByLevel(base);
+        return '<span class="gd-canlook"><span>' + imgOr(l.img) + '</span><small>Lv.' + base + '~' + (base + 1) + '</small></span>';
       }).join('') + '</div>';
     openSheet('gdCanSheet');
     var buy = $('gdCanBuy');
@@ -781,7 +934,6 @@
   function openUnlockSheet(i) {
     var g = G(), body = $('gdUnlockBody');
     if (!body) return;
-    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
     var next = g.unlocked;
     if (i !== next) {
       body.innerHTML = '<p class="gd-unlock-sub">' + (i + 1) + '번 밭은 아직 열 수 없어요.<br>' +
@@ -789,12 +941,46 @@
       openSheet('gdUnlockSheet');
       return;
     }
+    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
     body.innerHTML = '<div class="gd-unlock-art">' + imgOr(D.ASSETS.plot.locked) + plotFallbackArt('locked') + '</div>' +
-      '<p class="gd-unlock-sub"><b>' + (i + 1) + '번 밭</b>을 열면 꽃을 한 송이 더 심을 수 있어요.<br>지금 ' + g.unlocked + '칸 → ' + (g.unlocked + 1) + '칸</p>' +
+      '<p class="gd-unlock-sub"><b>' + (i + 1) + '번 밭</b>을 열면 꽃을 한 송이 더 심을 수 있어요.<br>' +
+      '지금 ' + g.unlocked + '칸 → ' + (g.unlocked + 1) + '칸</p>' +
       '<button type="button" class="gd-big" id="gdUnlockBuy"' + (coinNow() < cost ? ' disabled' : '') + '>밭 열기 · ' + fmt(cost) + '🪙</button>';
     openSheet('gdUnlockSheet');
     var buy = $('gdUnlockBuy');
     if (buy) buy.addEventListener('click', function () { unlockPlot(i); }, { once: true });
+  }
+
+  /* ---------- 정원 도감 + 등급 완성 보상 ---------- */
+  function rewardText(r) {
+    var out = [];
+    if (r.coins) out.push(fmt(r.coins) + '코인');
+    if (r.gems) out.push('별빛 보석 ' + r.gems + '개');
+    if (r.seeds) Object.keys(r.seeds).forEach(function (id) {
+      out.push(D.seedById(+id).name + ' ' + r.seeds[id] + '개');
+    });
+    if (r.title) out.push('칭호 「꽃의 마법사」');
+    return out.join(' + ');
+  }
+  function rewardDone(key) {
+    var g = G();
+    if (key === 'all') return dexCount() >= D.PLANTS.length;
+    return dexGradeCount(key) >= D.plantsByGrade(key).length;
+  }
+  function claimDexReward(key) {
+    var g = G(), r = D.DEX_REWARDS[key];
+    if (!r) return false;
+    if (!rewardDone(key)) { say('아직 도감을 다 모으지 못했어요'); return false; }
+    if (g.dexRewards[key]) { say('이미 받은 보상이에요'); return false; }
+    if (r.coins) earn(r.coins);
+    if (r.gems) addStock('gem', r.gems);
+    if (r.seeds) Object.keys(r.seeds).forEach(function (id) { g.seeds[id] = (g.seeds[id] || 0) + r.seeds[id]; });
+    g.dexRewards[key] = true;
+    save(); sound('gotSecret');
+    openDex();
+    render();
+    say('🎁 도감 보상 · ' + rewardText(r));
+    return true;
   }
 
   function openDex() {
@@ -803,6 +989,20 @@
     var total = D.PLANTS.length, got = dexCount();
     var html = '<p class="gd-dex-top">도감 <b>' + got + '</b>/' + total + ' · 수확 <b>' + fmt(g.harvests) + '</b>번' +
       (got === total ? ' · <b class="gd-done">모두 모았어요! ✨</b>' : '') + '</p>';
+    /* 등급 완성 보상 */
+    html += '<section class="gd-dex-rewards"><h3>🎁 등급 완성 보상</h3>';
+    ['common', 'uncommon', 'rare', 'secret', 'all'].forEach(function (key) {
+      var r = D.DEX_REWARDS[key], done = rewardDone(key), claimed = !!g.dexRewards[key];
+      var cur = key === 'all' ? got : dexGradeCount(key);
+      var goal = key === 'all' ? total : D.plantsByGrade(key).length;
+      html += '<div class="gd-rw' + (done ? ' is-done' : '') + (claimed ? ' is-claimed' : '') + '">' +
+        '<b>' + r.label + ' <i>' + cur + '/' + goal + '</i></b>' +
+        '<small>' + rewardText(r) + '</small>' +
+        (claimed ? '<span class="gd-rw-state">수령 완료</span>'
+          : '<button type="button" class="gd-rw-btn" data-claim="' + key + '"' + (done ? '' : ' disabled') + '>받기</button>') +
+        '</div>';
+    });
+    html += '</section>';
     D.GRADE_ORDER.forEach(function (gk) {
       var grade = D.GRADES[gk], list = D.plantsByGrade(gk);
       var have = list.filter(function (p) { return g.dex[p.id]; }).length;
@@ -810,11 +1010,11 @@
         '<span>' + grade.name + '</span><b>' + have + '/' + list.length + '</b></h3><div class="gd-dex-grid">';
       list.forEach(function (p) {
         var n = g.dex[p.id] || 0;
-        html += '<button type="button" class="gd-dex-cell' + (n ? ' is-got' : '') + '" data-dex="' + p.id + '" aria-label="' + (n ? p.name + ' · 수확 ' + n + '회' : '아직 발견하지 못한 식물') + '">' +
+        html += '<button type="button" class="gd-dex-cell' + (n ? ' is-got' : '') + '" data-dex="' + p.id + '" aria-label="' +
+          (n ? p.name + ' · 수확 ' + n + '회' : '아직 발견하지 못한 식물') + '">' +
           '<span class="gd-dex-art">' + (n ? imgOr(plantImg(p.id)) + plantArt(p) : plantArt(null)) + '</span>' +
           '<span class="gd-dex-name">' + (n ? p.name : '???') + '</span>' +
-          (n ? '<span class="gd-dex-n">' + n + '회</span>' : '') +
-          '</button>';
+          (n ? '<span class="gd-dex-n">' + n + '회</span>' : '') + '</button>';
       });
       html += '</div></section>';
     });
@@ -825,44 +1025,171 @@
   function openPlant(id) {
     var g = G(), def = D.plantById(id), body = $('gdPlantBody');
     if (!body || !def) return;
-    var grade = D.GRADES[def.grade], n = g.dex[id] || 0;
+    var grade = D.GRADES[def.grade], n = g.dex[id] || 0, trait = D.traitOf(def);
     var title = $('gdPlantTitle');
     if (title) title.textContent = def.name;
-    body.innerHTML = '<div class="gd-detail-art' + (n ? ' is-got' : '') + '">' + (n ? imgOr(plantImg(id)) + plantArt(def) : plantArt(null)) + '</div>' +
-      '<p class="gd-detail-grade" style="--g:' + grade.color + '">' + grade.label + ' ' + grade.name + '</p>' +
-      '<p class="gd-detail-desc">' + (n ? def.desc : '아직 발견하지 못한 식물이에요. 씨앗을 심고 물을 주면 무슨 꽃이 필지 알 수 있어요.') + '</p>' +
+    body.innerHTML = '<div class="gd-detail-art' + (n ? ' is-got' : '') + '">' +
+      (n ? imgOr(plantImg(id)) + plantArt(def) : plantArt(null)) + '</div>' +
+      '<p class="gd-detail-grade" style="--g:' + grade.color + '">' + grade.label + ' ' + grade.name + ' · ' + trait.name + '</p>' +
+      '<p class="gd-detail-desc">' + (n ? def.desc : '아직 발견하지 못한 식물이에요. 씨앗을 심고 기다리면 무슨 꽃이 필지 알 수 있어요.') + '</p>' +
+      '<p class="gd-detail-trait">생산 특성 · ' + trait.line + ' / 기본 수확 ' + yieldText(def.grade) + '</p>' +
       '<p class="gd-detail-count">' + (n ? '지금까지 <b>' + n + '</b>번 수확했어요' : '정원 도감에서 잠금 상태예요') + '</p>' +
       '<button type="button" class="gd-big" data-dismiss>확인</button>';
     openSheet('gdPlantSheet');
+  }
+  function yieldText(grade) {
+    var r = D.GRADE_YIELD[grade];
+    var p = [];
+    if (r.cotton[1]) p.push('몽글솜 ' + r.cotton[0] + '~' + r.cotton[1]);
+    if (r.thread[1]) p.push('실타래 ' + r.thread[0] + '~' + r.thread[1]);
+    if (r.cloth[1]) p.push('원단 ' + r.cloth[0] + '~' + r.cloth[1]);
+    return p.join(' · ');
+  }
+
+  /* =========================================================
+     정원 튜토리얼 — 리나 8단계 (계정당 1회 · 건너뛰기 · 이어하기)
+     ========================================================= */
+  function tourState() {
+    var g = G();
+    if (!g.tour || typeof g.tour !== 'object') {
+      g.tour = { step: 0, done: false, skipped: false, granted: false };
+    }
+    if (typeof g.tour.done !== 'boolean') g.tour.done = false;
+    g.tour.step = clamp(num(g.tour.step, 0), 0, D.TOUR_STEPS.length);
+    return g.tour;
+  }
+  function tourActive() { return !tourState().done; }
+  function renderTour() {
+    var box = $('gdTour');
+    if (!box) return;
+    var t = tourState();
+    if (t.done) { box.hidden = true; document.body.classList.remove('gd-touring'); return; }
+    var step = D.TOUR_STEPS[t.step] || D.TOUR_STEPS[D.TOUR_STEPS.length - 1];
+    box.hidden = false;
+    document.body.classList.add('gd-touring');
+    var pose = String(step.pose || '0,0').split(',');
+    box.innerHTML = '<span class="gd-tour-face" style="background-position:' +
+      (Number(pose[0]) * 50) + '% ' + (Number(pose[1]) * 50) + '%"></span>' +
+      '<div class="gd-tour-txt"><b>리나 · ' + (t.step + 1) + '/' + D.TOUR_STEPS.length + '</b>' +
+      '<p>' + step.actor[1] + '</p></div>' +
+      '<div class="gd-tour-btns"><button type="button" class="gd-tour-next" id="gdTourNext">' +
+      (t.step >= D.TOUR_STEPS.length - 1 ? '시작하기' : '다음') + '</button>' +
+      '<button type="button" class="gd-tour-skip" id="gdTourSkip">건너뛰기</button></div>';
+    var next = $('gdTourNext'), skip = $('gdTourSkip');
+    if (next) next.onclick = function () { tourNext(); };
+    if (skip) skip.onclick = function () { tourSkip(); };
+    applyTourHint();
+  }
+  function applyTourHint() {
+    var grid = $('gdGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.gd-plot').forEach(function (el) { el.classList.remove('gd-tour-target'); });
+    if (!tourActive()) return;
+    var t = tourState(), g = G();
+    if (t.step === 2) {
+      for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) {
+        var el = grid.querySelector('[data-plot="' + i + '"]');
+        if (el) el.classList.add('gd-tour-target');
+        break;
+      }
+    } else if (t.step === 3 || t.step === 5) {
+      for (var j = 0; j < g.unlocked; j++) {
+        var p = g.plots[j];
+        if (!p) continue;
+        if (t.step === 3 && !p.wateredAt) {
+          var e3 = grid.querySelector('[data-plot="' + j + '"]');
+          if (e3) e3.classList.add('gd-tour-target');
+          break;
+        }
+        if (t.step === 5 && Date.now() >= p.readyAt) {
+          var e5 = grid.querySelector('[data-plot="' + j + '"]');
+          if (e5) e5.classList.add('gd-tour-target');
+          break;
+        }
+      }
+    }
+  }
+  function grantTourSeeds() {
+    var t = tourState(), g = G();
+    if (t.granted) return;
+    g.seeds[1] = (g.seeds[1] || 0) + 3;
+    t.granted = true;
+    save();
+  }
+  /* 튜토리얼 한정 — 방금 심은 씨앗을 바로 개화시킨다 */
+  function bloomTutorialPlot() {
+    var g = G();
+    for (var i = 0; i < g.unlocked; i++) {
+      var p = g.plots[i];
+      if (p && Date.now() < p.readyAt) {
+        p.readyAt = Date.now();
+        save();
+        lastSig = '';
+        return true;
+      }
+    }
+    return false;
+  }
+  function tourNext() {
+    var t = tourState();
+    if (t.done) return;
+    var step = t.step;
+    t.step = Math.min(D.TOUR_STEPS.length, step + 1);
+    if (t.step === 1) grantTourSeeds();
+    if (t.step === 4) bloomTutorialPlot();
+    if (t.step >= D.TOUR_STEPS.length) { t.done = true; }
+    save();
+    lastSig = '';
+    render();
+    if (t.done) say('🌿 정원 안내를 마쳤어요 · 이제 마음껏 키워 보세요!');
+  }
+  function tourSkip() {
+    var t = tourState();
+    if (t.done) return;
+    if (!window.confirm('리나의 정원 안내를 건너뛸까요? 일반 씨앗 3개는 그대로 받아요.')) return;
+    if (!t.granted) grantTourSeeds();
+    t.done = true;
+    t.skipped = true;
+    save();
+    render();
+    say('정원 안내를 건너뛰었어요');
+  }
+  /* 사용자가 실제로 심고/물 주고/수확하면 그 단계는 자동으로 넘어간다 */
+  function tourEvent(kind) {
+    var t = tourState();
+    if (t.done) return;
+    var need = { plant: 2, water: 3, harvest: 5 }[kind];
+    if (need == null || t.step !== need) return;
+    t.step = Math.min(D.TOUR_STEPS.length, need + 1);
+    if (t.step === 4) bloomTutorialPlot();
+    if (t.step >= D.TOUR_STEPS.length) t.done = true;
+    save();
+    lastSig = '';
+    render();
   }
 
   /* =========================================================
      이벤트
      ========================================================= */
-  function plotFromEvent(e) {
-    var btn = e.target.closest('[data-plot]');
-    if (!btn || !btn.closest('#gdGrid')) return -1;
-    return Number(btn.getAttribute('data-plot'));
-  }
-
   function bind() {
     var grid = $('gdGrid');
     if (grid) grid.addEventListener('click', function (e) {
-      var i = plotFromEvent(e);
-      if (i < 0) return;
+      var btn = e.target.closest('[data-plot]');
+      if (!btn || !btn.closest('#gdGrid')) return;
+      var i = Number(btn.getAttribute('data-plot'));
       var g = G();
       if (i >= g.unlocked) { sound('tap'); openUnlockSheet(i); return; }
       var p = g.plots[i];
-      if (!p) { sound('tap'); openSeedSheet(i); return; }
+      if (!p) { sound('tap'); openSeedPick(i); return; }
       var st = stageOf(p);
-      if (st === 'planted') { water(i); return; }
       if (st === 'bloomed') { harvest(i); return; }
+      if (!p.wateredAt) { water(i); return; }
       sound('tap');
-      say('🌱 씨앗이 쑥쑥 자라고 있어요 · ' + timeText(p.readyAt - Date.now()) + ' 뒤에 필 거예요');
+      say('🌱 씨앗이 자라고 있어요 · ' + timeText(p.readyAt - Date.now()) + ' 뒤에 필 거예요');
     });
 
     var shop = $('gdShopBtn');
-    if (shop) shop.addEventListener('click', function () { sound('tap'); openSeedSheet(null); });
+    if (shop) shop.addEventListener('click', function () { sound('tap'); openSeedSheet(); });
     var dex = $('gdDexBtn');
     if (dex) dex.addEventListener('click', function () { sound('tap'); openDex(); });
     var wa = $('gdWaterAll');
@@ -873,19 +1200,36 @@
     if (up) up.addEventListener('click', function () { sound('tap'); openCanSheet(); });
 
     var seedList = $('gdSeedList');
-    if (seedList) seedList.addEventListener('click', function (e) {
-      var buy = e.target.closest('[data-buy]');
-      if (!buy) return;
-      plantSeed(Number(buy.getAttribute('data-buy')), seedTarget);
+    if (seedList) {
+      seedList.addEventListener('click', function (e) {
+        var step = e.target.closest('[data-step]');
+        var art = e.target.closest('.gd-seed');
+        if (step && art) {
+          var input = art.querySelector('input');
+          input.value = clamp(num(input.value, 1) + Number(step.getAttribute('data-step')), 1, 99);
+          return;
+        }
+        var buy = e.target.closest('[data-buy]');
+        if (!buy) return;
+        var card = buy.closest('.gd-seed');
+        buySeed(Number(buy.getAttribute('data-buy')), card ? card.querySelector('input').value : 1);
+      });
+    }
+    var pickBody = $('gdPickBody');
+    if (pickBody) pickBody.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-plant]');
+      if (!b) return;
+      plantSeed(Number(b.getAttribute('data-plant')), pickTarget);
     });
     var dexBody = $('gdDexBody');
     if (dexBody) dexBody.addEventListener('click', function (e) {
+      var claim = e.target.closest('[data-claim]');
+      if (claim) { claimDexReward(claim.getAttribute('data-claim')); return; }
       var cell = e.target.closest('[data-dex]');
-      if (!cell) return;
-      openPlant(cell.getAttribute('data-dex'));
+      if (cell) openPlant(cell.getAttribute('data-dex'));
     });
 
-    ['gdSeedSheet', 'gdCanSheet', 'gdDexSheet', 'gdPlantSheet', 'gdUnlockSheet'].forEach(function (id) {
+    ['gdSeedSheet', 'gdCanSheet', 'gdDexSheet', 'gdPlantSheet', 'gdUnlockSheet', 'gdSeedPickSheet'].forEach(function (id) {
       var d = $(id);
       if (!d) return;
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
@@ -895,13 +1239,13 @@
       if (e.detail && e.detail.name === 'garden') start();
       else stop();
     });
-    document.addEventListener('claw:theme', function () { /* 배경은 CSS 가 알아서 바뀐다 */ });
   }
 
   /* ---------- 화면 들어가기/나가기 ---------- */
   function start() {
     active = true;
     G();
+    tourState();
     lastSig = '';
     render();
     if (tickTimer) clearInterval(tickTimer);
@@ -918,7 +1262,6 @@
     renderBadge();
   }
 
-  /* 15초마다 정원 배지(수확 가능 수)만 조용히 갱신 — 어느 화면에 있어도 */
   setInterval(function () { try { if (!active) renderBadge(); } catch (e) {} }, 15000);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
@@ -928,25 +1271,18 @@
 
   window.ClawGarden = {
     open: function () { try { game().showScreen('garden'); } catch (e) {} },
-    render: render,
-    renderBadge: renderBadge,
-    garden: G,
-    stageOf: stageOf,
-    growMs: growMs,
-    plant: plantSeed,
-    water: water,
-    waterAll: waterAll,
-    harvest: harvest,
-    harvestAll: harvestAll,
-    upgradeCan: upgradeCan,
-    unlockPlot: unlockPlot,
-    openSeedSheet: openSeedSheet,
-    openDex: openDex,
-    openCanSheet: openCanSheet,
-    readyCount: readyCount,
-    plantedCount: plantedCount,
-    dexCount: dexCount,
-    rollPlant: rollPlant,
+    render: render, renderBadge: renderBadge,
+    garden: G, stageOf: stageOf, baseMs: baseMs,
+    plant: plantSeed, water: water, harvest: harvest,
+    /* 일괄 — BM 해금 시 garden.bulk = true 로 켠다 */
+    plantAll: plantAll, waterAll: waterAll, harvestAll: harvestAll,
+    setBulk: function (on) { G().bulk = !!on; save(); renderBulk(); return !!on; },
+    rollHarvest: rollHarvest,
+    upgradeCan: upgradeCan, unlockPlot: unlockPlot,
+    openSeedSheet: openSeedSheet, openSeedPick: openSeedPick, openDex: openDex, openCanSheet: openCanSheet,
+    buySeed: buySeed, claimDexReward: claimDexReward, rewardDone: rewardDone,
+    readyCount: readyCount, dexCount: dexCount, dexGradeCount: dexGradeCount,
+    tour: { state: tourState, next: tourNext, skip: tourSkip, active: tourActive, grant: grantTourSeeds },
     art: { plant: plantArt, stage: stageArt, can: canArt, seed: seedArt },
   };
 })();

@@ -7,12 +7,11 @@
   const scenes = {
     visit: [
       ['default', '어서 와. 리나에게 이야기는 들었어. 내가 파코야.'],
-      ['guide', '이곳은 인형을 분해하거나 새로운 가구를 만들 수 있는 공방이야.'],
-      ['sewing', '오래된 인형도 소중한 재료가 될 수 있지.'],
+      ['guide', '이곳은 정원에서 온 재료로 새로운 가구를 만드는 공방이야.'],
+      ['sewing', '정원에서 키운 꽃이 가구를 만드는 좋은 재료가 되지.'],
       ['guide', '모은 재료로 도안을 얻고, 원하는 가구를 직접 만들어 봐.'],
       ['gentle', '궁금한 게 있으면 언제든 찾아와.'],
     ],
-    recycle: [['sewing', '버려지는 건 없어. 새로운 모습으로 태어날 뿐이지.']],
     plan: [['guide', '첫 도안을 얻었구나. 이제 필요한 재료를 모으면 가구를 만들 수 있어.']],
     craft: [['gentle', '어때? 직접 만든 가구는 조금 더 특별하게 느껴지지?']],
     doll: [
@@ -65,7 +64,6 @@
   function transaction(next, cmd, gains) {
     const before = K.inventory(game.state);
     const crafted = Object.keys(before.crafted).some((k) => before.crafted[k]);
-    if (cmd.action === 'recycle') mark(next, 'recycle');
     const plans =
       gains.results?.filter((x) => x.plan).map((x) => x.plan) ?? (gains.plan ? [gains.plan] : []);
     if (plans.length) {

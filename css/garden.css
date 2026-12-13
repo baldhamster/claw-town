@@ -86,6 +86,8 @@ html[data-theme="dark"] .gd-back{ background:#3b3168e8; color:#ffeef6; border-co
   text-align:center; text-shadow:0 1px 0 #fff, 0 0 6px #fff9;
 }
 html[data-theme="dark"] .gd-name{ color:#ffe9f3; text-shadow:0 1px 2px #150d2e, 0 0 8px #2a1f5555; }
+.gd-purse{ display:flex; align-items:center; gap:3px; }
+.gd-coin.gd-gem{ padding:3px 7px 3px 4px; }
 .gd-coin{
   display:inline-flex; align-items:center; gap:3px; padding:3px 8px 3px 5px;
   border:2px solid #fff; border-radius:999px; background:#fff6e8e8; color:#6b4d3c;
@@ -236,6 +238,8 @@ html[data-theme="dark"] .gd-acts{ background:linear-gradient(#1a174000, #1a1740b
   box-shadow:0 2px 0 #c9a99a66, 0 3px 8px #6b4a3a22;
   transition:transform .14s;
 }
+.gd-acts.gd-no-bulk{ grid-template-columns:repeat(2,1fr); }
+.gd-acts button[hidden]{ display:none; }
 .gd-acts button:active{ transform:translateY(1px) scale(.98); }
 .gd-acts b{ font-size:16px; line-height:1; }
 html[data-theme="dark"] .gd-acts button{ background:linear-gradient(#3a2f68ee,#4a356eee); color:#ffe9f3; border-color:#8a7ac4; box-shadow:0 2px 0 #100b2888; }
@@ -261,7 +265,7 @@ html[data-theme="dark"] .gd-seed{ background:linear-gradient(150deg,#3a2f68,#463
 .gd-seed-txt{ min-width:0; display:grid; gap:1px; line-height:1.25; }
 .gd-seed-txt b{ font-size:12.5px; font-weight:900; color:#5f4636; }
 .gd-seed-txt small{ font-size:10px; font-weight:700; color:#8a6a5c; }
-.gd-seed-txt em{ font-style:normal; font-size:9px; font-weight:800; color:#b0577c; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gd-seed-txt em{ font-style:normal; font-size:9px; font-weight:800; color:#b0577c; letter-spacing:-.03em; line-height:1.25; word-break:keep-all; }
 html[data-theme="dark"] .gd-seed-txt b{ color:#fff3fa; }
 html[data-theme="dark"] .gd-seed-txt small{ color:#c8b6e8; }
 html[data-theme="dark"] .gd-seed-txt em{ color:#ffb6d3; }
@@ -369,3 +373,98 @@ html[data-theme="dark"] .gd-unlock-sub{ color:#ffe9f3; }
   .gd-acts b{ font-size:14px; }
   .gd-sum{ font-size:9px; }
 }
+
+
+/* ---------- 정원 튜토리얼 (리나) ---------- */
+.gd-tour{
+  position:absolute; left:9px; right:9px; bottom:calc(94px + env(safe-area-inset-bottom));
+  z-index:7; display:grid; grid-template-columns:44px 1fr; gap:5px 8px;
+  pointer-events:none;
+  padding:8px 9px; border:2px solid #fff; border-radius:16px;
+  background:linear-gradient(160deg,#fffdf6f5,#fff0e4f2);
+  box-shadow:0 6px 18px #5a3a2a40;
+}
+html[data-theme="dark"] .gd-tour{ background:linear-gradient(160deg,#3a2f68f5,#4a356ef2); border-color:#8a7ac4; }
+.gd-tour-face{
+  width:44px; height:44px; border-radius:12px; border:2px solid #fff;
+  background:#ffe9f2 url(../assets/rina/guide.webp) no-repeat 0 0;
+  background-size:300% 300%; background-position:0% 0%;
+}
+.gd-tour-txt{ min-width:0; }
+.gd-tour-txt b{ display:block; font-size:9.5px; font-weight:900; color:#c4577f; letter-spacing:-.02em; }
+.gd-tour-txt p{ margin:1px 0 0; font-size:11px; line-height:1.35; max-height:3.9em; overflow:hidden; font-weight:700; color:#5f4636; word-break:keep-all; }
+html[data-theme="dark"] .gd-tour-txt p{ color:#ffe9f3; }
+.gd-tour[hidden]{ display:none; }
+.gd-tour-btns{ grid-column:1/-1; display:flex; gap:5px; pointer-events:auto; }
+.gd-tour-next{
+  flex:1; border:2px solid #fff; border-radius:11px; padding:6px; cursor:pointer;
+  background:linear-gradient(#ffb6d3,#ff8fbc); color:#5c2138; font-size:12px; font-weight:900;
+  box-shadow:0 2px 0 #cf6f95aa;
+}
+.gd-tour-skip{
+  flex:none; border:1px solid #e2c9bd; border-radius:11px; padding:6px 10px; cursor:pointer;
+  background:#fff9f0; color:#8a6a5c; font-size:11px; font-weight:800;
+}
+html[data-theme="dark"] .gd-tour-skip{ background:#2f2758; color:#c8b6e8; border-color:#6a579c; }
+
+/* 튜토리얼이 가리키는 밭 */
+.gd-plot.gd-tour-target::after{
+  content:''; position:absolute; inset:-2px; border-radius:16px;
+  border:3px dashed #ff8fbc; box-shadow:0 0 0 3px #fff8, 0 0 16px #ff8fbc88;
+  animation:gdTourPulse 1.3s ease-in-out infinite; pointer-events:none; z-index:5;
+}
+@keyframes gdTourPulse{ 0%,100%{ opacity:.55 } 50%{ opacity:1 } }
+
+/* ---------- 씨앗 상점 — 수량 구매 ---------- */
+.gd-buy{ display:grid; justify-items:center; gap:4px; }
+.gd-qty{
+  display:inline-flex; align-items:center; gap:0; border:1.5px solid #f0cdb6; border-radius:999px;
+  background:#fffdf6; overflow:hidden;
+}
+.gd-qty button{
+  width:22px; height:22px; border:0; background:#fff3e6; color:#8a5a3a; font-size:13px; font-weight:900; cursor:pointer;
+}
+.gd-qty input{
+  width:34px; height:22px; border:0; text-align:center; font:inherit; font-size:11px; font-weight:900;
+  color:#5f4636; background:transparent; -moz-appearance:textfield;
+}
+.gd-qty input::-webkit-outer-spin-button, .gd-qty input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+html[data-theme="dark"] .gd-qty{ background:#2f2758; border-color:#6a579c; }
+html[data-theme="dark"] .gd-qty button{ background:#3a2f68; color:#ffd9c8; }
+html[data-theme="dark"] .gd-qty input{ color:#ffe9f3; }
+.gd-seed-txt b .gd-own{ font-style:normal; font-size:9px; font-weight:900; color:#3f8a5c; background:#e6f6ea; border-radius:999px; padding:0 5px; margin-left:2px; }
+html[data-theme="dark"] .gd-seed-txt b .gd-own{ color:#b9f5c9; background:#2c4a3a; }
+.gd-seed.is-pick{ grid-template-columns:auto 1fr auto; }
+.gd-seed.is-none{ opacity:.55; }
+.gd-empty-pick{ margin:0 0 8px; font-size:11.5px; font-weight:800; line-height:1.5; color:#a05a6e; text-align:center; }
+.gd-shop-link{ margin-top:10px; }
+
+/* ---------- 도감 — 등급 완성 보상 ---------- */
+.gd-dex-rewards{ margin:0 0 12px; padding:8px 9px; border-radius:14px; border:2px dashed #f0cdb6; background:#fffaf0; }
+html[data-theme="dark"] .gd-dex-rewards{ background:#2f2758; border-color:#6a579c; }
+.gd-dex-rewards h3{ margin:0 0 6px; font-size:11px; font-weight:900; color:#8a5a3a; }
+html[data-theme="dark"] .gd-dex-rewards h3{ color:#ffd9c8; }
+.gd-rw{
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:1px 8px;
+  padding:4px 0; border-top:1px solid #f3e2d2;
+}
+.gd-rw:first-of-type{ border-top:0; }
+.gd-rw b{ font-size:10.5px; font-weight:900; color:#5f4636; }
+.gd-rw b i{ font-style:normal; font-size:9px; font-weight:800; color:#a08070; margin-left:3px; }
+.gd-rw small{ grid-column:1; font-size:9.5px; font-weight:700; color:#8a6a5c; }
+.gd-rw.is-done b{ color:#2f7a4f; }
+.gd-rw.is-claimed{ opacity:.65; }
+.gd-rw-state{ font-size:9.5px; font-weight:900; color:#3f8a5c; }
+.gd-rw-btn{
+  grid-row:1/3; grid-column:2; border:2px solid #fff; border-radius:10px; padding:5px 9px; cursor:pointer;
+  background:linear-gradient(#ffe9a8,#ffcf72); color:#66401a; font-size:10.5px; font-weight:900;
+  box-shadow:0 2px 0 #cf9c4a88;
+}
+.gd-rw-btn:disabled{ filter:grayscale(.6) opacity(.6); cursor:default; }
+html[data-theme="dark"] .gd-rw{ border-color:#4a3d75; }
+html[data-theme="dark"] .gd-rw b{ color:#ffe9f3; }
+html[data-theme="dark"] .gd-rw small{ color:#c8b6e8; }
+
+/* ---------- 식물 상세 — 생산 특성 ---------- */
+.gd-detail-trait{ margin:0 0 2px; text-align:center; font-size:10.5px; font-weight:800; color:#3f7a6a; }
+html[data-theme="dark"] .gd-detail-trait{ color:#a9e6cf; }

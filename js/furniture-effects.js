@@ -16,7 +16,7 @@
             'prob'  확률 %        (합산 상한 100)
             'daily' 하루 생산 개수 (정수)
      cap  : 합산 상한 (절댓값 기준). 없으면 상한 없음.
-     cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · recycle(분해) · craft(공방) · daily(일일 생산)
+     cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · garden(정원 수확) · craft(공방) · daily(일일 생산)
      name : 배지·목록에 쓰는 짧은 이름   full : 합산 요약에 쓰는 정식 이름 */
   var EFFECTS = {
     '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
@@ -26,12 +26,12 @@
     '05': { no:'05', name:'상점 할인',        full:'상점 아이템 할인',             unit:'%', type:'pct',   cat:'economy', icon:'🏷️', cap:50 },
     '06': { no:'06', name:'구매 환급 확률',   full:'구매 비용 50% 환급 확률',      unit:'%', type:'prob',  cat:'economy', icon:'💸', cap:100 },
     '07': { no:'07', name:'동일 인형 추가',   full:'동일 인형 추가 획득 확률',     unit:'%', type:'prob',  cat:'pull',    icon:'🎰', cap:100 },
-    '08': { no:'08', name:'몽글솜 추가',      full:'몽글솜 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'recycle', icon:'☁️', cap:100 },
-    '09': { no:'09', name:'실타래 추가',      full:'실타래 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'recycle', icon:'🧵', cap:100 },
-    '10': { no:'10', name:'자투리 원단 추가', full:'자투리 원단 1개 추가 획득 확률',unit:'%', type:'prob', cat:'recycle', icon:'🧶', cap:100 },
-    '11': { no:'11', name:'별빛 단추 추가',   full:'별빛 단추 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'recycle', icon:'🔘', cap:100 },
-    '12': { no:'12', name:'분해 재료',        full:'전체 분해 재료 획득량 증가',   unit:'%', type:'pct',   cat:'recycle', icon:'♻️' },
-    '13': { no:'13', name:'분해 대성공',      full:'분해 결과 2배(대성공) 획득 확률',unit:'%',type:'prob', cat:'recycle', icon:'✨', cap:100 },
+    '08': { no:'08', name:'몽글솜 추가',      full:'수확 시 몽글솜 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'garden', icon:'☁️', cap:100 },
+    '09': { no:'09', name:'실타래 추가',      full:'수확 시 실타래 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'garden', icon:'🧵', cap:100 },
+    '10': { no:'10', name:'자투리 원단 추가', full:'수확 시 자투리 원단 1개 추가 획득 확률', unit:'%', type:'prob', cat:'garden', icon:'🧶', cap:100 },
+    '11': { no:'11', name:'별빛 단추 추가',   full:'수확 시 별빛 단추 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'garden', icon:'🔘', cap:100 },
+    '12': { no:'12', name:'수확 재료',        full:'전체 수확 재료 획득량 증가',   unit:'%', type:'pct',   cat:'garden', icon:'🌿' },
+    '13': { no:'13', name:'수확 대성공',      full:'수확 결과 2배(대성공) 획득 확률',unit:'%',type:'prob', cat:'garden', icon:'✨', cap:100 },
     '14': { no:'14', name:'재료 교환 비용',   full:'재료 교환 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔄', cap:50 },
     '15': { no:'15', name:'교환 재료 추가',   full:'교환 재료 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'craft',   icon:'🎁', cap:100 },
     '16': { no:'16', name:'가구 제작 비용',   full:'가구 제작 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔨', cap:50 },
@@ -58,7 +58,7 @@
     { id:'season',  name:'시즌',      kind:'acquire' },
     { id:'economy', name:'경제',      kind:'effect' },
     { id:'pull',    name:'뽑기',      kind:'effect' },
-    { id:'recycle', name:'분해',      kind:'effect' },
+    { id:'garden', name:'정원 수확', kind:'effect' },
     { id:'craft',   name:'공방',      kind:'effect' },
     { id:'daily',   name:'일일 생산', kind:'effect' }
   ];

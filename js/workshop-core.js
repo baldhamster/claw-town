@@ -125,42 +125,8 @@
       requireOk(doll(id) && state.got[id] > 0, '보유하지 않은 인형이에요.');
       w.locked[id] = !w.locked[id];
     } else if (action === 'recycle') {
-      next.got = { ...state.got };
-      next.found = { ...state.found };
-      const rows = Object.entries(cmd.selection);
-      requireOk(rows.length, '인형을 골라 주세요.');
-      if (fxUp('12')) fxNotes.push('분해 재료 +' + fxUp('12') + '%');
-      for (const [key, count] of rows) {
-        const d = doll(key);
-        requireOk(!protection(key, w, room, d), '보호된 인형이에요.');
-        spend(next.got, key, count);
-        requireOk(next.got[key] >= displayed(room, key), '진열 중인 인형은 먼저 회수해 주세요.');
-        requireOk(next.got[key] > 0 || cmd.last?.includes(key), '마지막 인형을 확인해 주세요.');
-        next.found[key] = true;
-        for (let i = 0; i < count; i++) {
-          /* 한 마리 분의 재료를 먼저 모은 뒤 12(증가)·08~11(추가)·13(2배)를 적용한다 */
-          const got = {};
-          const bump = (k, n) => (got[k] = (got[k] || 0) + n);
-          for (const [mat, range] of Object.entries(C.recycle[d.stars])) {
-            let n =
-              mat === 'button'
-                ? pick(
-                    range.map((weight, j) => [j, weight]),
-                    100,
-                    rng,
-                  )[0]
-                : amount(range, rng);
-            if (!n) continue;
-            const up = fxUp('12');
-            if (up) n = Math.max(1, Math.round(n * (1 + up / 100)));
-            if (RECYCLE_FX[mat] && fxChance(RECYCLE_FX[mat])) n += 1;
-            bump(mat, n);
-          }
-          const double = fxChance('13');
-          for (const [k, n] of Object.entries(got)) add(k, double ? n * 2 : n);
-          if (double) fxNotes.push('분해 대성공 · 결과 2배');
-        }
-      }
+      /* 인형 분해는 V1 에서 없어졌다 — 재료는 마법의 정원 수확으로 얻는다 */
+      requireOk(false, '인형 분해는 정원 수확으로 옮겨졌어요.');
     } else if (action === 'cash') {
       spend(w.stock, 'piece', cmd.count);
       add('coins', cmd.count * C.pieceCoins);
