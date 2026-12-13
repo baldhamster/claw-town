@@ -81,8 +81,8 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 }
 @media (max-height:660px){
   /* 배너와 지도가 겹쳐 '내 집' 이름표까지 덮는 아주 짧은 화면(360×640 등):
-     이름표를 배너 아래로 내린다 */
-  #screen-map .map-pin[data-go="myroom"]{ --y:33% !important; }
+     배너를 펼쳐 둔 동안만 이름표를 배너 아래로 내린다. 배너를 접으면 집 앞마당 자리로 돌아온다. */
+  #screen-map:has(#mapTop:not(.is-collapsed)) .map-pin[data-go="myroom"]{ --y:33% !important; }
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }
 .map-pin span { transition:scale .15s; }
