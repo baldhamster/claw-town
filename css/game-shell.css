@@ -118,7 +118,7 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
 /* 마이룸 빠른 메뉴 — 주디처럼 화면 오른쪽 가장자리에 세로 1열로 세운다
    (우편함 → 방 꾸미기 → 가구 효과). 왼쪽에는 '마이룸' 이름표·한 줄 소개 칩·
    시계 액자가 이어지므로, 오른쪽 벽 여백을 써서 한 줄 소개를 가리지 않는다.
-   칸은 54px 정사각 카드로 콤팩트하게 두고, 맨 아래에 눈(감상) 버튼을 이어 붙인다. */
+   칸은 56px 정사각 카드로 콤팩트하게 두고, 맨 아래에 눈(감상) 버튼을 이어 붙인다. */
 .quick-menu { inset:calc(65px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) auto auto; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:6px; pointer-events:none; }
 .quick-menu button {
   width:56px; height:56px; min-height:0; padding:4px 2px 5px; pointer-events:auto;
