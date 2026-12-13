@@ -408,6 +408,8 @@ html[data-theme="dark"] .gd-tour-txt p{ color:#ffe9f3; }
 html[data-theme="dark"] .gd-tour-skip{ background:#2f2758; color:#c8b6e8; border-color:#6a579c; }
 
 /* 튜토리얼이 가리키는 밭 */
+/* 튜토리얼 패널이 밭을 가리지 않게 그만큼 아래를 비워 둔다 */
+body.gd-touring .gd-grid{ padding-bottom:112px; }
 .gd-plot.gd-tour-target::after{
   content:''; position:absolute; inset:-2px; border-radius:16px;
   border:3px dashed #ff8fbc; box-shadow:0 0 0 3px #fff8, 0 0 16px #ff8fbc88;
