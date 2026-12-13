@@ -40,6 +40,18 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 .wish-progress::-webkit-progress-value{ background:linear-gradient(90deg,#c9aae8,#a58aca); border-radius:99px; }
 .wish-progress::-moz-progress-bar{ background:linear-gradient(90deg,#c9aae8,#a58aca); border-radius:99px; }
 .wish-next .wish-rewards{ margin-top:5px; }
+/* 오늘의 소원 보상 확률 — 접어 두는 목록 */
+.wish-odds{ margin:8px auto 0; max-width:420px; text-align:left; }
+.wish-odds summary{ cursor:pointer; font-size:11px; color:var(--dim); list-style:none; text-align:center; }
+.wish-odds summary::-webkit-details-marker{ display:none; }
+.wish-odds summary::before{ content:'▾ '; }
+.wish-odds[open] summary::before{ content:'▴ '; }
+.wish-odds-hint{ display:block; margin-top:2px; font-size:10px; opacity:.82; }
+.wish-odds-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:2px 10px; margin-top:6px; }
+.wish-odds-row{ display:flex; align-items:center; gap:5px; min-width:0; font-size:11px; }
+.wish-odds-row .wish-thumb{ width:20px; height:20px; }
+.wish-odds-pct{ margin-left:auto; flex:none; font-size:11px; color:#8a6aa8; }
+.wish-odds-list .wish-ticket{ width:20px; height:20px; font-size:13px; }
 .wish-popup{
   text-align:center; padding:clamp(34px,10vw,56px) clamp(20px,6vw,42px) clamp(26px,7vw,46px);
   background:url('../assets/ui/wish_reward_frame.png') center/100% 100% no-repeat;
@@ -84,8 +96,10 @@ html[data-theme="dark"] .wish-scene{ background-image:url('../assets/ui/banner-n
 .season-notice h3 { margin:14px 0 8px; }
 .season-notice p { margin:0; font-size:14px; }
 
-/* ✨ 가구 효과 — 소원 보상 증가 안내 */
+/* ✨ 가구 효과 — 소원 보상 증가 안내 (히어로의 .wish-fx 는 absolute·opacity 0 이라
+   팝업 안에서는 흐름대로 보이게 되돌린다) */
 .wish-popup .wish-fx{
+  position:static; opacity:1;
   margin:6px 0 0; padding:5px 10px; border-radius:999px;
   background:#fff1d8; color:#8a5a2b; font-size:12px; font-weight:800;
 }

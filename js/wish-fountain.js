@@ -24,6 +24,15 @@
   function rewardInfo(r,conceal){
     if(r.type === 'coin') return {name:r.amount.toLocaleString('ko-KR')+'코인',img:'assets/ui/wish_coin.png'};
     if(r.type === 'resetTicket') return {name:'초기화 티켓 '+r.amount+'장'};
+    /* 공방 재료 · 정원 씨앗 — 공방 재료 보관함과 정원 씨앗 상점에 그대로 들어간다 */
+    if(r.type === 'mat'){
+      var mat=Data.materialByKey(r.key);
+      return mat ? {name:mat.name+' '+r.amount+'개',img:mat.img} : {name:'공방 재료 '+r.amount+'개'};
+    }
+    if(r.type === 'seed'){
+      var seed=Data.seedByKey(r.key);
+      return seed ? {name:seed.name+' '+r.amount+'개',img:seed.img} : {name:'정원 씨앗 '+r.amount+'개'};
+    }
     var item={doll:Data.dolls,furniture:Data.furniture,title:Data.titles}[r.type].find(function(entry){return entry.id===r.id;});
     if(conceal && item.grade==='secret') return {name:'시크릿 인형'};
     return {name:item.name,img:r.type==='title' ? 'assets/titles/'+item.icon : item.img};
@@ -115,7 +124,24 @@
     ok.focus();
   }
   function validReward(reward){
-    return reward && Data.daily.some(function(r){return r.type===reward.type && r.amount===reward.amount;});
+    return !!reward && Data.daily.some(function(r){
+      return r.type===reward.type && r.amount===reward.amount && (r.key||null)===(reward.key||null);
+    });
+  }
+  /* 오늘의 소원 확률표 — 표(Data.daily)에서 그대로 그리므로 서버 확률과 어긋날 수 없다 */
+  function renderOdds(){
+    var box=$('wishOdds');
+    if(!box) return;
+    var rows=element('div','wish-odds-list');
+    Data.daily.slice().sort(function(a,b){ return b.weight-a.weight; }).forEach(function(r){
+      var info=rewardInfo(r,false);
+      var item=element('span','wish-odds-row');
+      item.appendChild(info.img ? image(info.img,'wish-thumb') : element('span','wish-ticket',r.type==='resetTicket' ? '🎟️' : '✦'));
+      item.appendChild(element('span','',info.name));
+      item.appendChild(element('b','wish-odds-pct',r.weight+'%'));
+      rows.appendChild(item);
+    });
+    box.replaceChildren(rows);
   }
   /* ✨ 가구 효과 04 — 소원의 분수 코인 보상 증가(%)
      서버가 코인을 넣어 주는 로그인 유저도, 기기에만 기록하는 게스트도 같은 규칙이 되도록
@@ -213,6 +239,7 @@
     }
   }
   function init(){
+    renderOdds();
     document.querySelectorAll('.event-tabs button').forEach(function(button){
       button.addEventListener('click',function(){
         if(button.getAttribute('aria-pressed') !== 'true') selectPanel(button);

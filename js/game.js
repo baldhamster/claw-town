@@ -388,10 +388,41 @@
   function wishState(owner){
     return Wish.normalize(owner ? (S.wishOwner === owner ? S.wishFountain : null) : S.wishGuest) || Wish.initial();
   }
+  /* 새 보상(공방 재료·정원 씨앗)은 코인·티켓과 같은 '누계(credit) 차액' 규칙으로 인벤토리에 넣는다.
+     서버/기기가 남긴 누계와 이 기기 사본의 차이만 더하므로 어느 기기에서 받아도 한 번만 들어간다. */
+  function creditGain(from,to,key){
+    var a = from && Number(from[key]) || 0, b = to && Number(to[key]) || 0;
+    return b > a ? b - a : 0;
+  }
+  function wishGrantItems(old,next,gamestate){
+    var mats = Wish.materials.filter(function(m){ return creditGain(old.matCredits,next.matCredits,m.key) > 0; });
+    var seeds = Wish.seeds.filter(function(s){ return creditGain(old.seedCredits,next.seedCredits,s.key) > 0; });
+    if(mats.length){
+      var base = gamestate.workshop && typeof gamestate.workshop === 'object' ? gamestate.workshop
+        : {revision:0,stock:{},plans:{},locked:{},crafted:{},gift:-1};
+      var stock = Object.assign({}, base.stock || {});
+      mats.forEach(function(m){
+        stock[m.key] = Math.max(0, Math.floor(Number(stock[m.key]) || 0)) + creditGain(old.matCredits,next.matCredits,m.key);
+      });
+      gamestate.workshop = Object.assign({}, base, {stock:stock, revision:(Math.floor(Number(base.revision)) || 0) + 1});
+    }
+    if(seeds.length){
+      var g = gamestate.garden && typeof gamestate.garden === 'object' ? gamestate.garden : null;
+      if(!g) g = {v:2, can:1, unlocked:3, plots:[null,null,null,null,null,null,null,null,null],
+        dex:{}, seeds:{}, harvests:0, planted:0, dexRewards:{}, bulk:false, tour:null, seen:0};
+      var bag = Object.assign({}, g.seeds || {});
+      seeds.forEach(function(s){
+        bag[s.id] = Math.max(0, Math.floor(Number(bag[s.id]) || 0)) + creditGain(old.seedCredits,next.seedCredits,s.key);
+      });
+      gamestate.garden = Object.assign({}, g, {seeds:bag, revision:(Math.floor(Number(g.revision)) || 0) + 1});
+    }
+  }
   function wishProfile(next,owner){
     var old = wishState(owner);
     if(old.totalWishes > next.totalWishes || old.coinCredits > next.coinCredits ||
-      old.ticketCredits > next.ticketCredits || old.claimedMilestones.some(function(id){ return !next.claimedMilestones.includes(id); })){
+      old.ticketCredits > next.ticketCredits || old.claimedMilestones.some(function(id){ return !next.claimedMilestones.includes(id); }) ||
+      Wish.materials.some(function(m){ return creditGain(next.matCredits,old.matCredits,m.key) > 0; }) ||
+      Wish.seeds.some(function(s){ return creditGain(next.seedCredits,old.seedCredits,s.key) > 0; })){
       return null;
     }
     var coins = next.coinCredits - old.coinCredits;
@@ -400,6 +431,7 @@
       coins:S.coins+coins,tickets:S.tickets+next.ticketCredits-old.ticketCredits,
       coinsEarned:S.coinsEarned+coins,peakCoins:Math.max(S.peakCoins,S.coins+coins)
     });
+    wishGrantItems(old,next,gamestate);
     Wish.awards(next,'doll').forEach(function(r){
       gamestate.got[r.id] = Math.max(1,gamestate.got[r.id] || 0);
       gamestate.found[r.id] = true;
