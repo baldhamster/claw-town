@@ -13,7 +13,7 @@ h1{font:600 15px/1.4 system-ui,sans-serif}pre{white-space:pre-wrap}td,th{padding
 (function(){
   var REV = new URLSearchParams(location.search).get('rev') || 'HEAD';
   var A = 'https://raw.githack.com/baldhamster/claw-town/main/js/physics.js';
-  var B = 'https://raw.githack.com/baldhamster/claw-town/' + REV + '/js/physics.js';
+  var B = 'https://cdn.jsdelivr.net/gh/baldhamster/claw-town@' + REV + '/js/physics.js';
   var out = document.getElementById('out');
   var lines = [];
   function log(s){ lines.push(s); out.textContent = lines.join('\n'); }
