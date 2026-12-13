@@ -143,6 +143,43 @@ h1{font:600 15px/1.4 system-ui,sans-serif}pre{white-space:pre-wrap}td,th{padding
     return { quietAfter: quietAt === null ? null : +(quietAt/60).toFixed(2), asleep: w.pit.filter(function(b){ return b.asleep; }).length + '/' + w.pit.length };
   }});
 
+  /* G. 집게가 놓친 자리에서 미는 충격(120~220)을 반복해도 더미가 통에 빨려들지 않는지 */
+  CASES.push({ name:'G 빈 집게로 밀치기 40회', run:function(PH){
+    var w = newWorld(PH, 390, 560, 12);
+    var g = w.geo, worst = 0, entered = 0, overlap = 0;
+    for(var n=0; n<40; n++){
+      var b = w.pit[n % w.pit.length];
+      if(!b) break;
+      var dir = (b.x > (g.pitL+g.pitR)/2) ? -1 : 1;
+      w.wake(b); b.touched = true;
+      b.vx += dir*(120 + 100*Math.random()); b.vy -= 20 + 50*Math.random(); b.av += dir*3;
+      for(var f=0; f<45; f++){
+        var bx = w.pit.map(function(x){return x.x;});
+        w.physStep(1/60); w.physStep(1/60);
+        w.pit.forEach(function(x,i){ var d=Math.abs(x.x-bx[i]); if(d>worst) worst=d; });
+        if(b.inChute) entered++;
+      }
+    }
+    w.pit.forEach(function(x){
+      if(!x.inChute && x.x - x.r*0.9 < g.chute.x1) overlap++;
+      if(x.x < g.pitL - 1 || x.x > g.pitR + 1) overlap++;
+    });
+    return { enteredChute: entered, inWall: overlap, maxFrameStep: +worst.toFixed(1),
+             asleep: w.pit.filter(function(b){return b.asleep;}).length + '/' + w.pit.length };
+  }});
+
+  /* H. 새 판 깔기(makePit) — 전원 잠들고 벽에 겹치지 않는지 */
+  CASES.push({ name:'H 새 판 깔기 정지 상태', run:function(PH){
+    var w = newWorld(PH, 390, 560, 14);
+    var g = w.geo, bad = 0;
+    w.pit.forEach(function(b){
+      if(!b.asleep) bad++;
+      if(b.x - b.r*0.9 < g.chute.x1 - 0.5) bad++;
+      if(b.y > g.floorY - b.r*0.5) bad++;
+    });
+    return { dolls: w.pit.length, asleep: w.pit.filter(function(b){return b.asleep;}).length + '/' + w.pit.length, bad: bad };
+  }});
+
   function runAll(PH){
     var res = [];
     CASES.forEach(function(c){
