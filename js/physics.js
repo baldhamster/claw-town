@@ -203,7 +203,10 @@
          속도가 아니라 '실제로 움직인 거리'로 판단해야 곧바로 잠든다. */
       if(b.hx === undefined){ b.hx = b.x; b.hy = b.y; b.hT = 0; }
       var drift = Math.hypot(b.x - b.hx, b.y - b.hy);
-      if(!supported || drift > 0.6 || sp > 140){
+      /* 0.45초 동안 1px 남짓(눈에 보이지 않는 폭) 넘게 움직이지 않았으면 잠든다.
+         중력·접촉이 한 스텝씩 만드는 0.2~0.8px 왕복은 떨림이 아니라 정지 상태다. */
+      var still = Math.max(1.2, b.r*0.02);
+      if(!supported || drift > still || sp > 140){
         b.hx = b.x; b.hy = b.y; b.hT = 0; b.rest = 0; b.asleep = false;
       } else {
         b.hT += h; b.rest = b.hT;
