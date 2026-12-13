@@ -147,13 +147,12 @@
     return b;
   };
 
-  World.prototype.wake = function(b){ if(b){ b.asleep = false; b.rest = 0; } };
+  World.prototype.wake = function(b){ if(b){ b.asleep = false; b.rest = 0; b.hx = b.x; b.hy = b.y; b.hT = 0; } };
 
   World.prototype.physStep = function(h){
     var i, b, g = this.geo, self = this;
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
-      b.px = b.x; b.py = b.y;
       if(b.held || b.asleep) continue;
       b.vy += PHYS.G*h;
       b.x += b.vx*h; b.y += b.vy*h;
@@ -181,13 +180,11 @@
       for(i=0;i<this.pit.length;i++){ if(!this.pit[i].held) this.bound(this.pit[i]); }
     }
     /* 잠들기 — 속도만 보면 쌓인 더미의 미세한 미끄러짐 때문에 영원히 깨어 있다.
-       한 스텝에 실제로 움직인 거리로 판단하고, 접촉 중이면 남은 속도를
-       빠르게 가라앉혀서 더미가 곧바로 잠들게 한다. */
+       접촉 중이면 남은 속도를 빨리 가라앉히고, 실제로 움직인 거리로 잠들지를 정한다. */
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
       if(b.held){ b.rest = 0; continue; }
       if(b.asleep) continue;
-      var step = (b.px === undefined) ? 99 : Math.hypot(b.x - b.px, b.y - b.py);
       var supported = (b.y > g.floorY - b.r*1.5);
       if(!supported){
         for(var q=0;q<this.pit.length && !supported;q++){
@@ -201,8 +198,17 @@
         /* 접촉 중인 인형의 남은 미세 속도 — 더미가 부들부들 떨지 않게 */
         b.vx *= 0.86; b.vy *= 0.86; b.av *= 0.86;
       }
-      if(supported && step < 0.25 && sp < 90){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
-      if(b.rest > 0.45){ b.asleep = true; b.vx = 0; b.vy = 0; b.av = 0; }
+      /* 0.45초 동안 0.6px 넘게 움직이지 않으면 잠든 것으로 본다.
+         미세하게 떨리는 더미는 매 스텝 속도가 남아 있어도 실제로는 멈춰 있으므로,
+         속도가 아니라 '실제로 움직인 거리'로 판단해야 곧바로 잠든다. */
+      if(b.hx === undefined){ b.hx = b.x; b.hy = b.y; b.hT = 0; }
+      var drift = Math.hypot(b.x - b.hx, b.y - b.hy);
+      if(!supported || drift > 0.6 || sp > 140){
+        b.hx = b.x; b.hy = b.y; b.hT = 0; b.rest = 0; b.asleep = false;
+      } else {
+        b.hT += h; b.rest = b.hT;
+        if(b.hT > 0.45){ b.asleep = true; b.vx = 0; b.vy = 0; b.av = 0; }
+      }
     }
   };
 
@@ -360,6 +366,7 @@
       var bb = this.pit[t];
       bb.touched = false; bb.inChute = false;
       bb.vx = 0; bb.vy = 0; bb.av = 0; bb.rest = 0; bb.asleep = true;
+      bb.hx = bb.x; bb.hy = bb.y; bb.hT = 0;
     }
     this.simQuiet = false;
   };
