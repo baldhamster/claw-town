@@ -9,6 +9,12 @@
 
   var PHYS = { G: 2400, REST_FLOOR: 0.58, REST_DOLL: 0.62, ITER: 3, SUB: 2 };
 
+  /* 접촉 안정화
+     slop    — 이 정도 파고듦은 그냥 둔다(두 인형이 계속 서로 밀어내지 않게)
+     correct — 넘은 파고듦을 미는 비율. 1이면 매 프레임 위치를 뒤집어 떨린다
+     restCut — 이보다 느린 접촉은 반발 없이 붙여 둔다(미세 튕김 제거) */
+  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18, wakeSpeed: 55 };
+
   var GRAB_BASE = { easy:0.115, mid:0.095, hard:0.068, secret:0.048 };
 
   var CLUTCH = {
@@ -83,6 +89,8 @@
     var wallH = clamp(this.geo.baseR*4.10, 52, Math.max(52, chuteH*1.15));
     this.geo.chute.wallH = wallH;
     this.geo.chute.wallTop = this.geo.chute.yBot - wallH;
+    /* 턱 윗모서리를 둥글게 — 인형이 모서리에 걸쳐도 튕겨 나가지 않고 흘러내린다 */
+    this.geo.chute.lipR = clamp(this.geo.baseR*0.10, 2, 4.5);
     this.geo.prongLen = this.geo.baseR*1.55;
     this.geo.maxDropY = floorY - this.geo.baseR*2.45;
   };
@@ -145,6 +153,7 @@
     var i, b, g = this.geo, self = this;
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
+      b.px = b.x; b.py = b.y;
       if(b.held || b.asleep) continue;
       b.vy += PHYS.G*h;
       b.x += b.vx*h; b.y += b.vy*h;
@@ -153,6 +162,9 @@
       if(b.ang > 1.05){ b.ang = 1.05; if(b.av > 0) b.av *= -0.42; }
       if(b.ang < -1.05){ b.ang = -1.05; if(b.av < 0) b.av *= -0.42; }
       b.vx *= 0.9994; b.vy *= 0.999; b.av *= 0.9975;
+      /* 아주 느린 움직임은 0으로 — 겹쳐 쌓인 더미에 미세 진동이 남지 않게 */
+      if(Math.abs(b.vx) < 3.5) b.vx = 0;
+      if(Math.abs(b.av) < 0.22) b.av = 0;
       if(b.camT > 0) b.camT -= h;
     }
     for(var it=0; it<PHYS.ITER; it++){
@@ -168,10 +180,14 @@
       }
       for(i=0;i<this.pit.length;i++){ if(!this.pit[i].held) this.bound(this.pit[i]); }
     }
-    /* 잠들기 */
+    /* 잠들기 — 속도만 보면 쌓인 더미의 미세한 미끄러짐 때문에 영원히 깨어 있다.
+       한 스텝에 실제로 움직인 거리로 판단하고, 접촉 중이면 남은 속도를
+       빠르게 가라앉혀서 더미가 곧바로 잠들게 한다. */
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
       if(b.held){ b.rest = 0; continue; }
+      if(b.asleep) continue;
+      var step = (b.px === undefined) ? 99 : Math.hypot(b.x - b.px, b.y - b.py);
       var supported = (b.y > g.floorY - b.r*1.5);
       if(!supported){
         for(var q=0;q<this.pit.length && !supported;q++){
@@ -181,7 +197,11 @@
         }
       }
       var sp = Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.av)*b.r*0.5;
-      if(supported && sp < 44){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
+      if(supported && sp < 60){
+        /* 접촉 중인 인형의 남은 미세 속도 — 더미가 부들부들 떨지 않게 */
+        b.vx *= 0.86; b.vy *= 0.86; b.av *= 0.86;
+      }
+      if(supported && step < 0.25 && sp < 90){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
       if(b.rest > 0.45){ b.asleep = true; b.vx = 0; b.vy = 0; b.av = 0; }
     }
   };
@@ -208,12 +228,18 @@
     var pen = minD - d;
     var wa = a.asleep ? 3.0 : 1, wb = b.asleep ? 3.0 : 1;
     var ma = a.r*a.r*wa, mb = b.r*b.r*wb, tot = ma+mb;
-    a.x -= nx*pen*(mb/tot)*0.75; a.y -= ny*pen*(mb/tot)*0.75;
-    b.x += nx*pen*(ma/tot)*0.75; b.y += ny*pen*(ma/tot)*0.75;
+    /* 슬롭을 넘은 만큼만, 완만한 비율로 밀어 낸다 — 위치가 매 프레임 뒤집히지 않는다 */
+    var corr = pen > CONTACT.slop ? (pen - CONTACT.slop) * CONTACT.correct : 0;
+    if(corr > 0){
+      a.x -= nx*corr*(mb/tot); a.y -= ny*corr*(mb/tot);
+      b.x += nx*corr*(ma/tot); b.y += ny*corr*(ma/tot);
+      /* 자고 있는 인형이 밀려 움직이면 깨워서 다시 정착시킨다 */
+      if(corr > 0.8 && (a.asleep || b.asleep)){ this.wake(a); this.wake(b); }
+    }
     var rvx = b.vx-a.vx, rvy = b.vy-a.vy;
     var vn = rvx*nx + rvy*ny;
     if(vn < 0){
-      var e = PHYS.REST_DOLL;
+      var e = vn < -CONTACT.restCut ? PHYS.REST_DOLL : 0;   /* 느린 접촉은 튕기지 않는다 */
       var jimp = -(1+e)*vn/(1/ma + 1/mb);
       a.vx -= jimp*nx/ma; a.vy -= jimp*ny/ma;
       b.vx += jimp*nx/mb; b.vy += jimp*ny/mb;
@@ -244,23 +270,57 @@
         }
       }
       if(vn < -60 && !this.simQuiet){ a.touched = true; b.touched = true; }
-      if(vn < -18 || pen > 2.0){ this.wake(a); this.wake(b); }
+      /* 깨우는 건 실제로 부딪혔을 때만.
+         한 스텝마다 중력이 더하는 속도(약 20px/s)보다 큰 문턱을 써야
+         가만히 쌓인 더미가 매 스텝 깨어나지 않고 잠들 수 있다. */
+      if(vn < -CONTACT.wakeSpeed || pen > Math.max(10, Math.min(a.r, b.r)*0.45)){ this.wake(a); this.wake(b); }
     }
   };
 
   World.prototype.bound = function(b){
     var ch = this.geo.chute, g = this.geo;
-    if(b.asleep) return;
+    /* 잠든 인형도 경계 보정은 받아야 한다. 깨어 있는 이웃이 밀어 넣은 인형이
+       바닥·벽 속에 반쯤 박힌 채 굳어 버리면 그 자리에서 계속 떨린다.
+       (속도 처리는 아래에서 모두 0인 잠든 인형에게는 자연히 무효다) */
     var rx = extent(b,1,0), ry = extent(b,0,1);
     if(b.x + rx*0.90 > g.pitR){ b.x = g.pitR - rx*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
     if(b.y - ry*0.9 < g.railY + 6){ b.y = g.railY + 6 + ry*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
-    /* 출구통 턱 — 아래에서 굴러오면 막히고, 턱 위를 넘어오면 들어간다 */
+    /* 출구통 턱 — 윗모서리를 둥글린 세로 칸막이.
+       통 바깥(인형이 있는 쪽)에서는 벽면·모서리에서 가장 가까운 점으로 부드럽게 밀어 내고,
+       통 안쪽은 예전 그대로 두어 턱을 넘어 들어온 인형의 획득 판정을 그대로 살린다. */
     if(!b.inChute){
-      var overLip = (b.y < ch.wallTop);
-      if(!overLip && b.x - rx*0.90 < ch.x1){
-        b.x = ch.x1 + rx*0.90;
+      var lipR = ch.lipR || 0;
+      if(b.x >= ch.x1){
+        var fx = ch.x1 + lipR;                       /* 벽면(캡 중심) x */
+        var cy = clamp(b.y, ch.wallTop, ch.yBot);    /* 벽에서 가장 가까운 점의 y */
+        var wdx = b.x - fx, wdy = b.y - cy;
+        var wd = Math.hypot(wdx, wdy);
+        var reach = rx*0.90 + lipR;
+        if(wd < reach){
+          if(wd < 0.001){ wdx = 1; wdy = 0; wd = 1; }
+          var wnx = wdx/wd, wny = wdy/wd;
+          if(wny < 0 && Math.abs(wnx) < 0.35){
+            /* 턱 위에 얹힌 인형은 통 안이 아니라 바깥(오른쪽)으로 흘러내린다 */
+            wnx = 0.35; var wl = Math.hypot(wnx, wny); wnx /= wl; wny /= wl;
+          }
+          if(wnx < 0){
+            /* 벽 두께 안으로 파고든 인형은 오른쪽으로 민다 — 한 프레임에 통째로 튀지 않게 조금씩 */
+            b.x += Math.min(reach - wd, 3);
+            if(b.vx < 0) b.vx = -b.vx*0.38;
+          } else {
+            b.x += wnx*(reach - wd); b.y += wny*(reach - wd);
+            var wvn = b.vx*wnx + b.vy*wny;
+            if(wvn < 0){
+              var we = wvn < -40 ? 0.28 : 0;          /* 세게 부딪을 때만 살짝 튕긴다 */
+              b.vx -= wnx*wvn*(1 + we); b.vy -= wny*wvn*(1 + we);
+            }
+          }
+        }
+      } else if(b.y > ch.wallTop){
+        /* 턱 아래인데 통 안쪽으로 들어간 인형 — 오른쪽으로 되돌린다(안전망) */
+        b.x = ch.x1 + rx*0.90 + lipR;
         if(b.vx < 0) b.vx = -b.vx*0.38;
-      } else if(overLip && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
+      } else if(b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
         b.inChute = true;
         b.chuteOverWall = true;
         return;
@@ -277,7 +337,7 @@
       }
     }
     if(b.y > g.floorY + 40){ b.y = g.floorY - b.r*3; b.vx=0; b.vy=0; }
-    if(b.x < g.pitL - 40){ b.x = g.pitL + b.r*1.4; b.vx=0; }
+    if(b.x < g.pitL - 40){ b.x = g.pitL + b.r*1.4; b.vx=0; b.inChute = false; b.chuteOverWall = false; }
     if(b.x > g.pitR + 40){ b.x = g.pitR - b.r; b.vx=0; }
   };
 
