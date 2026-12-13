@@ -101,6 +101,7 @@
   }
   function blocked() {
     return (
+      window.Ethan?.active() ||
       window.WorkshopPractice?.active() ||
       NpcDialogue.busy ||
       document.hidden ||

@@ -375,46 +375,6 @@ html[data-theme="dark"] .gd-unlock-sub{ color:#ffe9f3; }
 }
 
 
-/* ---------- 정원 튜토리얼 (리나) ---------- */
-.gd-tour{
-  position:absolute; left:9px; right:9px; bottom:calc(94px + env(safe-area-inset-bottom));
-  z-index:7; display:grid; grid-template-columns:44px 1fr; gap:5px 8px;
-  pointer-events:none;
-  padding:8px 9px; border:2px solid #fff; border-radius:16px;
-  background:linear-gradient(160deg,#fffdf6f5,#fff0e4f2);
-  box-shadow:0 6px 18px #5a3a2a40;
-}
-html[data-theme="dark"] .gd-tour{ background:linear-gradient(160deg,#3a2f68f5,#4a356ef2); border-color:#8a7ac4; }
-.gd-tour-face{
-  width:44px; height:44px; border-radius:12px; border:2px solid #fff;
-  background:#ffe9f2 url(../assets/rina/guide.webp) no-repeat 0 0;
-  background-size:300% 300%; background-position:0% 0%;
-}
-.gd-tour-txt{ min-width:0; }
-.gd-tour-txt b{ display:block; font-size:9.5px; font-weight:900; color:#c4577f; letter-spacing:-.02em; }
-.gd-tour-txt p{ margin:1px 0 0; font-size:11px; line-height:1.35; max-height:3.9em; overflow:hidden; font-weight:700; color:#5f4636; word-break:keep-all; }
-html[data-theme="dark"] .gd-tour-txt p{ color:#ffe9f3; }
-.gd-tour[hidden]{ display:none; }
-.gd-tour-btns{ grid-column:1/-1; display:flex; gap:5px; pointer-events:auto; }
-.gd-tour-next{
-  flex:1; border:2px solid #fff; border-radius:11px; padding:6px; cursor:pointer;
-  background:linear-gradient(#ffb6d3,#ff8fbc); color:#5c2138; font-size:12px; font-weight:900;
-  box-shadow:0 2px 0 #cf6f95aa;
-}
-.gd-tour-skip{
-  flex:none; border:1px solid #e2c9bd; border-radius:11px; padding:6px 10px; cursor:pointer;
-  background:#fff9f0; color:#8a6a5c; font-size:11px; font-weight:800;
-}
-html[data-theme="dark"] .gd-tour-skip{ background:#2f2758; color:#c8b6e8; border-color:#6a579c; }
-
-/* 튜토리얼이 가리키는 밭 */
-.gd-plot.gd-tour-target::after{
-  content:''; position:absolute; inset:-2px; border-radius:16px;
-  border:3px dashed #ff8fbc; box-shadow:0 0 0 3px #fff8, 0 0 16px #ff8fbc88;
-  animation:gdTourPulse 1.3s ease-in-out infinite; pointer-events:none; z-index:5;
-}
-@keyframes gdTourPulse{ 0%,100%{ opacity:.55 } 50%{ opacity:1 } }
-
 /* ---------- 씨앗 상점 — 수량 구매 ---------- */
 .gd-buy{ display:grid; justify-items:center; gap:4px; }
 .gd-qty{
@@ -468,3 +428,16 @@ html[data-theme="dark"] .gd-rw small{ color:#c8b6e8; }
 /* ---------- 식물 상세 — 생산 특성 ---------- */
 .gd-detail-trait{ margin:0 0 2px; text-align:center; font-size:10.5px; font-weight:800; color:#3f7a6a; }
 html[data-theme="dark"] .gd-detail-trait{ color:#a9e6cf; }
+#ethanGuide:not([hidden]){
+  display:flex; gap:7px; align-items:center; justify-content:center;
+  position:absolute; z-index:8; top:17%; left:50%; transform:translateX(-50%);
+  width:min(94%,410px); padding:9px; border:2px solid #fff;
+  border-radius:18px; background:#fff9ed; color:#445030;
+  box-shadow:0 4px 12px #42331d33; font-size:13px; font-weight:800;
+}
+#ethanGuide button{border:0;padding:10px;border-radius:14px;color:white;background:#597343;font:inherit;flex:none}
+#ethanGuide #egSkip{color:#745544;background:#f5e9da;font-size:11px}
+#screen-garden .eg-focus,#ethanGuide #egAction{
+  outline:3px solid #ff91ab;outline-offset:1px;border-radius:15px;box-shadow:0 0 0 6px #fff6bd;
+}
+#screen-garden button[inert]:not(.eg-focus){opacity:.57}
