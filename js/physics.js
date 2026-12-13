@@ -9,6 +9,12 @@
 
   var PHYS = { G: 2400, REST_FLOOR: 0.58, REST_DOLL: 0.62, ITER: 3, SUB: 2 };
 
+  /* 접촉 안정화
+     slop    — 이 정도 파고듦은 그냥 둔다(두 인형이 계속 서로 밀어내지 않게)
+     correct — 넘은 파고듦을 미는 비율. 1이면 매 프레임 위치를 뒤집어 떨린다
+     restCut — 이보다 느린 접촉은 반발 없이 붙여 둔다(미세 튕김 제거) */
+  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18 };
+
   var GRAB_BASE = { easy:0.115, mid:0.095, hard:0.068, secret:0.048 };
 
   var CLUTCH = {
@@ -83,6 +89,8 @@
     var wallH = clamp(this.geo.baseR*4.10, 52, Math.max(52, chuteH*1.15));
     this.geo.chute.wallH = wallH;
     this.geo.chute.wallTop = this.geo.chute.yBot - wallH;
+    /* 턱 윗모서리를 둥글게 — 인형이 모서리에 걸쳐도 튕겨 나가지 않고 흘러내린다 */
+    this.geo.chute.lipR = clamp(this.geo.baseR*0.10, 2, 4.5);
     this.geo.prongLen = this.geo.baseR*1.55;
     this.geo.maxDropY = floorY - this.geo.baseR*2.45;
   };
@@ -153,6 +161,9 @@
       if(b.ang > 1.05){ b.ang = 1.05; if(b.av > 0) b.av *= -0.42; }
       if(b.ang < -1.05){ b.ang = -1.05; if(b.av < 0) b.av *= -0.42; }
       b.vx *= 0.9994; b.vy *= 0.999; b.av *= 0.9975;
+      /* 아주 느린 움직임은 0으로 — 겹쳐 쌓인 더미에 미세 진동이 남지 않게 */
+      if(Math.abs(b.vx) < 3.5) b.vx = 0;
+      if(Math.abs(b.av) < 0.22) b.av = 0;
       if(b.camT > 0) b.camT -= h;
     }
     for(var it=0; it<PHYS.ITER; it++){
@@ -208,12 +219,16 @@
     var pen = minD - d;
     var wa = a.asleep ? 3.0 : 1, wb = b.asleep ? 3.0 : 1;
     var ma = a.r*a.r*wa, mb = b.r*b.r*wb, tot = ma+mb;
-    a.x -= nx*pen*(mb/tot)*0.75; a.y -= ny*pen*(mb/tot)*0.75;
-    b.x += nx*pen*(ma/tot)*0.75; b.y += ny*pen*(ma/tot)*0.75;
+    /* 슬롭을 넘은 만큼만, 완만한 비율로 밀어 낸다 — 위치가 매 프레임 뒤집히지 않는다 */
+    var corr = pen > CONTACT.slop ? (pen - CONTACT.slop) * CONTACT.correct : 0;
+    if(corr > 0){
+      a.x -= nx*corr*(mb/tot); a.y -= ny*corr*(mb/tot);
+      b.x += nx*corr*(ma/tot); b.y += ny*corr*(ma/tot);
+    }
     var rvx = b.vx-a.vx, rvy = b.vy-a.vy;
     var vn = rvx*nx + rvy*ny;
     if(vn < 0){
-      var e = PHYS.REST_DOLL;
+      var e = vn < -CONTACT.restCut ? PHYS.REST_DOLL : 0;   /* 느린 접촉은 튕기지 않는다 */
       var jimp = -(1+e)*vn/(1/ma + 1/mb);
       a.vx -= jimp*nx/ma; a.vy -= jimp*ny/ma;
       b.vx += jimp*nx/mb; b.vy += jimp*ny/mb;
@@ -244,7 +259,9 @@
         }
       }
       if(vn < -60 && !this.simQuiet){ a.touched = true; b.touched = true; }
-      if(vn < -18 || pen > 2.0){ this.wake(a); this.wake(b); }
+      /* 깨우는 건 실제로 부딪혔을 때만. 파고듦만으로 깨우면
+         벽에 낀 더미가 영원히 잠들지 못하고 부들부들 떤다. */
+      if(vn < -18 || pen > Math.max(7, Math.min(a.r, b.r)*0.40)){ this.wake(a); this.wake(b); }
     }
   };
 
@@ -254,13 +271,36 @@
     var rx = extent(b,1,0), ry = extent(b,0,1);
     if(b.x + rx*0.90 > g.pitR){ b.x = g.pitR - rx*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
     if(b.y - ry*0.9 < g.railY + 6){ b.y = g.railY + 6 + ry*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
-    /* 출구통 턱 — 아래에서 굴러오면 막히고, 턱 위를 넘어오면 들어간다 */
+    /* 출구통 턱 — 윗모서리를 둥글린 세로 칸막이.
+       벽면이든 모서리든 가장 가까운 점에서 밀어 내므로, 턱에 걸친 인형은
+       한 프레임에 통째로 튕겨 나가지 않고 옆으로 미끄러지거나 얌전히 멈춘다. */
     if(!b.inChute){
-      var overLip = (b.y < ch.wallTop);
-      if(!overLip && b.x - rx*0.90 < ch.x1){
-        b.x = ch.x1 + rx*0.90;
-        if(b.vx < 0) b.vx = -b.vx*0.38;
-      } else if(overLip && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
+      var lipR = ch.lipR || 0;
+      var fx = ch.x1 + lipR;                       /* 벽면(캡 중심) x */
+      var cy = clamp(b.y, ch.wallTop, ch.yBot);    /* 벽에서 가장 가까운 점의 y */
+      var wdx = b.x - fx, wdy = b.y - cy;
+      var wd = Math.hypot(wdx, wdy);
+      var reach = rx*0.90 + lipR;
+      if(wd < reach){
+        if(wd < 0.001){ wdx = 1; wdy = 0; wd = 1; }
+        var wnx = wdx/wd, wny = wdy/wd;
+        if(wny < 0 && Math.abs(wnx) < 0.35){
+          /* 턱 위에 얹힌 인형은 통 안이 아니라 바깥(오른쪽)으로 흘러내린다 */
+          wnx = 0.35; var wl = Math.hypot(wnx, wny); wnx /= wl; wny /= wl;
+        }
+        if(wnx < 0 && b.y > ch.wallTop){
+          /* 벽 안쪽으로 파고든 인형은 오른쪽으로 되돌린다(안전망) */
+          b.x = fx + reach;
+          if(b.vx < 0) b.vx = -b.vx*0.38;
+        } else {
+          b.x += wnx*(reach - wd); b.y += wny*(reach - wd);
+          var wvn = b.vx*wnx + b.vy*wny;
+          if(wvn < 0){
+            var we = wvn < -40 ? 0.28 : 0;          /* 세게 부딪을 때만 살짝 튕긴다 */
+            b.vx -= wnx*wvn*(1 + we); b.vy -= wny*wvn*(1 + we);
+          }
+        }
+      } else if(b.y < ch.wallTop && b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
         b.inChute = true;
         b.chuteOverWall = true;
         return;
