@@ -1,0 +1,32 @@
+#bagSheet {
+  width:min(94vw,69dvh,450px); height:auto; aspect-ratio:3/4;
+  max-height:none; margin:auto; padding:0; border:0; box-shadow:none;
+  background:transparent url(../assets/bag/frame.webp) center/100% 100% no-repeat;
+  color:#69442f; container-type:inline-size; overflow:hidden;
+}
+#bagSheet::backdrop {background:#35233885}
+#bagSheet button {border:0; padding:0; font:inherit; color:inherit; background:none; cursor:pointer}
+#bagSheet button:focus-visible {outline:3px solid #995429; outline-offset:-3px}
+#bagSheet .bag-close {position:absolute; right:5%; top:7%; width:11%; aspect-ratio:1; border-radius:50%; background:#cd5649; color:white; font:bold 8cqw/1 sans-serif; box-shadow:0 2px #993928,0 0 0 3px #fff7ec}
+#bagSheet nav {position:absolute; inset:22% 6% auto; display:flex; font-size:3.45cqw; font-weight:bold}
+#bagSheet nav button {flex:1; min-width:0; border-radius:12px}
+#bagSheet nav img {display:block; width:90%; margin:auto}
+#bagSheet nav [aria-pressed=true] {background:#fff9dc; box-shadow:0 0 0 2px #b17434; color:#843c1b}
+#bagSheet :is(section,.bag-grid) {position:absolute; inset:35% 11% 6.5%; overflow:auto; overscroll-behavior:contain}
+#bagSheet .bag-grid:not([hidden]) {display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:24%; gap:1.3%}
+#bagSheet .bag-grid > :not(.bag-empty), #bagSheet .bag-selected {
+  position:relative; background:url(../assets/bag/slot.webp) center/100% 100% no-repeat;
+  display:grid; place-items:center; border-radius:20%;
+}
+#bagSheet .bag-grid button:hover,#bagSheet .bag-selected {background-image:url(../assets/bag/selected.webp)}
+#bagSheet :is(.bag-grid button,.bag-selected) :is(img,svg) {position:absolute; width:72%; height:72%; object-fit:contain; top:10%}
+#bagSheet .bag-grid b {position:absolute; right:3%; bottom:3%; color:white; background:#795039; font-size:3.2cqw; padding:0 1.4cqw; border-radius:12px}
+#bagSheet section:not([hidden]),#bagSheet .bag-empty {display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:2cqw; font-size:3.8cqw; text-align:center; overflow-wrap:anywhere}
+#bagSheet .bag-empty {grid-area:1/1/5/5}
+#bagSheet .bag-empty img {width:42%}
+#bagSheet .bag-selected {width:23cqw; aspect-ratio:1; flex:none}
+#bagSheet section strong {font-size:4.6cqw}
+#bagSheet section button {background:#f5dfbf; border-radius:24px; margin:1cqw; padding:2.5cqw 4cqw; font-weight:bold}
+#bagSheet section button + button {background:#547349;color:white}
+#bagSheet .bag-grid button.plan-slot img {height:53%;top:4%}
+#bagSheet .plan-slot small {position:absolute; top:54%; width:94%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:bold 2.65cqw/1.1 sans-serif}
