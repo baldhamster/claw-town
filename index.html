@@ -65,7 +65,7 @@
 <link rel="stylesheet" href="css/mailbox.css?v=FxV2" />
 <link rel="stylesheet" href="css/town.css?v=Events1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/wish-fountain.css?v=FxV2" />
+<link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/game-shell.css?v=GardenIcon1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
@@ -553,6 +553,10 @@
       <p id="wishPrompt">오늘은 어떤 소원을 빌까?</p>
       <button id="wishMake" class="wish-make" type="button"><span id="wishMakeLabel">소원 빌기 · 무료</span></button>
       <small id="wishReset"></small>
+      <details class="wish-odds">
+        <summary>오늘의 소원 보상 확률 <span class="wish-odds-hint">코인 38% · 티켓 15% · 공방 재료 29% · 정원 씨앗 18%</span></summary>
+        <div id="wishOdds"></div>
+      </details>
     </div>
     <div class="panel wish-panel">
       <div class="wish-heading"><h3>누적 소원 횟수</h3><b id="wishTotal">0회</b></div>
@@ -814,7 +818,7 @@
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
 <script src="js/aquarium-data.js?v=20261212Dock1"></script>
-<script src="js/wish-data.js?v=20261212Display1"></script>
+<script src="js/wish-data.js?v=WishV2"></script>
 <script src="js/art-kit.js?v=20261212Dock1"></script>
 <script src="js/art-cats.js?v=20261212Dock1"></script>
 <script src="js/art-m2.js?v=20261212Dock1"></script>
@@ -822,13 +826,13 @@
 <script src="js/art-m4.js?v=20261212Dock1"></script>
 <script src="js/art-m5.js?v=20261212Dock1"></script>
 <script src="js/art-m6.js?v=20261212Dock1"></script>
-<script src="js/physics.js?v=20261214jitter5"></script>
+<script src="js/physics.js?v=20261214jitter6"></script>
 <script src="js/hidden-titles.js?v=20261212Dock1"></script>
 <script src="js/collections.js?v=20261212Dock1"></script>
 <script src="js/audio.js?v=20261212Dock1"></script>
 <script src="js/workshop-data.js?v=Starlit1"></script>
 <script src="js/workshop-core.js?v=FxV2"></script>
-<script src="js/game.js?v=FxV2"></script>
+<script src="js/game.js?v=WishV2"></script>
 <script src="js/myroom-data.js?v=Starlit1"></script>
 <script src="js/furniture-effects.js?v=FxV3"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
@@ -839,7 +843,7 @@
 <script src="js/cloud.js?v=Ethan1"></script>
 <script src="js/myroom-share.js?v=Starlit1"></script>
 <script src="js/mailbox.js?v=FxV3"></script>
-<script src="js/wish-fountain.js?v=FxV2"></script>
+<script src="js/wish-fountain.js?v=WishV2"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Events1"></script>
 <script src="js/resident-tour.js?v=Ethan1"></script>

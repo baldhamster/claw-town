@@ -13,7 +13,7 @@
      slop    — 이 정도 파고듦은 그냥 둔다(두 인형이 계속 서로 밀어내지 않게)
      correct — 넘은 파고듦을 미는 비율. 1이면 매 프레임 위치를 뒤집어 떨린다
      restCut — 이보다 느린 접촉은 반발 없이 붙여 둔다(미세 튕김 제거) */
-  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18, wakeSpeed: 55 };
+  var CONTACT = { slop: 0.35, correct: 0.62, restCut: 18, wakeSpeed: 90 };
 
   var GRAB_BASE = { easy:0.115, mid:0.095, hard:0.068, secret:0.048 };
 
@@ -262,8 +262,10 @@
       b.vx += jt*tx/mb; b.vy += jt*ty/mb;
       a.av -= jt*1.8/(ma*a.r); a.av = clamp(a.av, -11, 11);
       b.av += jt*1.8/(mb*b.r); b.av = clamp(b.av, -11, 11);
-      /* 곡면 캠버 — 봉우리에 떨어지면 옆으로 굴러 떨어진다 */
-      if(vn < -45){
+      /* 곡면 캠버 — 봉우리에 '떨어지면' 옆으로 굴러 떨어진다.
+         썩인 더미 속에서도 계속 발동해 미세 진동을 만들었으므로
+         실제로 떨어진 세기(-120 이상)일 때만 일으긴다. */
+      if(vn < -120){
         var mv = null, ovr = null;
         if(ny > 0.40 && Math.abs(nx) < 0.72){ mv = a; ovr = b; }
         else if(ny < -0.40 && Math.abs(nx) < 0.72){ mv = b; ovr = a; }
