@@ -233,6 +233,8 @@
     if(corr > 0){
       a.x -= nx*corr*(mb/tot); a.y -= ny*corr*(mb/tot);
       b.x += nx*corr*(ma/tot); b.y += ny*corr*(ma/tot);
+      /* 자고 있는 인형이 밀려 움직이면 깨워서 다시 정착시킨다 */
+      if(corr > 0.8 && (a.asleep || b.asleep)){ this.wake(a); this.wake(b); }
     }
     var rvx = b.vx-a.vx, rvy = b.vy-a.vy;
     var vn = rvx*nx + rvy*ny;
@@ -277,7 +279,9 @@
 
   World.prototype.bound = function(b){
     var ch = this.geo.chute, g = this.geo;
-    if(b.asleep) return;
+    /* 잠든 인형도 경계 보정은 받아야 한다. 깨어 있는 이웃이 밀어 넣은 인형이
+       바닥·벽 속에 반쯤 박힌 채 굳어 버리면 그 자리에서 계속 떨린다.
+       (속도 처리는 아래에서 모두 0인 잠든 인형에게는 자연히 무효다) */
     var rx = extent(b,1,0), ry = extent(b,0,1);
     if(b.x + rx*0.90 > g.pitR){ b.x = g.pitR - rx*0.90; if(b.vx > 0) b.vx = -b.vx*0.42; }
     if(b.y - ry*0.9 < g.railY + 6){ b.y = g.railY + 6 + ry*0.9; if(b.vy < 0) b.vy = -b.vy*0.30; }
