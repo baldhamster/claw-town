@@ -166,13 +166,13 @@ html[data-theme="dark"] .gd-up{ border-color:#c8b6e8; color:#402a12; }
 
 /* 잠긴 밭 · 빈 밭 표시 */
 .gd-lock{
-  position:absolute; left:50%; top:46%; transform:translate(-50%,-50%);
+  position:absolute; left:50%; bottom:19%; transform:translateX(-50%);
   display:grid; place-items:center; gap:1px; z-index:3;
 }
 .gd-lock b{ font-size:15px; filter:drop-shadow(0 2px 2px #0004); }
 .gd-lock i{ font-style:normal; font-size:9.5px; font-weight:900; color:#5c3a1e; background:#fff6dfdd; border-radius:999px; padding:1px 6px; border:1px solid #fff; }
 .gd-plus{
-  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  position:absolute; left:50%; bottom:21%; transform:translateX(-50%);
   width:30px; height:30px; display:grid; place-items:center;
   border-radius:50%; border:2px dashed #fffdf5cc; background:#fff7e066;
   font-size:17px; font-weight:900; color:#fff; text-shadow:0 1px 3px #7a4b2a99; z-index:3;
