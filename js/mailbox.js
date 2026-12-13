@@ -27,14 +27,45 @@
     error: '',
     sent: '',              /* 방금 보낸 우편 안내 */
     draft: null,           /* 보내기 탭 입력값 (다시 그려도 남는다) */
-    items: []              /* 보내기 탭 특수 재화 줄 */
+    items: [],             /* 보내기 탭에 담은 재화 줄 */
+    pickKey: '',           /* 재화 고르기 드롭다운에서 고른 key */
+    pickQty: 1             /* 담을 때 쓸 수량 */
   };
 
-  var ITEM_PRESETS = [
-    { key:'furniture_voucher', name:'가구 교환권', icon:'🎟️' },
-    { key:'doll_voucher',      name:'인형 교환권', icon:'🧸' },
-    { key:'title_voucher',     name:'칭호 교환권', icon:'🎖️' }
+  /* ---------- 🎁 보낼 수 있는 재화 목록 ----------
+     · key 는 서버(claim_mail_reward)가 알아보는 값과 같아야 한다.
+       공방 재료 = workshop.stock, 정원 씨앗 = seed_1~4 → garden.seeds[1~4],
+       그 밖의 key = game.vouchers. */
+  var ITEM_GROUPS = [
+    { id:'mat', label:'공방 재료', items:[
+      { key:'cotton', name:'몽글솜',       icon:'☁️', img:'assets/workshop/cotton.webp' },
+      { key:'thread', name:'실타래',       icon:'🧵', img:'assets/workshop/thread.webp' },
+      { key:'cloth',  name:'자투리 원단',   icon:'🧶', img:'assets/workshop/cloth.webp' },
+      { key:'button', name:'별빛 단추',     icon:'🔘', img:'assets/workshop/button.webp' },
+      { key:'wood',   name:'목재',         icon:'🪵', img:'assets/workshop/wood.webp' },
+      { key:'fabric', name:'패브릭',       icon:'🧷', img:'assets/workshop/fabric.webp' },
+      { key:'paint',  name:'페인트',       icon:'🎨', img:'assets/workshop/paint.webp' },
+      { key:'parts',  name:'장식 부품',     icon:'⚙️', img:'assets/workshop/parts.webp' },
+      { key:'gem',    name:'별빛 보석',     icon:'💎', img:'assets/workshop/gem.webp' },
+      { key:'piece',  name:'한정 도안 조각', icon:'📜', img:'assets/workshop/piece.webp' }
+    ]},
+    { id:'seed', label:'정원 씨앗', items:[
+      { key:'seed_1', name:'일반 씨앗', icon:'🌱', img:'assets/garden/seed-cream.webp' },
+      { key:'seed_2', name:'중급 씨앗', icon:'🌿', img:'assets/garden/seed-green.webp' },
+      { key:'seed_3', name:'고급 씨앗', icon:'🍇', img:'assets/garden/seed-violet.webp' },
+      { key:'seed_4', name:'희귀 씨앗', icon:'✨', img:'assets/garden/seed-star.webp' }
+    ]},
+    { id:'voucher', label:'특수 재화', items:[
+      { key:'furniture_voucher', name:'가구 교환권', icon:'🎟️' },
+      { key:'doll_voucher',      name:'인형 교환권', icon:'🧸' },
+      { key:'title_voucher',     name:'칭호 교환권', icon:'🎖️' }
+    ]}
   ];
+  var ITEM_BY_KEY = {};
+  ITEM_GROUPS.forEach(function(g){
+    g.items.forEach(function(it){ ITEM_BY_KEY[it.key] = it; });
+  });
+  function itemMeta(key){ return ITEM_BY_KEY[String(key || '').toLowerCase()] || null; }
   var TITLE_ICON_PATH = 'assets/titles/';
   var TITLE_ICON_VER = '20261209MR';
   var badgeTimer = null, lastBadgeAt = 0, lastAccId = null;
@@ -182,15 +213,20 @@
       out.push('<span class="mi-rw title">🎖️ ' + esc(t ? t.name : '칭호') + '</span>');
     }
     (m.reward_items || []).forEach(function(it){
-      out.push('<span class="mi-rw item">' + esc(it.icon || '🎁') + ' ' + esc(it.name || it.key) + ' ×' + num(it.amount) + '</span>');
+      var meta = itemMeta(it.key);
+      out.push('<span class="mi-rw item">' + esc((meta && meta.icon) || it.icon || '🎁') + ' ' +
+        esc((meta && meta.name) || it.name || it.key) + ' ×' + num(it.amount) + '</span>');
     });
     return out.length ? '<span class="mi-rewards">' + out.join('') + '</span>' : '';
   }
   function chipItem(it){
-    var icon = esc(it.icon || '🎁');
-    var name = esc(it.name || it.key || '특수 재화');
+    var meta = itemMeta(it.key);
     var amt = Number(it.amount) || 1;
-    return '<span class="mc mc-item"><i class="mc-ico" aria-hidden="true">' + icon + '</i><span>' + name + '</span><b>×' + num(amt) + '</b></span>';
+    var name = esc((meta && meta.name) || it.name || it.key || '특수 재화');
+    var ico = meta && meta.img
+      ? '<img class="mc-thumb" src="' + esc(meta.img) + '" alt="" loading="lazy" decoding="async">'
+      : '<i class="mc-ico" aria-hidden="true">' + esc(it.icon || '🎁') + '</i>';
+    return '<span class="mc mc-item">' + ico + '<span>' + name + '</span><b>×' + num(amt) + '</b></span>';
   }
   function rewardChips(mail, opts){
     if (!mail) return '';
@@ -355,13 +391,32 @@
     }
   }
   function itemRowHtml(it, i){
-    return '<div class="ms-item" data-itemrow="' + i + '">' +
-      '<span class="msi-ico" aria-hidden="true">' + esc(it.icon || '🎁') + '</span>' +
-      '<input class="msi-name" data-itemfield="name" data-i="' + i + '" value="' + esc(it.name || '') + '" placeholder="이름 (가구 교환권)" maxlength="40">' +
-      '<input class="msi-key" data-itemfield="key" data-i="' + i + '" value="' + esc(it.key || '') + '" placeholder="key" maxlength="40" inputmode="latin">' +
+    var meta = itemMeta(it.key);
+    var ico = meta && meta.img
+      ? '<img class="msi-img" src="' + esc(meta.img) + '" alt="" loading="lazy" decoding="async">'
+      : '<span class="msi-ico" aria-hidden="true">' + esc(it.icon || '🎁') + '</span>';
+    var body = meta
+      ? '<span class="msi-label">' + esc(meta.name) + '</span>' +
+        '<span class="msi-tag">' + esc(it.key) + '</span>'
+      : '<input class="msi-name" data-itemfield="name" data-i="' + i + '" value="' + esc(it.name || '') + '" placeholder="이름 (가구 교환권)" maxlength="40">' +
+        '<input class="msi-key" data-itemfield="key" data-i="' + i + '" value="' + esc(it.key || '') + '" placeholder="key" maxlength="40" inputmode="latin">';
+    return '<div class="ms-item" data-itemrow="' + i + '">' + ico + body +
       '<input class="msi-amt" data-itemfield="amount" data-i="' + i + '" value="' + esc(it.amount || 1) + '" type="number" min="1" max="100000" inputmode="numeric" aria-label="수량">' +
-      '<button type="button" class="msi-del" data-itemdel="' + i + '" aria-label="특수 재화 빼기">✕</button>' +
+      '<button type="button" class="msi-del" data-itemdel="' + i + '" aria-label="재화 빼기">✕</button>' +
       '</div>';
+  }
+  /* 고르기 드롭다운 — 공방 재료 / 정원 씨앗 / 특수 재화 묶음 */
+  function itemOptions(){
+    var out = '<option value="">— 재화 고르기 —</option>';
+    ITEM_GROUPS.forEach(function(g){
+      out += '<optgroup label="' + esc(g.label) + '">';
+      g.items.forEach(function(it){
+        out += '<option value="' + esc(it.key) + '"' + (M.pickKey === it.key ? ' selected' : '') + '>' +
+          esc(it.name) + '</option>';
+      });
+      out += '</optgroup>';
+    });
+    return out;
   }
   function sendPane(){
     ensureDraft();
@@ -411,12 +466,16 @@
             '<select id="msTitleId">' + titleOptions(d.title_id) + '</select></label>' +
         '</div>' +
         '<div class="ms-special">' +
-          '<div class="ms-special-head"><b>✨ 특수 재화</b><small>가구 교환권 같은 새 재화도 여기로</small></div>' +
-          '<div class="ms-presets">' + ITEM_PRESETS.map(function(p){
-            return '<button type="button" class="ms-preset" data-preset="' + p.key + '">' + p.icon + ' ' + p.name + '</button>';
-          }).join('') + '</div>' +
-          '<div class="ms-items">' + M.items.map(itemRowHtml).join('') + '</div>' +
-          '<button type="button" class="ms-additem" data-additem="1">＋ 특수 재화 추가</button>' +
+          '<div class="ms-special-head"><b>✨ 재화 담기</b><small>공방 재료 · 정원 씨앗 · 교환권</small></div>' +
+          '<div class="ms-pick">' +
+            '<select id="msItemPick" aria-label="담을 재화 고르기">' + itemOptions() + '</select>' +
+            '<input id="msItemQty" type="number" min="1" max="100000" value="' + esc(M.pickQty || 1) + '" inputmode="numeric" aria-label="수량">' +
+            '<button type="button" class="ms-pick-add" data-addpicked="1">담기</button>' +
+          '</div>' +
+          (M.items.length
+            ? '<div class="ms-items">' + M.items.map(itemRowHtml).join('') + '</div>'
+            : '<p class="ms-none">아직 담은 재화가 없어요</p>') +
+          '<button type="button" class="ms-additem" data-additem="1">＋ 직접 입력 (key)</button>' +
         '</div>' +
       '</fieldset>' +
 
@@ -683,6 +742,23 @@
       ws.revision = (Number(ws.revision) || 0) + 1;
       st.workshop = ws;
     }
+    /* 🌿 관리자 우편의 정원 씨앗 — garden.seeds[1..4] 로 (정원 씨앗 상점과 같은 칸) */
+    var seeds = rewards.seeds;
+    if (seeds && typeof seeds === 'object') {
+      var gd = (st.garden && typeof st.garden === 'object' && !Array.isArray(st.garden)) ? st.garden : {
+        v: 2, can: 1, unlocked: 3, plots: [null,null,null,null,null,null,null,null,null],
+        dex: {}, seeds: {}, harvests: 0, planted: 0, dexRewards: {}, bulk: false, tour: null, seen: 0
+      };
+      gd.seeds = (gd.seeds && typeof gd.seeds === 'object' && !Array.isArray(gd.seeds)) ? gd.seeds : {};
+      Object.keys(seeds).forEach(function(k){
+        var id = Number(k);
+        if (!(id >= 1 && id <= 4)) return;
+        gd.seeds[id] = (Number(gd.seeds[id]) || 0) + (Number(seeds[k]) || 0);
+      });
+      if (!Array.isArray(gd.plots)) gd.plots = [null,null,null,null,null,null,null,null,null];
+      gd.revision = (Number(gd.revision) || 0) + 1;
+      st.garden = gd;
+    }
     if (rewards.title) {
       st.mailTitles = st.mailTitles || {};
       st.mailTitles[rewards.title] = true;
@@ -714,8 +790,15 @@
     }
     if (rewards.items && typeof rewards.items === 'object') {
       Object.keys(rewards.items).forEach(function(k){
-        var meta = MAT_NAME[k] || [k, '🎁'];
-        bits.push(meta[0] + ' ' + num(rewards.items[k]));
+        var meta = itemMeta(k);
+        var meta2 = (!meta && MAT_NAME[k]) ? MAT_NAME[k] : null;
+        bits.push((meta ? meta.name : (meta2 ? meta2[0] : k)) + ' ' + num(rewards.items[k]));
+      });
+    }
+    if (rewards.seeds && typeof rewards.seeds === 'object') {
+      Object.keys(rewards.seeds).forEach(function(k){
+        var meta = itemMeta('seed_' + k);
+        bits.push((meta ? meta.name : '정원 씨앗 ' + k) + ' ' + num(rewards.seeds[k]));
       });
     }
     return bits.length ? '🎁 ' + bits.join(' · ') + ' 받았어요!' : '🎁 선물을 받았어요';
@@ -782,9 +865,11 @@
       if (got.length === 1) toast(claimToast(r.rewards || {}));
       else {
         var rw = r.rewards || {};
+        var kinds = Object.keys(rw.items || {}).length + Object.keys(rw.seeds || {}).length;
         toast('🎁 우편 ' + got.length + '통의 보상을 받았어요' +
           (rw.coins ? ' · +' + num(rw.coins) + ' 코인' : '') +
-          (rw.tickets ? ' · +' + num(rw.tickets) + ' 티켓' : ''));
+          (rw.tickets ? ' · +' + num(rw.tickets) + ' 티켓' : '') +
+          (kinds ? ' · 재화 ' + kinds + '종' : ''));
       }
       render();
     }).catch(function(){
@@ -841,17 +926,25 @@
     var ti = $('msTitleId');
     if (ti) ti.addEventListener('change', function(){ d.title_id = ti.value; });
 
-    form.querySelectorAll('[data-preset]').forEach(function(btn){
+    var pick = $('msItemPick');
+    if (pick) pick.addEventListener('change', function(){ M.pickKey = pick.value; });
+    var pq = $('msItemQty');
+    if (pq) pq.addEventListener('input', function(){ M.pickQty = pq.value; });
+    form.querySelectorAll('[data-addpicked]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        var key = btn.getAttribute('data-preset');
-        var p = null;
-        ITEM_PRESETS.forEach(function(x){ if (x.key === key) p = x; });
-        if (!p) return;
-        for (var i = 0; i < M.items.length; i++) {
-          if (M.items[i].key === p.key) { M.items[i].amount = (Number(M.items[i].amount) || 0) + 1; render(); return; }
-        }
-        M.items.push({ key:p.key, name:p.name, icon:p.icon, amount:1 });
+        var key = (pick && pick.value) || M.pickKey || '';
+        var meta = itemMeta(key);
+        if (!meta) { toast('담을 재화를 골라 주세요'); return; }
+        var qtyEl = $('msItemQty');
+        var qty = Math.max(1, Math.min(100000, Math.floor(Number((qtyEl && qtyEl.value) || M.pickQty) || 1)));
+        var found = null;
+        M.items.forEach(function(x){ if (x.key === key) found = x; });
+        if (found) found.amount = Math.min(100000, (Number(found.amount) || 0) + qty);
+        else M.items.push({ key:key, name:meta.name, icon:meta.icon, amount:qty, img:meta.img || '' });
+        M.pickKey = '';
+        M.pickQty = 1;
         render();
+        toast('✨ ' + meta.name + ' ×' + num(qty) + ' 담았어요');
       });
     });
     form.querySelectorAll('[data-additem]').forEach(function(btn){
@@ -912,8 +1005,9 @@
     }
     var items = collectItems();
     for (var i = 0; i < items.length; i++) {
-      if (!/^[a-z0-9_]{1,40}$/.test(items[i].key)) return '특수 재화 key 는 영문 소문자·숫자·밑줄로 적어 주세요';
+      if (!/^[a-z0-9_]{1,40}$/.test(items[i].key)) return '재화 key 는 영문 소문자·숫자·밑줄로 적어 주세요';
     }
+    if (items.length > 16) return '재화는 한 통에 16종까지 담을 수 있어요';
     M.items.forEach(function(it){
       if (!String(it.key || '').trim() && String(it.name || '').trim()) it.key = 'item_' + Math.random().toString(36).slice(2, 7);
     });
