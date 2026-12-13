@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>출구통 턱 떨림 검사</title>
+<style>body{font:12px/1.45 ui-monospace,Menlo,monospace;background:#111;color:#e8e8e8;margin:16px}
+h1{font:600 15px/1.4 system-ui,sans-serif}pre{white-space:pre-wrap}td,th{padding:3px 8px;border-bottom:1px solid #333;text-align:left}</style>
+</head>
+<body>
+<h1>출구통 턱 인형 떨림 검사 — main(현재 라이브) vs 이 브랜치</h1>
+<pre id="out">running…</pre>
+<script>
+(function(){
+  var A = 'https://raw.githack.com/baldhamster/claw-town/main/js/physics.js?' + Date.now();
+  var B = '../js/physics.js?' + Date.now();
+  var out = document.getElementById('out');
+  var lines = [];
+  function log(s){ lines.push(s); out.textContent = lines.join('\n'); }
+
+  function loadScript(src, cb){
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function(){ cb(null); };
+    s.onerror = function(){ cb('load fail ' + src); };
+    document.head.appendChild(s);
+  }
+
+  /* ---- 시나리오 ---- */
+  function def(id, o){ return Object.assign({id:id, size:1, grade:'mid', weight:1, grip:0.55, cog:{x:0}}, o||{}); }
+  var POOL = [
+    def('a'), def('b',{size:0.92}), def('c',{size:1.06}), def('d',{grade:'hard'}),
+    def('e',{size:0.96}), def('f',{grade:'secret', size:1.02}), def('g',{weight:1.2}),
+    def('h',{size:1.1, collisionAxes:[1.05,0.8]}), def('i',{size:0.9})
+  ];
+  function pick(k){ return POOL[k % POOL.length]; }
+
+  function newWorld(PH, W, H, n){
+    var w = new PH.World(); w.resize(W, H);
+    var k = 0;
+    w.makePit(function(){ return pick(k++); }, n || 12);
+    return w;
+  }
+
+  function measure(w, frames){
+    var bodies = w.pit.slice(), track = bodies.map(function(){ return []; });
+    var moving = 0, maxStep = 0;
+    for(var f=0; f<frames; f++){
+      var bx = bodies.map(function(b){ return b.x; });
+      w.physStep(1/60); w.physStep(1/60);
+      var mv = 0;
+      bodies.forEach(function(b,i){
+        var d = Math.abs(b.x - bx[i]);
+        track[i].push(b.x);
+        if(d > mv) mv = d;
+      });
+      if(mv > 0.15){ moving++; }
+      if(mv > maxStep) maxStep = mv;
+    }
+    var tail = Math.floor(frames * 0.6), amp = 0, asleepN = 0, wb = null;
+    bodies.forEach(function(b,i){
+      var t = track[i].slice(tail);
+      var a = Math.max.apply(null, t) - Math.min.apply(null, t);
+      if(a > amp){ amp = a; wb = b; }
+      if(b.asleep) asleepN++;
+    });
+    return { n: bodies.length, movingFrames: moving, frames: frames,
+             maxStep: +maxStep.toFixed(2), tremblePx: +amp.toFixed(2),
+             trembleId: wb ? wb.id : null, asleep: asleepN + '/' + bodies.length };
+  }
+
+  var CASES = [];
+
+  /* A. 제보 상황 — 인형 더미를 왼쪽(출구통 쪽)으로 밀어붙인 뒤 가만히 둔다 */
+  CASES.push({ name:'A 덤미를 출구통으로 밀기', run:function(PH){
+    var w = newWorld(PH, 390, 560, 12);
+    w.pit.forEach(function(b){ w.wake(b); b.vx = -160; });
+    return measure(w, 900);
+  }});
+
+  /* B. 칸막이에 두 인형이 겹친 채 끼임 */
+  CASES.push({ name:'B 칸막이에 겹쳐 낀 두 인형', run:function(PH){
+    var w = newWorld(PH, 390, 560, 0); w.pit = [];
+    var g = w.geo, r = g.baseR;
+    [[0.55,0.93],[1.55,0.93],[1.15,1.85]].forEach(function(p,i){
+      var b = w.newBodyAt(pick(i), g.chute.x1 + r*p[0], g.floorY - r*p[1]);
+      w.pit.push(b);
+    });
+    w.pit.forEach(function(b){ w.wake(b); });
+    return measure(w, 600);
+  }});
+
+  /* C. 턱 바로 위에 얹힌 인형 — 한쪽으로 흘러내려 멈춰야 한다 */
+  CASES.push({ name:'C 턱 위에 얹힌 인형', run:function(PH){
+    var w = newWorld(PH, 390, 560, 0); w.pit = [];
+    var g = w.geo;
+    var b = w.newBodyAt(pick(0), g.chute.x1 + 2, g.chute.wallTop - 3);
+    w.pit.push(b);
+    var m = measure(w, 600);
+    m.x = +b.x.toFixed(1); m.x1 = +g.chute.x1.toFixed(1);
+    m.stuckOnLip = b.x < g.chute.x1 + 2 && Math.abs(b.y - g.chute.wallTop) < 6;
+    m.inChute = !!b.inChute;
+    return m;
+  }});
+
+  /* D. 인형이 바닥에서 출구통 안으로 굴러 들어가면 안 된다 */
+  CASES.push({ name:'D 바닥에서 왼쪽으로 세게 밀기(통에 못 들어가야 함)', run:function(PH){
+    var w = newWorld(PH, 390, 560, 0); w.pit = [];
+    var g = w.geo;
+    var b = w.newBodyAt(pick(0), g.chute.x1 + g.baseR*2, g.floorY - g.baseR*0.95);
+    w.pit.push(b); w.wake(b); b.vx = -520; b.vy = -40;
+    var m = measure(w, 400);
+    m.inChute = !!b.inChute; m.x = +b.x.toFixed(1);
+    return m;
+  }});
+
+  /* E. 턱 위를 넘어 들어온 인형은 통에 들어가야 한다(획득 판정 회귀) */
+  CASES.push({ name:'E 턱 위를 넘어 들어온 인형', run:function(PH){
+    var w = newWorld(PH, 390, 560, 0); w.pit = [];
+    var g = w.geo;
+    var b = w.newBodyAt(pick(0), g.chute.x1 - g.baseR*0.35, g.chute.wallTop - g.baseR*0.4);
+    w.pit.push(b); w.wake(b); b.vx = -40; b.vy = 30;
+    var got = false;
+    for(var f=0; f<120 && !got; f++){ w.physStep(1/60); w.physStep(1/60); if(b.inChute) got = true; }
+    return { inChute: got, x: +b.x.toFixed(1), x1:+g.chute.x1.toFixed(1), y:+b.y.toFixed(1), wallTop:+g.chute.wallTop.toFixed(1) };
+  }});
+
+  /* F. 집게가 인형을 떨어뜨린 뒤 더미가 잠잠해지기까지 걸리는 시간 */
+  CASES.push({ name:'F 떨어뜨린 뒤 더미가 가라앉는 시간(초)', run:function(PH){
+    var w = newWorld(PH, 390, 560, 12);
+    for(var i=0;i<6;i++){
+      var b = w.pit[(i*2) % w.pit.length];
+      w.wake(b); b.vy = -260; b.vx = (i%2?1:-1)*70; b.av = 4;
+    }
+    var quietAt = null;
+    for(var f=0; f<600; f++){
+      var bx = w.pit.map(function(b){ return b.x; });
+      w.physStep(1/60); w.physStep(1/60);
+      var mv = 0;
+      w.pit.forEach(function(b,i){ var d = Math.abs(b.x-bx[i]); if(d>mv) mv=d; });
+      if(mv < 0.15){ if(quietAt === null) quietAt = f; } else quietAt = null;
+    }
+    return { quietAfter: quietAt === null ? null : +(quietAt/60).toFixed(2), asleep: w.pit.filter(function(b){ return b.asleep; }).length + '/' + w.pit.length };
+  }});
+
+  function runAll(PH){
+    var res = [];
+    CASES.forEach(function(c){
+      var r;
+      try { r = c.run(PH); } catch(e){ r = { error: String(e) }; }
+      res.push({ name: c.name, r: r });
+    });
+    return res;
+  }
+
+  function fmt(res){
+    return res.map(function(x){
+      var r = x.r, parts = [];
+      Object.keys(r).forEach(function(k){ parts.push(k + '=' + r[k]); });
+      return '  · ' + x.name + '\n      ' + parts.join('  ');
+    }).join('\n');
+  }
+
+  loadScript(A, function(err){
+    if(err){ log('main physics load: ' + err); return; }
+    var OLD = window.ClawTown.physics;
+    var oldRes = runAll(OLD);
+    log('=== main (현재 라이브) ===');
+    log(fmt(oldRes));
+    loadScript(B, function(err2){
+      if(err2){ lines.push('branch physics load: ' + err2); log(''); return; }
+      var NEW = window.ClawTown.physics;
+      var newRes = runAll(NEW);
+      log('');
+      log('=== 이 브랜치 (수정본) ===');
+      log(fmt(newRes));
+      log('');
+      log('=== 요약 ===');
+      oldRes.forEach(function(o,i){
+        var n = newRes[i];
+        var okOld = o.r.tremblePx, okNew = n.r.tremblePx;
+        log('  ' + (o.name) + '\n     떨림 ' + okOld + 'px → ' + okNew + 'px   잠든 인형 ' + (o.r.asleep||'-') + ' → ' + (n.r.asleep||'-')
+            + '   움직인 프레임 ' + (o.r.movingFrames===undefined?'-':o.r.movingFrames) + ' → ' + (n.r.movingFrames===undefined?'-':n.r.movingFrames));
+      });
+      out.textContent = lines.join('\n');
+      document.title = 'DONE';
+    });
+  });
+})();
+</script>
+</body>
+</html>
