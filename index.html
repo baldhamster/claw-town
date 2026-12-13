@@ -59,7 +59,7 @@
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="css/app.css?v=FxV2" />
-<link rel="stylesheet" href="css/myroom.css?v=JoodyTb1" />
+<link rel="stylesheet" href="css/myroom.css?v=GardenIcon1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=Ranking5Tabs1" />
 <link rel="stylesheet" href="css/mailbox.css?v=FxV2" />
@@ -67,11 +67,11 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=FxV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=JoodyTb1">
+<link rel="stylesheet" href="css/game-shell.css?v=GardenIcon1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Tweak20261213">
 <link rel="stylesheet" href="css/workshop.css?v=FxV2">
-<link rel="stylesheet" href="css/garden.css?v=Garden14">
+<link rel="stylesheet" href="css/garden.css?v=GardenIcon1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -575,10 +575,10 @@
 
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
-<button type="button" data-go="garden" aria-label="마법의 정원"><b class="qm-ico" aria-hidden="true">🌿</b><span>정원</span><b class="claim-count" id="gardenBadge" hidden></b></button>
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button>
 <button type="button" data-go="myroom-fx"><b class="qm-ico" aria-hidden="true">✨</b><span>가구 효과</span></button></nav>
+  <button type="button" class="mr-garden-entry" data-go="garden" aria-label="마법의 정원으로 이동"><img src="assets/garden/icon-garden.webp" alt="" aria-hidden="true" decoding="async" width="96" height="83" /><span class="mr-garden-label">정원<b class="claim-count" id="gardenBadge" hidden></b></span></button>
   <button type="button" id="viewRoom" aria-label="마이룸 감상" aria-pressed="false"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#eye"/></svg><span></span></button>
 </section>
 <section id="screen-workshop" class="screen" aria-label="파코의 공방">
@@ -690,7 +690,7 @@
       <div class="gd-tour" id="gdTour" hidden></div>
       <nav class="gd-acts" aria-label="정원 메뉴">
         <button type="button" id="gdShopBtn"><b aria-hidden="true">🌱</b><span>씨앗 상점</span></button>
-        <button type="button" id="gdDexBtn"><b aria-hidden="true">📖</b><span>정원 도감</span></button>
+        <button type="button" id="gdDexBtn"><img class="gd-btn-ico" src="assets/garden/icon-dex.webp" alt="" aria-hidden="true" decoding="async" width="23" height="22" /><span>정원 도감</span></button>
         <button type="button" id="gdWaterAll" hidden><b aria-hidden="true">💧</b><span>모두 물주기</span></button>
         <button type="button" id="gdHarvestAll" hidden><b aria-hidden="true">🧺</b><span>모두 수확</span></button>
       </nav>
@@ -737,7 +737,7 @@
   <div id="gdCanBody"></div>
 </dialog>
 <dialog id="gdDexSheet" class="game-sheet gd-sheet gd-dex" aria-labelledby="gdDexTitle">
-  <header><h2 id="gdDexTitle">📖 정원 도감</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <header><h2 id="gdDexTitle"><img class="gd-title-ico" src="assets/garden/icon-dex.webp" alt="" aria-hidden="true" decoding="async" width="22" height="21" /> 정원 도감</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
   <div class="gd-dex-body" id="gdDexBody"></div>
 </dialog>
 <dialog id="gdPlantSheet" class="game-sheet gd-sheet" aria-labelledby="gdPlantTitle">

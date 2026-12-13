@@ -242,6 +242,9 @@ html[data-theme="dark"] .gd-acts{ background:linear-gradient(#1a174000, #1a1740b
 .gd-acts button[hidden]{ display:none; }
 .gd-acts button:active{ transform:translateY(1px) scale(.98); }
 .gd-acts b{ font-size:16px; line-height:1; }
+/* 정원 도감 버튼·도감 시트 제목 — 실제 정원 도감 아이콘(보라 꽃책) 그림 */
+.gd-acts .gd-btn-ico{ display:block; width:23px; height:23px; object-fit:contain; filter:drop-shadow(0 1px 1px #6b4a3a45); }
+.gd-sheet h2 .gd-title-ico{ width:22px; height:22px; object-fit:contain; vertical-align:-5px; margin-right:1px; }
 html[data-theme="dark"] .gd-acts button{ background:linear-gradient(#3a2f68ee,#4a356eee); color:#ffe9f3; border-color:#8a7ac4; box-shadow:0 2px 0 #100b2888; }
 
 /* =========================================================

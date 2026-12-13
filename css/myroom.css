@@ -1081,6 +1081,30 @@ html[data-theme="dark"] .fx-badge{ color:#ffd7ab; }
   display:grid; place-items:center; width:27px; height:27px;
   font-size:18px; line-height:1;
 }
+
+/* ---------- 마이룸 우하단 — 정원으로 가는 꽃 아치문 (박스 없이 그림만) ---------- */
+.mr-garden-entry{
+  position:absolute; z-index:2;
+  right:max(4px,env(safe-area-inset-right)); bottom:max(6px,env(safe-area-inset-bottom));
+  width:96px; padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  display:grid; justify-items:center; gap:0; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(0 3px 5px #5a3a2a3d);
+  transition:transform .16s;
+}
+.mr-garden-entry img{ display:block; width:96px; height:auto; }
+.mr-garden-entry:active{ transform:scale(.96); }
+.mr-garden-entry .mr-garden-label{
+  position:relative; margin-top:-7px;
+  display:inline-flex; align-items:center; gap:3px;
+  padding:2px 10px; border-radius:999px; border:1.5px solid #fff;
+  background:#fff6e4ee; color:#6b4a52;
+  font-size:11px; font-weight:900; letter-spacing:-.03em;
+  box-shadow:0 2px 0 #c9a99a55, 0 3px 7px #6b4a3a2e;
+}
+.mr-garden-entry .claim-count:not([hidden]){ right:-6px; top:-8px; }
+html[data-theme="dark"] .mr-garden-entry .mr-garden-label{ background:#3b3168ee; color:#ffe9f3; border-color:#8a7ac4; }
+.room-view .mr-garden-entry{ display:none; }
 .sheet-grid .sheet-wide{
   grid-column:1/-1; display:grid; grid-template-columns:auto 1fr; align-items:center;
   gap:0 8px; padding:10px 12px; text-align:left;

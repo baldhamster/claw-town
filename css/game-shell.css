@@ -142,13 +142,19 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
 body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; color:#6d394b; }
 .game-dock button .claim-count, .game-dock .wish-dot { top:0; left:calc(50% + 7px); right:auto; }
 .wish-dot:not([hidden]) { position:absolute; width:10px; height:10px; border:2px solid white; border-radius:50%; background:#df3652; }
-/* 눈(감상) 버튼 — 세로 툴바 바로 아래, 같은 오른쪽 가장자리 선에 맞춘다 */
+/* 눈(감상) 버튼 — 왼쪽 위, '마이룸' 이름표와 한 줄 소개 칩 아래 시계 위 빈 벽면 */
 #viewRoom {
-  position:absolute; z-index:1; left:auto; bottom:auto;
-  right:calc(max(10px,env(safe-area-inset-right)) + 6px);
-  top:calc(65px + env(safe-area-inset-top) + 3 * 56px + 2 * 6px + 8px);
+  position:absolute; z-index:2; right:auto; bottom:auto;
+  left:max(14px,env(safe-area-inset-left));
+  top:calc(65px + env(safe-area-inset-top) + 40px + 9px);
   width:44px; height:44px; padding:7px; border-radius:50%; background:#fff7e5d9; border:1px solid white;
   box-shadow:0 2px 5px #54364830;
+}
+/* 한 줄 소개 칩이 켜지면 그 칩 아래로 내린다 (칩은 폰 화면에서만 보인다) */
+@media (max-width:600px){
+  body[data-screen="myroom"]:has(#mrRoomIntro:not([hidden])) #viewRoom {
+    top:calc(65px + env(safe-area-inset-top) + 40px + 5px + 26px + 9px);
+  }
 }
 .game-dock[hidden], .room-view .game-hud, .room-view .game-dock,
 .room-view .quick-menu, .room-view .room-name { display:none; }
