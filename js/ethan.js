@@ -1,6 +1,6 @@
 // 에단(21) · 식물 관찰 일지를 쓰는 옆집 청년
 (() => {
-  const actor = {id:'ethan', name:'에단', portrait:pose=>'assets/ethan/ethan_'+pose+'.png'};
+  const actor = {id:'ethan', name:'에단', portrait:pose=>'assets/ethan/ethan_'+pose+'.png?v=Ethan2'};
   const lines = (pose,...texts) => texts.map(text=>[pose,text]);
   const steps = [
     null,
