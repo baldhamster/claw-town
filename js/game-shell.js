@@ -35,7 +35,7 @@
     var screen = document.getElementById('screen-' + name);
     setRoomView(false);
     document.body.dataset.screen = name;
-    dock.hidden = ['room', 'work', 'push', 'myroom-visit'].includes(name);
+    dock.hidden = ['room', 'work', 'push', 'myroom-visit', 'garden'].includes(name);
     dock.querySelectorAll('[data-go]').forEach(function (tab) {
       if (tab.dataset.go === name) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');

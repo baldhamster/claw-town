@@ -121,6 +121,7 @@
     vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
     mailbox: null,  /* 우편 보상 누계(coinCredits·ticketCredits) — 서버가 확정한 값의 사본 */
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
+    garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.

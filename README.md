@@ -53,6 +53,7 @@ claw-town/
 ├─ css/town.css          마을 메인 화면 (상단바 · 이벤트 배너 · 마을 무대 · 전광판 · 마을 친구들)
 ├─ css/town-guide.css    📖 마을 안내서 2페이지 모달 (양피지 카드 · 기능 목록 · 페이지 점)
 ├─ css/myroom.css        🏠 마이룸 화면 · 방 무대 · 데이/나이트 팔레트
+├─ css/garden.css        🌿 마법의 정원 화면 · 3×3 밭 · 도감 · 낮/밤
 └─ js/
    ├─ storage.js         STORAGE_ADAPTER (localStorage 드라이버 + 교체 지점)
    ├─ data.js            인형 159종 · 기계 9대(상시3·테마5·시즌1, 테마·시즌 스킨 포함) · 식당 메뉴 · 전광판
@@ -69,6 +70,8 @@ claw-town/
    ├─ push-screen.js     🐠 푸쉬 뽑기 화면 (캔버스 무대·슬링샷 조작·발사 연출)
    ├─ myroom-data.js     🏠 ROOM_SLOTS(고정 12칸) · ROOM_ITEMS(가구) · ROOM_THEMES(테마)
    ├─ myroom.js          🏠 마이룸 메인 · 인테리어(미리보기/구매/적용) · 인형 배치 · 가구 효과 슬롯
+   ├─ garden-data.js     🌿 마법의 정원 데이터 — 식물 24종 · 씨앗 4종 · 물뿌리개 10레벨 · 밭 가격
+   ├─ garden.js          🌿 마법의 정원 — 3×3 밭 성장 루프 · 씨앗 상점 · 도감 · SVG 폴백 아트
    ├─ furniture-effects.js ✨ 가구 효과 30종 · 가구 92종 고정 배정 · 슬롯 합산 규칙
    ├─ town-guide.js      📖 마을 안내서 — 계정 첫 진입 1회 표시 · 내 정보에서 다시 열기
    └─ game.js            화면·경제·집게 단계·식당·도감·전광판
@@ -167,6 +170,23 @@ ROOM_THEMES // 테마: { id, name, emoji, sub }  (soon:true 면 '준비 중' 카
 // 현재 마이룸 상태 보기 (콘솔)
 MyRoom.state;        // { layout, owned, plush, granted, welcome }
 ```
+
+## 🌿 마법의 정원
+
+마이룸 우측 빠른 메뉴의 **`🌿 정원`** 으로 들어갑니다. 마이룸 뒤편의 작은 비밀 정원으로,
+세로 9:16 화면(PC 는 가운데 정렬)이고 마이룸과 같은 낮/밤을 따릅니다.
+
+- **3×3 밭 9칸** — 1~3번은 무료, 4~9번은 300·500·800·1,200·1,800·2,500 코인으로 차례로 해금합니다.
+- **성장 루프** — 씨앗 심기 → 물 주기 → 시간 경과(`plantedAt`·`wateredAt`·`readyAt`) → 개화 → 수확.
+  단계는 저장된 시각만 보고 매초 다시 계산하므로 앱을 껐다 켜도, 다른 기기에서 들어와도 이어집니다.
+- **씨앗 4종** — 일반(100) · 중급(250) · 희귀(600) · 전설(1,200) 코인. 개화 전에는 어떤 꽃이 필지 알 수 없습니다.
+- **물뿌리개 Lv.1~10** — 성장 시간 0% → 45% 단축, 보너스 수확 4% → 18.4%. 외형 5단계(크림·민트·분홍 꽃·은빛 푸른수정·황금 별).
+- **정원 도감 24종** — ★8 · ★★7 · ★★★6 · SECRET3. 수확하면 등록되고 등급별 수집 현황·수확 횟수·설명을 봅니다.
+- 그림은 `assets/garden/` 의 파일이 있으면 그것을, 없으면 `js/garden.js` 의 SVG 아트를 씁니다.
+  완성 식물 24종은 `assets/garden/plants/{id}.webp` 만 넣으면 되고, 목록은 `npm run build:www` 가 `manifest.json` 으로 다시 씁니다.
+- 저장은 `profile.game.garden` 한 곳이고, 서버 `save_player` 는 도감·물뿌리개·해금한 밭을 기기 간 **합집합**으로 남깁니다
+  (`work/claw-supabase/migrations/2026-12-14_garden_save_merge.sql`).
+- 수치·확률·저장 구조는 [docs/garden/README.md](docs/garden/README.md), 그림 경로는 [assets/garden/README.md](assets/garden/README.md).
 
 ## 저장소 · 외부 DB 연결
 

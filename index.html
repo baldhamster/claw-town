@@ -71,6 +71,7 @@
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=Tweak20261213">
 <link rel="stylesheet" href="css/workshop.css?v=FxV2">
+<link rel="stylesheet" href="css/garden.css?v=Garden4">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보">
@@ -574,6 +575,7 @@
 
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
+<button type="button" data-go="garden" aria-label="마법의 정원"><b class="qm-ico" aria-hidden="true">🌿</b><span>정원</span><b class="claim-count" id="gardenBadge" hidden></b></button>
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button>
 <button type="button" data-go="myroom-fx"><b class="qm-ico" aria-hidden="true">✨</b><span>가구 효과</span></button></nav>
@@ -660,6 +662,39 @@
     <div class="mr-head" id="fxHead"></div>
     <div id="fxBody" class="fx-body"></div>
   </section>
+
+  <!-- ================= 마법의 정원 ================= -->
+  <section id="screen-garden" class="screen gd-screen" aria-label="마법의 정원">
+    <div class="gd-frame">
+      <div class="gd-scene" aria-hidden="true">
+        <img class="gd-bg" src="assets/garden/garden.jpg" alt="" decoding="async" onerror="this.style.display='none';this.parentNode.classList.add('no-bg')" />
+        <span class="gd-bg-fallback"></span>
+        <span class="gd-night-tint"></span>
+        <span class="gd-fireflies"></span>
+      </div>
+      <header class="gd-head">
+        <button type="button" class="back gd-back" data-go="myroom">← 마이룸</button>
+        <h2 class="gd-name">🌿 마법의 정원</h2>
+        <span class="gd-coin" title="보유 코인"><i aria-hidden="true">🪙</i><b id="gdCoins">0</b></span>
+      </header>
+      <div class="gd-can-row">
+        <span class="gd-can-face" id="gdCanFace" aria-hidden="true"></span>
+        <div class="gd-can-txt">
+          <b id="gdCanName">크림 물뿌리개 <em>Lv.1</em></b>
+          <small id="gdCanEffect">성장 0% 단축 · 보너스 4%</small>
+        </div>
+        <button type="button" class="gd-up" id="gdCanUp">강화</button>
+      </div>
+      <div class="gd-grid" id="gdGrid" role="grid" aria-label="정원 밭 3×3"></div>
+      <p class="gd-sum" id="gdSum"></p>
+      <nav class="gd-acts" aria-label="정원 메뉴">
+        <button type="button" id="gdShopBtn"><b aria-hidden="true">🌱</b><span>씨앗 상점</span></button>
+        <button type="button" id="gdDexBtn"><b aria-hidden="true">📖</b><span>정원 도감</span></button>
+        <button type="button" id="gdWaterAll"><b aria-hidden="true">💧</b><span>모두 물주기</span></button>
+        <button type="button" id="gdHarvestAll"><b aria-hidden="true">🧺</b><span>모두 수확</span></button>
+      </nav>
+    </div>
+  </section>
 </main>
 <nav class="game-dock" aria-label="게임 하단 메뉴">
   <button type="button" data-go="myroom" aria-current="page"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><span>마이룸</span></button>
@@ -685,6 +720,28 @@
 <button type="button" data-go="myroom-plush" id="mrPartnerEntry"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>나의 단짝</span></button>
 <button type="button" id="themeBtn"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sun"/></svg><span><small id="themeName">낮</small> · 전환</span></button></div><p id="mrMainDolls"></p><div id="mrWelcome" class="mr-welcome" hidden></div></dialog>
 
+
+<dialog id="gdSeedSheet" class="game-sheet gd-sheet" aria-labelledby="gdSeedTitle">
+  <header><h2 id="gdSeedTitle">🌱 씨앗 상점</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <p class="gd-sub" id="gdSeedSub"></p>
+  <div class="gd-seeds" id="gdSeedList"></div>
+</dialog>
+<dialog id="gdCanSheet" class="game-sheet gd-sheet" aria-labelledby="gdCanTitle">
+  <header><h2 id="gdCanTitle">💧 물뿌리개 강화</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div id="gdCanBody"></div>
+</dialog>
+<dialog id="gdDexSheet" class="game-sheet gd-sheet gd-dex" aria-labelledby="gdDexTitle">
+  <header><h2 id="gdDexTitle">📖 정원 도감</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="gd-dex-body" id="gdDexBody"></div>
+</dialog>
+<dialog id="gdPlantSheet" class="game-sheet gd-sheet" aria-labelledby="gdPlantTitle">
+  <header><h2 id="gdPlantTitle">식물</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="gd-detail" id="gdPlantBody"></div>
+</dialog>
+<dialog id="gdUnlockSheet" class="game-sheet gd-sheet" aria-labelledby="gdUnlockTitle">
+  <header><h2 id="gdUnlockTitle">🪴 밭 해금</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="gd-unlock" id="gdUnlockBody"></div>
+</dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -783,6 +840,8 @@
 <script src="js/paco.js?v=Practice1"></script>
 <script src="js/workshop-practice.js?v=Practice2"></script>
 <script src="js/workshop.js?v=FxV2"></script>
+<script src="js/garden-data.js?v=Garden2"></script>
+<script src="js/garden.js?v=Garden2"></script>
 <script src="js/android.js?v=20261212Dock1"></script>
 </body>
 </html>

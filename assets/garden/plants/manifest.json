@@ -1,0 +1,4 @@
+{
+  "note": "완성 식물 그림 목록. scripts/build-www.mjs 가 assets/garden/plants/*.webp|png|jpg 를 스캔해 다시 씁니다.",
+  "files": []
+}
