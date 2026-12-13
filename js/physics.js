@@ -153,6 +153,7 @@
     var i, b, g = this.geo, self = this;
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
+      b.px = b.x; b.py = b.y;
       if(b.held || b.asleep) continue;
       b.vy += PHYS.G*h;
       b.x += b.vx*h; b.y += b.vy*h;
@@ -179,10 +180,14 @@
       }
       for(i=0;i<this.pit.length;i++){ if(!this.pit[i].held) this.bound(this.pit[i]); }
     }
-    /* 잠들기 */
+    /* 잠들기 — 속도만 보면 쌓인 더미의 미세한 미끄러짐 때문에 영원히 깨어 있다.
+       한 스텝에 실제로 움직인 거리로 판단하고, 접촉 중이면 남은 속도를
+       빠르게 가라앉혀서 더미가 곧바로 잠들게 한다. */
     for(i=0;i<this.pit.length;i++){
       b = this.pit[i];
       if(b.held){ b.rest = 0; continue; }
+      if(b.asleep) continue;
+      var step = (b.px === undefined) ? 99 : Math.hypot(b.x - b.px, b.y - b.py);
       var supported = (b.y > g.floorY - b.r*1.5);
       if(!supported){
         for(var q=0;q<this.pit.length && !supported;q++){
@@ -192,7 +197,11 @@
         }
       }
       var sp = Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.av)*b.r*0.5;
-      if(supported && sp < 44){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
+      if(supported && sp < 60){
+        /* 접촉 중인 인형의 남은 미세 속도 — 더미가 부들부들 떨지 않게 */
+        b.vx *= 0.86; b.vy *= 0.86; b.av *= 0.86;
+      }
+      if(supported && step < 0.25 && sp < 90){ b.rest += h; } else { b.rest = 0; b.asleep = false; }
       if(b.rest > 0.45){ b.asleep = true; b.vx = 0; b.vy = 0; b.av = 0; }
     }
   };
