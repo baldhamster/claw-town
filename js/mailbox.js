@@ -117,6 +117,67 @@
     });
   }
   function num(n){ return Number(n || 0).toLocaleString('ko-KR'); }
+
+  /* ---------- ⏳ 유효기간 ----------
+     · 보내기 탭: 무제한(기본) / 1·3·7·14·30일 / 직접 일수 입력
+     · 서버 send_admin_mail 의 p_expire_days → mailbox_messages.expires_at
+     · 남은 기간은 D-7 · N시간 남음 으로 보여 준다 (서버도 지난 우편은 목록에서 뺀다) */
+  var EXPIRE_CHOICES = [
+    { key:'none', label:'무제한' },
+    { key:'1',    label:'1일' },
+    { key:'3',    label:'3일' },
+    { key:'7',    label:'7일' },
+    { key:'14',   label:'14일' },
+    { key:'30',   label:'30일' },
+    { key:'custom', label:'직접' }
+  ];
+  var EXPIRE_MAX = 365;
+  /* 초안 → 서버에 보낼 일수 (무제한·잘못된 값은 null) */
+  function expireDays(d){
+    if (!d || !d.expire || d.expire === 'none') return null;
+    var n = Math.floor(Number(d.expire === 'custom' ? d.expireDays : d.expire));
+    return (n >= 1 && n <= EXPIRE_MAX) ? n : null;
+  }
+  function expireLeft(iso){
+    if (!iso) return null;
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return null;
+    var left = t - Date.now();
+    if (left <= 0) return { expired:true, days:0, hours:0, short:'기간 만료', at:new Date(t) };
+    var days = Math.ceil(left / 86400000);
+    var hours = Math.max(1, Math.ceil(left / 3600000));
+    return { expired:false, days:days, hours:hours,
+             short: days <= 1 ? hours + '시간 남음' : 'D-' + days, at:new Date(t) };
+  }
+  function dayLabel(d){
+    var now = new Date();
+    return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '년 ' : '') +
+      (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function expirePill(iso){
+    var e = expireLeft(iso);
+    if (!e) return '';
+    return '<span class="mi-pill exp' + (e.expired || e.days <= 2 ? ' soon' : '') + '">⏳ ' + esc(e.short) + '</span>';
+  }
+  function expireLine(iso){
+    var e = expireLeft(iso);
+    if (!e) return '';
+    return '<p class="letter-expire' + (e.expired || e.days <= 2 ? ' soon' : '') + '">' +
+      (e.expired ? '⏳ 기간이 지난 우편이에요 · 보상을 받을 수 없어요'
+                 : '⏳ ' + esc(e.short) + ' · ' + esc(dayLabel(e.at)) + '까지 보관해요') + '</p>';
+  }
+  /* 확인 카드·힌트에 쓸 한 줄 설명 */
+  function expireSummary(d){
+    var days = expireDays(d);
+    if (!days) return '무제한';
+    return days + '일 후 만료 · ' + dayLabel(new Date(Date.now() + days * 86400000)) + '까지';
+  }
+  function expireHint(d){
+    if (!d || !d.expire || d.expire === 'none') return '지우지 않는 한 우편함에 계속 남아요.';
+    var days = expireDays(d);
+    if (!days) return '1 ~ ' + EXPIRE_MAX + '일 사이로 적어 주세요.';
+    return days + '일 동안 우편함에 남아요. 지나면 목록에서 사라지고 보상도 받을 수 없어요.';
+  }
   function account(){
     var a = window.ClawCloud && window.ClawCloud.account;
     return (a && a.id && a.token) ? a : null;
@@ -339,6 +400,7 @@
           '<span class="mi-tags">' + senderButton('mi-from') +
             (claimable ? '<span class="mi-pill gift">🎁 보상 있음</span>' : '') +
             (m.claimed ? '<span class="mi-pill done">수령 완료</span>' : '') +
+            expirePill(m.expires_at) +
           '</span>' +
         '</span>' +
         '</div></li>';
@@ -363,6 +425,7 @@
       '<div class="letter-from"><span class="lf-ico" aria-hidden="true">' + envIcon(false, 'lf-env') + '</span>' +
         '<span class="lf-txt"><b>클로타운 시장</b><small>' + esc(mailDate(m.created_at)) + '</small></span>' +
         senderButton('lf-visit') + '</div>' +
+      expireLine(m.expires_at) +
       '<h3 class="letter-title">' + esc(m.title) + '</h3>' +
       '<p class="letter-body">' + (m.body ? esc(m.body).replace(/\n/g, '<br>') : '<span class="dim">(내용 없음)</span>') + '</p>' +
       '<div class="letter-sign"><span>' + esc(nick) + ' 님에게</span><b>클로타운 시장 드림</b></div>' +
@@ -386,7 +449,8 @@
   function ensureDraft(){
     if (!M.draft) {
       M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
-                  coins:'', tickets:'', furniture:'', title_id:'' };
+                  coins:'', tickets:'', furniture:'', title_id:'',
+                  expire:'none', expireDays:'' };
       M.items = [];
     }
   }
@@ -450,6 +514,19 @@
       '<div class="ms-field"><label>내용</label>' +
         '<textarea id="msBody" rows="4" maxlength="4000" placeholder="마을 친구에게 전할 말을 적어 주세요">' + esc(d.body) + '</textarea></div>' +
 
+      '<div class="ms-field ms-field-expire"><label>⏳ 유효기간</label>' +
+        '<div class="ms-chips" role="group" aria-label="유효기간">' +
+          EXPIRE_CHOICES.map(function(c){
+            var on = (d.expire || 'none') === c.key;
+            return '<button type="button" class="ms-chip' + (on ? ' on' : '') + '" data-expire="' + c.key + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
+          }).join('') +
+        '</div>' +
+        (d.expire === 'custom'
+          ? '<div class="ms-inline"><input id="msExpireDays" type="number" min="1" max="' + EXPIRE_MAX + '" inputmode="numeric" value="' + esc(d.expireDays || '') + '" placeholder="7" aria-label="유효기간 일수"><span>일</span></div>'
+          : '') +
+        '<p class="ms-hint">' + esc(expireHint(d)) + '</p>' +
+      '</div>' +
+
       '<fieldset class="ms-rewards"><legend>🎁 보상 <small>없어도 보낼 수 있어요</small></legend>' +
         '<div class="ms-row">' +
           '<label class="ms-mini"><span aria-hidden="true">🪙</span>코인' +
@@ -503,6 +580,8 @@
           var meta = itemMeta(it.key);
           bits.push(esc((meta && meta.name) || it.name || it.icon || '🎁') + ' ' + num(it.amount));
         });
+        var ex = expireLeft(r.expires_at);
+        if (ex) bits.push('⏳ ' + esc(ex.short));
         html += '<li><span class="mr-title">' + esc(r.title) + '</span>' +
           '<span class="mr-meta">' + esc(tgt) + ' · ' + esc(mailDate(r.created_at)) +
           ' · 받음 ' + (r.claimed || 0) + '/' + (r.targets || 0) + '</span>' +
@@ -929,6 +1008,16 @@
     var ti = $('msTitleId');
     if (ti) ti.addEventListener('change', function(){ d.title_id = ti.value; });
 
+    form.querySelectorAll('[data-expire]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        d.expire = btn.getAttribute('data-expire');
+        if (d.expire === 'custom' && !String(d.expireDays || '').trim()) d.expireDays = '7';
+        render();
+      });
+    });
+    var ed = $('msExpireDays');
+    if (ed) ed.addEventListener('input', function(){ d.expireDays = ed.value; });
+
     var pick = $('msItemPick');
     if (pick) pick.addEventListener('change', function(){ M.pickKey = pick.value; });
     var pq = $('msItemQty');
@@ -1011,6 +1100,8 @@
       if (!/^[a-z0-9_]{1,40}$/.test(items[i].key)) return '재화 key 는 영문 소문자·숫자·밑줄로 적어 주세요';
     }
     if (items.length > 16) return '재화는 한 통에 16종까지 담을 수 있어요';
+    if (d.expire === 'custom' && !expireDays(d))
+      return '유효기간은 1 ~ ' + EXPIRE_MAX + '일 사이로 적어 주세요';
     M.items.forEach(function(it){
       if (!String(it.key || '').trim() && String(it.name || '').trim()) it.key = 'item_' + Math.random().toString(36).slice(2, 7);
     });
@@ -1033,6 +1124,7 @@
       '<b class="msc-title">이대로 보낼까요?</b>' +
       '<p class="msc-row"><span>받는 사람</span><b>' + esc(targetLabel(d)) + '</b></p>' +
       '<p class="msc-row"><span>제목</span><b>' + esc(String(d.title).trim()) + '</b></p>' +
+      '<p class="msc-row"><span>유효기간</span><b>' + esc(expireSummary(d)) + '</b></p>' +
       (rewardChips(fake) || '<p class="msc-none">보상 없음</p>') +
       '<div class="msc-actions">' +
         '<button type="button" class="msc-cancel" data-sendcancel="1">취소</button>' +
@@ -1060,7 +1152,8 @@
       p_reward_tickets: Math.max(0, Math.floor(Number(d.tickets) || 0)),
       p_reward_furniture: String(d.furniture || '').split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean),
       p_reward_title: d.title_id || null,
-      p_reward_items: collectItems()
+      p_reward_items: collectItems(),
+      p_expire_days: expireDays(d)
     };
     M.busy = 'send';
     render();
@@ -1071,10 +1164,12 @@
         render();
         return;
       }
-      M.sent = '우편을 보냈어요 · ' + (r.targets || 0) + '명에게 배달';
+      M.sent = '우편을 보냈어요 · ' + (r.targets || 0) + '명에게 배달' +
+        (r.expire_days ? ' · ' + r.expire_days + '일 후 만료' : ' · 무제한');
       toast('✉️ 우편을 보냈어요 · ' + (r.targets || 0) + '명');
       M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
-                  coins:'', tickets:'', furniture:'', title_id:'' };
+                  coins:'', tickets:'', furniture:'', title_id:'',
+                  expire:'none', expireDays:'' };
       M.items = [];
       load(true);
     }).catch(function(){

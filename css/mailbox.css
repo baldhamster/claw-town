@@ -374,6 +374,10 @@ html[data-theme="dark"] .mi-from:hover{ background:rgba(255,143,188,.3); }
 html[data-theme="dark"] .mi-pill.gift{ color:#ffe1a0; background:rgba(224,165,43,.18); border-color:rgba(255,216,104,.36); }
 .mi-pill.done{ color:#2f7a5c; background:#e6f7ee; border-color:#b6e2cb; }
 html[data-theme="dark"] .mi-pill.done{ color:#9be7c2; background:rgba(63,156,120,.2); border-color:rgba(143,224,180,.34); }
+.mi-pill.exp{ color:#6c46c2; background:color-mix(in srgb, var(--mp-violet) 13%, var(--mp-paper)); border-color:color-mix(in srgb, var(--mp-violet) 40%, var(--mp-line)); }
+html[data-theme="dark"] .mi-pill.exp{ color:#c8b0ff; background:rgba(150,120,255,.16); border-color:rgba(198,176,255,.34); }
+.mi-pill.exp.soon{ color:#b4532a; background:#fff0e4; border-color:#f0b89b; }
+html[data-theme="dark"] .mi-pill.exp.soon{ color:#ffc19b; background:rgba(240,140,80,.18); border-color:rgba(255,180,140,.36); }
 
 /* ---------- 편지 상세 ---------- */
 .mail-back{
@@ -443,6 +447,16 @@ html[data-theme="dark"] .lf-visit{ color:#ffc4dc; background:rgba(255,143,188,.1
 }
 .letter-sign span{ font-size:10.5px; font-weight:700; color:var(--mp-ink-dim); }
 .letter-sign b{ font-size:11.5px; font-weight:900; color:var(--mp-pink); letter-spacing:-.01em; }
+.letter-expire{
+  display:inline-flex; align-items:center; gap:4px; margin-top:9px;
+  padding:3px 9px; border-radius:999px;
+  font-size:10px; font-weight:900; letter-spacing:-.01em; color:#6c46c2;
+  background:color-mix(in srgb, var(--mp-violet) 12%, var(--mp-paper));
+  border:1px solid color-mix(in srgb, var(--mp-violet) 36%, var(--mp-line));
+}
+html[data-theme="dark"] .letter-expire{ color:#c8b0ff; background:rgba(150,120,255,.14); border-color:rgba(198,176,255,.3); }
+.letter-expire.soon{ color:#b4532a; background:#fff3e8; border-color:#f0b89b; }
+html[data-theme="dark"] .letter-expire.soon{ color:#ffc19b; background:rgba(240,140,80,.18); border-color:rgba(255,180,140,.34); }
 
 .letter-gift{
   margin-top:12px; padding:12px 13px; border-radius:18px;
@@ -504,6 +518,22 @@ html[data-theme="dark"] .ms-seg{ background:rgba(255,255,255,.05); }
   box-shadow:0 3px 9px rgba(176,116,86,.16), inset 0 0 0 1.4px var(--mp-line2);
 }
 html[data-theme="dark"] .ms-seg-btn.on{ background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1.4px rgba(255,170,206,.3); }
+.ms-chips{ display:flex; flex-wrap:wrap; gap:5px; }
+.ms-chip{
+  padding:7px 11px; border-radius:999px; cursor:pointer;
+  border:1.5px solid var(--mp-line); background:var(--mp-paper); color:var(--mp-ink-dim);
+  font-family:inherit; font-size:11.5px; font-weight:900; letter-spacing:-.02em;
+  transition:background .16s, color .16s, border-color .16s, box-shadow .16s;
+}
+.ms-chip:hover{ border-color:var(--mp-line2); color:var(--mp-ink); }
+.ms-chip.on{
+  color:var(--mp-pink); border-color:var(--mp-pink2);
+  background:color-mix(in srgb, var(--mp-pink) 12%, var(--mp-paper));
+  box-shadow:0 2px 8px rgba(214,120,160,.16);
+}
+html[data-theme="dark"] .ms-chip.on{ color:#ffc4dc; border-color:rgba(255,170,206,.5); background:rgba(255,143,188,.18); }
+.ms-field-expire .ms-inline{ margin-top:2px; }
+.ms-field-expire .ms-inline input{ width:96px !important; }
 .ms-hint{ font-size:10.5px; font-weight:700; color:var(--mp-ink-dim); line-height:1.55; padding-left:2px; }
 .ms-inline{ display:flex; align-items:center; gap:7px; }
 .ms-inline input{ width:110px !important; }
@@ -693,6 +723,8 @@ html[data-theme="dark"] .ms-sent{ color:#9be7c2; background:rgba(143,224,180,.12
   .mail-claim-all{ padding:8px 11px; font-size:11px; }
   .ms-form input[type="text"], .ms-form input[type="number"], .ms-form textarea, .ms-form select{ font-size:12.5px; padding:10px 12px; }
   .ms-seg-btn{ font-size:11px; }
+  .ms-chip{ padding:6px 10px; font-size:11px; }
+  .letter-expire{ font-size:9.5px; padding:3px 8px; }
   .ms-item{ gap:4px; padding:5px 6px; }
   .msi-key{ flex:0 1 84px; }
   .msi-amt{ flex:0 0 48px; width:48px !important; }
@@ -703,6 +735,7 @@ html[data-theme="dark"] .ms-sent{ color:#9be7c2; background:rgba(143,224,180,.12
   .mail-pane{ padding:11px 10px 14px; }
   .mi-title{ font-size:12px; }
   .mi-from, .mi-pill{ font-size:9px; }
+  .ms-chip{ padding:6px 9px; font-size:10.5px; }
   .msi-name{ font-size:11px !important; }
 }
 
