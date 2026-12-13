@@ -499,7 +499,10 @@
         if (r.reward_tickets > 0) bits.push('🎟️' + num(r.reward_tickets));
         if ((r.reward_furniture || []).length) bits.push('🛋️' + r.reward_furniture.length);
         if (r.reward_title) bits.push('🎖️');
-        (r.reward_items || []).forEach(function(it){ bits.push(esc(it.icon || '🎁') + num(it.amount)); });
+        (r.reward_items || []).forEach(function(it){
+          var meta = itemMeta(it.key);
+          bits.push(esc((meta && meta.name) || it.name || it.icon || '🎁') + ' ' + num(it.amount));
+        });
         html += '<li><span class="mr-title">' + esc(r.title) + '</span>' +
           '<span class="mr-meta">' + esc(tgt) + ' · ' + esc(mailDate(r.created_at)) +
           ' · 받음 ' + (r.claimed || 0) + '/' + (r.targets || 0) + '</span>' +
