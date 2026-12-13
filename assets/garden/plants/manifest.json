@@ -1,4 +1,29 @@
 {
   "note": "완성 식물 그림 목록. scripts/build-www.mjs 가 assets/garden/plants/*.webp|png|jpg 를 스캔해 다시 씁니다.",
-  "files": []
+  "files": [
+    "1star/01-lily.webp",
+    "1star/02-tulip.webp",
+    "1star/03-foliage.webp",
+    "1star/04-sunflower.webp",
+    "1star/05-hydrangea.webp",
+    "1star/06-daisy.webp",
+    "1star/07-bells.webp",
+    "1star/08-bunny-tail.webp",
+    "2star/01-blue-bells.webp",
+    "2star/02-star-flowers.webp",
+    "2star/03-cloud-mushroom.webp",
+    "2star/04-rainbow-clover.webp",
+    "2star/05-flame-lily.webp",
+    "2star/06-orchid.webp",
+    "2star/07-butterfly.webp",
+    "3star/01-galaxy-rose.webp",
+    "3star/02-crystal-lily.webp",
+    "3star/03-star-tree.webp",
+    "3star/04-pearl-lotus.webp",
+    "3star/05-twilight-bells.webp",
+    "3star/06-glass-flower.webp",
+    "secret/01-fairy.webp",
+    "secret/02-seasons.webp",
+    "secret/03-galaxy-tree.webp"
+  ]
 }

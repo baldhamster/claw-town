@@ -182,8 +182,8 @@ MyRoom.state;        // { layout, owned, plush, granted, welcome }
 - **씨앗 4종** — 일반(100) · 중급(250) · 희귀(600) · 전설(1,200) 코인. 개화 전에는 어떤 꽃이 필지 알 수 없습니다.
 - **물뿌리개 Lv.1~10** — 성장 시간 0% → 45% 단축, 보너스 수확 4% → 18.4%. 외형 5단계(크림·민트·분홍 꽃·은빛 푸른수정·황금 별).
 - **정원 도감 24종** — ★8 · ★★7 · ★★★6 · SECRET3. 수확하면 등록되고 등급별 수집 현황·수확 횟수·설명을 봅니다.
-- 그림은 `assets/garden/` 의 파일이 있으면 그것을, 없으면 `js/garden.js` 의 SVG 아트를 씁니다.
-  완성 식물 24종은 `assets/garden/plants/{id}.webp` 만 넣으면 되고, 목록은 `npm run build:www` 가 `manifest.json` 으로 다시 씁니다.
+- 그림은 `assets/garden/` 의 완성 그림(배경·밭 3종·성장 4종·씨앗 4종·물뿌리개 5종·식물 24종)을 그대로 쓰고,
+  파일이 없으면 `js/garden.js` 의 SVG 아트로 대신 그립니다. 새 식물 그림 목록은 `npm run build:www` 가 `plants/manifest.json` 으로 다시 씁니다.
 - 저장은 `profile.game.garden` 한 곳이고, 서버 `save_player` 는 도감·물뿌리개·해금한 밭을 기기 간 **합집합**으로 남깁니다
   (`work/claw-supabase/migrations/2026-12-14_garden_save_merge.sql`).
 - 수치·확률·저장 구조는 [docs/garden/README.md](docs/garden/README.md), 그림 경로는 [assets/garden/README.md](assets/garden/README.md).

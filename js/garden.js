@@ -437,7 +437,11 @@
       if (changed && active) render();
     }).catch(function () { plantFilesLoaded = true; });
   }
-  function plantImg(id) { return plantFiles[id] || ''; }
+  function plantImg(id) {
+    var def = D.plantById(id);
+    if (def && def.img) return def.img;       /* 완성 그림(경로가 데이터에 있음) */
+    return plantFiles[id] || '';              /* 나중에 id.webp 로 추가되는 그림 */
+  }
 
   /* 이미지가 있으면 그리고, 없으면(onerror) 숨겨 아래 SVG 를 보여 준다 */
   function imgOr(path, cls) {
