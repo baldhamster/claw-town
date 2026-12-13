@@ -236,18 +236,6 @@
     plantManifest: 'assets/garden/plants/manifest.json',
   };
 
-  /* 정원 튜토리얼 (리나 8단계) */
-  var TOUR_STEPS = [
-    { key: 'hello', actor: ['default', '어서 와! 여기가 네 마이룸 뒤편에 숨겨져 있던 작은 정원이야.'], pose: '0,0' },
-    { key: 'seeds', actor: ['guide', '먼저 쓸 수 있게 일반 씨앗 3개를 줄게. 빈 밭을 눌러서 심어 봐.'], pose: '2,0' },
-    { key: 'plant', actor: ['guide', '밭을 누르면 가진 씨앗을 고를 수 있어. 하나 심어 볼까?'], pose: '0,1' },
-    { key: 'water', actor: ['guide', '심은 씨앗을 누르면 물을 줄 수 있어. 물을 주면 훨씬 빨리 자라!'], pose: '0,1' },
-    { key: 'bloom', actor: ['celebrate', '봐, 물을 주니까 금방 폈지? 튜토리얼에서는 바로 피워 줄게.'], pose: '2,0' },
-    { key: 'harvest', actor: ['guide', '활짝 핀 꽃을 누르면 수확! 몽글솜이나 실타래 같은 재료를 얻어.'], pose: '0,1' },
-    { key: 'workshop', actor: ['default', '그 재료는 공방에서 가구를 만드는 데 써. 인형을 분해하지 않아도 되지.'], pose: '1,1' },
-    { key: 'bye', actor: ['gentle', '이제 혼자서도 잘 키울 수 있겠다. 정원은 언제든 열어 둘게!'], pose: '1,2' },
-  ];
-
   var BY_ID = {};
   PLANTS.forEach(function (p) { BY_ID[p.id] = p; });
 
@@ -259,7 +247,7 @@
     CAN: CAN, canByLevel: function (lv) { return CAN[Math.max(1, Math.min(10, lv)) - 1]; },
     canLook: function (lv) { return CAN[Math.max(1, Math.min(10, lv)) - 1]; },
     GRADE_YIELD: GRADE_YIELD, BUTTON_CHANCE: BUTTON_CHANCE, DEX_REWARDS: DEX_REWARDS,
-    STAGES: STAGES, STAGE_LABEL: STAGE_LABEL, TOUR_STEPS: TOUR_STEPS,
+    STAGES: STAGES, STAGE_LABEL: STAGE_LABEL,
     ASSETS: ASSETS,
     plantById: function (id) { return BY_ID[id] || null; },
     plantsByGrade: function (g) { return PLANTS.filter(function (p) { return p.grade === g; }); },

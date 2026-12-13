@@ -5,6 +5,7 @@
    ========================================================= */
 
 #screen-garden{ position:relative; container-type:size; background:#dff0c8; }
+html[data-theme="dark"] #screen-garden{ background:#141a3a; }
 #app>#screen-garden.active{ padding:0; overflow:hidden; max-width:none; }
 /* 세로 화면 좌우 여백은 같은 그림을 흐리게 깔아 이어 준다 */
 #screen-garden::before{
@@ -12,7 +13,7 @@
   background:url(../assets/garden/garden.jpg) center/cover;
   filter:blur(18px) saturate(.9); opacity:.75; transform:scale(1.06);
 }
-html[data-theme="dark"] #screen-garden::before{ filter:blur(18px) brightness(.4) saturate(.8); opacity:.9; }
+html[data-theme="dark"] #screen-garden::before{ filter:blur(22px) brightness(.32) saturate(.55) hue-rotate(-14deg); opacity:1; }
 /* 넓은 화면에서 정원 양옆이 허전하지 않게 — 가장자리를 살짝 어둡게 */
 #screen-garden::after{ content:''; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 110px rgba(74,50,26,.26); }
 html[data-theme="dark"] #screen-garden::after{ box-shadow:inset 0 0 110px rgba(4,2,14,.6); }
@@ -24,6 +25,11 @@ html[data-theme="dark"] #screen-garden::after{ box-shadow:inset 0 0 110px rgba(4
   background:#eaf6d6;
 }
 @media (max-width:520px){ .gd-frame{ width:min(100cqw, 56.25cqh); } }
+/* 세로 폰에서는 정원 그림을 화면 폭까지 꽉 채운다 — 좌우로 배경이 비치지 않게 */
+@media (max-width:600px) and (orientation:portrait){
+  .gd-frame{ width:100%; max-width:none; }
+}
+html[data-theme="dark"] .gd-frame{ background:#1b2148; }
 
 /* ---------- 배경 장면 ---------- */
 .gd-scene{ position:absolute; inset:0; z-index:-1; overflow:hidden; }
@@ -37,18 +43,38 @@ html[data-theme="dark"] #screen-garden::after{ box-shadow:inset 0 0 110px rgba(4
 .gd-scene.no-bg .gd-bg-fallback{ display:block; }
 .gd-scene.no-bg .gd-bg{ display:none; }
 
-/* 밤 — 같은 그림을 어둡게 물들이고 별빛·개똥벌레를 얹는다 */
+/* 밤 — 그림은 달빛 톤으로만 살짝 식히고, 하늘에만 남색을 얹는다(탁한 막은 걷어냈다) */
 .gd-night-tint{
   position:absolute; inset:0; opacity:0; transition:opacity .55s ease;
   background:
-    radial-gradient(circle at 50% 8%, rgba(150,170,255,.30), transparent 52%),
-    linear-gradient(180deg, rgba(20,26,74,.78) 0%, rgba(38,30,86,.62) 45%, rgba(14,22,54,.80) 100%);
+    /* 위쪽 하늘에만 은은한 남색 밤하늘 */
+    linear-gradient(180deg, rgba(26,32,92,.60) 0%, rgba(28,34,96,.32) 6%, rgba(30,36,98,.12) 12%, rgba(30,36,98,0) 21%),
+    /* 아주 옅은 밤 공기 — 아래로 갈수록 조금씩 짙게 */
+    linear-gradient(180deg, rgba(30,34,92,.08) 0%, rgba(32,34,88,.12) 48%, rgba(16,18,54,.30) 100%);
 }
 html[data-theme="dark"] .gd-night-tint{ opacity:1; }
-html[data-theme="dark"] .gd-bg{ filter:brightness(.72) saturate(.78) hue-rotate(-12deg); }
-/* 밤에는 밭·식물도 조금 가라앉혀 배경과 같은 밤색에 맞춘다 */
-html[data-theme="dark"] .gd-pile img{ filter:brightness(.7) saturate(.82) hue-rotate(-8deg) contrast(1.02); }
-html[data-theme="dark"] .gd-plot .gd-art img, html[data-theme="dark"] .gd-plot .gd-art svg{ filter:brightness(.86) saturate(.9) drop-shadow(0 2px 3px #0a061399); }
+html[data-theme="dark"] .gd-bg{ filter:brightness(.66) contrast(1.08) saturate(.9) hue-rotate(24deg); }
+/* 문·랜턴에서 새어 나오는 따뜻한 무드등 빛 (그림 좌표에 맞춰 js/garden.js 가 크기를 맞춘다) */
+.gd-night-glow{
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  opacity:0; transition:opacity .55s ease; pointer-events:none;
+  mix-blend-mode:screen; background-repeat:no-repeat;
+  background-image:
+    /* 마이룸으로 통하는 문 안쪽 — 따뜻한 호박색 */
+    radial-gradient(ellipse 13% 10% at 49.2% 17.6%, rgba(255,206,140,.66) 0%, rgba(255,186,112,.34) 42%, rgba(255,168,88,0) 100%),
+    /* 문 앞으로 번지는 넓은 빛 */
+    radial-gradient(ellipse 24% 14% at 49.2% 19.5%, rgba(255,178,104,.24) 0%, rgba(255,170,96,.10) 55%, rgba(255,160,90,0) 100%),
+    /* 왼쪽 랜턴 */
+    radial-gradient(ellipse 5.4% 3.2% at 32.8% 15.1%, rgba(255,222,160,.85) 0%, rgba(255,192,112,.42) 38%, rgba(255,176,96,0) 100%),
+    /* 오른쪽 랜턴 */
+    radial-gradient(ellipse 5.4% 3.2% at 67.5% 15.1%, rgba(255,222,160,.85) 0%, rgba(255,192,112,.42) 38%, rgba(255,176,96,0) 100%);
+}
+html[data-theme="dark"] .gd-night-glow{ opacity:1; }
+/* 밤에는 밭·식물도 달빛 아래 가라앉힌다(잠긴 밭도 같은 톤) */
+html[data-theme="dark"] .gd-pile img, html[data-theme="dark"] .gd-pile svg{ filter:brightness(.84) saturate(.9) hue-rotate(12deg) contrast(1.02); }
+html[data-theme="dark"] .gd-plot.gd-locked .gd-pile img, html[data-theme="dark"] .gd-plot.gd-locked .gd-pile svg{ filter:brightness(.84) saturate(.84) hue-rotate(12deg) contrast(1.02); }
+html[data-theme="dark"] .gd-plot .gd-art img, html[data-theme="dark"] .gd-plot .gd-art svg{ filter:brightness(.86) saturate(.92) hue-rotate(10deg) drop-shadow(0 2px 3px #0a061399); }
+html[data-theme="dark"] .gd-can-face img, html[data-theme="dark"] .gd-can-face svg{ filter:brightness(.84) saturate(.9) hue-rotate(10deg) drop-shadow(0 1px 2px #0a061355); }
 
 .gd-fireflies{ position:absolute; inset:0; opacity:0; transition:opacity .6s; pointer-events:none; }
 .gd-fireflies::before, .gd-fireflies::after{
@@ -378,48 +404,6 @@ html[data-theme="dark"] .gd-unlock-sub{ color:#ffe9f3; }
 }
 
 
-/* ---------- 정원 튜토리얼 (리나) ---------- */
-.gd-tour{
-  position:absolute; left:9px; right:9px; bottom:calc(94px + env(safe-area-inset-bottom));
-  z-index:7; display:grid; grid-template-columns:44px 1fr; gap:5px 8px;
-  pointer-events:none;
-  padding:8px 9px; border:2px solid #fff; border-radius:16px;
-  background:linear-gradient(160deg,#fffdf6f5,#fff0e4f2);
-  box-shadow:0 6px 18px #5a3a2a40;
-}
-html[data-theme="dark"] .gd-tour{ background:linear-gradient(160deg,#3a2f68f5,#4a356ef2); border-color:#8a7ac4; }
-.gd-tour-face{
-  width:44px; height:44px; border-radius:12px; border:2px solid #fff;
-  background:#ffe9f2 url(../assets/rina/guide.webp) no-repeat 0 0;
-  background-size:300% 300%; background-position:0% 0%;
-}
-.gd-tour-txt{ min-width:0; }
-.gd-tour-txt b{ display:block; font-size:9.5px; font-weight:900; color:#c4577f; letter-spacing:-.02em; }
-.gd-tour-txt p{ margin:1px 0 0; font-size:11px; line-height:1.35; max-height:3.9em; overflow:hidden; font-weight:700; color:#5f4636; word-break:keep-all; }
-html[data-theme="dark"] .gd-tour-txt p{ color:#ffe9f3; }
-.gd-tour[hidden]{ display:none; }
-.gd-tour-btns{ grid-column:1/-1; display:flex; gap:5px; pointer-events:auto; }
-.gd-tour-next{
-  flex:1; border:2px solid #fff; border-radius:11px; padding:6px; cursor:pointer;
-  background:linear-gradient(#ffb6d3,#ff8fbc); color:#5c2138; font-size:12px; font-weight:900;
-  box-shadow:0 2px 0 #cf6f95aa;
-}
-.gd-tour-skip{
-  flex:none; border:1px solid #e2c9bd; border-radius:11px; padding:6px 10px; cursor:pointer;
-  background:#fff9f0; color:#8a6a5c; font-size:11px; font-weight:800;
-}
-html[data-theme="dark"] .gd-tour-skip{ background:#2f2758; color:#c8b6e8; border-color:#6a579c; }
-
-/* 튜토리얼이 가리키는 밭 */
-/* 튜토리얼 패널이 밭을 가리지 않게 그만큼 아래를 비워 둔다 */
-body.gd-touring .gd-grid{ padding-bottom:112px; }
-.gd-plot.gd-tour-target::after{
-  content:''; position:absolute; inset:-2px; border-radius:16px;
-  border:3px dashed #ff8fbc; box-shadow:0 0 0 3px #fff8, 0 0 16px #ff8fbc88;
-  animation:gdTourPulse 1.3s ease-in-out infinite; pointer-events:none; z-index:5;
-}
-@keyframes gdTourPulse{ 0%,100%{ opacity:.55 } 50%{ opacity:1 } }
-
 /* ---------- 씨앗 상점 — 수량 구매 ---------- */
 .gd-buy{ display:grid; justify-items:center; gap:4px; }
 .gd-qty{
@@ -473,3 +457,16 @@ html[data-theme="dark"] .gd-rw small{ color:#c8b6e8; }
 /* ---------- 식물 상세 — 생산 특성 ---------- */
 .gd-detail-trait{ margin:0 0 2px; text-align:center; font-size:10.5px; font-weight:800; color:#3f7a6a; }
 html[data-theme="dark"] .gd-detail-trait{ color:#a9e6cf; }
+#ethanGuide:not([hidden]){
+  display:flex; gap:7px; align-items:center; justify-content:center;
+  position:absolute; z-index:8; top:17%; left:50%; transform:translateX(-50%);
+  width:min(94%,410px); padding:9px; border:2px solid #fff;
+  border-radius:18px; background:#fff9ed; color:#445030;
+  box-shadow:0 4px 12px #42331d33; font-size:13px; font-weight:800;
+}
+#ethanGuide button{border:0;padding:10px;border-radius:14px;color:white;background:#597343;font:inherit;flex:none}
+#ethanGuide #egSkip{color:#745544;background:#f5e9da;font-size:11px}
+#screen-garden .eg-focus,#ethanGuide #egAction{
+  outline:3px solid #ff91ab;outline-offset:1px;border-radius:15px;box-shadow:0 0 0 6px #fff6bd;
+}
+#screen-garden button[inert]:not(.eg-focus){opacity:.57}

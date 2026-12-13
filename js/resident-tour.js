@@ -217,6 +217,7 @@
   }
   function guestLine() {
     const { key, lines, index, actor } = guest;
+    actor.onLine?.(index);
     present(actor, key, index, lines[index], index === lines.length - 1);
   }
   window.NpcDialogue = {
@@ -234,6 +235,7 @@
       guestLine();
       return true;
     },
+    cancel(id) { if (guest?.actor.id === id) closeGuest(false); },
     dismiss() {
       closeGuest(true);
     },
@@ -306,7 +308,7 @@
     }
     text = phrase;
     talk.setAttribute('aria-label', actor.name + ' · ' + text);
-    talk.querySelector('small').textContent = last ? '마치기 ♥' : '다음 ▸';
+    talk.querySelector('small').textContent = last ? (actor.nextLabel || '마치기 ♥') : '다음 ▸';
     line.textContent = '';
     let count = 0;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) line.textContent = text;

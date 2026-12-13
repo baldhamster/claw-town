@@ -1,7 +1,7 @@
 // Practice holdings are derived from the checkpoint. They never enter WorkshopCore.
 (() => {
   const {game, storage} = ClawTown, C = WorkshopData;
-  const bed = 'cozy_first_bed', doll = 'ragdoll';
+  const bed = 'cozy_first_bed';
   const recipe = C.recipes[1], gems = 3;
   const [cotton, wood] = C.trades.find(([cost]) => cost.cotton && !cost.thread);
   const [button, gem] = C.trades.find(([,out]) => out.gem);
@@ -9,30 +9,30 @@
   const steps = [
     [1,'hello',[
       ['default','어서 와. 리나에게 이야기는 들었어. 내가 파코야.'],
-      ['guide','이곳에서는 인형을 재료로 바꾸거나 새로운 가구를 만들 수 있어.'],
+      ['guide','이곳에서는 여러 가지 재료로 가구를 만들 수 있어.'],
       ['guide','말로 설명하는 것보다 직접 만들어 보는 게 좋겠지?']]],
     [2,'intro',[
-      ['sewing','가구를 만들려면 몽글솜이나 실타래 같은 재료가 필요해.'],
-      ['sewing','요즘은 그 재료를 마이룸 뒤편의 마법의 정원에서 얻을 수 있어.'],
-      ['sewing','정원에 씨앗을 심고 꽃을 수확하면 재료가 차곡차곡 쌓이지.']]],
+      ['default','가구를 만들려면 여러 가지 재료가 필요해.'],
+      ['guide','네 집에 있는 정원에서 식물을 키우면 필요한 재료를 얻을 수 있을 거야.'],
+      ['gentle','정원 가꾸기가 처음이라면 옆집에 사는 에단에게 도움을 받아 봐. 식물에 대해서는 꽤 잘 아는 친구거든.']]],
     [3,'tradeIntro',[
       ['guide','정원에서 얻은 재료들은 가구 제작에 필요한 재료로 교환할 수 있어.'],
       ['guide','몽글솜은 목재로, 실타래는 페인트 같은 재료로 바꿀 수 있지.'],
       ['guide','그리고 별빛 단추는 아주 귀한 재료니까 사용하기 전에 잘 생각해 봐.']]],
-    [3,'tradeMenu',1],[3,'wood'],[3,'gem'],
+    [3,'tradeMenu',0],[3,'wood'],[3,'gem'],
     [4,'drawIntro',[
       ['default','가구를 만들려면 재료뿐만 아니라 도안도 필요해.'],
       ['guide','별빛 보석을 사용하면 시즌 한정 도안을 뽑을 수 있어.'],
       ['guide','도안뿐만 아니라 제작 재료나 코인 같은 보상이 나오기도 하지.'],
       ['guide','이번에는 내가 준비한 보석으로 한번 뽑아 봐.']]],
-    [4,'drawMenu',2],[4,'draw'],
+    [4,'drawMenu',1],[4,'draw'],
     [4,'plan',[['guide','침대 도안이 나왔네. 편안하게 쉴 수 있는 공간부터 만들어 볼까?']]],
     [5,'craftIntro',[
       ['guide','도안을 얻었구나. 이제 필요한 재료를 확인해 봐.'],
       ['guide','도안과 재료가 모두 준비되면 가구를 만들 수 있어.']]],
-    [5,'craftMenu',3],[5,'bed'],[5,'craft'],
+    [5,'craftMenu',2],[5,'bed'],[5,'craft'],
     [5,'made',[['celebrate','제법 근사한 침대가 완성됐네! 첫 작품치고는 훌륭한데?']]],
-    [6,'exchangeMenu',4],[6,'rates'],
+    [6,'exchangeMenu',3],[6,'rates'],
     [6,'exchange',[
       ['guide','이미 가지고 있거나 필요 없는 도안은 도안 조각으로 바꿀 수 있어.'],
       ['guide','조각을 꾸준히 모으면 원하는 도안으로 교환할 수도 있지.'],
@@ -115,10 +115,6 @@
       }).join('')+'</nav>');
     } else {
       switch(key) {
-        case 'select': case 'recycle':
-          panel='<h3>인형 분해</h3>실제 인형은 사용하지 않아요.<p id="practiceDoll"></p>'+
-            action(key==='select'?'연습용 인형 선택':'선택한 인형 분해');
-          break;
         case 'wood':
           panel='<h3>재료 교환</h3>'+amounts(supplies)+'<p>'+img('cotton')+amounts(cotton)+' → '+img('wood')+amounts(wood)+'</p>'+action('목재로 교환');
           break;

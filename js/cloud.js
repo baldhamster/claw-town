@@ -396,6 +396,8 @@
     // A stale tab must not overwrite a later workshop debit during autosave.
     if (key === 'profile' && (Store.get(key,null)?.workshop?.revision || 0) >
         (value?.workshop?.revision || 0)) return false;
+    if (key === 'profile' && (Store.get(key,null)?.garden?.revision || 0) >
+        (value?.garden?.revision || 0)) return false;
     var ok = origSet(key, value);
     if (key === 'profile' || key === 'myroom') saveSoon();
     return ok;

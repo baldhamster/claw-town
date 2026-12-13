@@ -123,13 +123,35 @@
     g.planted = Math.max(0, num(g.planted, 0));
     return g;
   }
-  function save() { try { game().writeProfile(); } catch (e) {} }
+  function save() {
+    const g=G(), saved=TOWN.storage.get('profile',{})?.garden;
+    if ((saved?.revision||0) > (g.revision||0)) return false;
+    g.revision=(g.revision||0)+1;
+    if(game().writeProfile()) return true;
+    g.revision--;
+    return false;
+  }
+  function discover(g,p) {
+    if(!p || p.registered || Date.now()<p.readyAt) return false;
+    p.first=!g.dex[p.plant];
+    g.dex[p.plant]=(g.dex[p.plant]||0)+1;
+    if(p.first) (g.discoveredAt ||= {})[p.plant]=p.readyAt;
+    p.registered=true;
+    return true;
+  }
+  function blooms(){
+    const g=G();
+    if(!g.plots.some(p=>p && !p.registered && Date.now()>=p.readyAt)) return;
+    const old=structuredClone(g);
+    g.plots.filter(Boolean).sort((a,b)=>a.readyAt-b.readyAt).forEach(p=>discover(g,p));
+    if(!save()) profile().garden=old;
+  }
 
   /* ---------- 성장 ---------- */
   function stageOf(plot, now) {
     if (!plot) return 'empty';
     now = now || Date.now();
-    if (now >= plot.readyAt) return 'bloomed';
+    if (plot.registered || now >= plot.readyAt) return 'bloomed';
     var total = Math.max(1000, plot.readyAt - plot.plantedAt);
     var r = (now - plot.plantedAt) / total;
     if (r >= 0.72) return 'bud';
@@ -588,7 +610,6 @@
     var html = '';
     for (var i = 0; i < D.PLOT_COUNT; i++) html += plotCell(i, g, now);
     grid.innerHTML = html;
-    applyTourHint();
   }
 
   function renderSum() {
@@ -618,8 +639,32 @@
     if (acts) acts.classList.toggle('gd-no-bulk', !on);
   }
 
+  /* ---------- 밤 무드등 — 문·랜턴 빛을 그림 좌표에 맞춘다 ---------- */
+  /* 배경은 object-fit:cover 로 깔리므로, 같은 방식으로 늘어난 그림 상자 크기를
+     계산해 발광 레이어를 그 위에 딱 맞춘다(그림 % 좌표 = 레이어 % 좌표). */
+  function layoutGlow() {
+    var scene = document.querySelector('#screen-garden .gd-scene');
+    if (!scene) return;
+    var bg = scene.querySelector('.gd-bg'),
+      glow = scene.querySelector('.gd-night-glow');
+    if (!bg || !glow) return;
+    var w = scene.clientWidth,
+      h = scene.clientHeight,
+      nw = bg.naturalWidth || 864,
+      nh = bg.naturalHeight || 1536;
+    if (!w || !h) return;
+    var s = Math.max(w / nw, h / nh),
+      iw = nw * s,
+      ih = nh * s;
+    glow.style.width = iw + 'px';
+    glow.style.height = ih + 'px';
+    glow.style.left = (w - iw) / 2 + 'px';
+    glow.style.top = '0px';
+  }
+
   function render() {
-    renderWallet(); renderCan(); renderPlots(true); renderSum(); renderBadge(); renderBulk(); renderTour();
+    renderWallet(); renderCan(); renderPlots(true); renderSum(); renderBadge(); renderBulk();
+    layoutGlow();
   }
 
   /* ---------- 애니메이션 · 보상 표시 ---------- */
@@ -655,6 +700,7 @@
     if (g.plots[idx]) { say('이미 씨앗이 있는 밭이에요'); return false; }
     if (!(g.seeds[seed.id] > 0)) { say(seed.name + '이 없어요 · 씨앗 상점에서 사 주세요'); sound('clawMiss'); return false; }
     var now = Date.now();
+    const old=structuredClone(g), t=g.tour;
     g.seeds[seed.id] -= 1;
     /* 어떤 꽃이 필지는 여기서 정해지고 저장된다 — 새로고침해도 바뀌지 않는다 */
     g.plots[idx] = {
@@ -663,14 +709,20 @@
       readyAt: now + baseMs(seed.id), wateredAt: null, mult: 1,
     };
     g.planted++;
-    save(); sound('tap'); lastSig = '';
+    if(t?.currentStep===4 && t.selected && !t.completed && seed.id===1){
+      g.plots[idx].mentored=true;
+      t.tutorialPlotId=idx;
+      t.firstPlantCompleted=true;
+      Ethan.advance(t,5);
+    }
+    if(!save()){profile().garden=old;say('파종을 저장하지 못했어요.');return false;}
+    sound('tap'); lastSig = '';
     render();
     closeSheet('gdSeedSheet');
     closeSheet('gdSeedPickSheet');
     floatText($('gdGrid').querySelector('[data-plot="' + idx + '"]'), '🌱', 'is-plant');
     var left = g.plots[idx].readyAt - Date.now();
     say('🌱 ' + seed.name + '을(를) 심었어요 · ' + timeText(left) + ' 뒤에 필 거예요' + (g.can > 1 ? ' · 물을 주면 더 빨라요' : ''));
-    tourEvent('plant');
     return true;
   }
 
@@ -679,10 +731,20 @@
     if (!p || p.wateredAt) return false;
     var now = Date.now();
     if (now >= p.readyAt) return false;
+    const old=structuredClone(g), t=g.tour;
     p.wateredAt = now;
     p.mult = canMul(g.can);
     p.readyAt = now + Math.max(1000, Math.round((p.readyAt - now) / p.mult));
-    if (!silent) { save(); sound('drop'); }
+    if(p.mentored && t?.currentStep===5 && !t.completed && t.tutorialPlotId===i && !t.instantGrowthUsed){
+      p.readyAt=now;
+      t.instantGrowthUsed=t.firstWaterCompleted=t.firstBloomCompleted=true;
+      discover(g,p);
+      Ethan.advance(t,6);
+    }
+    if (!silent) {
+      if(!save()){profile().garden=old;say('물 주기를 저장하지 못했어요.');return false;}
+      sound('drop');
+    }
     return true;
   }
 
@@ -692,13 +754,12 @@
     if (p.wateredAt) { say('이미 물을 줬어요 · ' + timeText(p.readyAt - Date.now()) + ' 뒤에 피어요'); return; }
     if (Date.now() >= p.readyAt) { say('이미 다 피었어요 · 수확해 주세요'); return; }
     var before = p.readyAt - Date.now();
-    waterPlot(i);
+    if(!waterPlot(i)) return;
     lastSig = '';
     render();
     floatText($('gdGrid').querySelector('[data-plot="' + i + '"]'), '💧', 'is-water');
     var after = g.plots[i].readyAt - Date.now();
-    say('💧 물을 줬어요! 성장 ×' + canMul(g.can) + ' · ' + timeText(before) + ' → ' + timeText(after));
-    tourEvent('water');
+    if(!p.registered) say('💧 물을 줬어요! 성장 ×' + canMul(g.can) + ' · ' + timeText(before) + ' → ' + timeText(after));
   }
 
   /* ---------- 수확 ---------- */
@@ -739,14 +800,25 @@
   function harvest(i, silent) {
     var g = G(), p = g.plots[i];
     if (!p || Date.now() < p.readyAt) return null;
+    const old=structuredClone(g), oldBag=structuredClone(profile().workshop), t=g.tour;
+    const guided=p.mentored && t?.currentStep===7 && !t.completed && t.tutorialPlotId===i;
     var res = rollHarvest(p);
     var bag = workshopBag(true);
     ['cotton', 'thread', 'cloth', 'button'].forEach(function (k) { addStock(k, res.mats[k], bag); });
-    var first = !g.dex[res.plant.id];
-    g.dex[res.plant.id] = (g.dex[res.plant.id] || 0) + 1;
+    discover(g,p);
+    const first=p.first;
     g.harvests++;
-    g.plots[i] = null;
-    save();
+    g.plots[i]=null;
+    if(guided){
+      t.firstHarvestCompleted=true;
+      Ethan.advance(t,8);
+    }
+    if(!save()){
+      profile().garden=old;
+      profile().workshop=oldBag;
+      say('수확을 저장하지 못했어요. 다시 접속해 주세요.');
+      return null;
+    }
     lastSig = '';
     render();
     var parts = [];
@@ -755,12 +827,19 @@
     });
     var cell = $('gdGrid') && $('gdGrid').querySelector('[data-plot="' + i + '"]');
     floatText(cell, parts.join(' · ') || '수확!', 'is-coin');
-    if (!silent) {
+    if(guided){
+      window.ClawCloud?.pushSave?.();
+      const result=document.createElement('dialog');
+      result.className='game-sheet gd-sheet';
+      result.innerHTML='<form method="dialog"><h2>'+res.plant.name+' 수확</h2><p>'+parts.join(' · ')+'</p><button class="btn primary">확인</button></form>';
+      document.body.append(result);
+      result.onclose=()=>result.remove();
+      result.showModal();
+    }else if (!silent) {
       sound(res.plant.grade === 'secret' ? 'gotSecret' : res.plant.grade === 'rare' ? 'gotRare' : 'gotCommon');
       say((first ? '🌼 새 꽃! ' : '🌼 ') + res.plant.name + ' 수확 · ' +
         (parts.length ? parts.join(' · ') : '재료 없음') + (res.notes.length ? ' (' + res.notes.join(' · ') + ')' : ''));
     }
-    tourEvent('harvest');
     return res;
   }
 
@@ -780,7 +859,6 @@
     save(); sound('drop'); lastSig = '';
     render();
     say('💧 ' + n + '칸에 물을 줬어요');
-    tourEvent('water');
     return n;
   }
   function harvestAll() {
@@ -797,7 +875,6 @@
     sound('gotRare');
     say('🧺 ' + got + '송이 수확 · 몽글솜 ' + mats.cotton + ' · 실타래 ' + mats.thread +
       ' · 원단 ' + mats.cloth + (mats.button ? ' · 별빛 단추 ' + mats.button : ''));
-    tourEvent('harvest');
     return got;
   }
 
@@ -1011,8 +1088,8 @@
       list.forEach(function (p) {
         var n = g.dex[p.id] || 0;
         html += '<button type="button" class="gd-dex-cell' + (n ? ' is-got' : '') + '" data-dex="' + p.id + '" aria-label="' +
-          (n ? p.name + ' · 수확 ' + n + '회' : '아직 발견하지 못한 식물') + '">' +
-          '<span class="gd-dex-art">' + (n ? imgOr(plantImg(p.id)) + plantArt(p) : plantArt(null)) + '</span>' +
+          (n ? p.name + ' · 개화 ' + n + '회' : '아직 발견하지 못한 식물') + '">' +
+          '<span class="gd-dex-art">' + (n ? imgOr(plantImg(p.id)) + plantArt(p) : '<span style="display:block;position:absolute;inset:0;filter:brightness(0)">'+imgOr(plantImg(p.id))+plantArt(p)+'</span>') + '</span>' +
           '<span class="gd-dex-name">' + (n ? p.name : '???') + '</span>' +
           (n ? '<span class="gd-dex-n">' + n + '회</span>' : '') + '</button>';
       });
@@ -1033,7 +1110,7 @@
       '<p class="gd-detail-grade" style="--g:' + grade.color + '">' + grade.label + ' ' + grade.name + ' · ' + trait.name + '</p>' +
       '<p class="gd-detail-desc">' + (n ? def.desc : '아직 발견하지 못한 식물이에요. 씨앗을 심고 기다리면 무슨 꽃이 필지 알 수 있어요.') + '</p>' +
       '<p class="gd-detail-trait">생산 특성 · ' + trait.line + ' / 기본 수확 ' + yieldText(def.grade) + '</p>' +
-      '<p class="gd-detail-count">' + (n ? '지금까지 <b>' + n + '</b>번 수확했어요' : '정원 도감에서 잠금 상태예요') + '</p>' +
+      '<p class="gd-detail-count">' + (n ? '지금까지 <b>' + n + '</b>번 피었어요' + (g.discoveredAt?.[id] ? ' · 첫 발견 '+new Date(g.discoveredAt[id]).toLocaleDateString('ko-KR') : '') : '정원 도감에서 잠금 상태예요') + '</p>' +
       '<button type="button" class="gd-big" data-dismiss>확인</button>';
     openSheet('gdPlantSheet');
   }
@@ -1044,128 +1121,6 @@
     if (r.thread[1]) p.push('실타래 ' + r.thread[0] + '~' + r.thread[1]);
     if (r.cloth[1]) p.push('원단 ' + r.cloth[0] + '~' + r.cloth[1]);
     return p.join(' · ');
-  }
-
-  /* =========================================================
-     정원 튜토리얼 — 리나 8단계 (계정당 1회 · 건너뛰기 · 이어하기)
-     ========================================================= */
-  function tourState() {
-    var g = G();
-    if (!g.tour || typeof g.tour !== 'object') {
-      g.tour = { step: 0, done: false, skipped: false, granted: false };
-    }
-    if (typeof g.tour.done !== 'boolean') g.tour.done = false;
-    g.tour.step = clamp(num(g.tour.step, 0), 0, D.TOUR_STEPS.length);
-    return g.tour;
-  }
-  function tourActive() { return !tourState().done; }
-  function renderTour() {
-    var box = $('gdTour');
-    if (!box) return;
-    var t = tourState();
-    if (t.done) { box.hidden = true; document.body.classList.remove('gd-touring'); return; }
-    var step = D.TOUR_STEPS[t.step] || D.TOUR_STEPS[D.TOUR_STEPS.length - 1];
-    box.hidden = false;
-    document.body.classList.add('gd-touring');
-    var pose = String(step.pose || '0,0').split(',');
-    box.innerHTML = '<span class="gd-tour-face" style="background-position:' +
-      (Number(pose[0]) * 50) + '% ' + (Number(pose[1]) * 50) + '%"></span>' +
-      '<div class="gd-tour-txt"><b>리나 · ' + (t.step + 1) + '/' + D.TOUR_STEPS.length + '</b>' +
-      '<p>' + step.actor[1] + '</p></div>' +
-      '<div class="gd-tour-btns"><button type="button" class="gd-tour-next" id="gdTourNext">' +
-      (t.step >= D.TOUR_STEPS.length - 1 ? '시작하기' : '다음') + '</button>' +
-      '<button type="button" class="gd-tour-skip" id="gdTourSkip">건너뛰기</button></div>';
-    var next = $('gdTourNext'), skip = $('gdTourSkip');
-    if (next) next.onclick = function () { tourNext(); };
-    if (skip) skip.onclick = function () { tourSkip(); };
-    applyTourHint();
-  }
-  function applyTourHint() {
-    var grid = $('gdGrid');
-    if (!grid) return;
-    grid.querySelectorAll('.gd-plot').forEach(function (el) { el.classList.remove('gd-tour-target'); });
-    if (!tourActive()) return;
-    var t = tourState(), g = G();
-    if (t.step === 2) {
-      for (var i = 0; i < g.unlocked; i++) if (!g.plots[i]) {
-        var el = grid.querySelector('[data-plot="' + i + '"]');
-        if (el) el.classList.add('gd-tour-target');
-        break;
-      }
-    } else if (t.step === 3 || t.step === 5) {
-      for (var j = 0; j < g.unlocked; j++) {
-        var p = g.plots[j];
-        if (!p) continue;
-        if (t.step === 3 && !p.wateredAt) {
-          var e3 = grid.querySelector('[data-plot="' + j + '"]');
-          if (e3) e3.classList.add('gd-tour-target');
-          break;
-        }
-        if (t.step === 5 && Date.now() >= p.readyAt) {
-          var e5 = grid.querySelector('[data-plot="' + j + '"]');
-          if (e5) e5.classList.add('gd-tour-target');
-          break;
-        }
-      }
-    }
-  }
-  function grantTourSeeds() {
-    var t = tourState(), g = G();
-    if (t.granted) return;
-    g.seeds[1] = (g.seeds[1] || 0) + 3;
-    t.granted = true;
-    save();
-  }
-  /* 튜토리얼 한정 — 방금 심은 씨앗을 바로 개화시킨다 */
-  function bloomTutorialPlot() {
-    var g = G();
-    for (var i = 0; i < g.unlocked; i++) {
-      var p = g.plots[i];
-      if (p && Date.now() < p.readyAt) {
-        p.readyAt = Date.now();
-        save();
-        lastSig = '';
-        return true;
-      }
-    }
-    return false;
-  }
-  function tourNext() {
-    var t = tourState();
-    if (t.done) return;
-    var step = t.step;
-    t.step = Math.min(D.TOUR_STEPS.length, step + 1);
-    if (t.step === 1) grantTourSeeds();
-    if (t.step === 4) bloomTutorialPlot();
-    if (t.step >= D.TOUR_STEPS.length) { t.done = true; }
-    save();
-    lastSig = '';
-    render();
-    if (t.done) say('🌿 정원 안내를 마쳤어요 · 이제 마음껏 키워 보세요!');
-  }
-  function tourSkip() {
-    var t = tourState();
-    if (t.done) return;
-    if (!window.confirm('리나의 정원 안내를 건너뛸까요? 일반 씨앗 3개는 그대로 받아요.')) return;
-    if (!t.granted) grantTourSeeds();
-    t.done = true;
-    t.skipped = true;
-    save();
-    render();
-    say('정원 안내를 건너뛰었어요');
-  }
-  /* 사용자가 실제로 심고/물 주고/수확하면 그 단계는 자동으로 넘어간다 */
-  function tourEvent(kind) {
-    var t = tourState();
-    if (t.done) return;
-    var need = { plant: 2, water: 3, harvest: 5 }[kind];
-    if (need == null || t.step !== need) return;
-    t.step = Math.min(D.TOUR_STEPS.length, need + 1);
-    if (t.step === 4) bloomTutorialPlot();
-    if (t.step >= D.TOUR_STEPS.length) t.done = true;
-    save();
-    lastSig = '';
-    render();
   }
 
   /* =========================================================
@@ -1244,13 +1199,15 @@
   /* ---------- 화면 들어가기/나가기 ---------- */
   function start() {
     active = true;
-    G();
-    tourState();
+    blooms();
     lastSig = '';
     render();
+    setTimeout(layoutGlow, 60);
+    setTimeout(layoutGlow, 320);
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = setInterval(function () {
       if (!active) return;
+      blooms();
       renderPlots(false);
       renderSum();
       renderCan();
@@ -1264,6 +1221,13 @@
 
   setInterval(function () { try { if (!active) renderBadge(); } catch (e) {} }, 15000);
 
+  window.addEventListener('resize', layoutGlow);
+  window.addEventListener('orientationchange', function () { setTimeout(layoutGlow, 120); });
+  (function () {
+    var bg = document.querySelector('#screen-garden .gd-bg');
+    if (bg) { bg.addEventListener('load', layoutGlow); if (bg.complete) layoutGlow(); }
+  })();
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
   try { renderBadge(); } catch (e) {}
@@ -1272,7 +1236,7 @@
   window.ClawGarden = {
     open: function () { try { game().showScreen('garden'); } catch (e) {} },
     render: render, renderBadge: renderBadge,
-    garden: G, stageOf: stageOf, baseMs: baseMs,
+    garden: G, save: save, stageOf: stageOf, baseMs: baseMs,
     plant: plantSeed, water: water, harvest: harvest,
     /* 일괄 — BM 해금 시 garden.bulk = true 로 켠다 */
     plantAll: plantAll, waterAll: waterAll, harvestAll: harvestAll,
@@ -1282,7 +1246,6 @@
     openSeedSheet: openSeedSheet, openSeedPick: openSeedPick, openDex: openDex, openCanSheet: openCanSheet,
     buySeed: buySeed, claimDexReward: claimDexReward, rewardDone: rewardDone,
     readyCount: readyCount, dexCount: dexCount, dexGradeCount: dexGradeCount,
-    tour: { state: tourState, next: tourNext, skip: tourSkip, active: tourActive, grant: grantTourSeeds },
     art: { plant: plantArt, stage: stageArt, can: canArt, seed: seedArt },
   };
 })();
