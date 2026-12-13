@@ -270,7 +270,7 @@
         if(ny > 0.40 && Math.abs(nx) < 0.72){ mv = a; ovr = b; }
         else if(ny < -0.40 && Math.abs(nx) < 0.72){ mv = b; ovr = a; }
         if(mv && !mv.held && !(mv.camT > 0)){
-          mv.camT = 0.06;
+          mv.camT = 0.14;
           var central = 1 - Math.abs(nx)/0.72;
           var sd = Math.sign(mv.vx);
           if(Math.abs(mv.vx) < 30){
@@ -334,7 +334,10 @@
         /* 턱 아래인데 통 안쪽으로 들어간 인형 — 오른쪽으로 되돌린다(안전망) */
         b.x = ch.x1 + rx*0.90 + lipR;
         if(b.vx < 0) b.vx = -b.vx*0.38;
-      } else if(b.x < ch.x1 - b.r*0.05 && b.y > ch.yTop - b.r*0.85){
+      } else if(b.x < ch.x1 - b.r*0.05){
+        /* 턱 위를 넘어 통 입구로 넘어간 인형 — 높이와 상관없이 통 안으로 본다.
+           (예전에는 높이 조건이 있어서, 통 입구 위에서 튀는 인형이 통에도 못 들어가고
+           바닥 밖으로 튕겨 나가기를 반복하는 경우가 있었다) */
         b.inChute = true;
         b.chuteOverWall = true;
         return;
