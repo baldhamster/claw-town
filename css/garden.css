@@ -71,10 +71,10 @@ html[data-theme="dark"] .gd-bg{ filter:brightness(.66) contrast(1.08) saturate(.
 }
 html[data-theme="dark"] .gd-night-glow{ opacity:1; }
 /* 밤에는 밭·식물도 달빛 아래 가라앉힌다(잠긴 밭도 같은 톤) */
-html[data-theme="dark"] .gd-pile img, html[data-theme="dark"] .gd-pile svg{ filter:brightness(.84) saturate(.9) hue-rotate(12deg) contrast(1.02); }
-html[data-theme="dark"] .gd-plot.gd-locked .gd-pile img, html[data-theme="dark"] .gd-plot.gd-locked .gd-pile svg{ filter:brightness(.84) saturate(.84) hue-rotate(12deg) contrast(1.02); }
-html[data-theme="dark"] .gd-plot .gd-art img, html[data-theme="dark"] .gd-plot .gd-art svg{ filter:brightness(.86) saturate(.92) hue-rotate(10deg) drop-shadow(0 2px 3px #0a061399); }
-html[data-theme="dark"] .gd-can-face img, html[data-theme="dark"] .gd-can-face svg{ filter:brightness(.84) saturate(.9) hue-rotate(10deg) drop-shadow(0 1px 2px #0a061355); }
+html[data-theme="dark"] .gd-pile img, html[data-theme="dark"] .gd-pile svg{ filter:brightness(.78) saturate(.9) hue-rotate(12deg) contrast(1.02); }
+html[data-theme="dark"] .gd-plot.gd-locked .gd-pile img, html[data-theme="dark"] .gd-plot.gd-locked .gd-pile svg{ filter:brightness(.78) saturate(.84) hue-rotate(12deg) contrast(1.02); }
+html[data-theme="dark"] .gd-plot .gd-art img, html[data-theme="dark"] .gd-plot .gd-art svg{ filter:brightness(.8) saturate(.92) hue-rotate(10deg) drop-shadow(0 2px 3px #0a061399); }
+html[data-theme="dark"] .gd-can-face img, html[data-theme="dark"] .gd-can-face svg{ filter:brightness(.78) saturate(.9) hue-rotate(10deg) drop-shadow(0 1px 2px #0a061355); }
 
 .gd-fireflies{ position:absolute; inset:0; opacity:0; transition:opacity .6s; pointer-events:none; }
 .gd-fireflies::before, .gd-fireflies::after{
