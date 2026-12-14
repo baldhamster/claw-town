@@ -79,6 +79,14 @@
   }
   /* 분해 재료 ↔ 가구 효과 번호 (08 몽글솜 · 09 실타래 · 10 자투리 원단 · 11 별빛 단추) */
   const RECYCLE_FX = { cotton: '08', thread: '09', cloth: '10', button: '11' };
+  function materialRemaining(state, key, now) {
+    const row = C.materialShop[key];
+    if (!row) return 0;
+    const purchases = inventory(state).materialPurchases;
+    const used = purchases?.period === period(now) ? purchases.counts[key] || 0 : 0;
+    return Math.max(0, row[1] - used);
+  }
+
   function transact(state, room, cmd, env) {
     const { now, rng = Math.random, doll, item } = env;
     /* ✨ 가구 효과 — 호출자가 env.fx 로 넘긴 ctx 만 본다(fx 가 없으면 기존과 100% 같다) */
@@ -116,7 +124,24 @@
       requireOk(positive(w.plans[plan]), '도안 수량 오류');
       gains.plan = plan;
     }
-    if (action === 'gift') {
+    if (action === 'material-buy') {
+      const row = C.materialShop[id];
+      requireOk(row && positive(cmd.count), '구매 수량 오류');
+      requireOk(cmd.period === period(now), '재입고 시간이 바뀌었어요. 다시 확인해 주세요.');
+      requireOk(cmd.count <= materialRemaining(state, id, now), '구매 한도를 초과했어요.');
+      const unit = fx ? fx.price(row[0]).price : row[0];
+      requireOk(cmd.unit === unit, '가격이 바뀌었어요. 다시 확인해 주세요.');
+      const cost = unit * cmd.count;
+      requireOk(state.coins >= cost, '코인이 모자라요.');
+      if (w.materialPurchases?.period !== period(now)) {
+        w.materialPurchases = { period: period(now), counts: {} };
+      }
+      w.materialPurchases.counts[id] = (w.materialPurchases.counts[id] || 0) + cmd.count;
+      next.coins -= cost;
+      next.coinsSpent = (next.coinsSpent || 0) + cost;
+      next.peakCoins = Math.max(next.peakCoins || 0, state.coins);
+      add(id, cmd.count);
+    } else if (action === 'gift') {
       const slot = period(now);
       requireOk(w.gift < slot, '이번 선물은 이미 받았어요.');
       w.gift = slot;
@@ -205,6 +230,7 @@
   }
   root.WorkshopCore = {
     transact,
+    materialRemaining,
     active,
     always,
     byId,

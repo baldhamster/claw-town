@@ -690,6 +690,28 @@
     return pick(list).id;
   }
 
+  // Store the projected bloom time so the bounded boost also works offline.
+  function projectFoodGrowth(plot, food, now){
+    if(!plot || plot.readyAt <= now) return;
+    var previous = plot.foodGrowth;
+    if(previous && previous.until > now){
+      var accelerated = Math.min(previous.until, plot.readyAt) - now;
+      plot.readyAt += accelerated * previous.rate;
+    }
+    delete plot.foodGrowth;
+    if(food?.effect !== 'growth' || food.expiresAt <= now) return;
+    var rate = food.value / 100;
+    var boostedMs = Math.min(food.expiresAt - now, (plot.readyAt - now) / (1 + rate));
+    plot.readyAt -= boostedMs * rate;
+    plot.foodGrowth = { until:food.expiresAt, rate:rate };
+  }
+
+  function applyFoodGrowth(next, now){
+    if(!Array.isArray(next.garden?.plots)) return;
+    next.garden = structuredClone(next.garden);
+    next.garden.plots.forEach(function(plot){ projectFoodGrowth(plot, next.foodBuff, now); });
+  }
+
   function plantSeed(seedId, plotIndex) {
     var g = G(), seed = D.seedById(seedId);
     var idx = (plotIndex == null) ? -1 : plotIndex;
@@ -701,13 +723,15 @@
     if (!(g.seeds[seed.id] > 0)) { say(seed.name + '이 없어요 · 씨앗 상점에서 사 주세요'); sound('clawMiss'); return false; }
     var now = Date.now();
     const old=structuredClone(g), t=g.tour;
-    g.seeds[seed.id] -= 1;
+    var food = game().activeFood?.(now);
+    if(food?.effect !== 'seed' || Math.random() * 100 >= food.value) g.seeds[seed.id] -= 1;
     /* 어떤 꽃이 필지는 여기서 정해지고 저장된다 — 새로고침해도 바뀌지 않는다 */
     g.plots[idx] = {
       seed: seed.id, plant: rollPlant(seed),
       plantedAt: now, baseReadyAt: now + baseMs(seed.id),
       readyAt: now + baseMs(seed.id), wateredAt: null, mult: 1,
     };
+    projectFoodGrowth(g.plots[idx], profile().foodBuff, now);
     g.planted++;
     if(t?.currentStep===4 && t.selected && !t.completed && seed.id===1){
       g.plots[idx].mentored=true;
@@ -732,9 +756,11 @@
     var now = Date.now();
     if (now >= p.readyAt) return false;
     const old=structuredClone(g), t=g.tour;
+    projectFoodGrowth(p, null, now);
     p.wateredAt = now;
     p.mult = canMul(g.can);
     p.readyAt = now + Math.max(1000, Math.round((p.readyAt - now) / p.mult));
+    projectFoodGrowth(p, profile().foodBuff, now);
     if(p.mentored && t?.currentStep===5 && !t.completed && t.tutorialPlotId===i && !t.instantGrowthUsed){
       p.readyAt=now;
       t.instantGrowthUsed=t.firstWaterCompleted=t.firstBloomCompleted=true;
@@ -1236,7 +1262,7 @@
   window.ClawGarden = {
     open: function () { try { game().showScreen('garden'); } catch (e) {} },
     render: render, renderBadge: renderBadge,
-    garden: G, save: save, stageOf: stageOf, baseMs: baseMs,
+    garden: G, save: save, foodGrowth: applyFoodGrowth, stageOf: stageOf, baseMs: baseMs,
     plant: plantSeed, water: water, harvest: harvest,
     /* 일괄 — BM 해금 시 garden.bulk = true 로 켠다 */
     plantAll: plantAll, waterAll: waterAll, harvestAll: harvestAll,

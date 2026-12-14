@@ -1,0 +1,85 @@
+:where(#screen-diner, #screen-menu, #screen-work, #screen-potato, #screen-myroom-interior, .food-detail) {
+  --renewal-cream: #fff4df;
+  --renewal-card: #fff9ed;
+  --renewal-ink: #563b2c;
+  --renewal-border: #dac09c;
+  --renewal-muted: #765a45;
+}
+[data-theme="dark"] :where(#screen-diner, #screen-menu, #screen-work, #screen-potato, #screen-myroom-interior, .food-detail) {
+  --renewal-cream: #342b25;
+  --renewal-card: #44362c;
+  --renewal-ink: #fff0d9;
+  --renewal-border: #886d54;
+  --renewal-muted: #e8cdb1;
+}
+#screen-diner, #screen-menu, #screen-work, #screen-potato, #screen-myroom-interior {
+  background-color: var(--renewal-cream);
+  color: var(--renewal-ink);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center 44%;
+}
+#screen-diner { background-image: url(../assets/renewal-v2/diner.webp); }
+#screen-myroom-interior { background-image: url(../assets/renewal-v2/shop.webp); }
+[data-theme="dark"] #screen-diner { background-image: linear-gradient(#20150d77, #20150d77), url(../assets/renewal-v2/diner.webp); }
+[data-theme="dark"] #screen-myroom-interior { background-image: linear-gradient(#20150d77, #20150d77), url(../assets/renewal-v2/shop.webp); }
+:is(#screen-diner, #screen-menu, #screen-work, #screen-potato) .room-head,
+#mrHeadInt { background: var(--renewal-cream); border-radius: 12px; padding: 8px; }
+:is(#screen-diner, #screen-menu, #screen-work, #screen-potato, #screen-myroom-interior) .screen-title { color: var(--renewal-ink); text-shadow: none; }
+.diner-choose { display: grid; grid-template-columns: 1fr; align-content: end; min-height: min(58dvh, 520px); gap: 10px; }
+#screen-diner .choice, #screen-work .alba-card, #screen-menu .menu-card, #screen-potato .potato-panel,
+#screen-menu .menu-panel, #screen-myroom-interior .shop-cat, #screen-myroom-interior .shop-good {
+  color: var(--renewal-ink);
+  background: var(--renewal-card);
+  border: 1px solid var(--renewal-border);
+  border-radius: 13px;
+  box-shadow: 0 2px 6px #39221022;
+}
+#screen-diner .choice-art { width: 66px; height: 66px; object-fit: contain; }
+#screen-diner small, #screen-work small, #screen-menu small, #screen-potato .diner-sub,
+#screen-work .diner-sub, #screen-work .menu-note, #screen-myroom-interior .shop-good-desc {
+  color: var(--renewal-muted);
+}
+#screen-menu .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#screen-menu .menu-card { display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; text-align: center; gap: 4px; padding: 6px; font-size: .78rem; }
+#screen-menu .menu-card img { width: 100%; max-width: 100px; aspect-ratio: 1; object-fit: contain; }
+#screen-menu .menu-card .price { color: var(--renewal-ink); background: var(--renewal-cream); }
+.food-status, .hud-food { display: flex; align-items: center; gap: 5px; }
+.food-status { padding: 6px; margin-bottom: 9px; background: var(--renewal-cream); border-radius: 10px; font-size: .85rem; }
+.food-status[hidden], .hud-food[hidden] { display: none; }
+.food-status img { width: 36px; height: 36px; object-fit: contain; }
+.hud-food { flex: none; padding: 1px 5px; border-radius: 8px; background: #fff4df; color: #563b2c; font-size: .64rem; pointer-events: none; }
+.hud-food img { width: 17px; height: 17px; object-fit: contain; }
+[data-theme="dark"] .hud-food { background: #44362c; color: #fff0d9; }
+.food-detail { text-align: center; }
+.food-detail img { width: min(110px, 40vw); height: 96px; object-fit: contain; }
+#screen-potato .potato-stage canvas { aspect-ratio: 3 / 2; }
+#screen-potato .potato-stage { background: var(--renewal-cream); }
+#screen-potato .potato-shift { display: flex; gap: 8px; justify-content: space-between; padding-bottom: 8px; font-size: .85rem; }
+#screen-potato .potato-bar { background: #e5cbb0; }
+#screen-potato .potato-bar i, #screen-potato .btn.primary, .food-detail .btn.primary { background: linear-gradient(#ffc076, #e7893d); color: #442513; }
+#screen-potato .btn.ghost, .food-detail .btn.ghost { background: var(--renewal-cream); color: var(--renewal-ink); }
+#screen-potato button:disabled, .food-detail button:disabled { opacity: .55; }
+#screen-myroom-interior .shop-cats { overflow-x: auto; display: flex; align-items: stretch; }
+#screen-myroom-interior .shop-cat { flex: 1 0 auto; gap: 4px; }
+#screen-myroom-interior .shop-cat.on { background: var(--renewal-cream); border-color: #c17949; }
+.shop-cat-ico img { width: 32px; height: 32px; object-fit: contain; }
+.shop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.shop-tile, .shop-pages, .shop-restock {
+  background: var(--renewal-card); border: 1px solid var(--renewal-border); border-radius: 10px; color: var(--renewal-ink);
+}
+.shop-tile { display: grid; place-items: center; align-content: start; gap: 3px; padding: 5px 2px; font-size: .68rem; min-width: 0; }
+.shop-tile img, .shop-tile svg { width: 48px; height: 48px; max-width: 100%; object-fit: contain; }
+.shop-tile.sold-out img { filter: grayscale(1); }
+.shop-tile small { color: var(--renewal-muted); font-size: .64rem; }
+.shop-restock, .shop-pages { padding: 7px; margin: 0; text-align: center; }
+.shop-pages, .shop-quantity { display: flex; justify-content: center; align-items: center; gap: 9px; }
+.shop-detail { width: min(90%, 360px); border: 1px solid var(--renewal-border); border-radius: 14px; background: var(--renewal-card); color: var(--renewal-ink); padding: 14px; }
+.shop-detail::backdrop { background: #21160e88; }
+.shop-detail .shop-good-svg svg { width: 82px; height: 82px; }
+
+#app > :is(#screen-diner, #screen-menu, #screen-work, #screen-potato).active { max-width: 680px; }
+.shop-featured-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+.shop-featured-track > div { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.shop-featured-pages { display: flex; justify-content: center; gap: 5px; padding: 4px; }
+.shop-featured-pages button { border: 1px solid var(--renewal-border); background: var(--renewal-card); color: var(--renewal-ink); border-radius: 50%; }

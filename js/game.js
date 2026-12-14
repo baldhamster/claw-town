@@ -112,7 +112,7 @@
   }
   var S = {
     coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
-    got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, potatoTotal: 0,
+    got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, foodBuff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     residentTour: null, workshop:null, paco:null, workshopTour:null,
     sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
@@ -168,7 +168,7 @@
     if(!c || !c.any() || !(base > 0)) return out;
     var r = c.jobPay(base);
     if(r.extra > 0){
-      r.line = '✨ 가구 효과 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+      r.line = '효과 보너스 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
     }
     return r;
   }
@@ -1609,6 +1609,7 @@
   }
   function updateHud(){
     updateWallet();
+    updateFoodStatus();
     if(!$('hudPity')) return;
     var mm = $('machineMissing');
     if(mm){
@@ -3159,7 +3160,7 @@
     changeCoins(gain, true);
     S.dollsSold += cnt;
     saveProfile(); updateWallet(); updateHud();
-    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · ✨ 가구 효과 +' + pay.bonus : ''));
+    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · 효과 보너스 +' + pay.bonus : ''));
     renderDex();
   }
   function exchangeAll(){
@@ -3180,7 +3181,7 @@
     changeCoins(total, true);
     S.dollsSold += count;
     saveProfile(); updateWallet(); updateHud();
-    toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · ✨ 가구 효과 +' + bonus : ''));
+    toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · 효과 보너스 +' + bonus : ''));
     renderDex();
   }
 
@@ -3596,45 +3597,86 @@
      식당
      ========================================================= */
 
-  /* 식당 메뉴 아이콘 — OS 이모지 대신 쓰는 자체 SVG */
-  var MENU_ICONS = {
-    water: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3 4 5.4 6.6 5.4 9.4a5.4 5.4 0 0 1-10.8 0c0-2.8 2.4-5.4 5.4-9.4z" fill="#bfe9ff" stroke="#4f8aa8" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 13.4a2.6 2.6 0 0 0 2.6 3" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    ramen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 11.6h16.8a8.4 7 0 0 1-8.4 7 8.4 7 0 0 1-8.4-7z" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.6 11h18.8" stroke="#8a4f56" stroke-width="1.9" stroke-linecap="round"/><path d="M8 9.4c0-2 1.6-2 1.6-4M12.4 9.4c0-2 1.6-2 1.6-4" fill="none" stroke="#f5477b" stroke-width="1.6" stroke-linecap="round"/><path d="M16.6 5.4l3.4-2.2" stroke="#b98a63" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    cutlet: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.4" rx="9" ry="4.6" fill="#fff6ea" stroke="#8a4f56" stroke-width="1.6"/><path d="M6.6 13.6c0-3.4 2.4-6 5.4-6s5.4 2.6 5.4 6z" fill="#f0a94a" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10.6c1-.8 2-1.2 3-1.2" stroke="#ffe0a8" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M4.6 9.6l1.8 1.4M19.4 9.6l-1.8 1.4" stroke="#8a4f56" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    ticket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.4h16.8a1.6 1.6 0 0 1 1.6 1.6v1.1a1.9 1.9 0 0 0 0 3.6V15a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 15v-1.3a1.9 1.9 0 0 0 0-3.6V9a1.6 1.6 0 0 1 1.6-1.6z" fill="#fff3d6" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.4 8v8" stroke="#e0a52b" stroke-width="1.4" stroke-dasharray="1.8 1.8"/><circle cx="8.4" cy="12" r="1.8" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.1"/></svg>'
-  };
+  var DINER_ART = 'assets/renewal-v2/';
+  var FOOD_MENU = [
+    ['strawberry-milk', '딸기우유', 15, '01', 15, '알바 보상 +15%'],
+    ['lemonade', '레몬에이드', 15, 'growth', 20, '정원 성장 속도 +20%'],
+    ['hot-chocolate', '핫초코', 10, '03', 15, '인형 판매 가격 +15%'],
+    ['toast', '버터 토스트', 20, '05', -5, '상점 구매 가격 -5%'],
+    ['sandwich', '햄치즈 샌드위치', 20, 'seed', 10, '씨앗 미소모 확률 +10%p'],
+    ['omelette', '오므라이스', 35, '16', -10, '공방 제작 비용 -10%'],
+    ['stew', '크림스튜', 25, '14', -10, '재료 교환 비용 -10%'],
+    ['cutlet', '돈까스', 40, '07', 10, '인형 추가 획득 확률 +10%p'],
+    ['hamburg', '함박스테이크', 30, '15', 20, '재료 교환 추가 획득 확률 +20%p'],
+    ['pancake', '팬케이크', 25, '12', 20, '정원 수확 재료 +20%'],
+    ['pudding', '푸딩', 15, '02', 10, '알바 보상 2배 확률 +10%p'],
+    ['shortcake', '딸기 쇼트케이크', 40, '11', 2, '별빛 단추 추가 획득 확률 +2%p'],
+    ['apple-pie', '애플파이', 20, '17', 20, '도안 분해 보상 +20%'],
+    ['parfait', '파르페', 40, '19', 10, '도안 뽑기 별빛 보석 환급 확률 +10%p']
+  ].map(function(row){
+    return { id:row[0], name:row[1], price:row[2], effect:row[3], value:row[4], desc:row[5] };
+  });
+
+  function activeFood(now){
+    var buff = S.foodBuff;
+    return buff && buff.startedAt <= now && buff.expiresAt > now
+      ? FOOD_MENU.find(function(food){ return food.id === buff.id; }) : null;
+  }
+
+  function foodArt(food){
+    return '<img src="' + DINER_ART + food.id + '.png" alt="" draggable="false">';
+  }
+
+  function updateFoodStatus(){
+    var now = Date.now();
+    var food = activeFood(now);
+    ['menuBuff', 'hudFood'].forEach(function(id){
+      var host = $(id);
+      if(!host) return;
+      host.hidden = !food;
+      if(!food){ host.replaceChildren(); return; }
+      if(host.dataset.food !== food.id || !host.firstChild){
+        host.innerHTML = foodArt(food) + '<span></span>';
+        host.dataset.food = food.id;
+      }
+      var time = fmtClock(S.foodBuff.expiresAt - now);
+      host.lastChild.textContent = id === 'menuBuff' ? food.name + ' · ' + food.desc + ' · ' + time : time;
+      host.title = food.desc;
+    });
+  }
 
   function renderMenu(){
     var grid = $('menuGrid');
-    grid.innerHTML = '';
-    DATA.DINER_MENU.forEach(function(it){
+    grid.replaceChildren();
+    FOOD_MENU.forEach(function(food){
       var b = el('button', 'menu-card');
-      b.style.setProperty('--tint', it.id === 'ramen' ? '#ff9a4d' : it.id === 'cutlet' ? '#e08a2b' : '#3fe6ff');
-      b.innerHTML =
-        '<span class="mc-top"><span class="mc-ico">' + (MENU_ICONS[it.id] || '') + '</span><b>' + it.name + '</b></span>' +
-        '<small>' + it.desc + '</small>' +
-        '<span class="price">' + it.price + ' 코인' + (it.kind === 'buff' ? ' · ' + (it.plays||3) + '판' : '') + '</span>';
-      b.disabled = S.coins < it.price;
-      b.addEventListener('click', function(){ buyMenu(it); });
+      b.type = 'button';
+      b.innerHTML = foodArt(food) + '<b>' + food.name + '</b><small>' + food.desc +
+        '</small><span class="price">' + food.price + ' 코인</span>';
+      b.addEventListener('click', function(){ showFoodDetail(food); });
       grid.appendChild(b);
     });
-    if($('dinerStats')){
-      $('dinerStats').textContent = '지금까지 깎은 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins + '개';
-    }
-    if($('menuBuff')){
-      $('menuBuff').textContent = (S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id])
-        ? DATA.BUFFS[S.buff.id].name + ' ' + S.buff.left + '판 남음' : '코인으로 주문해요';
-    }
-    renderChef();
+    updateFoodStatus();
   }
 
+  function showFoodDetail(food){
+    var current = activeFood(Date.now());
+    var notice = !current ? '구매 즉시 효과가 적용돼요.' : current.id === food.id
+      ? '남은 시간은 누적되지 않고 15분으로 갱신돼요.'
+      : current.name + ' 효과가 사라지고 새 효과가 적용돼요.';
+    openModal('<div class="food-detail">' + foodArt(food) + '<h2>' + food.name + '</h2><p>' +
+      food.desc + ' · 15분</p><p>' + notice + '</p><button class="btn primary" id="buyTimedFood"' +
+      (S.coins < food.price ? ' disabled' : '') + '>' + food.price +
+      ' 코인으로 구매</button></div>');
+    $('buyTimedFood').addEventListener('click', function(){
+      if(buyMenu(food)){ closeModal(); renderMenu(); }
+    });
+  }
+
+  setInterval(updateFoodStatus, 1000);
+
   function renderDinerHome(){
-    renderChef();
-    if($('dinerSub')){
-      $('dinerSub').textContent = S.potatoTotal > 0
-        ? '지금까지 깎은 감자 ' + S.potatoTotal + '개'
-        : '오늘은 어떻게 할까요?';
-    }
+    updateFoodStatus();
   }
 
   /* ---------- 주방 알바 선택 ----------
@@ -3651,18 +3693,7 @@
     if(kind === 'sandwich'){
       return '<img src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">';
     }
-    return '<svg viewBox="0 0 96 96" aria-hidden="true">' +
-        '<ellipse cx="48" cy="86" rx="28" ry="5" fill="rgba(90,50,20,.14)"/>' +
-        '<rect x="12" y="60" width="72" height="20" rx="9" fill="#e6b273" stroke="#8a4f56" stroke-width="3"/>' +
-        '<path d="M26 68h44" stroke="#c08a45" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<ellipse cx="46" cy="44" rx="23" ry="18" fill="#d8a86a" stroke="#8a5a2a" stroke-width="3"/>' +
-        '<path d="M64 33c8 3 13 8 15 14" stroke="#fff6cc" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-        '<path d="M64 33c8 3 13 8 15 14" stroke="#e0c08a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".5"/>' +
-        '<rect x="62" y="16" width="18" height="11" rx="5.5" fill="#8fe0c4" stroke="#2f7a62" stroke-width="2.4"/>' +
-        '<path d="M62 21.5h-8" stroke="#5f6d78" stroke-width="4.2" stroke-linecap="round"/>' +
-        '<circle cx="39" cy="42" r="2.6" fill="#4a2b12"/><circle cx="53" cy="42" r="2.6" fill="#4a2b12"/>' +
-        '<path d="M42 50c2.2 2.2 6 2.2 8.2 0" stroke="#4a2b12" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      '</svg>';
+    return '<img src="' + DINER_ART + 'potato-basket.png" alt="" draggable="false">';
   }
   function renderAlba(){
     var host = $('albaList');
@@ -3689,40 +3720,33 @@
     if(!POT.active && !POT.complete){
       $('potatoMsg').textContent = '알바를 시작하면 감자가 나와요';
     }
-    if($('workSub')){
-      $('workSub').textContent = S.potatoTotal > 0
-        ? '지금까지 감자 ' + S.potatoTotal + '개 · 보유 코인 ' + S.coins
-        : '45초 동안 코인을 벌어요';
-    }
     drawPotato();
     updatePeelBar();
   }
 
-  function renderChef(){
-    var box = $('chefArt');
-    if(!box) return;
-    if(!box.firstChild){
-      var cv = document.createElement('canvas');
-      box.appendChild(cv);
-      renderDollInto(cv, 'apron_dog', 92);
+  function buyMenu(food){
+    if(FOOD_MENU.indexOf(food) < 0 || S.coins < food.price) return false;
+    var saved = Store.get('profile', null);
+    if(saved && (saved.coins !== S.coins ||
+        (saved.foodBuff?.startedAt || 0) !== (S.foodBuff?.startedAt || 0))){
+      toast('저장 기록이 바뀌었어요. 새로고침해 주세요.');
+      return false;
     }
-    var line = $('chefLine');
-    if(!line) return;
-    if(S.buff && S.buff.left > 0 && DATA.BUFFS[S.buff.id]){
-      line.textContent = '그 메뉴 입에 맞으셨어요? ' + DATA.BUFFS[S.buff.id].name + ' 버프가 ' + S.buff.left + '판 남았어요.';
-    } else if(S.coins < 10){
-      line.textContent = '코인이 모자라면 주방 알바 어때요? 감자 45초 · 샌드위치 60초면 바로 벌 수 있어요.';
-    } else {
-      line.textContent = '어서 와요! 오늘은 뭘 드실래요? 돈까스 특식으로 레어·시크릿 잡기 확률을 올려 봐요.';
-    }
-  }
-
-  function buyMenu(it){
-    if(S.coins < it.price){ toast('코인이 모자라요 · 알바로 코인을 벌어 보세요'); return; }
-    changeCoins(-it.price, true);
-    S.buff = { id: it.id, left: it.plays || 3 };
-    toast(DATA.BUFFS[it.id].emoji + ' ' + it.name + ' 완료 · 다음 ' + (it.plays||3) + '판 버프!');
-    saveProfile(); updateWallet(); renderMenu(); updateHud();
+    var now = Date.now();
+    var next = Object.assign({}, S, {
+      coins:S.coins - food.price,
+      buff:null,
+      coinsSpent:S.coinsSpent + food.price,
+      peakCoins:Math.max(S.peakCoins, S.coins),
+      foodBuff:{ id:food.id, effect:food.effect, value:food.value, startedAt:now, expiresAt:now + 900000 }
+    });
+    if(window.ClawGarden && window.ClawGarden.foodGrowth) window.ClawGarden.foodGrowth(next, now);
+    if(!Store.set('profile', next)){ toast('구매를 저장하지 못했어요.'); return false; }
+    Object.assign(S, next);
+    updateWallet();
+    updateFoodStatus();
+    toast(food.name + ' 효과가 15분 동안 적용돼요.');
+    return true;
   }
 
   /* =========================================================
@@ -3974,7 +3998,7 @@
     POT.rx = base * POT.shapeCfg.ax;
     POT.ry = base * POT.shapeCfg.ay;
     POT.x = sz.W/2 + rnd(-sz.W*0.03, sz.W*0.03);
-    POT.y = sz.H*0.52;
+    POT.y = sz.H*0.66;
     POT.rot = rnd(-0.18, 0.18);
     POT.total = 100;
     buildCoverage(sz.W, sz.H);
@@ -4018,9 +4042,9 @@
     for(var gy=0; gy<GH; gy++){
       for(var gx=0; gx<GW; gx++){
         var cx = (gx + 0.5) / GW * W, cy = (gy + 0.5) / GH * H;
-        var dx = (cx - POT.x) / POT.rx, dy = (cy - POT.y) / POT.ry;
-        var lx = dx*cos - dy*sin, ly = dx*sin + dy*cos;
-        if(insideShape(lx, ly)){ POT.inBody[gy*GW + gx] = 1; POT.need++; }
+        var dx = cx - POT.x, dy = cy - POT.y;
+        var lx = (dx*cos - dy*sin) / POT.rx, ly = (dx*sin + dy*cos) / POT.ry;
+        if(insidePotato(lx, ly)){ POT.inBody[gy*GW + gx] = 1; POT.need++; }
       }
     }
     POT.peeled = 0;
@@ -4047,6 +4071,7 @@
   function updatePeelBar(){
     var pct = POT.kind === 'rotten' ? 0 : Math.min(100, POT.peeled);
     $('peelBar').style.width = pct + '%';
+    $('potatoScore').textContent = '손질 ' + (POT.count || 0) + '개 · ' + POT.earned + '코인';
   }
 
   /* ---------- 껍질 조각(말린 리본) ---------- */
@@ -4145,6 +4170,101 @@
     POT.bg = cv; POT.bgKey = key;
   }
 
+  var potArt = {};
+  ['round', 'long', 'irregular'].forEach(function(shape){
+    ['raw', 'peeled', 'gold_raw', 'gold_peeled', 'rotten'].forEach(function(kind){
+      loadPotArt('potato_' + shape + '_' + kind);
+    });
+  });
+  loadPotArt('potato-kitchen', 'webp');
+  loadPotArt('peeler');
+  ['normal', 'golden'].forEach(function(kind){
+    for(var i = 0; i < (kind === 'golden' ? 3 : 5); i++) loadPotArt('peel-' + kind + '-' + i);
+  });
+
+  function loadPotArt(name, ext){
+    var img = new Image();
+    img.src = DINER_ART + name + '.' + (ext || 'png');
+    potArt[name] = img;
+  }
+
+  function potSprite(peeled){
+    var shape = ['round', 'long', 'irregular'][POT.shapeCfg.i];
+    var kind = POT.kind === 'rotten' ? 'rotten' :
+      (POT.kind === 'golden' ? 'gold_' : '') + (peeled ? 'peeled' : 'raw');
+    return potArt['potato_' + shape + '_' + kind];
+  }
+
+  function potArtReady(img){
+    return img && img.complete && img.naturalWidth;
+  }
+
+  function insidePotato(x, y){
+    var art = potSprite(false);
+    if(!potArtReady(art)) return insideShape(x, y);
+    if(Math.abs(x) >= 1 || Math.abs(y) >= 1) return false;
+    if(!art.hitMask){
+      var canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      var c = canvas.getContext('2d');
+      c.drawImage(art, 0, 0, 64, 64);
+      art.hitMask = c.getImageData(0, 0, 64, 64).data;
+    }
+    var col = Math.floor((x + 1) * 32), row = Math.floor((y + 1) * 32);
+    return art.hitMask[(row * 64 + col) * 4 + 3] >= 96;
+  }
+
+  function drawPotSprite(c){
+    var raw = potSprite(false);
+    var flesh = potSprite(true);
+    if(!potArtReady(raw) || !potArtReady(flesh)) return false;
+    var layer = POT.peelLayer || (POT.peelLayer = document.createElement('canvas'));
+    var size = Math.ceil(Math.max(POT.rx, POT.ry) * 2 + 8);
+    if(layer.width !== size || layer.height !== size) layer.width = layer.height = size;
+    var mask = layer.getContext('2d');
+    var center = size / 2;
+    mask.clearRect(0, 0, size, size);
+    mask.save();
+    mask.translate(center, center);
+    mask.drawImage(raw, -POT.rx, -POT.ry, POT.rx * 2, POT.ry * 2);
+    if(POT.kind !== 'rotten'){
+      mask.globalCompositeOperation = 'source-atop';
+      if(POT.complete){
+        mask.drawImage(flesh, -POT.rx, -POT.ry, POT.rx * 2, POT.ry * 2);
+      }else if(POT.paths.length){
+        var cut = POT.cutLayer || (POT.cutLayer = document.createElement('canvas'));
+        if(cut.width !== size || cut.height !== size) cut.width = cut.height = size;
+        var brush = cut.getContext('2d');
+        brush.clearRect(0, 0, size, size);
+        brush.save();
+        brush.translate(center, center);
+        brush.lineCap = brush.lineJoin = 'round';
+        POT.paths.forEach(function(path){ drawPeelPath(brush, path, '#fff', 0); });
+        brush.globalCompositeOperation = 'source-in';
+        brush.drawImage(flesh, -POT.rx, -POT.ry, POT.rx * 2, POT.ry * 2);
+        brush.restore();
+        mask.drawImage(cut, -center, -center);
+      }
+    }
+    mask.restore();
+    c.drawImage(layer, -center, -center);
+    return true;
+  }
+
+  function drawPeelSprite(c, particle){
+    var art = potArt[particle.art];
+    if(!potArtReady(art)){
+      drawCurl(c, particle.x, particle.y, particle.r, particle.rot, particle.col, particle.hi);
+      return;
+    }
+    c.save();
+    c.translate(particle.x, particle.y);
+    c.rotate(particle.rot);
+    var h = particle.r * art.height / art.width;
+    c.drawImage(art, -particle.r, -h, particle.r * 2, h * 2);
+    c.restore();
+  }
+
   /* ---------- 메인 드로잉 ---------- */
   function drawPotato(){
     var sz = potSize();
@@ -4155,20 +4275,30 @@
 
     /* 배경(주방 + 도마)은 한 번만 그려 두고 매 프레임 복사한다 */
     var p = potPalette();
-    ensureBg(W, H, d);
-    c.drawImage(POT.bg, 0, 0, W, H);
+    var kitchen = potArt['potato-kitchen'];
+    if(potArtReady(kitchen)){
+      c.save();
+      if(document.documentElement.dataset.theme === 'dark') c.filter = 'brightness(.64)';
+      var scale = Math.min(W / kitchen.width, H / kitchen.height);
+      var width = kitchen.width * scale, height = kitchen.height * scale;
+      c.drawImage(kitchen, (W - width) / 2, (H - height) / 2, width, height);
+      c.restore();
+    }else{
+      ensureBg(W, H, d);
+      c.drawImage(POT.bg, 0, 0, W, H);
+    }
 
     if(!POT.rx){
       if(!POT.shapeCfg) POT.shapeCfg = makeShape(0);
       var base0 = Math.min(W*0.195, 86);
       POT.rx = base0*POT.shapeCfg.ax; POT.ry = base0*POT.shapeCfg.ay;
-      POT.x = W/2; POT.y = H*0.52; POT.rot = -0.06;
+      POT.x = W/2; POT.y = H*0.66; POT.rot = -0.06;
     }
 
     /* 도마 위 껍질 더미 (감자 뒤) */
     var sk = potSkin(POT.kind);
     POT.pile.forEach(function(q){
-      drawCurl(c, q.x, q.y, q.r, q.rot, q.col, q.hi);
+      drawPeelSprite(c, q);
     });
 
     /* 감자 그림자 */
@@ -4182,6 +4312,7 @@
     /* 몸통 + 껍질 */
     c.save();
     c.translate(POT.x, POT.y); c.rotate(POT.rot);
+    if(!drawPotSprite(c)){
     wobblePath(c, POT.rx, POT.ry);
     var g = c.createRadialGradient(-POT.rx*0.34, -POT.ry*0.42, 3, 0, 0, POT.rx*1.25);
     g.addColorStop(0, sk.s1); g.addColorStop(.55, sk.s2); g.addColorStop(1, sk.s3);
@@ -4244,58 +4375,29 @@
     });
     c.restore();
 
-    /* 표정 */
     drawPotatoFace(c, POT.kind, POT.rx, POT.ry);
-    c.restore();
-
-    /* 썩은 감자 냄새 */
-    if(POT.kind === 'rotten'){
-      c.save();
-      c.strokeStyle = 'rgba(140,180,110,.55)'; c.lineWidth = 2; c.lineCap = 'round';
-      for(var s2=0;s2<2;s2++){
-        var ph = (POT.t/700 + s2*0.9) % 1;
-        var sx0 = POT.x + (s2 ? POT.rx*0.55 : -POT.rx*0.6);
-        c.globalAlpha = 0.6*(1-ph);
-        c.beginPath();
-        for(var k=0;k<14;k++){
-          var ky = POT.y - POT.ry*0.9 - ph*POT.ry*0.9 - k*2.2;
-          var kx = sx0 + Math.sin(k*0.8 + POT.t/260)*4;
-          if(k===0) c.moveTo(kx, ky); else c.lineTo(kx, ky);
-        }
-        c.stroke();
-      }
-      /* 파리 한 마리 */
-      var fa = POT.t/420;
-      var fx = POT.x + Math.cos(fa)*POT.rx*1.35;
-      var fy = POT.y - POT.ry*0.75 + Math.sin(fa*1.6)*7;
-      c.globalAlpha = .85;
-      c.fillStyle = '#2c2c34';
-      c.beginPath(); c.ellipse(fx, fy, 2.6, 2, 0, 0, 6.2832); c.fill();
-      c.strokeStyle = 'rgba(230,240,255,.7)'; c.lineWidth = 0.9;
-      c.beginPath(); c.moveTo(fx-1, fy-1.6); c.lineTo(fx-3, fy-4); c.moveTo(fx+1, fy-1.6); c.lineTo(fx+3, fy-4); c.stroke();
-      c.restore();
     }
+    c.restore();
 
     /* 떨어지는 껍질 조각 */
     POT.fx.forEach(function(f2){
       var a = Math.min(1, f2.life/220);
       c.save(); c.globalAlpha = a;
-      drawCurl(c, f2.x, f2.y, f2.r, f2.rot, f2.col, f2.hi);
+      drawPeelSprite(c, f2);
       c.restore();
     });
 
-    /* 완성 반짝임 */
-    if(POT.complete){
-      c.save(); c.globalAlpha = .9;
-      sparkle(c, POT.x - POT.rx*0.7, POT.y - POT.ry*0.8, 9, '#fff8c0');
-      sparkle(c, POT.x + POT.rx*0.8, POT.y - POT.ry*0.3, 7, '#ffffff');
-      sparkle(c, POT.x - POT.rx*0.2, POT.y + POT.ry*0.8, 6, '#fff0a0');
-      c.restore();
-    }
-
-    /* 필러 — 손가락을 따라온다 */
     if(POT.hover && !POT.complete && POT.kind !== 'rotten'){
-      drawPeeler(c, POT.px, POT.py, POT.ang);
+      var peeler = potArt.peeler;
+      if(potArtReady(peeler)){
+        c.save();
+        c.translate(POT.px, POT.py);
+        c.rotate(POT.ang + 0.7);
+        c.drawImage(peeler, -10, -13, 28, 28 * peeler.height / peeler.width);
+        c.restore();
+      }else{
+        drawPeeler(c, POT.px, POT.py, POT.ang);
+      }
     }
     c.globalAlpha = 1;
   }
@@ -4368,22 +4470,22 @@
 
   function peelAt(x, y, dist, px, py){
     if(!POT.active || POT.complete || POT.kind === 'rotten') return;
-    var dx = (x - POT.x) / POT.rx, dy = (y - POT.y) / POT.ry;
+    var dx = x - POT.x, dy = y - POT.y;
     /* 회전 보정 */
     var cos = Math.cos(-POT.rot), sin = Math.sin(-POT.rot);
-    var rx = dx*cos - dy*sin, ry = dx*sin + dy*cos;
-    if(!insideShape(rx, ry)) return;
+    var rx = (dx*cos - dy*sin) / POT.rx, ry = (dx*sin + dy*cos) / POT.ry;
+    if(!insidePotato(rx, ry)) return;
 
     var w = Math.max(13, Math.min(26, 10 + dist*0.9));
     if(px === undefined || px === null){ px = x - 2; py = y - 2; }
     addPeelPoint(x, y, w);
 
-    var sk = potSkin(POT.kind);
     /* 껍질 리본 + 부스러기 */
-    if(Math.random() < 0.7){
+    var peelArt = 'peel-' + POT.kind + '-' + Math.floor(Math.random() * (POT.kind === 'golden' ? 3 : 5));
+    if(POT.fx.length < 100 && Math.random() < 0.7){
       var ang = Math.atan2(y - py, x - px);
       POT.fx.push({
-        x: x, y: y,
+        x: x, y: y, art: peelArt,
         vx: Math.cos(ang + 1.2) * (0.4 + Math.random()*0.7),
         vy: -0.5 - Math.random()*0.7,
         r: 4.4 + Math.random()*3.8,
@@ -4393,13 +4495,13 @@
         hi: 'rgba(255,255,255,.35)'
       });
     }
-    if(Math.random() < 0.8){
+    if(POT.fx.length < 100 && Math.random() < 0.8){
       POT.fx.push({
         x: x + (Math.random()-0.5)*10, y: y + (Math.random()-0.5)*8,
         vx: (Math.random()-0.5)*0.5, vy: -0.2 - Math.random()*0.4,
         r: 1.2 + Math.random()*1.6, rot: 0, vr: 0,
         life: 320 + Math.random()*200,
-        crumb: true,
+        crumb: true, art: peelArt,
         col: POT.kind === 'golden' ? '#d8ab34' : '#b07a42',
         hi: 'rgba(255,255,255,.3)'
       });
@@ -4414,11 +4516,12 @@
 
   function completePotato(){
     POT.complete = true;
+    POT.count = (POT.count || 0) + 1;
     var gain = POT.kind === 'golden' ? 10 : 3;
     changeCoins(gain, true);
     S.potatoTotal++;
     POT.earned += gain;
-    saveProfile(); updateWallet(); renderMenu();
+    saveProfile(); updateWallet(); updatePeelBar();
     $('potatoMsg').textContent = POT.kind === 'golden' ? '황금 감자 완성! +10 코인' : '감자 완성! +3 코인';
     $('peelBar').style.width = '100%';
     drawPotato();
@@ -4435,17 +4538,17 @@
     }
     Hidden.state(S).jobActive = true;
     saveProfile();
-    POT.active = true; POT.left = 45; POT.earned = 0; POT.complete = false;
+    POT.active = true; POT.left = 45; POT.earned = 0; POT.count = 0; POT.complete = false;
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
-    $('potatoShift').textContent = '영업 중 · 0:45';
+    $('potatoShift').textContent = '남은 시간 0:45';
     newPotato();
     startPotLoop();
     clearInterval(POT.timer);
     POT.timer = setInterval(function(){
       POT.left -= 1;
       if(POT.left <= 0){ stopPotato(true); return; }
-      $('potatoShift').textContent = '영업 중 · 0:' + String(POT.left).padStart(2,'0');
+      $('potatoShift').textContent = '남은 시간 0:' + String(POT.left).padStart(2,'0');
     }, 1000);
   }
   function stopPotato(completed){
@@ -4515,7 +4618,7 @@
     var H = potCanvas.getBoundingClientRect().height;
     POT.pile.push({
       x: x, y: H*0.70 + Math.random()*H*0.055,
-      r: (f.r || 4)*1.05, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.35)'
+      art: f.art, r: (f.r || 4)*1.05, rot: Math.random()*6.28, col: f.col, hi: 'rgba(255,255,255,.35)'
     });
   }
 
@@ -4820,6 +4923,7 @@
     useTicket: useTicket,
     startPotato: startPotato,
     buyMenu: buyMenu,
+    activeFood: activeFood,
     potato: POT,
     get phase(){ return phase; },
     get claw(){ return claw; },
