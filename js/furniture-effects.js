@@ -393,10 +393,17 @@
   }
 
   /* 장착 슬롯(배열) 또는 totals() 결과 → 계산 도우미 */
-  function ctx(slots){
+  function ctx(slots, food){
     var t = (slots && slots.list) ? slots : totals(slots);
     var m = {};
     t.list.forEach(function(x){ m[x.e] = x.value; });
+    if(food && EFFECTS[food.effect]){
+      var e = food.effect;
+      var base = m[e] || 0;
+      var sum = food.value < 0 ? -(Math.abs(base) + Math.abs(food.value)) : base + food.value;
+      var cap = EFFECTS[e].cap;
+      m[e] = cap ? Math.max(-cap, Math.min(cap, sum)) : sum;
+    }
     function val(e){ var v = m[e]; return typeof v === 'number' ? v : 0; }
     function up(e){ return Math.max(0, val(e)); }              /* 증가 % */
     /* 감소 % — 1차 표는 05 만 +값, 14·16·18 은 -값으로 적혀 있다. 부호와 무관하게 크기로 본다. */
@@ -452,18 +459,19 @@
       return out;
     }
     return { totals: t, list: t.list, daily: t.daily || {}, dailyList: t.dailyList || [],
-        any: function(){ return t.list.length > 0; },
+        any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]); },
         value: val, up: up, cut: cut, prob: prob, chance: chance,
         scaled: scaled, reduced: reduced, price: price, jobPay: jobPay, dailyGains: dailyGains };
   }
 
   /* 지금 이 기기에서 장착 중인 효과 — 실패해도 게임을 막지 않는다 */
   function current(){
+    var food = root.ClawTown?.game?.activeFood?.(Date.now());
     try{
       var mr = root.MyRoom;
-      if(mr && mr.fx && mr.fx.totals) return ctx(mr.fx.totals());
+      if(mr && mr.fx && mr.fx.totals) return ctx(mr.fx.totals(), food);
     }catch(e){}
-    return ctx([]);
+    return ctx([], food);
   }
 
   root.FurnitureFX = {

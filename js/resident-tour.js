@@ -480,7 +480,7 @@
         if (map) return go('myroom-interior', '여기가 상점이야!');
         if (!shop) return back();
         if (t.step === 'toShop') return change('shop');
-        if (ui.shopCat !== 'general') return select('shop-cat', 'general', '일반 상품을 눌러 봐!');
+        if (ui.shopCat !== 'general') return select('shop-cat', 'general', '추천을 눌러 봐!');
         return select('certificate', null, '클로타운 시민증을 무료로 받자!');
       case 'returnHome':
         if (house) return change('decor');

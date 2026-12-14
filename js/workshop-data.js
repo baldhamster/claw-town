@@ -33,6 +33,11 @@
       gem: '별빛 보석',
       piece: '한정 도안 조각',
     },
+    materialShop: {
+      cotton: [3, 100], thread: [5, 60], cloth: [10, 30],
+      wood: [20, 20], fabric: [25, 20], paint: [25, 20], parts: [40, 10],
+      button: [100, 3], gem: [150, 5],
+    },
     gift: { amount: 3, hours: 12, offset: 9 },
     // 일반 재료는 범위 내 정수 균등 가안, 단추는 수량 0부터의 가중치
     recycle: {

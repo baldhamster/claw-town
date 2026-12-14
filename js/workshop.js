@@ -173,7 +173,8 @@
       C.gift.amount +
       '</b><span class="shop-good-desc">매일 ' +
       hours +
-      ' 갱신 (한국 시간)</span></div>' +
+      ' 갱신 (한국 시간)</span>' +
+      (taken ? '<small>다음 수령 ' + (new Date(Date.now() + 9 * 3600000).getUTCHours() < 12 ? '12:00' : '00:00') + ' KST</small>' : '') + '</div>' +
       '<button class="shop-good-buy' +
       (taken ? ' poor' : '') +
       '" data-ws="gift"' +
@@ -590,7 +591,12 @@
       }
     }
   }
-  window.Workshop = { gift };
+  function buyMaterial(id, count, unit, period) {
+    const run = () => commit({ action:'material-buy', id, count, unit, period,
+      owner:ClawCloud.account?.id, revision:bag().revision });
+    return navigator.locks ? navigator.locks.request('claw-workshop', run) : Promise.resolve().then(run);
+  }
+  window.Workshop = { gift, buyMaterial };
   function notice(html) {
     const n = document.createElement('div');
     n.className = 'ws-notice';

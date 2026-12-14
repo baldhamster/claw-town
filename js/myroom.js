@@ -200,8 +200,10 @@
      (유료 재화 등 새 카테고리는 이 배열에 한 줄 추가하면 된다)
      ========================================================= */
   var SHOP_CATS = [
-    { id:'general',   name:'일반 상품', ico:'🛍️' },
-    { id:'furniture', name:'가구',      ico:'🛋️' }
+    { id:'general', name:'추천', art:'recommended' },
+    { id:'items', name:'아이템', art:'items' },
+    { id:'materials', name:'재료', art:'materials' },
+    { id:'furniture', name:'가구', art:'furniture' }
   ];
 
   var UI = {
@@ -833,19 +835,23 @@
     var shopBar = $('shopCats');
     if(shopBar){
       if(!shopCatById(UI.shopCat)) UI.shopCat = SHOP_CATS[0].id;
-      shopBar.innerHTML = SHOP_CATS.map(function(c){
+      shopBar.innerHTML = SHOP_CATS.filter(function(c){
+        return c.id !== 'items' || shopProducts().length;
+      }).map(function(c){
         var on = c.id === UI.shopCat;
         return '<button class="shop-cat' + (on ? ' on' : '') + '" type="button" role="tab"' +
           ' aria-selected="' + on + '" data-mr="shop-cat" data-v="' + c.id + '">' +
-          '<span class="shop-cat-ico" aria-hidden="true">' + (c.ico || '') + '</span>' +
+          '<span class="shop-cat-ico" aria-hidden="true">' + ('<img src="assets/renewal-v2/' + c.art + '.png" alt="">') + '</span>' +
           esc(c.name) + '</button>';
       }).join('');
     }
-    if(UI.shopCat === 'general'){ renderGeneral(); return; }
+    if(UI.shopCat !== 'furniture'){ renderGeneral(); return; }
+    if(UI.interiorTab === 'catalog'){ renderGeneral(); return; }
 
     var tabs = $('mrIntTabs');
     if(tabs){
       tabs.innerHTML =
+        '<button class="mr-tab" type="button" data-mr="int-tab" data-v="catalog">상품</button>' +
         '<button class="mr-tab' + (UI.interiorTab==='kind'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='kind') + '" data-mr="int-tab" data-v="kind">' +
           ICON_GRID + '종류별</button>' +
         '<button class="mr-tab' + (UI.interiorTab==='theme'?' on':'') + '" type="button" role="tab" aria-selected="' + (UI.interiorTab==='theme') + '" data-mr="int-tab" data-v="theme">' +
@@ -904,7 +910,7 @@
   }
 
   /* =========================================================
-     상점 · 일반 상품
+     상점 · 상품 목록 (추천 · 아이템 · 재료 · 가구)
      · 품목은 CLAW_DATA.SHOP_PRODUCTS 배열에만 추가하면 카드가 붙는다
      ========================================================= */
   function shopCatById(id){
@@ -928,45 +934,161 @@
     if(!host) return;
     host.hidden = false;
     var g = game();
-    var has = (g && g.state && Number(g.state.tickets)) || 0;
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
-    /* 계정당 한 번 받는 시민증 — 이미 보유 중이면 일반 상품 목록에서 카드 자체를 숨긴다 */
-    var certCard = owned ? '' : '<article class="shop-good featured"><div class="shop-good-art"><img width="56" src="' +
-      certificate.img + '" alt=""></div><div class="shop-good-body"><b class="shop-good-name">' +
-      esc(certificate.name) + '</b><p class="shop-good-desc">이사 축하 선물 · 계정당 한 번</p></div>' +
-      '<button type="button" class="shop-good-buy" data-mr="certificate">무료 구매</button></article>';
-    host.innerHTML = '<div id="buttonGift"></div>' + certCard + shopProducts().map(function(it){
-      var pay = shopPrice(it.price);
-      var afford = coins() >= pay.price;
-      return '<article class="shop-good' + (it.featured ? ' featured' : '') + '">' +
-          '<div class="shop-good-art" aria-hidden="true">' + productArt(it) + '</div>' +
-          '<div class="shop-good-body">' +
-            '<b class="shop-good-name">' + esc(it.name) + '</b>' +
-            '<p class="shop-good-desc">' + esc(it.desc) + '</p>' +
-            '<span class="shop-good-have">' + esc(it.have || '') + ' <b>' + fmt(has) + '</b></span>' +
-          '</div>' +
-          '<button class="shop-good-buy' + (afford ? '' : ' poor') + '" type="button" data-mr="buy-good" data-v="' + it.id + '"' +
-            (afford ? '' : ' aria-disabled="true"') + '>' +
-            (pay.pct ? '<s class="shop-was">' + fmt(pay.base) + '</s>' : '') +
-            '<i class="coin-ico" aria-hidden="true"></i>' + fmt(pay.price) +
-            (pay.pct ? '<small class="shop-fx">✨-' + pay.pct + '%</small>' : '') +
-          '</button>' +
-        '</article>';
-    }).join('') +
-      '<button class="shop-next" type="button" data-mr="shop-cat" data-v="furniture">' +
-        '<span aria-hidden="true">🛋️</span>' +
-        '<span><b>가구 둘러보기</b><small>테마 가구로 내 방을 꾸며 보세요</small></span>' +
-        '<span class="shop-next-go" aria-hidden="true">›</span>' +
-      '</button>' +
-      '<div class="shop-soon">' +
-        '<span aria-hidden="true">✦</span>' +
-        '<b>새 상품을 준비하고 있어요</b>' +
-        '<small>유료 재화·한정 소모품도 차례로 이 자리에 들어와요</small>' +
-      '</div>' +
-      '<p class="shop-hint">코인은 <b>마을 식당 주방 알바</b>(감자 깎기 · 샌드위치 만들기)로 모아요.</p>';
-    window.Workshop?.gift();
+    var category = UI.shopCat;
+    /* 가구 상품 목록 — 기본 자취방 가구(0코인·이미 보유)는 상품이 아니므로 뺀다 */
+    function onSale(it){
+      return buyableItem(it) && !it.rewardOnly && !seasonClosedFor(it) && it.price > 0 && it.theme !== 'starter_room';
+    }
+    var products = category === 'furniture' ? D.ROOM_ITEMS.filter(function(it){
+      return it.theme && onSale(it) && (!UI.shopTheme || it.theme === UI.shopTheme);
+    }) : category === 'materials'
+      ? Object.entries(WorkshopData.materialShop).map(function(entry){
+          var id = entry[0];
+          return { id:id, name:WorkshopData.names[id], price:entry[1][0], kind:'material',
+            img:'assets/workshop/' + id + '.webp' };
+        })
+      : category === 'items' ? shopProducts() : owned ? [] : [{
+        id:certificate.id, name:certificate.name, img:certificate.img, price:0, kind:'certificate'
+      }];
+    var pages = Math.max(1, Math.ceil(products.length / 16));
+    UI.shopPage = Math.min(UI.shopPage || 0, pages - 1);
+    var now = Date.now();
+    host.dataset.period = String(WorkshopCore.period(now));
+    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div>' : '') +
+      (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
+        D.ROOM_THEMES.filter(function(theme){
+          return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && onSale(it); });
+        }).map(function(theme){
+          return '<option value="' + esc(theme.id) + '"' + (UI.shopTheme === theme.id ? ' selected' : '') + '>' +
+            esc(theme.name) + '</option>';
+        }).join('') + '</select></label><button type="button" data-mr="int-tab" data-v="kind">방에서 미리보기</button></div>' : '') +
+      (category === 'materials' ? '<p class="shop-restock">재입고까지 <time id="shopRestock"></time></p>' : '') +
+      '<div class="shop-grid">' + products.slice(UI.shopPage * 16, UI.shopPage * 16 + 16).map(function(it){
+        var left = it.kind === 'material' ? WorkshopCore.materialRemaining(g.state, it.id, now) : null;
+        var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
+        return '<button type="button" class="shop-tile' + (left === 0 ? ' sold-out' : '') +
+          '" data-mr="' + action + '" data-v="' + esc(it.id) + '">' + productArt(it) +
+          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : it.price ? shopPrice(it.price).price + ' 코인' : '무료 구매') +
+          '</span>' + (left === null ? '' : '<small>' + (left ? '남은 수량 ' + left : '품절') + '</small>') + '</button>';
+      }).join('') + '</div>' + (pages > 1 ? '<div class="shop-pages">' +
+        '<button data-mr="shop-page" data-v="-1"' + (UI.shopPage === 0 ? ' disabled' : '') + '>이전</button>' +
+        '<span>' + (UI.shopPage + 1) + ' / ' + pages + '</span>' +
+        '<button data-mr="shop-page" data-v="1"' + (UI.shopPage + 1 === pages ? ' disabled' : '') + '>다음</button></div>' : '');
+    var themeFilter = $('shopTheme');
+    if(themeFilter) themeFilter.addEventListener('change', function(){
+      UI.shopTheme = themeFilter.value;
+      UI.shopPage = 0;
+      renderInterior();
+    });
+    renderFeatured(host.querySelector('.shop-featured'), now);
+    shopRestock();
     syncCoins();
+  }
+
+  var FEATURED_PRODUCTS = [
+    { id:'buttonGift', render:function(){ window.Workshop?.gift(); } }
+  ];
+
+  function renderFeatured(host, now){
+    if(!host) return;
+    var products = FEATURED_PRODUCTS.filter(function(product){
+      return (!product.startsAt || product.startsAt <= now) && (!product.endsAt || product.endsAt > now);
+    });
+    host.hidden = !products.length;
+    if(!products.length) return;
+    host.innerHTML = '<div class="shop-featured-track">' + products.map(function(product){
+      return '<div id="' + esc(product.id) + '"></div>';
+    }).join('') + '</div>';
+    products.forEach(function(product){ product.render($(product.id)); });
+    if(products.length < 2) return;
+    var track = host.firstElementChild;
+    var pages = document.createElement('div');
+    pages.className = 'shop-featured-pages';
+    products.forEach(function(product, index){
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.textContent = String(index + 1);
+      dot.addEventListener('click', function(){ track.scrollTo({left:track.clientWidth * index, behavior:'smooth'}); });
+      pages.appendChild(dot);
+    });
+    track.addEventListener('scroll', function(){
+      var selected = Math.round(track.scrollLeft / track.clientWidth);
+      Array.from(pages.children).forEach(function(dot, index){
+        dot.setAttribute('aria-current', String(index === selected));
+      });
+    });
+    pages.firstChild.setAttribute('aria-current', 'true');
+    host.appendChild(pages);
+  }
+
+  function shopRestock(){
+    var clock = $('shopRestock');
+    var now = Date.now();
+    var host = $('shopProducts');
+    if(!host || host.hidden || !host.dataset.period || !$('screen-myroom-interior').classList.contains('active')) return;
+    if(Number(host.dataset.period) !== WorkshopCore.period(now)){ renderInterior(); return; }
+    if(!clock) return;
+    var periodMs = 12 * 3600000;
+    var seconds = Math.ceil((periodMs - (now + 9 * 3600000) % periodMs) / 1000);
+    clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(function(n){ return String(n).padStart(2, '0'); }).join(':');
+  }
+  setInterval(shopRestock, 1000);
+
+  function openShopDetail(id){
+    var g = game();
+    var row = Object.hasOwn(WorkshopData.materialShop, id) ? WorkshopData.materialShop[id] : null;
+    var good = shopProducts().find(function(it){ return it.id === id; });
+    if(!row && !good) return;
+    var name = row ? WorkshopData.names[id] : good.name;
+    var art = row ? { img:'assets/workshop/' + id + '.webp' } : good;
+    var unit = shopPrice(row ? row[0] : good.price).price;
+    var period = WorkshopCore.period(Date.now());
+    var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now()) : 1;
+    var owned = row ? WorkshopCore.inventory(g.state).stock[id] || 0 : g.state.tickets || 0;
+    var dialog = document.createElement('dialog');
+    dialog.className = 'shop-detail food-detail';
+    dialog.innerHTML = productArt(art) + '<h2>' + esc(name) + '</h2><p>' +
+      esc(row ? '공방 제작 및 재료 교환에 사용해요.' : good.desc) + '</p><p>보유 ' + owned +
+      '개 · 개당 ' + unit + '코인' + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' +
+      (row && max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
+        '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
+        '<button type="button" data-step="max">최대</button></div>' : '') +
+      '<p data-total></p><button type="button" class="btn primary" data-purchase>구매</button> ' +
+      '<button type="button" class="btn ghost" data-close>닫기</button>';
+    var count = 1;
+    var buy = dialog.querySelector('[data-purchase]');
+    function refresh(){
+      var value = dialog.querySelector('output');
+      if(value) value.textContent = count;
+      dialog.querySelector('[data-total]').textContent = max ? '총 ' + (count * unit) + '코인' : '품절';
+      buy.disabled = !max || coins() < count * unit;
+    }
+    dialog.querySelectorAll('[data-step]').forEach(function(button){
+      button.addEventListener('click', function(){
+        count = button.dataset.step === 'max' ? max : Math.max(1, Math.min(max, count + Number(button.dataset.step)));
+        refresh();
+      });
+    });
+    dialog.querySelector('[data-close]').onclick = function(){ dialog.close(); };
+    dialog.addEventListener('close', function(){ dialog.remove(); });
+    buy.addEventListener('click', async function(){
+      buy.disabled = true;
+      try{
+        if(row) await window.Workshop.buyMaterial(id, count, unit, period);
+        else buyGood(good);
+        if(row){ refundRoll(count * unit); g.toast(name + ' ' + count + '개 구매했어요'); }
+      }catch(error){
+        g.toast(error.message);
+      }
+      dialog.close();
+      renderInterior();
+    });
+    refresh();
+    document.body.appendChild(dialog);
+    dialog.showModal();
   }
 
   /* 상품 그림 — 전용 이미지 > 자체 SVG > 이모지 순 */
@@ -1141,7 +1263,7 @@
       var own = !!S.owned[it.id];
       var on = S.layout[it.slot] === it.id;
       var btn = !own && it.id === 'citizen_certificate'
-        ? '<button class="mr-tc-btn" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
+        ? '<button class="mr-tc-btn" data-mr="shop-cat" data-v="general">추천에서 무료 구매</button>'
         : !own
         ? '<button class="mr-tc-btn" type="button" disabled>💌 우편함에서 받기</button>'
         : on
@@ -1243,7 +1365,7 @@
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : sel && sel.craftOnly ? '<button class="mr-btn-buy" type="button" data-go="workshop">공방에서 제작</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 우물 보상</button>'
-          : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
+          : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">추천에서 무료 구매</button>'
           : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'
@@ -2012,10 +2134,19 @@
       }
       if(act === 'shop-cat'){
         UI.shopCat = t.getAttribute('data-v');
+        UI.shopPage = 0;
+        if(UI.shopCat === 'furniture') UI.interiorTab = 'kind';
         resetPreview();
         renderInterior();
         return;
       }
+      if(act === 'shop-furniture'){
+        var item = D.itemById(t.getAttribute('data-v'));
+        if(item){ UI.interiorTab = 'kind'; UI.pickerSlot = item.slot; UI.pickerSel = item.id; renderInterior(); }
+        return;
+      }
+      if(act === 'shop-detail'){ openShopDetail(t.getAttribute('data-v')); return; }
+      if(act === 'shop-page'){ UI.shopPage += Number(t.getAttribute('data-v')); renderInterior(); return; }
       if(act === 'buy-good'){
         var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });
         buyGood(goods[0]);
@@ -2131,6 +2262,7 @@
     if(!e.detail) return;
     if(e.detail.name === 'myroom-interior' && !['myroom-interior','dex','wish-fountain'].includes(e.detail.previous)){
       UI.fromMap = e.detail.previous === 'map';
+      if(UI.fromMap){ UI.shopCat = 'general'; UI.shopPage = 0; }
     }
     onScreen(e.detail.name);
   });
