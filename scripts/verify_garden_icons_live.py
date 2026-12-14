@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 OUT = '/workspace/repos/claw-town/screenshots/garden_entry/live'
 os.makedirs(OUT, exist_ok=True)
-BASE = 'https://baldhamster.github.io/claw-town/'
+BASE = 'https://haetsalgalpi.github.io/claw-town/'
 
 MEASURE = """() => {
   const box = el => { if(!el) return null; const r = el.getBoundingClientRect();

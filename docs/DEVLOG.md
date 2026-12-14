@@ -3,8 +3,9 @@
 2026-12-07, 친구와 같이 쓰려고 만든 피클 미니앱 **인형뽑기 마을**에서 시작해, 지금의 공개 웹게임·안드로이드 앱 **클로 타운**이 되기까지의 날짜별 기록입니다.
 하루마다 **무엇을 만들었는지 / 왜 만들었는지 / 무엇이 나아졌는지** 세 가지로 나눠 적었습니다.
 
-- 라이브: https://baldhamster.github.io/claw-town/
-- 저장소: https://github.com/baldhamster/claw-town
+- 라이브: https://haetsalgalpi.github.io/claw-town/
+- 저장소: https://github.com/haetsalgalpi/claw-town
+- 2026-12-14: 저장소·라이브 주소를 `baldhamster`에서 `haetsalgalpi`로 이전했습니다. 예전 주소(`https://baldhamster.github.io/claw-town/`)로 들어와도 90일 동안 같은 화면으로 자동 이동합니다. 아래 1~8일차 기록 속 커밋·PR·주소는 그날 당시의 것이며 그대로 남겨 둡니다.
 
 ## 이 문서를 고치는 방법
 

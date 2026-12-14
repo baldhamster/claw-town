@@ -730,7 +730,7 @@
   }
 
   async function copyReferral(){
-    var url = 'https://baldhamster.github.io/claw-town/?ref=' + encodeURIComponent(me.nickname);
+    var url = 'https://haetsalgalpi.github.io/claw-town/?ref=' + encodeURIComponent(me.nickname);
     try {
       await navigator.clipboard.writeText(url);
       toast('추천 초대 링크를 복사했어요!');

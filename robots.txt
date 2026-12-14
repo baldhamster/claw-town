@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://baldhamster.github.io/claw-town/sitemap.xml
+Sitemap: https://haetsalgalpi.github.io/claw-town/sitemap.xml

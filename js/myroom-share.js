@@ -12,7 +12,7 @@
       cloud.open('login');
       return;
     }
-    var url = 'https://baldhamster.github.io/claw-town/?room=' + encodeURIComponent(nickname);
+    var url = 'https://haetsalgalpi.github.io/claw-town/?room=' + encodeURIComponent(nickname);
     var message = '귀여움이라는 게 숨긴다고 숨겨지는 것도 아니고.\n\n🧸 ' + nickname + '의 마이룸 구경하기\n' + url;
     try {
       await navigator.clipboard.writeText(message);
@@ -206,7 +206,7 @@
       await drawStage(ctx,document.getElementById('mrStageMain')); ctx.restore();
       var likes=await likesReady;
       ctx.font='30px sans-serif'; ctx.fillText(theme+'   ·   ❤️ '+(likes==null?'—':likes.toLocaleString('ko-KR')),450,183,820);
-      ctx.font='25px sans-serif'; ctx.fillText('클로 타운 · baldhamster.github.io/claw-town',450,1048);
+      ctx.font='25px sans-serif'; ctx.fillText('클로 타운 · haetsalgalpi.github.io/claw-town',450,1048);
       var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/png');});
       if(!blob) throw new Error('PNG export failed');
       var link=document.createElement('a'); link.href=URL.createObjectURL(blob); link.download='claw-town-myroom.png';
