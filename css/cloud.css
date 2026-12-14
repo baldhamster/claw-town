@@ -481,3 +481,11 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .referral-gift{ display:grid; gap:8px; margin:14px 0; }
 .referral-gift h3,.referral-gift p{ margin:0; }
 .referral-gift p{ font-size:.88rem; line-height:1.5; }
+
+.cloud-form .cloud-check { flex-direction: row; align-items: flex-start; gap: 8px; line-height: 1.5; }
+.cloud-form .cloud-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--pink); }
+.cloud-privacy { padding: 10px; border: 1px solid currentColor; border-radius: 8px; font-size: .8rem; }
+.cloud-privacy summary { cursor: pointer; font-weight: 700; }
+.cloud-privacy dt { font-weight: 700; margin-top: 8px; }
+.cloud-privacy dd { margin: 3px 0 0; }
+.cloud-submit.cloud-danger { background: #a63238; color: #fff; }

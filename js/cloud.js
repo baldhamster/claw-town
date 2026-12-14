@@ -624,7 +624,7 @@
      · 서버 지갑(coins·tickets)·state 가 정본이다. */
   function refreshFromServer(opts){
     opts = opts || {};
-    if (!me || !me.id || !me.token) return Promise.resolve(null);
+    if (deletePending || !me || !me.id || !me.token) return Promise.resolve(null);
     if (!sb) { markSynced(); return Promise.resolve(null); }
     if (refreshInFlight) return refreshInFlight;
     var account = me;
@@ -635,7 +635,7 @@
       if (opts.boot && pendingSave) return null;   /* 부팅 직후 이미 새로 바뀐 내용은 덮지 않는다 */
       return rpc('get_player', { p_player_id: account.id, p_secret: account.token });
     }).then(function(r){
-      if (me !== account) return null;
+      if (deletePending || me !== account) return null;
       if (!r || r.ok === false) { markSynced(); return null; }  /* 서버에 못 물었으면 이 기기 세이브로 계속 */
       var player = r.player || {};
       var state = (player.state && typeof player.state === 'object') ? player.state : {};
@@ -738,16 +738,19 @@
   }
 
   /* ---------- 계정 ---------- */
-  function signup(nick, pw, rc){
+  var PRIVACY_VERSION = 'claw-privacy-v1';
+
+  function signup(nick, pw, rc, consent){
+    if (consent !== PRIVACY_VERSION) return Promise.resolve({ok:false, error:'개인정보 수집·이용에 동의해 주세요'});
     markUnsynced();          /* 가입 응답 전까지는 자동 저장 금지 */
     var st = snapshot();
     st.game.residentTour = window.ResidentTour.create();
     st.myroom.welcome = true;
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 20;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
-    return rpc('signup_player', {
+    return rpc('signup_player_with_privacy', {
       p_nickname: nick, p_password: pw, p_recovery_code: rc,
-      p_coins: coins, p_tickets: tickets, p_state: st,
+      p_coins: coins, p_tickets: tickets, p_state: st, p_privacy_version: consent,
       p_user_agent: navigator.userAgent
     }).then(function(r){
       if (!r.ok) return r;
@@ -859,16 +862,17 @@
     return rpc('reset_password', { p_nickname:nick, p_recovery_code:rc, p_new_password:newPw });
   }
 
-  function logout(){
-    var id = me && me.id, tok = me && me.token;
+  function clearLocalAccount(id){
     markUnsynced();
     me = null;
     Store.del(ACC_KEY);
-    /* ★ 이 기기에 남은 계정 세이브를 비우고 메모리 사본까지 게스트 기본값으로 되돌린다.
-       이렇게 하지 않으면 로그아웃 뒤에도 이전 계정의 코인·티켓·도감·마이룸이 이 기기에 남아,
-       다음에 다른 계정으로 로그인할 때 병합(Math.max)되어 그 계정을 덮어쓴다. */
     resetDeviceSave(id);
     emit();
+  }
+
+  function logout(){
+    var id = me && me.id, tok = me && me.token;
+    clearLocalAccount(id);
     if (id && tok) rpc('logout_player', { p_player_id:id, p_secret:tok });
   }
 
@@ -1131,11 +1135,12 @@
     modal.classList.remove('hidden');
     requestAnimationFrame(function(){ modal.classList.add('on'); });
     modal.setAttribute('aria-hidden', 'false');
-    if (!me) renderAuth('login', tab === 'coupon' ? '쿠폰은 로그인하고 받을 수 있어요' : '');
+    if (tab === 'delete') renderDelete(true);
+    else if (!me) renderAuth('login', tab === 'coupon' ? '쿠폰은 로그인하고 받을 수 있어요' : '');
     else renderProfile(tab || currentTab);
   }
   function close(){
-    if (!modal) return;
+    if (!modal || deletePending) return;
     if (welcomeMode) { markWelcomeClosed(); welcomeMode = false; }
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden', 'true');
@@ -1170,6 +1175,73 @@
       '</div>';
   }
 
+  function privacyConsent(){
+    return '<details class="cloud-privacy"><summary>개인정보 수집·이용 안내</summary>' +
+      '<dl><dt>목적</dt><dd>회원 식별과 로그인, 계정 복구, 기기 간 게임 저장, 랭킹·마이룸·추천 기능 제공</dd>' +
+      '<dt>항목</dt><dd>닉네임, 비밀번호와 복구코드, 계정·세션 식별자, 브라우저·앱 정보(사용자 에이전트), 게임 저장 기록과 동의 기록. 추천인 닉네임과 한 줄 소개는 입력한 경우에만 처리해요.</dd>' +
+      '<dt>보유 및 이용 기간</dt><dd>회원 탈퇴 시까지. 법령에 따라 보존해야 하는 정보가 있는 경우 해당 기간 동안 보관해요.</dd>' +
+      '<dt>동의 거부</dt><dd>동의를 거부할 수 있어요. 동의하지 않으면 계정을 만들 수 없어요. 게스트 플레이는 가능해요.</dd></dl>' +
+      '<p>닉네임과 장착 칭호는 랭킹 및 마이룸에 표시될 수 있어요. 등록한 한 줄 소개는 마이룸을 방문한 사람에게 보여요.</p></details>' +
+      '<label class="cloud-check"><input type="checkbox" name="privacy" value="' + PRIVACY_VERSION + '" required> 개인정보 수집·이용에 동의해요 (필수)</label>';
+  }
+
+  var deletePending = false;
+
+  function renderDelete(web){
+    var account = me;
+    body.innerHTML = '<div class="cloud-head"><h2>클로타운 회원 탈퇴</h2></div>' +
+      '<form class="cloud-form" id="deleteAccountForm">' +
+      '<p class="cloud-warn">탈퇴하면 계정과 코인·도감·마이룸 등 저장 기록이 삭제돼요. 삭제한 계정은 복구할 수 없어요.</p>' +
+      '<label>닉네임<input name="nick" autocomplete="username" maxlength="10" required' +
+      (account ? ' readonly value="' + esc(account.nickname) + '"' : '') + '></label>' +
+      '<label>현재 비밀번호<input type="password" name="pw" autocomplete="current-password" maxlength="64" required></label>' +
+      '<label class="cloud-check"><input type="checkbox" name="confirm" required> 삭제 내용을 확인했고, 회원 탈퇴를 요청해요.</label>' +
+      '<p id="cloudErr" class="cloud-err" role="alert"></p>' +
+      '<button type="submit" class="cloud-submit cloud-danger">계정 삭제</button>' +
+      '<button type="button" class="cloud-link" data-delete-back>취소</button></form>' +
+      (web && !account ? '<button type="button" class="cloud-link" data-delete-reset>비밀번호 찾기</button>' : '');
+    var form = document.getElementById('deleteAccountForm');
+    body.querySelector('[data-delete-back]').onclick = function(){
+      if (deletePending) return;
+      if (me) renderProfile('info');
+      else close();
+    };
+    var reset = body.querySelector('[data-delete-reset]');
+    if (reset) reset.onclick = function(){ renderAuth('reset'); };
+    form.addEventListener('submit', async function(event){
+      event.preventDefault();
+      if (deletePending || !form.reportValidity()) return;
+      var nick = form.elements.nick.value.trim();
+      var password = form.elements.pw.value;
+      if (!nick || !password) return errEl('닉네임과 비밀번호를 입력해 주세요.');
+      deletePending = true;
+      var synced = saveAllowed();
+      if (account) markUnsynced();
+      errEl('');
+      busy(true, '계정 삭제 중…');
+      var result = await rpc('delete_player_account', {
+        p_nickname:nick, p_password:password, p_expected_player_id:account ? account.id : null
+      });
+      deletePending = false;
+      if (!result.ok) {
+        if (account && me === account && synced) markSynced();
+        busy(false);
+        form.elements.pw.value = '';
+        form.elements.pw.focus();
+        return errEl(result.error || '계정을 삭제하지 못했어요.');
+      }
+      if (account && me === account) clearLocalAccount(account.id);
+      else if (!me && String(result.player_id) === localOwner()) resetDeviceSave(result.player_id);
+      markWelcomeClosed();
+      if (web) {
+        var url = new URL(location.href);
+        url.searchParams.delete('account');
+        history.replaceState(null, '', url);
+      }
+      renderAuth('login', '회원 탈퇴가 완료됐어요.');
+    });
+  }
+
   function renderAuth(mode, note){
     currentTab = mode;
     var html = welcomeMode ? welcomeHead() : authHead();
@@ -1197,7 +1269,7 @@
         '<p class="cloud-warn">⚠️ 복구코드를 잊어버리면 비밀번호를 절대 찾을 수 없으니 꼭 기억해 두세요!</p>' +
         '<label>추천인 닉네임 (선택)<input name="referrer" type="text" maxlength="10" autocomplete="off" value="' + esc(referralCandidate) + '"></label>' +
         '<p class="cloud-note">추천인을 등록하면 두 사람 모두 200코인과 가구 교환권 1개를 우편으로 받아요.</p>' +
-        '<p class="cloud-note">지금 이 기기의 코인·도감·마이룸이 그대로 계정에 저장돼요.</p>' +
+        '<p class="cloud-note">지금 이 기기의 코인·도감·마이룸이 그대로 계정에 저장돼요.</p>' + privacyConsent() +
         '<div class="cloud-err" id="cloudErr" role="alert"></div>' +
         '<button class="cloud-submit" type="submit">회원가입</button>' +
         '</form>' +
@@ -1210,7 +1282,9 @@
         '<button class="cloud-submit" type="submit">로그인</button>' +
         '</form>' +
         '<button type="button" class="cloud-link" data-auth="signup">처음이에요 · 회원가입</button>' +
-        '<button type="button" class="cloud-link dim" data-auth="reset">비밀번호 찾기</button>';
+        '<button type="button" class="cloud-link dim" data-auth="reset">비밀번호 찾기</button>' +
+        (new URLSearchParams(location.search).get('account') === 'delete' ?
+          '<button type="button" class="cloud-link" data-delete-return>회원 탈퇴로 돌아가기</button>' : '');
     }
     if (welcomeMode) {
       html += '<button type="button" class="cloud-skip" data-skip="welcome">로그인 없이 먼저 해볼게요</button>';
@@ -1243,6 +1317,8 @@
     body.querySelectorAll('[data-skip]').forEach(function(btn){
       btn.addEventListener('click', close);
     });
+    var deleteReturn = body.querySelector('[data-delete-return]');
+    if (deleteReturn) deleteReturn.onclick = function(){ renderDelete(true); };
     var form = document.getElementById('cloudForm');
     if (!form) return;
     form.addEventListener('submit', function(ev){
@@ -1255,6 +1331,7 @@
 
       if (!nick) return errEl('닉네임을 입력해 주세요');
       if (mode === 'signup') {
+        if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
         if (pw.length < 4) return errEl('비밀번호는 4자 이상으로 정해 주세요');
         if (!/^[A-Z0-9]{4}$/.test(rc)) return errEl('복구코드는 영문·숫자 4자리로 정해 주세요');
@@ -1269,7 +1346,7 @@
       busy(true, mode === 'signup' ? '가입 중…' : (mode === 'reset' ? '재설정 중…' : '로그인 중…'));
       var refNick = mode === 'signup' ? form.referrer.value.trim() : '';
       var p;
-      if (mode === 'signup') p = signup(nick, pw, rc);
+      if (mode === 'signup') p = signup(nick, pw, rc, form.elements.privacy.value);
       else if (mode === 'reset') p = resetPassword(nick, rc, pw);
       else p = login(nick, pw);
 
@@ -1402,6 +1479,7 @@
         '<button type="button" class="cloud-ghost" data-act="town-guide">📖 마을 안내서</button>' +
         '<p class="cloud-note">코인·도감·마이룸은 이 계정에 자동으로 저장돼요.</p>' +
         '<button type="button" class="cloud-ghost" data-act="logout">로그아웃</button>' +
+        '<button type="button" class="cloud-link dim" data-act="delete">회원 탈퇴</button>' +
         '</div>';
     } else if (currentTab === 'titles') {
       var c = ctx();
@@ -1534,6 +1612,8 @@
         });
       });
     });
+    var del = body.querySelector('[data-act="delete"]');
+    if (del) del.addEventListener('click', function(){ renderDelete(false); });
     var lo = body.querySelector('[data-act="logout"]');
     if (lo) lo.addEventListener('click', function(){
       logout();
@@ -2042,6 +2122,10 @@
       if (modal && modal.classList.contains('on')) close();
       if (rankModal && rankModal.classList.contains('on')) closeRankings();
     });
+    if (new URLSearchParams(location.search).get('account') === 'delete') {
+      markWelcomeClosed();
+      open('delete');
+    }
     startTicker();
     /* 다시 방문한 기기 — 서버의 최신 상태(코인·티켓·히든 칭호)를 먼저 받아 이 기기를 맞춘다 */
     if (me) bootSync();
