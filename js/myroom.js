@@ -910,7 +910,7 @@
   }
 
   /* =========================================================
-     상점 · 일반 상품
+     상점 · 상품 목록 (추천 · 아이템 · 재료 · 가구)
      · 품목은 CLAW_DATA.SHOP_PRODUCTS 배열에만 추가하면 카드가 붙는다
      ========================================================= */
   function shopCatById(id){
@@ -937,9 +937,12 @@
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
     var category = UI.shopCat;
+    /* 가구 상품 목록 — 기본 자취방 가구(0코인·이미 보유)는 상품이 아니므로 뺀다 */
+    function onSale(it){
+      return buyableItem(it) && !it.rewardOnly && !seasonClosedFor(it) && it.price > 0 && it.theme !== 'starter_room';
+    }
     var products = category === 'furniture' ? D.ROOM_ITEMS.filter(function(it){
-      return it.theme && buyableItem(it) && !it.rewardOnly && !seasonClosedFor(it) &&
-        (!UI.shopTheme || it.theme === UI.shopTheme);
+      return it.theme && onSale(it) && (!UI.shopTheme || it.theme === UI.shopTheme);
     }) : category === 'materials'
       ? Object.entries(WorkshopData.materialShop).map(function(entry){
           var id = entry[0];
@@ -956,7 +959,7 @@
     host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
         D.ROOM_THEMES.filter(function(theme){
-          return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && buyableItem(it) && !seasonClosedFor(it); });
+          return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && onSale(it); });
         }).map(function(theme){
           return '<option value="' + esc(theme.id) + '"' + (UI.shopTheme === theme.id ? ' selected' : '') + '>' +
             esc(theme.name) + '</option>';
@@ -1260,7 +1263,7 @@
       var own = !!S.owned[it.id];
       var on = S.layout[it.slot] === it.id;
       var btn = !own && it.id === 'citizen_certificate'
-        ? '<button class="mr-tc-btn" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
+        ? '<button class="mr-tc-btn" data-mr="shop-cat" data-v="general">추천에서 무료 구매</button>'
         : !own
         ? '<button class="mr-tc-btn" type="button" disabled>💌 우편함에서 받기</button>'
         : on
@@ -1362,7 +1365,7 @@
               (st === 'applied' ? '지금 적용 중' : '적용하기') + '</button>'
           : sel && sel.craftOnly ? '<button class="mr-btn-buy" type="button" data-go="workshop">공방에서 제작</button>'
           : sel && sel.rewardOnly ? '<button class="mr-btn-buy" type="button" disabled>소원의 우물 보상</button>'
-          : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">일반 상품에서 무료 구매</button>'
+          : sel && sel.id === 'citizen_certificate' ? '<button class="mr-btn-buy" data-mr="shop-cat" data-v="general">추천에서 무료 구매</button>'
           : sel && sel.mailOnly ? '<button class="mr-btn-buy" type="button" disabled>💌 우편함에서 받는 특별 가구예요</button>'
           : !sel ? '<button class="mr-btn-buy" type="button" disabled>가구를 골라 주세요</button>'
           : closed ? '<button class="mr-btn-buy" type="button" disabled>시즌 한정 · 지금은 구매할 수 없어요</button>'

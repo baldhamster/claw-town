@@ -4374,10 +4374,46 @@
       drawPeelPath(c, pth, sk.flesh1, -pth.w*0.45);
     });
     c.restore();
-
-    drawPotatoFace(c, POT.kind, POT.rx, POT.ry);
     }
+    /* 얼굴은 그림(스프라이트) 위에도 그린다 — 그림 파일에 표정이 없어서 눈·입이 사라지면 감자가 밋밋해진다 */
+    drawPotatoFace(c, POT.kind, POT.rx, POT.ry);
     c.restore();
+
+    /* 썩은 감자 냄새 + 파리 */
+    if(POT.kind === 'rotten'){
+      c.save();
+      c.strokeStyle = 'rgba(140,180,110,.55)'; c.lineWidth = 2; c.lineCap = 'round';
+      for(var s2=0;s2<2;s2++){
+        var ph = (POT.t/700 + s2*0.9) % 1;
+        var sx0 = POT.x + (s2 ? POT.rx*0.55 : -POT.rx*0.6);
+        c.globalAlpha = 0.6*(1-ph);
+        c.beginPath();
+        for(var k=0;k<14;k++){
+          var ky = POT.y - POT.ry*0.9 - ph*POT.ry*0.9 - k*2.2;
+          var kx = sx0 + Math.sin(k*0.8 + POT.t/260)*4;
+          if(k===0) c.moveTo(kx, ky); else c.lineTo(kx, ky);
+        }
+        c.stroke();
+      }
+      var fa = POT.t/420;
+      var fx = POT.x + Math.cos(fa)*POT.rx*1.35;
+      var fy = POT.y - POT.ry*0.75 + Math.sin(fa*1.6)*7;
+      c.globalAlpha = .85;
+      c.fillStyle = '#2c2c34';
+      c.beginPath(); c.ellipse(fx, fy, 2.6, 2, 0, 0, 6.2832); c.fill();
+      c.strokeStyle = 'rgba(230,240,255,.7)'; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(fx-1, fy-1.6); c.lineTo(fx-3, fy-4); c.moveTo(fx+1, fy-1.6); c.lineTo(fx+3, fy-4); c.stroke();
+      c.restore();
+    }
+
+    /* 완성 반짝임 */
+    if(POT.complete){
+      c.save(); c.globalAlpha = .9;
+      sparkle(c, POT.x - POT.rx*0.7, POT.y - POT.ry*0.8, 9, '#fff8c0');
+      sparkle(c, POT.x + POT.rx*0.8, POT.y - POT.ry*0.3, 7, '#ffffff');
+      sparkle(c, POT.x - POT.rx*0.2, POT.y + POT.ry*0.8, 6, '#fff0a0');
+      c.restore();
+    }
 
     /* 떨어지는 껍질 조각 */
     POT.fx.forEach(function(f2){
@@ -4729,7 +4765,7 @@
   function useTicket(){
     SND.play('ticket');
     if(S.tickets <= 0){
-      toast('🎟️ 티켓이 없어요 · 상점 > 일반 상품에서 35코인으로 살 수 있어요');
+      toast('🎟️ 티켓이 없어요 · 상점 > 아이템에서 35코인으로 살 수 있어요');
       return;
     }
     if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
