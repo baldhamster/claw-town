@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>클로 타운 · 새 주소로 이동합니다</title>
+<link rel="canonical" href="https://haetsalgalpi.github.io/claw-town/" />
+<meta name="robots" content="noindex, follow" />
+<style>
+  html,body{margin:0;height:100%;background:#fdf2f8;color:#563e53;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+  h1{font-size:20px;margin:0 0 10px}
+  p{margin:6px 0;font-size:14px;line-height:1.6}
+  a{color:#c2447a;font-weight:700;word-break:break-all}
+</style>
+<script>
+/* 하위 경로(/claw-town/...)로 들어와도 새 주소의 같은 경로로 넘깁니다. */
+(function () {
+  var NEW_BASE = 'https://haetsalgalpi.github.io/claw-town/';
+  var sub = location.pathname.replace(/^\/claw-town\/?/, '');
+  if (sub === 'index.html' || sub === '404.html') sub = '';
+  var target = NEW_BASE + sub + location.search + location.hash;
+  try { location.replace(target); } catch (e) { location.href = NEW_BASE; }
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>클로 타운이 새 주소로 이사했어요 🐹</h1>
+  <p>잠시 후 <a href="https://haetsalgalpi.github.io/claw-town/">https://haetsalgalpi.github.io/claw-town/</a> 로 이동합니다.</p>
+  <p>자동으로 넘어가지 않으면 위 주소를 눌러 주세요.</p>
+</div>
+</body>
+</html>
