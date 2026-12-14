@@ -596,7 +596,13 @@
       owner:ClawCloud.account?.id, revision:bag().revision });
     return navigator.locks ? navigator.locks.request('claw-workshop', run) : Promise.resolve().then(run);
   }
-  window.Workshop = { gift, buyMaterial };
+  /* 상점 추천 특가 구매 — 일반 재료 한도(materialPurchases)와 섞이지 않는 별도 한도 */
+  function buyRecommend(id, count, unit, day) {
+    const run = () => commit({ action:'recommend-buy', id, count, unit, day,
+      owner:ClawCloud.account?.id, revision:bag().revision });
+    return navigator.locks ? navigator.locks.request('claw-workshop', run) : Promise.resolve().then(run);
+  }
+  window.Workshop = { gift, buyMaterial, buyRecommend };
   function notice(html) {
     const n = document.createElement('div');
     n.className = 'ws-notice';

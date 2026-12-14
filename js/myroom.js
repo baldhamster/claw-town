@@ -956,7 +956,7 @@
     UI.shopPage = Math.min(UI.shopPage || 0, pages - 1);
     var now = Date.now();
     host.dataset.period = String(WorkshopCore.period(now));
-    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div>' : '') +
+    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
         D.ROOM_THEMES.filter(function(theme){
           return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && onSale(it); });
@@ -983,8 +983,118 @@
       renderInterior();
     });
     renderFeatured(host.querySelector('.shop-featured'), now);
+    renderDeals(host.querySelector('.shop-deals'), now);
     shopRestock();
     syncCoins();
+  }
+
+  /* =========================================================
+     상점 추천 · 오늘의 추천 특가 (재료 9종 중 매일 4종 25% 할인)
+     · 날짜(한국 시간)를 시드로 뽑으므로 같은 날엔 모두 같은 4종
+     · 일반 재료 상점의 12시간 한도와 따로, 24시간 한도의 절반만 살 수 있다
+     ========================================================= */
+  var DEAL_PCT = (window.WorkshopData && WorkshopData.recommend && WorkshopData.recommend.discountPct) || 25;
+  function dealNow(){ return Date.now(); }
+  /* 다음 자정(00:00 KST)까지 남은 초 */
+  function dealSeconds(){
+    var now = dealNow(), KST = 9 * 3600000;
+    var next = (Math.floor((now + KST) / 86400000) + 1) * 86400000 - KST;
+    return Math.max(0, Math.ceil((next - now) / 1000));
+  }
+  function dealClockText(){
+    var s = dealSeconds();
+    return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+      .map(function(n){ return String(n).padStart(2, '0'); }).join(':');
+  }
+  function renderDeals(host, now){
+    if(!host) return;
+    var g = game();
+    var ids = WorkshopCore.recommendIds(now);
+    host.dataset.day = WorkshopCore.dayKey(now);
+    host.innerHTML = '<div class="shop-deals-head"><b>🔥 오늘의 추천 특가</b>' +
+        '<span class="shop-deals-off">-' + DEAL_PCT + '%</span>' +
+        '<small>매일 00:00 KST 변경 · 다음 변경까지 <time class="shop-deals-time">' + dealClockText() + '</time></small></div>' +
+      '<div class="shop-deal-grid">' + ids.map(function(id){
+        var row = WorkshopData.materialShop[id];
+        var pay = shopPrice(WorkshopCore.recommendPrice(id));
+        var left = WorkshopCore.recommendRemaining(g.state, id, now);
+        return '<button type="button" class="shop-deal' + (left ? '' : ' sold-out') +
+          '" data-mr="shop-deal" data-v="' + esc(id) + '">' +
+          '<span class="shop-deal-off">-' + DEAL_PCT + '%</span>' +
+          '<img src="assets/workshop/' + esc(id) + '.webp" alt="" draggable="false">' +
+          '<b>' + esc(WorkshopData.names[id]) + '</b>' +
+          '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay.price) + '</b>' +
+          (pay.pct ? '<small>✨-' + pay.pct + '%</small>' : '') + '</span>' +
+          '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
+      }).join('') + '</div>';
+  }
+  /* 1초마다 남은 시간을 다시 적고, 날짜가 바뀌면 추천 4종을 새로 뽑아 다시 그린다 */
+  function dealClock(){
+    var host = document.querySelector('#shopProducts .shop-deals');
+    if(!host || !host.dataset.day) return;
+    var now = dealNow();
+    if(host.dataset.day !== WorkshopCore.dayKey(now)){ renderInterior(); return; }
+    var clock = host.querySelector('.shop-deals-time');
+    if(clock) clock.textContent = dealClockText();
+  }
+  setInterval(dealClock, 1000);
+
+  function openDealDetail(id){
+    var g = game();
+    var row = WorkshopData.materialShop[id];
+    if(!row) return;
+    var now = dealNow();
+    if(WorkshopCore.recommendIds(now).indexOf(id) < 0) return;
+    var name = WorkshopData.names[id];
+    var sale = WorkshopCore.recommendPrice(id);
+    var unit = shopPrice(sale).price;
+    var day = WorkshopCore.dayKey(now);
+    var max = WorkshopCore.recommendRemaining(g.state, id, now);
+    var owned = WorkshopCore.inventory(g.state).stock[id] || 0;
+    var dialog = document.createElement('dialog');
+    dialog.className = 'shop-detail food-detail deal-detail';
+    dialog.innerHTML = '<span class="shop-deal-flag">🔥 오늘의 추천 -' + DEAL_PCT + '%</span>' +
+      productArt({ img:'assets/workshop/' + id + '.webp' }) + '<h2>' + esc(name) + '</h2>' +
+      '<p>공방 제작 및 재료 교환에 사용해요.</p>' +
+      '<p>보유 ' + owned + '개 · <s>' + fmt(row[0]) + '</s> → <b>' + fmt(unit) + '코인</b>' +
+      ' · 오늘 구매 가능 ' + max + '개</p>' +
+      (max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
+        '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
+        '<button type="button" data-step="max">최대</button></div>' : '') +
+      '<p data-total></p><button type="button" class="btn primary" data-purchase>구매</button> ' +
+      '<button type="button" class="btn ghost" data-close>닫기</button>' +
+      '<small class="deal-detail-note">매일 00:00 KST 에 추천 4종이 바뀌고, 한도도 함께 처음으로 돌아가요.</small>';
+    var count = 1;
+    var buy = dialog.querySelector('[data-purchase]');
+    function refresh(){
+      var value = dialog.querySelector('output');
+      if(value) value.textContent = count;
+      dialog.querySelector('[data-total]').textContent = max ? '총 ' + fmt(count * unit) + '코인' : '오늘은 다 샀어요';
+      buy.disabled = !max || g.state.coins < count * unit;
+    }
+    dialog.querySelectorAll('[data-step]').forEach(function(button){
+      button.addEventListener('click', function(){
+        count = button.dataset.step === 'max' ? max : Math.max(1, Math.min(max, count + Number(button.dataset.step)));
+        refresh();
+      });
+    });
+    dialog.querySelector('[data-close]').onclick = function(){ dialog.close(); };
+    dialog.addEventListener('close', function(){ dialog.remove(); });
+    buy.addEventListener('click', async function(){
+      buy.disabled = true;
+      try{
+        await window.Workshop.buyRecommend(id, count, unit, day);
+        refundRoll(count * unit);
+        g.toast(name + ' ' + count + '개 추천 특가로 구매했어요');
+      }catch(error){
+        g.toast(error.message);
+      }
+      dialog.close();
+      renderInterior();
+    });
+    refresh();
+    document.body.appendChild(dialog);
+    dialog.showModal();
   }
 
   var FEATURED_PRODUCTS = [
@@ -2146,6 +2256,7 @@
         return;
       }
       if(act === 'shop-detail'){ openShopDetail(t.getAttribute('data-v')); return; }
+      if(act === 'shop-deal'){ openDealDetail(t.getAttribute('data-v')); return; }
       if(act === 'shop-page'){ UI.shopPage += Number(t.getAttribute('data-v')); renderInterior(); return; }
       if(act === 'buy-good'){
         var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });

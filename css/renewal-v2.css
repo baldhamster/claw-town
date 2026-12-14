@@ -88,3 +88,45 @@
 .shop-featured-track > div { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
 .shop-featured-pages { display: flex; justify-content: center; gap: 5px; padding: 4px; }
 .shop-featured-pages button { border: 1px solid var(--renewal-border); background: var(--renewal-card); color: var(--renewal-ink); border-radius: 50%; }
+
+/* ---------- 상점 추천 · 오늘의 추천 특가 (매일 4종 25% 할인) ---------- */
+.shop-deals {
+  display: grid; gap: 5px; padding: 8px; border-radius: 12px;
+  background: linear-gradient(160deg, #ffe7c2, #fff8ea); border: 1px solid #e2a86a;
+}
+[data-theme="dark"] .shop-deals { background: linear-gradient(160deg, #4a3524, #3a2d24); border-color: #8a6a48; }
+.shop-deals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.shop-deals-head b { font-size: .86rem; }
+.shop-deals-head small { flex: 1 0 100%; color: var(--renewal-muted); font-size: .68rem; }
+.shop-deals-head time { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--renewal-ink); }
+.shop-deals-off {
+  padding: 1px 7px; border-radius: 999px; background: #ff5f5f; color: #fff;
+  font-size: .66rem; font-weight: 900; letter-spacing: .02em;
+}
+.shop-deal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.shop-deal {
+  position: relative; display: grid; place-items: center; align-content: start; gap: 2px;
+  padding: 7px 2px 5px; min-width: 0; font-size: .66rem; line-height: 1.2; text-align: center;
+  border-radius: 10px; border: 1px solid var(--renewal-border);
+  background: var(--renewal-card); color: var(--renewal-ink); cursor: pointer;
+}
+.shop-deal img { width: 44px; height: 44px; max-width: 100%; object-fit: contain; }
+.shop-deal > b { font-size: .7rem; letter-spacing: -.02em; }
+.shop-deal-price { white-space: nowrap; }
+.shop-deal-price s { color: var(--renewal-muted); font-size: .62rem; }
+.shop-deal-price b { color: #d1542a; font-size: .74rem; }
+[data-theme="dark"] .shop-deal-price b { color: #ffb07a; }
+.shop-deal-price small { color: #b06a2a; font-size: .58rem; font-weight: 800; }
+.shop-deal > small { color: var(--renewal-muted); font-size: .6rem; }
+.shop-deal-off {
+  position: absolute; top: 3px; left: 3px; padding: 0 4px; border-radius: 6px;
+  background: #ff5f5f; color: #fff; font-size: .56rem; font-weight: 900;
+}
+.shop-deal.sold-out img { filter: grayscale(1); opacity: .55; }
+.shop-deal.sold-out { opacity: .74; }
+.deal-detail .shop-deal-flag {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  background: #ff5f5f; color: #fff; font-size: .7rem; font-weight: 900;
+}
+.deal-detail s { color: var(--renewal-muted); }
+.deal-detail .deal-detail-note { display: block; margin-top: 8px; color: var(--renewal-muted); font-size: .68rem; line-height: 1.45; }

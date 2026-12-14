@@ -36,8 +36,11 @@
     materialShop: {
       cotton: [3, 100], thread: [5, 60], cloth: [10, 30],
       wood: [20, 20], fabric: [25, 20], paint: [25, 20], parts: [40, 10],
-      button: [100, 3], gem: [150, 5],
+      button: [200, 3], gem: [200, 5],
     },
+    /* 상점 추천 탭 — 매일 00:00 KST 에 재료 9종 중 4종이 25% 할인된다.
+       구매 한도는 일반 재료 상점(12시간)의 절반을 24시간 동안 쓴다. */
+    recommend: { picks: 4, discountPct: 25, hours: 24 },
     gift: { amount: 3, hours: 12, offset: 9 },
     // 일반 재료는 범위 내 정수 균등 가안, 단추는 수량 0부터의 가중치
     recycle: {

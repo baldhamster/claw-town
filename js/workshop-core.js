@@ -87,6 +87,58 @@
     return Math.max(0, row[1] - used);
   }
 
+  /* ---------- 상점 추천 특가 ----------
+     · 한국 시간 00:00 에 날짜가 바뀐다. 그 날짜 문자열을 시드로 뽑으므로 같은 날에는
+       모든 기기·계정에서 똑같은 재료가 뜨고, 다음 날 00:00 KST 에 새로 바뀐다.
+     · 가격은 원가의 75%(최소 1코인), 구매 한도는 일반 재료 상점(12시간)의 절반을 24시간 동안. */
+  const KST = 9 * 3600000;
+  const RECOMMEND = C.recommend || { picks: 4, discountPct: 25 };
+  const dayKey = (now) => new Date(now + KST).toISOString().slice(0, 10);
+  const seedOf = (text) => {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  };
+  const rngOf = (seed) => {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  /* 오늘의 추천 4종 — 정의 순서가 고정된 materialShop 키를 날짜 시드로 섞는다 */
+  function recommendIds(now) {
+    const keys = Object.keys(C.materialShop);
+    const rng = rngOf(seedOf('claw-shop-deal:' + dayKey(now)));
+    for (let i = keys.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = keys[i];
+      keys[i] = keys[j];
+      keys[j] = t;
+    }
+    return keys.slice(0, Math.min(RECOMMEND.picks, keys.length));
+  }
+  function recommendPrice(id) {
+    const row = C.materialShop[id];
+    return row ? Math.max(1, Math.round((row[0] * (100 - RECOMMEND.discountPct)) / 100)) : 0;
+  }
+  function recommendLimit(id) {
+    const row = C.materialShop[id];
+    return row ? Math.max(1, Math.floor(row[1] / 2)) : 0;
+  }
+  function recommendRemaining(state, id, now) {
+    if (!C.materialShop[id]) return 0;
+    const purchases = inventory(state).recommendPurchases;
+    const used = purchases?.day === dayKey(now) ? purchases.counts?.[id] || 0 : 0;
+    return Math.max(0, recommendLimit(id) - used);
+  }
+
   function transact(state, room, cmd, env) {
     const { now, rng = Math.random, doll, item } = env;
     /* ✨ 가구 효과 — 호출자가 env.fx 로 넘긴 ctx 만 본다(fx 가 없으면 기존과 100% 같다) */
@@ -137,6 +189,25 @@
         w.materialPurchases = { period: period(now), counts: {} };
       }
       w.materialPurchases.counts[id] = (w.materialPurchases.counts[id] || 0) + cmd.count;
+      next.coins -= cost;
+      next.coinsSpent = (next.coinsSpent || 0) + cost;
+      next.peakCoins = Math.max(next.peakCoins || 0, state.coins);
+      add(id, cmd.count);
+    } else if (action === 'recommend-buy') {
+      /* 오늘의 추천 특가 — 오늘 뽑힌 4종만, 날짜가 바뀌었으면 거절한다 */
+      requireOk(C.materialShop[id], '구매 수량 오류');
+      requireOk(positive(cmd.count), '구매 수량 오류');
+      requireOk(cmd.day === dayKey(now) && recommendIds(now).includes(id), '오늘의 추천 상품이 바뀌었어요. 다시 확인해 주세요.');
+      requireOk(cmd.count <= recommendRemaining(state, id, now), '구매 한도를 초과했어요.');
+      const base = recommendPrice(id);
+      const unit = fx ? fx.price(base).price : base;
+      requireOk(cmd.unit === unit, '가격이 바뀌었어요. 다시 확인해 주세요.');
+      const cost = unit * cmd.count;
+      requireOk(state.coins >= cost, '코인이 모자라요.');
+      if (w.recommendPurchases?.day !== dayKey(now)) {
+        w.recommendPurchases = { day: dayKey(now), counts: {} };
+      }
+      w.recommendPurchases.counts[id] = (w.recommendPurchases.counts[id] || 0) + cmd.count;
       next.coins -= cost;
       next.coinsSpent = (next.coinsSpent || 0) + cost;
       next.peakCoins = Math.max(next.peakCoins || 0, state.coins);
@@ -231,6 +302,11 @@
   root.WorkshopCore = {
     transact,
     materialRemaining,
+    dayKey,
+    recommendIds,
+    recommendPrice,
+    recommendLimit,
+    recommendRemaining,
     active,
     always,
     byId,

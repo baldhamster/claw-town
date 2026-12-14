@@ -3684,7 +3684,7 @@
   var ALBA_JOBS = [
     { id:'potato', go:'potato', name:'감자 깎기',
       desc:'45초 동안 감자 껍질을 벗겨 코인을 벌어요',
-      tags:['한 개 +3', '황금 +10', '필러'], art:'potato' },
+      tags:['한 개 +2', '황금 +8', '필러'], art:'potato' },
     { id:'sandwich', go:'sandwich', name:'샌드위치 만들기',
       desc:'60초 안에 주문서대로 5접시를 완성해요',
       tags:['접시 +2~8', '완주 40~60'], art:'sandwich' }
@@ -4024,7 +4024,7 @@
       POT.eyes.push({ x:q[0]*(1+Math.random()*0.05), y:q[1]*(1+Math.random()*0.05), s: .055+Math.random()*0.03 });
     });
     POT.msg = POT.kind === 'rotten' ? '썩은 감자예요 · 버리기로 치워 주세요'
-            : POT.kind === 'golden' ? '황금 감자! 끝까지 깎으면 +10 코인'
+            : POT.kind === 'golden' ? '황금 감자! 끝까지 깎으면 +8 코인'
             : '필러로 문질러 껍질을 벗겨 보세요';
     $('potatoMsg').textContent = POT.msg;
     $('btnThrow').disabled = POT.kind !== 'rotten';
@@ -4553,12 +4553,12 @@
   function completePotato(){
     POT.complete = true;
     POT.count = (POT.count || 0) + 1;
-    var gain = POT.kind === 'golden' ? 10 : 3;
+    var gain = POT.kind === 'golden' ? 8 : 2;
     changeCoins(gain, true);
     S.potatoTotal++;
     POT.earned += gain;
     saveProfile(); updateWallet(); updatePeelBar();
-    $('potatoMsg').textContent = POT.kind === 'golden' ? '황금 감자 완성! +10 코인' : '감자 완성! +3 코인';
+    $('potatoMsg').textContent = POT.kind === 'golden' ? '황금 감자 완성! +8 코인' : '감자 완성! +2 코인';
     $('peelBar').style.width = '100%';
     drawPotato();
     toast((POT.kind === 'golden' ? '황금 감자' : '감자') + ' 완성 · +' + gain + ' 코인');
