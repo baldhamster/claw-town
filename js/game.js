@@ -161,21 +161,27 @@
     try { return window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null; }
     catch(e){ return null; }
   }
-  /* 알바 보상 — 01 증가(%) 뒤 02 확률이면 2배 */
+  /* 알바 보상 — 01 증가(%) 뒤 02 확률이면 2배.
+     가구와 음식(식당 15분 효과)이 같이 올렸으면 그렇다고 적는다. */
   function fxJobPay(base){
-    var out = { base:base, add:0, doubled:false, total:base, extra:0, line:'' };
+    var out = { base:base, add:0, doubled:false, total:base, extra:0, line:'', label:'', mark:'✨' };
     var c = fxctx();
     if(!c || !c.any() || !(base > 0)) return out;
     var r = c.jobPay(base);
     if(r.extra > 0){
-      r.line = '효과 보너스 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+      r.line = (r.label || '✨ 가구 효과') + ' +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
     }
     return r;
+  }
+  /* 효과 출처 이름 — '✨ 가구 효과' · '🍽️ 음식 효과' · '✨🍽️ 가구·음식 효과' */
+  function fxTag(code){
+    var c = fxctx();
+    return (c && c.fxLabel) ? c.fxLabel(code) : '✨ 가구 효과';
   }
   /* 인형 판매(교환) — 03 판매가 증가(%). cnt 개 합계와 단가 표시를 함께 돌려준다 */
   function fxSell(unit, cnt){
     var base = unit * cnt;
-    var out = { unit:unit, cnt:cnt, pct:0, unitEff:unit, total:base, bonus:0 };
+    var out = { unit:unit, cnt:cnt, pct:0, unitEff:unit, total:base, bonus:0, label:'' };
     var c = fxctx();
     if(!c || !c.any() || !(base > 0)) return out;
     var p = c.up('03');
@@ -184,6 +190,7 @@
     out.unitEff = Math.round(unit * (1 + p / 100) * 100) / 100;
     out.total = Math.round(base * (1 + p / 100));
     out.bonus = out.total - base;
+    out.label = fxTag('03');
     return out;
   }
   function changeCoins(amount, track){
@@ -353,7 +360,7 @@
     wins.forEach(function(w){
       if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
     });
-    if(shot.dupFx) toast('✨ 가구 효과 · ' + shot.dupFx + ' 1마리 더 받았어요');
+    if(shot.dupFx) toast(fxTag('07') + ' · ' + shot.dupFx + ' 1마리 더 받았어요');
     if(wins.length === 1 && wins[0].had > 0){ toast(wins[0].name + ' 또 뽑음! (보유 ' + wins[0].count + '개)'); return; }
     confetti();
     if(wins.length === 1){ openWinModal(wins[0].def,'push'); return; }
@@ -1979,7 +1986,7 @@
       openWinModal(def, source, dup);
     } else {
       saveProfile(); updateWallet();
-      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)' + (dup ? ' · ✨ 가구 효과! 같은 인형 1마리 더' : ''));
+      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)' + (dup ? ' · ' + fxTag('07') + '! 같은 인형 1마리 더' : ''));
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
@@ -3037,7 +3044,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') + ' · 도감 ' +
           (S.got[def.id]||1) + '개</div>' +
-        (dupFx ? '<div class="win-fx">✨ 가구 효과 · 같은 인형 1마리 더 받았어요</div>' : '') +
+        (dupFx ? '<div class="win-fx">' + fxTag('07') + ' · 같은 인형 1마리 더 받았어요</div>' : '') +
         '<p>' + def.desc + '</p>' +
         (def.tip ? '<div class="win-tip">💡 ' + def.tip + '</div>' : '') +
         '<div class="win-actions">' +
@@ -3160,7 +3167,7 @@
     changeCoins(gain, true);
     S.dollsSold += cnt;
     saveProfile(); updateWallet(); updateHud();
-    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · 효과 보너스 +' + pay.bonus : ''));
+    toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · ' + (pay.label || '✨ 가구 효과') + ' +' + pay.bonus : ''));
     renderDex();
   }
   function exchangeAll(){
@@ -3181,7 +3188,7 @@
     changeCoins(total, true);
     S.dollsSold += count;
     saveProfile(); updateWallet(); updateHud();
-    toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · 효과 보너스 +' + bonus : ''));
+    toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · ' + fxTag('03') + ' +' + bonus : ''));
     renderDex();
   }
 
@@ -4614,7 +4621,7 @@
       ? ('이번 알바 수입 +' + POT.earned + ' 코인' + (POT.fxPay && POT.fxPay.line ? '<br>' + POT.fxPay.line : ''))
       : '알바를 마쳤어요';
     drawPotato();
-    if(POT.earned > 0) toast('감자 알바 수입 +' + POT.earned + ' 코인' + (POT.fxPay && POT.fxPay.extra > 0 ? ' · ✨ 효과 +' + POT.fxPay.extra : ''));
+    if(POT.earned > 0) toast('감자 알바 수입 +' + POT.earned + ' 코인' + (POT.fxPay && POT.fxPay.extra > 0 ? ' · ' + (POT.fxPay.mark || '✨') + ' 효과 +' + POT.fxPay.extra : ''));
     POT.complete = true;
   }
 

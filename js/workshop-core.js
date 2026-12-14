@@ -146,6 +146,12 @@
     const fxUp = (e) => (fx ? fx.up(e) : 0);
     const fxChance = (e) => (fx ? fx.chance(e, rng) : false);
     const fxNotes = [];
+    /* 발동 내역마다 출처를 붙인다 — '가구: ' · '음식: ' · '가구·음식: ' (식당 15분 효과 포함) */
+    const fxSrc = (code) => {
+      if (!fx || !fx.sourceOf) return '';
+      const s = fx.sourceOf(code);
+      return s.fx && s.food ? '가구·음식: ' : s.food ? '음식: ' : '가구: ';
+    };
     const w = structuredClone(inventory(state));
     requireOk(cmd.revision === w.revision, '보유량이 바뀌었어요. 다시 확인해 주세요.');
     const next = { ...state, workshop: w };
@@ -234,13 +240,13 @@
       const pay = fx ? fx.reduced(need, '14') : null;
       for (const [k, n] of Object.entries(pay ? pay.cost : need)) spend(w.stock, k, n);
       for (const [k, n] of Object.entries(reward)) add(k, n * cmd.count);
-      if (pay && pay.pct) fxNotes.push('교환 비용 -' + pay.pct + '%');
+      if (pay && pay.pct) fxNotes.push(fxSrc('14') + '교환 비용 -' + pay.pct + '%');
       /* 15 교환 재료 1개 추가 획득 */
       const keys = Object.keys(reward);
       if (keys.length && fxChance('15')) {
         const k = keys[Math.floor(rng() * keys.length)];
         add(k, 1);
-        fxNotes.push(C.names[k] + ' 1개 추가');
+        fxNotes.push(fxSrc('15') + C.names[k] + ' 1개 추가');
       }
     } else if (action === 'draw' || action === 'exchange') {
       /* 지금 화면이 보고 있는 뽑기(시즌 또는 상시)만 허용한다 */
@@ -262,7 +268,7 @@
           /* 19 별빛 보석 1개 반환 — 뽑기 한 번마다 판정 */
           if (fxChance('19')) {
             add('gem', 1);
-            fxNotes.push('별빛 보석 1개 반환');
+            fxNotes.push(fxSrc('19') + '별빛 보석 1개 반환');
           }
         }
       } else {
@@ -273,7 +279,7 @@
         /* 18 도안 교환 비용(조각) 감소 */
         const ex = fx ? fx.reduced({ piece: C.exchange[p.rank] }, '18') : null;
         spend(w.stock, 'piece', ex ? ex.cost.piece : C.exchange[p.rank]);
-        if (ex && ex.pct) fxNotes.push('도안 교환 비용 -' + ex.pct + '%');
+        if (ex && ex.pct) fxNotes.push(fxSrc('18') + '도안 교환 비용 -' + ex.pct + '%');
         receive(id);
       }
     } else {
@@ -283,13 +289,13 @@
         /* 17 도안 분해 보상(도안 조각) 증가 — 1성은 원래 0개라 그대로 둔다 */
         const base = C.pieces[p.rank];
         add('piece', base > 0 && fxUp('17') ? Math.max(1, Math.round(base * (1 + fxUp('17') / 100))) : base);
-        if (base > 0 && fxUp('17')) fxNotes.push('도안 분해 보상 +' + fxUp('17') + '%');
+        if (base > 0 && fxUp('17')) fxNotes.push(fxSrc('17') + '도안 분해 보상 +' + fxUp('17') + '%');
       } else if (action === 'craft') {
         requireOk(!room.owned[id] && !w.crafted[id], '이미 보유한 가구예요.');
         /* 16 가구 제작 비용 감소 — 재료별 최소 1개 */
         const cost = fx ? fx.reduced(recipe(p), '16') : null;
         for (const [k, n] of Object.entries(cost ? cost.cost : recipe(p))) spend(w.stock, k, n);
-        if (cost && cost.pct) fxNotes.push('제작 비용 -' + cost.pct + '%');
+        if (cost && cost.pct) fxNotes.push(fxSrc('16') + '제작 비용 -' + cost.pct + '%');
         w.crafted[id] = true;
         gains.furniture = id;
       } else throw Error('잘못된 작업');

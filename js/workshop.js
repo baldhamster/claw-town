@@ -614,7 +614,7 @@
   /* ✨ 가구 효과 발동 내역 한 줄 */
   function fxLine(gains) {
     const notes = gains && gains.fx;
-    return notes && notes.length ? '<br><b class="ws-fx-on">✨ 가구 효과</b> ' + notes.join(' · ') : '';
+    return notes && notes.length ? '<br><b class="ws-fx-on">✨ 효과</b> ' + notes.join(' · ') : '';
   }
   function reveal(cmd, g) {
     const draw = cmd.action === 'draw',
@@ -660,7 +660,7 @@
         '</h2><div class="ws-results">' +
         cards +
         '</div>' +
-        (g.fx && g.fx.length ? '<p class="ws-fx-note">✨ 가구 효과 · ' + g.fx.join(' · ') + '</p>' : '') +
+        (g.fx && g.fx.length ? '<p class="ws-fx-note">✨ 효과 · ' + g.fx.join(' · ') + '</p>' : '') +
         '<button class="btn primary" id="wsDone">확인</button></section></div>',
     );
     const show = $('wsShow');

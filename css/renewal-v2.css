@@ -48,7 +48,8 @@
 .food-status { padding: 6px; margin-bottom: 9px; background: var(--renewal-cream); border-radius: 10px; font-size: .85rem; }
 .food-status[hidden], .hud-food[hidden] { display: none; }
 .food-status img { width: 36px; height: 36px; object-fit: contain; }
-.hud-food { flex: none; padding: 1px 5px; border-radius: 8px; background: #fff4df; color: #563b2c; font-size: .64rem; pointer-events: none; }
+.hud-food { flex: 0 1 auto; min-width: 0; max-width: 42%; overflow: hidden; padding: 1px 5px; border-radius: 8px; background: #fff4df; color: #563b2c; font-size: .64rem; pointer-events: none; }
+.hud-food span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hud-food img { width: 17px; height: 17px; object-fit: contain; }
 [data-theme="dark"] .hud-food { background: #44362c; color: #fff0d9; }
 .food-detail { text-align: center; }
@@ -130,3 +131,7 @@
 }
 .deal-detail s { color: var(--renewal-muted); }
 .deal-detail .deal-detail-note { display: block; margin-top: 8px; color: var(--renewal-muted); font-size: .68rem; line-height: 1.45; }
+
+/* 상점 타일 — 할인 출처(가구·음식) 배지 */
+.shop-off { font-style: normal; color: #b06a2a; font-size: .6rem; font-weight: 800; white-space: nowrap; }
+[data-theme="dark"] .shop-off { color: #ffb07a; }

@@ -285,7 +285,7 @@
   /* ✨ 가구 효과 — 이번 알바비 전체(접시 보상 + 완주 시간 보너스)에 01·02 를 적용한다.
      알바비는 접시마다 이미 들어갔으니 차액만 한 번 더 넣고, 화면에는 기본/추가를 나눠 적는다. */
   function settleFx(){
-    var out = { extra:0, line:'' };
+    var out = { extra:0, line:'', mark:'✨' };
     if(!(G.earned > 0)) return out;
     var c = window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null;
     if(!c || !c.any()) return out;
@@ -294,7 +294,8 @@
     var g = game();
     if(g && g.earnCoins) g.earnCoins(r.extra); else save();
     out.extra = r.extra;
-    out.line = '✨ 가구 효과 +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+    out.mark = r.mark || '✨';
+    out.line = (r.label || '✨ 가구 효과') + ' +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
     return out;
   }
   /* 지난 판이 접시를 밀어낸(out) 채로 끝났을 수 있으니 접시·연출 상태를 되돌린다 */
@@ -507,7 +508,7 @@
     if(res) res.hidden = false;
     var card = res ? res.querySelector('h3') : null;
     if(card) card.textContent = perfect ? '완벽한 알바!' : '알바 끝!';
-    toast('샌드위치 알바비 +' + G.earned + ' 코인!' + (fxPay.extra > 0 ? ' · ✨ 효과 +' + fxPay.extra : ''));
+    toast('샌드위치 알바비 +' + G.earned + ' 코인!' + (fxPay.extra > 0 ? ' · ' + (fxPay.mark || '✨') + ' 효과 +' + fxPay.extra : ''));
   }
 
   function clearTimer(){
@@ -525,7 +526,7 @@
       }
       save();
       var fxPay = settleFx();
-      toast('알바를 그만뒀어요 · 여기까지 ' + G.earned + ' 코인' + (fxPay.extra > 0 ? ' · ✨ 효과 +' + fxPay.extra : ''));
+      toast('알바를 그만뒀어요 · 여기까지 ' + G.earned + ' 코인' + (fxPay.extra > 0 ? ' · ' + (fxPay.mark || '✨') + ' 효과 +' + fxPay.extra : ''));
     }
     clearTimer();
     G.phase = 'idle';

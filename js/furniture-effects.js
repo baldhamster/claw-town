@@ -395,15 +395,27 @@
   /* 장착 슬롯(배열) 또는 totals() 결과 → 계산 도우미 */
   function ctx(slots, food){
     var t = (slots && slots.list) ? slots : totals(slots);
-    var m = {};
-    t.list.forEach(function(x){ m[x.e] = x.value; });
-    if(food && EFFECTS[food.effect]){
+    var m = {}, mfx = {};
+    t.list.forEach(function(x){ m[x.e] = x.value; mfx[x.e] = x.value; });
+    var foodOn = !!(food && EFFECTS[food.effect]);
+    if(foodOn){
       var e = food.effect;
       var base = m[e] || 0;
       var sum = food.value < 0 ? -(Math.abs(base) + Math.abs(food.value)) : base + food.value;
       var cap = EFFECTS[e].cap;
       m[e] = cap ? Math.max(-cap, Math.min(cap, sum)) : sum;
     }
+    /* 출처 — 이 수치에 가구(장착 슬롯)와 음식(식당 15분 효과) 중 무엇이 기여했는지.
+       음식이 같은 번호를 올리거나 내리면 합쳐진 값만 보이므로, 표시에서 둘을 나눠 쓴다. */
+    function sourceOf(code){
+      var fx = typeof mfx[code] === 'number' && mfx[code] !== 0;
+      var fd = !!(foodOn && food.effect === code && food.value);
+      return { fx: !!fx, food: fd };
+    }
+    function srcName(s){ return s.fx && s.food ? '가구·음식 효과' : s.food ? '음식 효과' : '가구 효과'; }
+    function srcMark(s){ return s.fx && s.food ? '✨🍲' : s.food ? '🍲' : '✨'; }
+    /* '✨ 가구 효과' · '🍲 음식 효과' · '✨🍲 가구·음식 효과' */
+    function fxLabel(code){ var s = sourceOf(code); return srcMark(s) + ' ' + srcName(s); }
     function val(e){ var v = m[e]; return typeof v === 'number' ? v : 0; }
     function up(e){ return Math.max(0, val(e)); }              /* 증가 % */
     /* 감소 % — 1차 표는 05 만 +값, 14·16·18 은 -값으로 적혀 있다. 부호와 무관하게 크기로 본다. */
@@ -430,7 +442,7 @@
         out[k] = next;
         if(n - next > 0) saved[k] = n - next;
       });
-      return { cost: out, saved: saved, pct: p };
+      return { cost: out, saved: saved, pct: p, src: sourceOf(e) };
     }
     /* 알바 보상 — 01 증가 후 02 확률이면 2배 */
     function jobPay(base){
@@ -439,15 +451,20 @@
       var add = (p && base) ? Math.round(base * p / 100) : 0;
       var doubled = chance('02');
       var total = (base + add) * (doubled ? 2 : 1);
-      return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base };
+      var s1 = sourceOf('01');
+      var s2 = doubled ? sourceOf('02') : { fx:false, food:false };
+      var src = { fx: !!(s1.fx || s2.fx), food: !!(s1.food || s2.food) };
+      return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base,
+        src: src, mark: srcMark(src), label: srcMark(src) + ' ' + srcName(src) };
     }
     /* 상점 가격 — 05 할인(상한 50%, 0원 제외 최소 1코인) */
     function price(base){
       base = Math.max(0, Math.floor(Number(base) || 0));
       var p = cut('05');
-      if(!base || !p) return { base:base, price:base, pct:0, saved:0 };
+      var src = sourceOf('05');
+      if(!base || !p) return { base:base, price:base, pct:0, saved:0, src:src };
       var next = Math.max(1, Math.round(base * (1 - p / 100)));
-      return { base:base, price:next, pct:p, saved:base - next };
+      return { base:base, price:next, pct:p, saved:base - next, src:src };
     }
     /* 일일 생산 재화 — {key: amount} (0개는 뺀다) */
     function dailyGains(){
@@ -460,6 +477,8 @@
     }
     return { totals: t, list: t.list, daily: t.daily || {}, dailyList: t.dailyList || [],
         any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]); },
+        sourceOf: sourceOf, fxLabel: fxLabel, srcMark: srcMark, srcName: srcName,
+        food: food && EFFECTS[food.effect] ? food : null,
         value: val, up: up, cut: cut, prob: prob, chance: chance,
         scaled: scaled, reduced: reduced, price: price, jobPay: jobPay, dailyGains: dailyGains };
   }

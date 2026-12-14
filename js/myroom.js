@@ -103,8 +103,13 @@
   function shopPrice(price){
     var base = Math.max(0, Math.floor(Number(price) || 0));
     var c = fxctx();
-    if(!c || !c.any()) return { base:base, price:base, pct:0, saved:0 };
+    if(!c || !c.any()) return { base:base, price:base, pct:0, saved:0, mark:'✨' };
     return c.price(base);
+  }
+  /* 할인 출처 표시 — '🍽️' 음식만 · '✨' 가구만 · '✨🍽️' 둘 다 */
+  function priceMark(p){
+    var c = fxctx();
+    return (p && p.src && c && c.srcMark) ? c.srcMark(p.src) : '✨';
   }
   /* 가격 표기 — 할인 중이면 원가에 취소선 */
   function priceTag(price, cls){
@@ -112,7 +117,13 @@
     if(!p.pct) return '<span class="' + (cls || '') + '">🪙 ' + fmt(p.price) + '</span>';
     return '<span class="' + (cls || '') + ' mr-fx-price">' +
       '<s>' + fmt(p.base) + '</s> 🪙 <b>' + fmt(p.price) + '</b>' +
-      '<small>✨-' + p.pct + '%</small></span>';
+      '<small>' + priceMark(p) + '-' + p.pct + '%</small></span>';
+  }
+  /* 상점 타일 가격 — 할인 중이면 어느 효과(가구·음식)가 깎았는지 함께 적는다 */
+  function shopTilePrice(it){
+    if(!it || !it.price) return '무료 구매';
+    var p = shopPrice(it.price);
+    return p.price + ' 코인' + (p.pct ? ' <em class="shop-off">' + priceMark(p) + '-' + p.pct + '%</em>' : '');
   }
   /* 06 — 실결제 금액의 50% 환급 확률. 발동하면 코인을 돌려주고 토스트로 알린다. */
   function refundRoll(paid){
@@ -970,7 +981,7 @@
         var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
         return '<button type="button" class="shop-tile' + (left === 0 ? ' sold-out' : '') +
           '" data-mr="' + action + '" data-v="' + esc(it.id) + '">' + productArt(it) +
-          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : it.price ? shopPrice(it.price).price + ' 코인' : '무료 구매') +
+          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : shopTilePrice(it)) +
           '</span>' + (left === null ? '' : '<small>' + (left ? '남은 수량 ' + left : '품절') + '</small>') + '</button>';
       }).join('') + '</div>' + (pages > 1 ? '<div class="shop-pages">' +
         '<button data-mr="shop-page" data-v="-1"' + (UI.shopPage === 0 ? ' disabled' : '') + '>이전</button>' +
@@ -1024,7 +1035,7 @@
           '<img src="assets/workshop/' + esc(id) + '.webp" alt="" draggable="false">' +
           '<b>' + esc(WorkshopData.names[id]) + '</b>' +
           '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay.price) + '</b>' +
-          (pay.pct ? '<small>✨-' + pay.pct + '%</small>' : '') + '</span>' +
+          (pay.pct ? '<small>' + priceMark(pay) + '-' + pay.pct + '%</small>' : '') + '</span>' +
           '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
       }).join('') + '</div>';
   }
@@ -1047,7 +1058,9 @@
     if(WorkshopCore.recommendIds(now).indexOf(id) < 0) return;
     var name = WorkshopData.names[id];
     var sale = WorkshopCore.recommendPrice(id);
-    var unit = shopPrice(sale).price;
+    var pay = shopPrice(sale);
+    var unit = pay.price;
+    var unitNote = pay.pct ? ' (' + priceMark(pay) + '-' + pay.pct + '%)' : '';
     var day = WorkshopCore.dayKey(now);
     var max = WorkshopCore.recommendRemaining(g.state, id, now);
     var owned = WorkshopCore.inventory(g.state).stock[id] || 0;
@@ -1056,7 +1069,7 @@
     dialog.innerHTML = '<span class="shop-deal-flag">🔥 오늘의 추천 -' + DEAL_PCT + '%</span>' +
       productArt({ img:'assets/workshop/' + id + '.webp' }) + '<h2>' + esc(name) + '</h2>' +
       '<p>공방 제작 및 재료 교환에 사용해요.</p>' +
-      '<p>보유 ' + owned + '개 · <s>' + fmt(row[0]) + '</s> → <b>' + fmt(unit) + '코인</b>' +
+      '<p>보유 ' + owned + '개 · <s>' + fmt(row[0]) + '</s> → <b>' + fmt(unit) + '코인</b>' + unitNote +
       ' · 오늘 구매 가능 ' + max + '개</p>' +
       (max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
         '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
@@ -1154,7 +1167,9 @@
     if(!row && !good) return;
     var name = row ? WorkshopData.names[id] : good.name;
     var art = row ? { img:'assets/workshop/' + id + '.webp' } : good;
-    var unit = shopPrice(row ? row[0] : good.price).price;
+    var unitPay = shopPrice(row ? row[0] : good.price);
+    var unit = unitPay.price;
+    var unitNote = unitPay.pct ? ' (' + priceMark(unitPay) + '-' + unitPay.pct + '%)' : '';
     var period = WorkshopCore.period(Date.now());
     var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now()) : 1;
     var owned = row ? WorkshopCore.inventory(g.state).stock[id] || 0 : g.state.tickets || 0;
@@ -1162,7 +1177,7 @@
     dialog.className = 'shop-detail food-detail';
     dialog.innerHTML = productArt(art) + '<h2>' + esc(name) + '</h2><p>' +
       esc(row ? '공방 제작 및 재료 교환에 사용해요.' : good.desc) + '</p><p>보유 ' + owned +
-      '개 · 개당 ' + unit + '코인' + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' +
+      '개 · 개당 ' + unit + '코인' + unitNote + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' +
       (row && max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
         '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
         '<button type="button" data-step="max">최대</button></div>' : '') +
@@ -1227,7 +1242,7 @@
     if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + 1;
     g.refreshWallet();
     g.sfx('ticket');
-    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요') + (pay.pct ? ' · ✨ 할인 -' + pay.pct + '%' : ''));
+    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요') + (pay.pct ? ' · ' + priceMark(pay) + ' 할인 -' + pay.pct + '%' : ''));
     refundRoll(pay.price);
     renderInterior();
   }
