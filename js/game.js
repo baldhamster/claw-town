@@ -4030,9 +4030,14 @@
     eyePos.forEach(function(q){
       POT.eyes.push({ x:q[0]*(1+Math.random()*0.05), y:q[1]*(1+Math.random()*0.05), s: .055+Math.random()*0.03 });
     });
-    POT.msg = POT.kind === 'rotten' ? '썩은 감자예요 · 버리기로 치워 주세요'
-            : POT.kind === 'golden' ? '황금 감자! 끝까지 깎으면 +8 코인'
-            : '필러로 문질러 껍질을 벗겨 보세요';
+    POT.tipsShown = POT.tipsShown || {};
+    POT.msg = '';
+    if(!POT.tipsShown[POT.kind]){
+      POT.tipsShown[POT.kind] = true;
+      POT.msg = POT.kind === 'rotten' ? '썩은 감자예요 · 버리기로 치워 주세요'
+              : POT.kind === 'golden' ? '황금 감자! 끝까지 깎으면 +8 코인'
+              : '필러로 문질러 껍질을 벗겨 보세요';
+    }
     $('potatoMsg').textContent = POT.msg;
     $('btnThrow').disabled = POT.kind !== 'rotten';
     drawPotato(); updatePeelBar();
@@ -4565,7 +4570,7 @@
     S.potatoTotal++;
     POT.earned += gain;
     saveProfile(); updateWallet(); updatePeelBar();
-    $('potatoMsg').textContent = POT.kind === 'golden' ? '황금 감자 완성! +8 코인' : '감자 완성! +2 코인';
+    $('potatoMsg').textContent = '';
     $('peelBar').style.width = '100%';
     drawPotato();
     toast((POT.kind === 'golden' ? '황금 감자' : '감자') + ' 완성 · +' + gain + ' 코인');
@@ -4582,6 +4587,7 @@
     Hidden.state(S).jobActive = true;
     saveProfile();
     POT.active = true; POT.left = 45; POT.earned = 0; POT.count = 0; POT.complete = false;
+    POT.tipsShown = {};
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
     $('potatoShift').textContent = '남은 시간 0:45';
@@ -4628,7 +4634,7 @@
   function throwPotato(){
     if(!POT.active) return;
     if(POT.kind !== 'rotten'){ return; }
-    $('potatoMsg').textContent = '썩은 감자를 버렸어요';
+    $('potatoMsg').textContent = '';
     toast('썩은 감자를 버렸어요');
     POT.paths = []; POT.curPath = null; POT.pile = []; POT.peeled = 0;
     newPotato();
@@ -4696,6 +4702,9 @@
     var p = potPoint(e);
     POT.px = p.x; POT.py = p.y; POT.hover = true;
     if(!POT.active){ drawPotato(); return; }
+    if($('potatoMsg') && $('potatoMsg').textContent && $('potatoMsg').textContent !== '알바를 시작하면 감자가 나와요'){
+      $('potatoMsg').textContent = '';
+    }
     try { potCanvas.setPointerCapture && potCanvas.setPointerCapture(e.pointerId); } catch(err){}
     POT.dragging = true;
     POT.lastX = p.x; POT.lastY = p.y;
