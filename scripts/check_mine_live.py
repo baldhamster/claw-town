@@ -7,7 +7,7 @@ OUT = os.path.join(ROOT, 'screenshots/mine_v1/live')
 os.makedirs(OUT, exist_ok=True)
 
 
-BASE = 'https://haetsalgalpi.github.io/claw-town/?v=minev1'
+BASE = 'https://haetsalgalpi.github.io/claw-town/?v=minev3'
 
 DOLLS = ['mainecoon', 'ragdoll', 'abyssinian', 'siamese', 'tuxedo', 'cheesetabby',
          'calico_orig', 'redpanda', 'quokka', 'melon_frog', 'star_ghost', 'cloud_sheep']
