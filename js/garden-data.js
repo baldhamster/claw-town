@@ -204,7 +204,7 @@
     uncommon: { coins: 1000, seeds: { 3: 5 }, label: '★★ 중급 7종' },
     rare: { coins: 2000, seeds: { 4: 5 }, label: '★★★ 희귀 6종' },
     secret: { gems: 20, label: 'SECRET 3종' },
-    all: { coins: 5000, gems: 30, title: 'flower_wizard', label: '전체 24종' },
+    all: { coins: 5000, gems: 30, title: 'flower_magician', label: '전체 24종' },
   };
 
   /* 성장 단계 — 물을 주지 않아도 기본 속도로 자란다 */

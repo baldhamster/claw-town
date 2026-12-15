@@ -144,6 +144,7 @@
     if(!g.plots.some(p=>p && !p.registered && Date.now()>=p.readyAt)) return;
     const old=structuredClone(g);
     g.plots.filter(Boolean).sort((a,b)=>a.readyAt-b.readyAt).forEach(p=>discover(g,p));
+    syncFlowerTitle(g);
     if(!save()) profile().garden=old;
   }
 
@@ -178,6 +179,31 @@
   function dexGradeCount(grade) {
     var g = G(), list = D.plantsByGrade(grade);
     return list.filter(function (p) { return g.dex[p.id]; }).length;
+  }
+
+  /* ---------- 🌸 칭호 '꽃의 마법사' — 영구 소장 ----------
+     조건은 '정원의 모든 꽃 수집 완료' = 도감(D.dex)이 지금 식물 종수를 다 채운 순간이다.
+     조건을 채운 사실을 garden.titleEarned 에 남기므로, 나중에 새 꽃이 추가돼
+     도감 종수가 늘어도(보유량·도감 기록이 줄어도) 이미 받은 칭호는 회수하지 않는다.
+     이전 버전에서 '전체 24종' 보상을 이미 받은 세이브도 소장으로 이어 준다. */
+  var FLOWER_TITLE = 'flower_magician';
+  function titleBag(g) {
+    g = g || G();
+    if (!g.titleEarned || typeof g.titleEarned !== 'object' || Array.isArray(g.titleEarned)) g.titleEarned = {};
+    return g.titleEarned;
+  }
+  function syncFlowerTitle(g) {
+    g = g || G();
+    var bag = titleBag(g);
+    if (bag[FLOWER_TITLE]) return false;
+    if (!(g.dexRewards && g.dexRewards.all) && Object.keys(g.dex || {}).length < D.PLANTS.length) return false;
+    bag[FLOWER_TITLE] = true;
+    return true;
+  }
+  function ensureFlowerTitle() {
+    if (!syncFlowerTitle(G())) return false;
+    save();
+    return true;
   }
 
   /* =========================================================
@@ -663,6 +689,7 @@
   }
 
   function render() {
+    try { ensureFlowerTitle(); } catch (e) {}
     renderWallet(); renderCan(); renderPlots(true); renderSum(); renderBadge(); renderBulk();
     layoutGlow();
   }
@@ -1078,6 +1105,7 @@
     if (r.coins) earn(r.coins);
     if (r.gems) addStock('gem', r.gems);
     if (r.seeds) Object.keys(r.seeds).forEach(function (id) { g.seeds[id] = (g.seeds[id] || 0) + r.seeds[id]; });
+    if (r.title === FLOWER_TITLE) syncFlowerTitle(g);   /* 전체 보상의 칭호도 영구 소장으로 적는다 */
     g.dexRewards[key] = true;
     save(); sound('gotSecret');
     openDex();
@@ -1262,6 +1290,7 @@
   window.ClawGarden = {
     open: function () { try { game().showScreen('garden'); } catch (e) {} },
     render: render, renderBadge: renderBadge,
+    ensureFlowerTitle: ensureFlowerTitle,
     garden: G, save: save, foodGrowth: applyFoodGrowth, stageOf: stageOf, baseMs: baseMs,
     plant: plantSeed, water: water, harvest: harvest,
     /* 일괄 — BM 해금 시 garden.bulk = true 로 켠다 */

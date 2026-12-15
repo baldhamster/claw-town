@@ -93,8 +93,10 @@
 | SECRET 3종 | 별빛 보석 20개 |
 | 전체 24종 | 5,000코인 + 별빛 보석 30개 + 칭호 「꽃의 마법사」 |
 
-칭호는 `cloud.js` 의 `flower_wizard` (metric `gardenDex`, goal 24) 로 정의돼 있어 24종을 채우면 자동으로 열린다.
-도감 완성 전용 가구는 없다(칭호 이미지도 별도 제작 예정).
+칭호는 `cloud.js` 의 `flower_magician`(분류 `정원` · 등급 `전설` · metric `gardenDex`) 로 정의돼 있고, 도감의 **모든 꽃 종류**를 채우면 열린다.
+판정은 현재 보유량이 아니라 최초 수집 이력(`garden.dex`) 기준이라 꽃을 쓰거나 팔아도 유지되고,
+조건을 채운 사실은 `garden.titleEarned.flower_magician` 에 남겨 **새 꽃이 추가돼도 회수하지 않는다(영구 소장)**.
+이미지는 `assets/titles/flower_magician.png`(256×256, 원형 여백 투명) 이다. 도감 완성 전용 가구는 없다.
 
 ## 정원 튜토리얼 — 에단 10단계
 

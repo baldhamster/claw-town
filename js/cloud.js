@@ -39,7 +39,7 @@
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
   /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
-  var TITLE_ICON_VER = '20261209MR';
+  var TITLE_ICON_VER = '20261215Flower';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
@@ -99,9 +99,12 @@
     { id:'pearl_palace_master', name:'진주 궁전의 주인', icon:'title_pearl_palace_master.png', emoji:'🐚',
       category:'myroom', rarity:'legendary', themeId:'pearl_palace', cond:'바닷속 진주 궁전 가구 12종 모두 보유',
       desc:'깊은 바닷속에 당신만의 아름다운 궁전이 완성되었어요. 진주처럼 빛나는 행복이 이곳에 오래도록 머물기를.' },
-    { id:'flower_wizard', name:'꽃의 마법사', icon:null, emoji:'🌸',
+    /* 🌸 정원 도감 완성 — garden.js 의 garden.titleEarned 에 영구 소장을 기록한다.
+       goal 은 지금 도감 종수(D.PLANTS.length)를 쓰고, 24는 데이터가 없을 때의 값이다. */
+    { id:'flower_magician', name:'꽃의 마법사', icon:'flower_magician.png', emoji:'🌸',
       category:'garden', rarity:'legendary', metric:'gardenDex', goal:24, unit:'종',
-      cond:'정원 도감 24종 완성', desc:'작은 정원 하나를 온갖 꽃으로 가득 채운 마법사. 계절이 바뀌어도 당신의 정원은 늘 꽃이 피어 있어요.' },
+      cond:'정원의 모든 꽃 수집 완료',
+      desc:'작은 씨앗에서 시작된 마법, 마침내 세상의 모든 꽃을 피워냈어요.' },
     { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
@@ -113,7 +116,11 @@
     for(var k=0;k<i;k++) if(TITLES[k].id === t.id) return false;
     return true;
   });
+  /* 옛 id 호환 — 🌸 꽃의 마법사는 flower_wizard 로 임시 정의돼 있었다(서버 화이트리스트에는
+     없어서 장착된 적은 없다). 예전 값이 남아 있어도 같은 칭호로 읽히게 이어 둔다. */
+  var TITLE_ALIAS = { flower_wizard: 'flower_magician' };
   function titleById(id){
+    id = TITLE_ALIAS[id] || id;
     for (var i=0;i<TITLES.length;i++) if (TITLES[i].id === id) return TITLES[i];
     return null;
   }
@@ -881,7 +888,7 @@
     var account = me;
     var title = titleById(id);
     // 진행도가 기기 세이브에 담기는 칭호는 장착 전에 한 번 저장한다.
-    var ready = title && (title.machineGroup || title.category === 'hidden' || title.themeId ||
+    var ready = title && (title.machineGroup || title.category === 'hidden' || title.category === 'garden' || title.themeId ||
       ((title.category === 'activity' || title.category === 'myroom') && title.icon))
       ? pushSave() : Promise.resolve({ ok:true });
     return ready.then(function(saved){
@@ -1016,8 +1023,32 @@
     };
   }
   /* 칭호별 진행도 — 미획득 칭호에도 그대로 보여 준다 */
+  /* 🌸 꽃의 마법사 — 지금 보유량이 아니라 **최초 수집 이력**(garden.dex)으로 판정한다.
+     꽃을 쓰거나 팔아도 도감 기록은 남고, 한 번 조건을 채우면 garden.titleEarned 에
+     영구 소장으로 적혀서 나중에 새 꽃이 추가돼도 칭호를 회수하지 않는다. */
+  var GARDEN_TITLE_ID = 'flower_magician';
+  function gardenTitleInfo(t){
+    var D = window.GardenData || null;
+    var total = (D && D.PLANTS && D.PLANTS.length) || (t && t.goal) || 24;
+    var prof = null;
+    try { prof = (window.ClawTown && window.ClawTown.game && window.ClawTown.game.state) || Store.get('profile', null) || {}; }
+    catch (e) { prof = {}; }
+    var gd = (prof && prof.garden) || {};
+    var dex = (gd.dex && typeof gd.dex === 'object' && !Array.isArray(gd.dex)) ? gd.dex : {};
+    /* 데이터에 없는(지워진) 식물 id 는 세지 않는다 — garden.js 의 정리 규칙과 같게 */
+    var got = Object.keys(dex).filter(function(k){ return !D || !D.plantById || D.plantById(k); }).length;
+    var id = (t && t.id) || GARDEN_TITLE_ID;
+    var earned = !!((gd.titleEarned && gd.titleEarned[id]) || (gd.dexRewards && gd.dexRewards.all) || got >= total);
+    return { got: got, total: total, earned: earned };
+  }
   function progressOf(t){
     if (!t) return { cur:0, goal:1, done:false, text:'' };
+    if(t.category === 'garden'){
+      var gi = gardenTitleInfo(t);
+      return {cur:Math.min(gi.got,gi.total),goal:gi.total,done:gi.earned,
+        pct:gi.total ? Math.round(Math.min(1, gi.got / gi.total) * 100) : 0,
+        text:Math.min(gi.got,gi.total) + ' / ' + gi.total + '종'};
+    }
     if(t.category === 'wish'){
       var state = window.ClawFountain.state();
       var cur = Math.min(state.totalWishes,t.goal);
@@ -1528,6 +1559,12 @@
       html += '<div class="title-grid">';
       hiddenTitles.forEach(titleCard);
       html += '</div></div>';
+      /* 화면에 '열림'으로 보이는 정원 칭호는 조건을 채운 순간을 세이브에 남겨 둔다.
+         (묶인 채로 남으면 꽃이 늘어났을 때 회수될 수 있어 렌더 뒤 한 번 확정한다) */
+      var fm = titleById(GARDEN_TITLE_ID);
+      if (fm && gardenTitleInfo(fm).earned) setTimeout(function(){
+        try { if (window.ClawGarden && window.ClawGarden.ensureFlowerTitle) window.ClawGarden.ensureFlowerTitle(); } catch (e) {}
+      }, 0);
     } else {
       html += '<div class="cloud-pane">' +
         '<p class="cloud-note">쿠폰 코드를 넣으면 코인·티켓이 바로 들어와요.</p>' +
