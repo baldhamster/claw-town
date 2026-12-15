@@ -1650,7 +1650,63 @@
         '</div>'
       : '';
 
+    /* ---- 🎀 마이룸 프리셋 · 진열대 생활 효과 ---- */
+    function presetPanel(){
+      var sets = presetSets();
+      if(!sets) return '';
+      var cards = sets.map(function(set, n){
+        var head = '<header><b>세트 ' + (n + 1) + '</b>' +
+          (set ? '<small>저장됨</small>' : '<small class="off">빈칸</small>') + '</header>';
+        if(!set){
+          return '<article class="mp-set empty">' + head +
+            '<p class="mp-desc">비어 있어요</p>' +
+            '<div class="mp-acts"><button type="button" class="mp-save" data-mr="preset-save" data-i="' + n + '">저장</button></div>' +
+            '</article>';
+        }
+        var room = set.room || {};
+        var furn = Object.keys(room.layout || {}).length;
+        var plush = 0;
+        Object.keys(room.plush || {}).forEach(function(k){
+          (room.plush[k] || []).forEach(function(id){ if(id) plush++; });
+        });
+        var gear = (set.gear || []).length;
+        return '<article class="mp-set">' + head +
+          '<p class="mp-desc"><b>' + furn + '</b>가구 · <b>' + plush + '</b>인형' + (gear ? ' · <b>' + gear + '</b>장신구' : '') + '</p>' +
+          '<div class="mp-acts">' +
+            '<button type="button" class="mp-apply" data-mr="preset-apply" data-i="' + n + '" data-part="all">전체</button>' +
+            '<button type="button" class="mp-apply" data-mr="preset-apply" data-i="' + n + '" data-part="room">가구만</button>' +
+            '<button type="button" class="mp-apply" data-mr="preset-apply" data-i="' + n + '" data-part="dolls">진열+장신구</button>' +
+            '<button type="button" class="mp-save" data-mr="preset-save" data-i="' + n + '" aria-label="세트 ' + (n + 1) + ' 덮어쓰기">저장</button>' +
+          '</div></article>';
+      }).join('');
+
+      var acc = (window.MineAccessories && window.MineAccessories.totals) ? window.MineAccessories.totals() : { list: [] };
+      var chips = acc.list.map(function(x){
+        return '<span class="mp-chip"><i aria-hidden="true">💍</i>' + esc(x.text) + '</span>';
+      }).join('');
+      var worn = '';
+      if(window.MineGear && window.MineLink){
+        worn = window.MineLink.shelf().map(function(id){
+          var it = window.MineGear.itemOfDoll(id);
+          if(!it) return '';
+          var doll = game().dollById(id);
+          return '<li><img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false"><span>' +
+            esc(doll ? doll.name : id) + '</span><em>' + esc(window.MineGear.describe(it.t, it.lv)) + '</em></li>';
+        }).filter(Boolean).join('');
+      }
+      return '<section class="fx-panel mp-panel">' +
+        '<div class="fx-panel-head"><h3>🎀 마이룸 프리셋</h3>' +
+          '<small>가구 배치와 진열 인형·장신구를 세 칸에 저장해 두고 한 번에 바꿔 입어요</small></div>' +
+        '<div class="mp-grid">' + cards + '</div>' +
+        '<div class="mp-live">' +
+          '<b>💍 진열대 생활 효과</b>' +
+          (chips ? '<div class="mp-chips">' + chips + '</div>' : '<p class="mp-hint">진열대에 놓인 인형이 장신구를 끼면 생활 효과가 켜져요</p>') +
+          (worn ? '<ul class="mp-worn">' + worn + '</ul>' : '') +
+        '</div></section>';
+    }
+
     host.innerHTML =
+      presetPanel() +
       '<section class="fx-panel">' +
         '<div class="fx-panel-head"><h3>✨ 가구 효과 슬롯</h3>' +
           '<small>보유한 가구를 담으면 효과가 켜져요 · 방에 놓지 않아도 돼요</small></div>' +
@@ -2257,6 +2313,27 @@
         if(fxApply(FX.equip(fxSlots(), free, fxId, ownsFx), fxIt.name + ' 효과를 ' + (free + 1) + '번 칸에 담았어요')) renderEffects();
         return;
       }
+      if(act === 'preset-save'){
+        if(!presetSets()) return;
+        var pn = Number(t.getAttribute('data-i'));
+        var setsNow = presetSets();
+        if(setsNow[pn] && !confirm('세트 ' + (pn + 1) + '에 지금 방을 덮어쓸까요?')) return;
+        if(!presetSave(pn)){ game().toast('프리셋을 저장하지 못했어요'); return; }
+        game().sfx && game().sfx('tap');
+        game().toast('세트 ' + (pn + 1) + '에 지금 방을 저장했어요');
+        renderEffects();
+        return;
+      }
+      if(act === 'preset-apply'){
+        if(!presetSets()) return;
+        var an = Number(t.getAttribute('data-i'));
+        var part = t.getAttribute('data-part') || 'all';
+        if(!presetApply(an, part)){ game().toast('이 세트는 아직 비어 있어요'); return; }
+        game().sfx && game().sfx('ticket');
+        game().toast('세트 ' + (an + 1) + ' ' + (part === 'room' ? '가구만' : part === 'dolls' ? '진열·장신구' : '전체') + ' 적용 완료');
+        renderEffects();
+        return;
+      }
       if(act === 'shop-cat'){
         UI.shopCat = t.getAttribute('data-v');
         UI.shopPage = 0;
@@ -2415,8 +2492,88 @@
     return added;
   }
 
+  /* =========================================================
+     🎀 마이룸 프리셋 — 가구 배치 + 진열 인형을 한 묶음으로
+     ========================================================= */
+  function captureSet(){
+    var plush = {};
+    Object.keys(S.plush || {}).forEach(function(k){ plush[k] = (S.plush[k] || []).slice(); });
+    return { layout: Object.assign({}, S.layout), plush: plush, partner: S.partner || null };
+  }
+  /* part: 'all' 전체 · 'room' 가구만 · 'dolls' 진열 인형만 */
+  function applySet(room, part){
+    if(!room || typeof room !== 'object') return false;
+    var mode = (part === 'room' || part === 'dolls') ? part : 'all';
+    if(mode !== 'dolls'){
+      var layout = (room.layout && typeof room.layout === 'object') ? room.layout : S.layout;
+      var next = {};
+      Object.keys(layout).forEach(function(slot){
+        var id = layout[slot];
+        if(id && D.itemById(id)) next[slot] = id;
+      });
+      S.layout = next;
+      S.partner = (typeof room.partner === 'string' && game().dollById(room.partner)) ? room.partner : null;
+    }
+    if(mode !== 'room'){
+      var plush = {};
+      if(room.plush && typeof room.plush === 'object'){
+        Object.keys(room.plush).forEach(function(slot){
+          var arr = room.plush[slot];
+          if(Array.isArray(arr)) plush[slot] = arr.slice();
+        });
+      }
+      S.plush = plush;
+    }
+    DISPLAYS.forEach(function(d){ fitPlush(d.id); });
+    if(S.partner && !game().dollById(S.partner)) S.partner = null;
+    save();
+    var name = currentScreen();
+    if(name === 'myroom'){ resetPreview(); renderMain(); }
+    else if(name === 'myroom-interior'){ resetPreview(); renderInterior(); }
+    else if(name === 'myroom-plush'){ resetPreview(); renderPlush(); }
+    return true;
+  }
+
+  /* 프리셋 저장/적용 — 광산 모듈이 있을 때만 */
+  function presetSets(){
+    try{
+      var m = window.MineLink && window.MineLink.mine();
+      return (m && Array.isArray(m.sets)) ? m.sets : null;
+    }catch(e){ return null; }
+  }
+  function presetSave(n){
+    var sets = presetSets();
+    if(!sets) return false;
+    sets[n] = {
+      room: captureSet(),
+      gear: (window.MineGear ? window.MineGear.list() : [])
+        .filter(function(it){ return it.owner; })
+        .map(function(it){ return [it.uid, it.owner]; })
+    };
+    window.MineLink.save();
+    return true;
+  }
+  function presetApply(n, part){
+    var sets = presetSets();
+    if(!sets || !sets[n]) return false;
+    var set = sets[n];
+    if(!applySet(set.room, part)) return false;
+    if(part !== 'room' && window.MineGear){
+      var want = {};
+      (set.gear || []).forEach(function(g){ want[g[0]] = g[1]; });
+      window.MineGear.list().forEach(function(it){
+        var owner = want[it.uid];
+        it.owner = (owner && game().dollById(owner)) ? owner : null;
+      });
+      window.MineLink.save();
+    }
+    return true;
+  }
+
   window.MyRoom = {
     state: S,
+    captureSet: captureSet,
+    applySet: applySet,
     normalizeIntro: normalizeIntro,
     setIntro: function(text){
       var next = normalizeIntro(text);

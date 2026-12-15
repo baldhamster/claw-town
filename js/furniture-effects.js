@@ -395,8 +395,14 @@
   /* 장착 슬롯(배열) 또는 totals() 결과 → 계산 도우미 */
   function ctx(slots, food){
     var t = (slots && slots.list) ? slots : totals(slots);
-    var m = {}, mfx = {};
-    t.list.forEach(function(x){ m[x.e] = x.value; mfx[x.e] = x.value; });
+    var m = {}, mfx = {}, macc = {};
+    t.list.forEach(function(x){
+      m[x.e] = x.value;
+      /* 💍 장신구만 얹은 수치는 '가구 효과'로 세지 않는다 — 출처 표기를 나누기 위해 */
+      if(x.from !== 'acc') mfx[x.e] = x.value;
+      else if(typeof mfx[x.e] !== 'number') mfx[x.e] = 0;
+      if(x.from === 'acc' || x.from === 'mixed') macc[x.e] = true;
+    });
     var foodOn = !!(food && EFFECTS[food.effect]);
     if(foodOn){
       var e = food.effect;
@@ -410,10 +416,21 @@
     function sourceOf(code){
       var fx = typeof mfx[code] === 'number' && mfx[code] !== 0;
       var fd = !!(foodOn && food.effect === code && food.value);
-      return { fx: !!fx, food: fd };
+      return { fx: !!fx, food: fd, acc: !!macc[code] };
     }
-    function srcName(s){ return s.fx && s.food ? '가구·음식 효과' : s.food ? '음식 효과' : '가구 효과'; }
-    function srcMark(s){ return s.fx && s.food ? '✨🍲' : s.food ? '🍲' : '✨'; }
+    function srcName(s){
+      if(s.acc && s.fx && s.food) return '가구·장신구·음식 효과';
+      if(s.acc && s.fx) return '가구·장신구 효과';
+      if(s.acc && s.food) return '장신구·음식 효과';
+      if(s.acc) return '장신구 효과';
+      return s.fx && s.food ? '가구·음식 효과' : s.food ? '음식 효과' : '가구 효과';
+    }
+    function srcMark(s){
+      var head = s.fx ? '✨' : '';
+      if(s.acc) head += '💍';
+      if(s.food) head += '🍲';
+      return head || '✨';
+    }
     /* '✨ 가구 효과' · '🍲 음식 효과' · '✨🍲 가구·음식 효과' */
     function fxLabel(code){ var s = sourceOf(code); return srcMark(s) + ' ' + srcName(s); }
     function val(e){ var v = m[e]; return typeof v === 'number' ? v : 0; }
@@ -453,7 +470,7 @@
       var total = (base + add) * (doubled ? 2 : 1);
       var s1 = sourceOf('01');
       var s2 = doubled ? sourceOf('02') : { fx:false, food:false };
-      var src = { fx: !!(s1.fx || s2.fx), food: !!(s1.food || s2.food) };
+      var src = { fx: !!(s1.fx || s2.fx), food: !!(s1.food || s2.food), acc: !!(s1.acc || s2.acc) };
       return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base,
         src: src, mark: srcMark(src), label: srcMark(src) + ' ' + srcName(src) };
     }
@@ -488,7 +505,12 @@
     var food = root.ClawTown?.game?.activeFood?.(Date.now());
     try{
       var mr = root.MyRoom;
-      if(mr && mr.fx && mr.fx.totals) return ctx(mr.fx.totals(), food);
+      if(mr && mr.fx && mr.fx.totals){
+        var t = mr.fx.totals();
+        /* 💍 진열대 인형이 낀 생활 효과(장신구)를 가구 효과에 합쳐서 돌려준다 */
+        if(root.MineAccessories && root.MineAccessories.merge) t = root.MineAccessories.merge(t);
+        return ctx(t, food);
+      }
     }catch(e){}
     return ctx([], food);
   }

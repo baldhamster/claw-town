@@ -1,0 +1,159 @@
+/* =========================================================
+   mine-data.js — ⛏️ 새싹 광산 · 장신구 공방 데이터
+   · 그림: assets/mine/ (지역 배경 6 · 타일 16 · 장신구 11 · 재능 12 · 강화 9)
+   · 수치를 조정할 때는 이 파일만 고치면 된다(화면은 여기 값만 읽는다).
+   ========================================================= */
+(function(root){
+  'use strict';
+
+  /* ---------- 재능 12종 (인형마다 하나) ---------- */
+  var TALENTS = [
+    { name:'파괴의 화신',   desc:'선택한 칸과 주변 8칸을 무료 채굴',        icon:'assets/mine/talents/d00.webp' },
+    { name:'치유의 천사',   desc:'에너지 8 회복',                          icon:'assets/mine/talents/d01.webp' },
+    { name:'행운의 손',     desc:'보석 채굴 시 2개씩 획득',                icon:'assets/mine/talents/d02.webp' },
+    { name:'기적의 주인공', desc:'채굴 불가 시 에너지 10으로 한 번 부활',   icon:'assets/mine/talents/d03.webp' },
+    { name:'신출귀몰',      desc:'대각선 포함 최대 5칸 이동 · 기본 충전 16칸', icon:'assets/mine/talents/d04.webp' },
+    { name:'시간 여행자',   desc:'최대 3층 복귀 · 이전 깊이까지 무료 이동', icon:'assets/mine/talents/d05.webp' },
+    { name:'불굴의 용사',   desc:'에너지 25% 이하일 때 비용 1 감소 (최소 1)', icon:'assets/mine/talents/d06.webp' },
+    { name:'수호천사',      desc:'다음 유료 채굴 3번 무료',                icon:'assets/mine/talents/d07.webp' },
+    { name:'천재 전략가',   desc:'선택한 열 5층까지 비용 2 감소',          icon:'assets/mine/talents/d08.webp' },
+    { name:'보물 사냥꾼',   desc:'숨은 상자 발견 · 일반 돌 일부가 상자로 변해', icon:'assets/mine/talents/d09.webp' },
+    { name:'연금술사',      desc:'주변 흙과 돌을 채굴 비용 1인 원석으로 변환', icon:'assets/mine/talents/d10.webp' },
+    { name:'별을 읽는 자',  desc:'일반 원석의 무지개 전환율 12% → 23%',    icon:'assets/mine/talents/d11.webp' }
+  ];
+
+  /* ---------- 블록 17종 ---------- */
+  /* index 6 은 '빈칸'(그림 없음) — 이미 캔 칸 */
+  var TILES = [
+    { name:'흙',        cost:1, color:'#c68660', art:'assets/mine/tiles/t00.webp' },
+    { name:'돌',        cost:2, color:'#9c9092', art:'assets/mine/tiles/t01.webp' },
+    { name:'암석',      cost:4, color:'#726079', art:'assets/mine/tiles/t02.webp' },
+    { name:'보석',      cost:3, color:'#457e91', art:'assets/mine/tiles/t03.webp' },
+    { name:'버섯',      cost:0, color:'#619881', art:'assets/mine/tiles/t04.webp' },
+    { name:'균열',      cost:1, color:'#c86447', art:'assets/mine/tiles/t05.webp' },
+    { name:'빈칸',      cost:0, color:'#382837', art:'' },
+    { name:'보물상자',  cost:2, color:'#b37937', art:'assets/mine/tiles/t07.webp' },
+    { name:'에너지 결정', cost:1, color:'#558960', art:'assets/mine/tiles/t08.webp' },
+    { name:'무지개 원석', cost:3, color:'#8868c8', art:'assets/mine/tiles/t09.webp' },
+    { name:'땅굴',      cost:1, color:'#867076', art:'assets/mine/tiles/t10.webp' },
+    { name:'얼음',      cost:1, color:'#70acbe', art:'assets/mine/tiles/t11.webp' },
+    { name:'용암',      cost:6, color:'#c34d34', art:'assets/mine/tiles/t12.webp' },
+    { name:'모래시계',  cost:1, color:'#bc8f52', art:'assets/mine/tiles/t13.webp' },
+    { name:'수상한 알', cost:2, color:'#a782b5', art:'assets/mine/tiles/t14.webp' },
+    { name:'황금 버섯', cost:1, color:'#e8ac32', art:'assets/mine/tiles/t15.webp' },
+    { name:'자석',      cost:1, color:'#49739f', art:'assets/mine/tiles/t16.webp' }
+  ];
+  var TILE_FX = ['', '', '', '', '에너지 회복', '주변 채굴', '무료 이동', '보석 2~6개', '에너지 +10',
+    '일반 원석과 무지개 원석 1개 동시 획득', '3~7층 하강', '진행 방향으로 2칸 활주', '비용 6',
+    '재능 완충', '30%로 유물, 그 외 보석 2개', '최대 에너지 +5', '반경 2칸 광물 수집'];
+
+  /* ---------- 지역 6 ---------- */
+  var REGIONS = [
+    { name:'새싹 광산',   bg:'assets/mine/bg_0.webp', shade:'#553e34', tint:'#f6ecd6' },
+    { name:'반딧불 동굴', bg:'assets/mine/bg_1.webp', shade:'#18483e', tint:'#e3f4ee' },
+    { name:'수정 광산',   bg:'assets/mine/bg_2.webp', shade:'#393863', tint:'#eee6fb' },
+    { name:'잊혀진 유적', bg:'assets/mine/bg_3.webp', shade:'#714526', tint:'#f8ecd8' },
+    { name:'마그마 동굴', bg:'assets/mine/bg_4.webp', shade:'#772a29', tint:'#fbe6da' },
+    { name:'별빛 심연',   bg:'assets/mine/bg_5.webp', shade:'#251941', tint:'#e6e2fb' }
+  ];
+
+  /* ---------- 쉼터 강화 9종 ---------- */
+  var BOOSTS = [
+    { name:'튼튼한 곡괭이', desc:'암석 비용 −1',        icon:'assets/mine/boosts/b0.webp' },
+    { name:'커다란 배낭',   desc:'최대치와 에너지 +10', icon:'assets/mine/boosts/b1.webp' },
+    { name:'버섯 애호가',   desc:'회복량 +3',           icon:'assets/mine/boosts/b2.webp' },
+    { name:'폭발 전문가',   desc:'균열 범위 5×5',       icon:'assets/mine/boosts/b3.webp' },
+    { name:'작은 기적',     desc:'즉시 15 회복',        icon:'assets/mine/boosts/b4.webp' },
+    { name:'재능의 발견',   desc:'충전 2칸 단축',       icon:'assets/mine/boosts/b5.webp' },
+    { name:'황금 손길',     desc:'25%로 보석 +1',       icon:'assets/mine/boosts/b6.webp' },
+    { name:'행운의 부적',   desc:'미공개 지형 상자 증가', icon:'assets/mine/boosts/b7.webp' },
+    { name:'비상식량',      desc:'부활 1회',            icon:'assets/mine/boosts/b8.webp' }
+  ];
+
+  /* ---------- 장신구 10종 ----------
+     kind 'life' = 진열대에 놓인 인형이 착용하면 생활 효과가 켜진다(6종)
+     kind 'mine' = 탐험대가 착용하면 광산 안에서만 효과(4종)
+     fx = 가구 효과 코드(01·02·03·12·15) 또는 '31'(유료 뽑기 1코인 환급) */
+  var ACC = [
+    { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:0, art:'assets/mine/acc/a0.webp' },
+    { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:1, art:'assets/mine/acc/a1.webp' },
+    { name:'황수정 귀걸이',    kind:'life', label:'판매가',         unit:'%',  fx:'03', scales:[0.5,0.7,0.9,1.1,1.3,1.5],  mat:2, art:'assets/mine/acc/a2.webp' },
+    { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.2,0.3,0.4,0.6,0.8,1],   mat:0, art:'assets/mine/acc/a3.webp' },
+    { name:'오팔 팔찌',        kind:'life', label:'공방 교환 추가', unit:'%',  fx:'15', scales:[1,1.5,2,2.5,3,4],         mat:1, art:'assets/mine/acc/a4.webp' },
+    { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'31', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:2, art:'assets/mine/acc/a5.webp' },
+    { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a6.webp' },
+    { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,1,2,2,2,3],            mat:1, art:'assets/mine/acc/a7.webp' },
+    { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[2,3,4,5,6,8],            mat:2, art:'assets/mine/acc/a8.webp' },
+    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[1,1,1,2,2,2],            mat:0, art:'assets/mine/acc/a9.webp' }
+  ];
+  var RELIC = 'assets/mine/acc/relic.webp';
+
+  /* ---------- 제작·강화 재료 [몽글솜, 실타래, 자투리 원단, 일반 원석, 무지개 원석, 코인] ---------- */
+  var MAT_NAMES = ['몽글솜','실타래','자투리 원단','일반 원석','무지개 원석','코인'];
+  /* [솜·실·원단 중 한 가지, 일반 원석, 무지개 원석, 코인] — 1~5강 */
+  var RECIPES = [[20,10,0,30],[40,20,0,60],[70,35,1,100],[120,60,3,200],[200,100,5,350]];
+  function cost(t, lv){
+    var def = ACC[t];
+    var m, o, r, c;
+    if(lv < 0){
+      /* 첫 제작 — 탐험용(사파이어·자수정·다이아몬드·월장석)은 조금 더 든다 */
+      var heavy = t === 3 || t === 4 || t === 5 || t === 8 || t === 9;
+      m = heavy ? 50 : 30; o = heavy ? 30 : 20; r = heavy ? 2 : 1; c = 0;
+    } else {
+      var rec = RECIPES[lv];
+      m = rec[0]; o = rec[1]; r = rec[2]; c = rec[3];
+    }
+    var v = [0, 0, 0, o, r, c];
+    v[def.mat] = m;
+    return v;
+  }
+
+  /* ---------- 인형 172종 → 재능 ---------- */
+  var TALENT_OF = {
+    abyssinian:9, acorn_squirrel:7, alpaca_baby:4, ancient_crystal_dragon:7, apprentice_wizard_cat:9, apron_dog:3,
+    aqua_beluga_prince:5, aqua_clownfish:9, aqua_jellyfish:2, aqua_manta_ray:9, aqua_octopus:4, aqua_otter:6,
+    aqua_pearl:11, aqua_pufferfish:3, aqua_seahorse:5, aqua_shark:6, aqua_starfish:9, aqua_turtle:3,
+    aqua_whale_shark:9, aurora_fox:11, baby_mandragora:6, baby_seal:0, bath_bathtub:2, bath_bubbles:9,
+    bath_capybara:1, bath_chick:11, bath_duck:10, bath_eggs:7, bath_little_princess:5, bath_loofah:1,
+    bath_scrub_towel:1, bath_secret_prince:11, bath_shampoo:1, bath_snail:5, bath_soap:9, bichon:5,
+    billboard_robot:11, blanket_hamster:3, blueberry_macaron_cat:6, broomstick_hamster:9, cactus_bear:6, cake_bear:6,
+    calico_orig:4, capybara_yuzu:2, cauldron_octopus:10, cheesetabby:3, cherry_deer:11, choco_cake_bear:1,
+    choco_cornet_hedgehog:5, choux_fish:10, claw_raccoon_boss:7, cloud_sheep:11, clover_rabbit:9, coin_fairy:3,
+    cotton_candy_sheep:1, creamsoda_seal:2, crescent_cat:11, crescent_fox:11, crystal_ball_rabbit:8, custard_pudding_duck:0,
+    donut_panda:10, dream_butterfly_cat:11, dream_cloud_sheep:11, dream_eater_tapir:2, dreamcatcher_owl:4, dwarf_djungarian:4,
+    dwarf_pudding:1, eggroll_puppy:7, fennec:9, flame_baby_dragon:6, fluffy_fox:2, fluffy_squirrel:3,
+    food_avocado:2, food_banana:8, food_bubbletea_bear:10, food_cherry_twins:4, food_croissant_fox:2, food_egg_sushi_chick:5,
+    food_fried_egg:4, food_grapes:2, food_honey_bear:10, food_hotteok_squirrel:10, food_milk_cat:6, food_pancake_cat:0,
+    food_pretzel:2, food_royal_tea_rabbit:0, food_star_churros:8, food_tangerine_duck:4, golden_black_dominant:7, golden_potato_fairy:8,
+    golden_sepia_banded:10, guardian_phoenix:7, honeybee_corgi:5, kimbap_chick:5, king_potato:0, lullaby_musicbox_cat:3,
+    magic_candle_ghost:8, magic_key_ferret:9, mainecoon:1, melon_frog:6, melonpan_turtle:3, milkyway_dream_fairy:10,
+    mochi_bear:1, moon_rabbit:8, moss_frog:8, mushroom_hedgehog:5, otter_baby:10, paint_blob:8,
+    paint_brush:3, paint_cat:8, paint_crayon:4, paint_creator:0, paint_dragon:8, paint_eraser:5,
+    paint_ink_ghost:2, paint_origami:5, paint_portrait:0, paint_red_tube:6, paint_scribble:4, paint_turtle:7,
+    pajama_otter:3, peach_tart_fox:2, pillow_rabbit:3, pinecone_owl:7, potion_slime:4, quokka:1,
+    ragdoll:1, rainbow_alpaca:8, rainbow_jelly:8, redbean_fish:10, redpanda:3, ribbon_cat:0,
+    roborovski:7, rose_witch_bear:0, siamese:0, sleeping_baby_dragon:3, sleepy_penguin:3, snow_bunny:5,
+    spellbook_owl:7, star_candy_bear:8, star_ghost:1, starlight_unicorn:0, strawberry_cat:6, strawberry_crepe_otter:9,
+    strawberry_mochi_rabbit:1, strawberry_parfait_princess:2, striped_squirrel:4, sun_lion:7, tabby_bell_cat:7, takoyaki_octo:4,
+    thunder_dragon:5, tteokbokki:10, tulip_duck:1, tuxedo:10, wish_guardian_angel:9, wish_lucky_cat:2,
+    wish_moon_goldfish:11, wish_rainbow_fairy:6, wish_star_bunny:2, wish_star_queen:0, xmas_angel:11, xmas_ballerina:0,
+    xmas_cocoa_otter:6, xmas_fairy:1, xmas_gift_hamster:8, xmas_gingerbread:10, xmas_nutcracker:6, xmas_penguin:4,
+    xmas_rudolph:11, xmas_santa_bear:7, xmas_snow_bunny:0, xmas_tree_cat:0,
+  };
+  function talentOf(id){
+    var k = TALENT_OF[id];
+    if(typeof k === 'number') return k;
+    /* 표에 없는 새 인형은 id 글자로 고정 배정 — 저장할 때마다 바뀌지 않게 */
+    var h = 0, s = String(id || '');
+    for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003;
+    return h % 12;
+  }
+
+  root.MineData = {
+    TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS,
+    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC,
+    MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
+    costOf: function(t, lv){ return cost(t, lv); },
+    talentOf: talentOf, TALENT_OF: TALENT_OF
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

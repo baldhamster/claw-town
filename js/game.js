@@ -122,6 +122,7 @@
     mailbox: null,  /* 우편 보상 누계(coinCredits·ticketCredits) — 서버가 확정한 값의 사본 */
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
+    mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.
@@ -564,6 +565,7 @@
   var carryTapCount = 0, carryTapAt = 0;
   var motorOn = false;        /* 크레인 모터음이 울리는 중인지 */
   var attemptWon = false;
+  var paidPull = false;       /* 이번 시도가 코인을 낸 유료 뽑기인지 (💍 31 환급 판정) */
   var particles = [];
   var dpr = 1;
   var stars = [];
@@ -1768,7 +1770,8 @@
     if(!free && S.coins < pullPrice()){ toast('코인이 부족해요 · 식당 알바나 잠시 후 충전을 기다려 주세요 🪙'); return; }
     if(free){
       if(!window.ResidentTour.reserve()) return;
-    } else changeCoins(-pullPrice(), true);
+      paidPull = false;
+    } else { changeCoins(-pullPrice(), true); paidPull = true; }
     S.tries++; S.streak++;
     firstPull = Hidden.beginPull(Hidden.state(S), Date.now());
     pullPending = true;
@@ -1980,6 +1983,15 @@
     /* ★★★ 이상은 실시간 전광판으로 (로그인 + 닉네임이 있을 때만 서버가 받아 준다) */
     if(def.stars >= 3 && window.ClawCloud){
       try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}
+    }
+    /* 💍 장신구 생활 효과 31 — 유료 뽑기 성공 시 1코인 환급 */
+    if(paidPull){
+      var refundCtx = fxctx();
+      if(refundCtx && refundCtx.any() && refundCtx.chance('31')){
+        changeCoins(1, false);
+        saveProfile(); updateWallet();
+        setTimeout(function(){ toast(fxTag('31') + ' · 뽑기 성공 환급 +1 코인'); }, 900);
+      }
     }
     if(had === 0){
       confetti();

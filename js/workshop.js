@@ -86,7 +86,7 @@
       .map(([key, n]) => labels[key] + ' ' + n)
       .join(' · ');
   /* 인형 분해는 V1 에서 정원 수확으로 옮겼다 — 탭에서 뺀다 */
-  const tabs = ['재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함'];
+  const tabs = ['재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함', '장신구'];
   let tab = -1,
     lastAction = -Infinity,
     period,
@@ -113,7 +113,7 @@
     '</footer></article>';
   const canPay = (cost) => Object.entries(cost).every(([k, n]) => bag().stock[k] >= n);
   const grade = (n) => (n === 4 ? 'SECRET' : '★'.repeat(n));
-  const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory'];
+  const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory', 'accessory'];
   const img = (key, size = 32) =>
     '<img class="ws-icon" src="' +
     (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
@@ -420,6 +420,11 @@
         '<p>보유한 도안이 없어요. 도안 뽑기에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
     );
   }
+  /* 💍 장신구 — workshop-mine.js 가 그린다 */
+  function accessory() {
+    setTimeout(function () { if (window.WorkshopMine) window.WorkshopMine.render(); }, 0);
+    return '<div id="accPanel" class="ws-acc"></div>';
+  }
   function render() {
     const s = K.active(Date.now()),
       w = bag(),
@@ -451,6 +456,7 @@
             (s) =>
               '<b>' + img('piece') + '도안 조각 ' + qty('piece') + '개</b>' + cash() + catalog(s, true),
             inventory,
+            accessory,
           ][tab](s) +
           '</div>');
     if (home) host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
@@ -569,7 +575,10 @@
   });
   document.addEventListener('claw:screen', (e) => {
     if (e.detail.name === 'workshop') {
-      tab = -1;
+      if (window.__wsStartTab === 'acc') {
+        tab = tabs.indexOf('장신구');
+        window.__wsStartTab = null;
+      } else tab = -1;
       WorkshopPractice.enter();
       window.Paco?.visit(WorkshopPractice.active() ? null : K.active(Date.now()), true);
       render();
