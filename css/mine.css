@@ -179,6 +179,7 @@
 /* 편성 — 머리 */
 .mn-dlg-party{ gap:6px; padding:0 0 10px; }
 .mn-dlg-head{
+  flex:0 0 auto;
   position:relative; padding:14px 16px 8px; text-align:center;
   background:radial-gradient(circle at 50% -30%, #ffeecb, #fff8e9 70%);
   border-bottom:1px solid #f6e2c6;
@@ -188,6 +189,7 @@
 
 /* 고른 인형 3칸 — 스크롤해도 위에 붙어 있는다 */
 .mn-slots{
+  flex:0 0 auto;
   position:sticky; top:0; z-index:3;
   display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
   padding:8px 14px; background:#fff9ecf2; border-bottom:1px solid #f3e1c8;
@@ -212,7 +214,8 @@
 
 /* 재능 필터 칩 */
 .mn-chips{
-  display:flex; gap:5px; overflow-x:auto; padding:8px 14px 2px;
+  flex:0 0 auto;
+  display:flex; gap:5px; overflow-x:auto; padding:8px 14px 6px;
   scrollbar-width:none; -webkit-overflow-scrolling:touch;
 }
 .mn-chips::-webkit-scrollbar{ display:none; }
@@ -223,7 +226,7 @@
 }
 .mn-chipbtn img{ width:16px; height:16px; object-fit:contain; }
 .mn-chipbtn.on{ border-color:#8fd0b6; background:#eafaf1; color:#2f6b57; }
-.mn-search{ display:block; padding:8px 14px 0; }
+.mn-search{ flex:0 0 auto; display:block; padding:4px 14px 0; }
 .mn-search input{
   width:100%; padding:9px 12px; border:1.5px solid #f0dcc0; border-radius:12px;
   background:#fff; color:var(--mn-ink); font:800 12px/1.2 system-ui;
@@ -249,8 +252,8 @@
 .mn-card.on{ border-color:#8fd0b6; background:#eafaf1; box-shadow:0 0 0 2px #8fd0b655 inset; }
 .mn-card.on b::after{ content:' ✓'; color:#2f6b57; }
 .mn-empty{ grid-column:1/-1; padding:18px 0; text-align:center; font:800 11.5px/1.5 system-ui; color:#a08a76; }
-.mn-info{ padding:0 14px; font:800 10.5px/1.4 system-ui; color:#96785f; }
-.mn-acts{ display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 14px 0; }
+.mn-info{ flex:0 0 auto; padding:0 14px; font:800 10.5px/1.4 system-ui; color:#96785f; }
+.mn-acts{ flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 14px 0; }
 .mn-btn{
   padding:11px 8px; border:0; border-radius:13px;
   background:#f6e7d2; color:#6b4a3e; font:900 12px/1.15 system-ui;
@@ -260,7 +263,7 @@
 .mn-btn.ghost{ background:#fff; border:1.5px solid #f0dcc0; }
 .mn-btn.link{ background:none; color:#7d9a8c; font-weight:800; text-decoration:underline; }
 .mn-btn[hidden]{ display:none !important; }
-.mn-acts-links{ display:flex; gap:6px; padding:2px 14px 0; }
+.mn-acts-links{ flex:0 0 auto; display:flex; gap:6px; padding:2px 14px 0; }
 .mn-acts-links .mn-btn{ flex:1 1 0; padding:8px 4px; font-size:11px; }
 .mn-acts .mn-btn[hidden] + .mn-btn{ /* 숨은 버튼 뒤 빈칸이 남지 않게 */ }
 
