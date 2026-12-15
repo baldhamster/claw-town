@@ -252,10 +252,23 @@
     }).join('');
   }
 
+  /* 보드는 남은 높이에 맞춰 7:8 비율을 유지한 채 줄인다 (짧은 화면에서 팀 줄을 덮지 않게) */
+  function fitBoard(){
+    var wrap = document.querySelector('#screen-mine .mn-board-wrap');
+    var board = $('mnBoard');
+    if(!wrap || !board) return;
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if(!w || !h) return;
+    var bw = Math.min(w, Math.floor(h * 7 / 8));
+    board.style.width = bw + 'px';
+    board.style.height = Math.round(bw * 8 / 7) + 'px';
+  }
+
   function draw(msg){
     paintChrome();
     paintBoard();
     paintTeam();
+    fitBoard();   /* 팀 줄까지 그린 뒤 남은 높이로 보드를 맞춘다 */
     var note = $('mnNote');
     if(S.y < S.deep && S.team.indexOf(5) >= 0){
       note.textContent = '↓ ' + S.deep + 'm까지 아래로 무료 · 옆길은 비용 발생';
@@ -703,6 +716,11 @@
     $('mnRest').addEventListener('cancel', function(e){ e.preventDefault(); });
     $('mnPanel').addEventListener('cancel', function(e){ if(S.over || S.settling) e.preventDefault(); });
 
+    var fitTimer = null;
+    window.addEventListener('resize', function(){
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(function(){ if($('screen-mine').classList.contains('active')) fitBoard(); }, 120);
+    });
     document.addEventListener('claw:screen', function(e){
       if(e.detail.name === 'mine'){ open(); return; }
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
@@ -769,6 +787,7 @@
     paintChrome();
     paintBoard();
     paintTeam();
+    fitBoard();
     $('mnNote').textContent = '탐험대를 정하고 광산에 들어가 보자!';
     openPanel();
   }
