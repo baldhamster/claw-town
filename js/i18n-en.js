@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3337, "filled": 3337
+    "total": 3375, "filled": 3375
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -3298,7 +3298,7 @@ window.I18N_EN = {
     "소원 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.": "Couldn't load wish history. Try again soon.",
   },
   /* ---------- 매칭 보완 — 런타임 조립 문구·평문 라벨 (2026-12-16)
-     98개. 화면에 코드가 붙여 만드는 숫자·목록·버튼 라벨 ---------- */
+     135개. 화면에 코드가 붙여 만드는 숫자·목록·버튼 라벨 ---------- */
   "fix1216": {
     "회원가입": "Sign up",
     "비밀번호 찾기": "Forgot password",
@@ -3391,6 +3391,43 @@ window.I18N_EN = {
     "🎉 {0}님이 {0} {0}을 뽑았어요!": "🎉 {0} caught {0} {0}!",
     "🎉 {0}님이 {0}를 뽑았어요!": "🎉 {0} caught {0}!",
     "🎉 {0}님이 {0}을 뽑았어요!": "🎉 {0} caught {0}!",
+    "알바 보상 {0}%": "Shift pay {0}%",
+    "알바 2배 확률 {0}%": "Double pay chance {0}%",
+    "인형 판매가 {0}%": "Plushie price {0}%",
+    "소원 보상 {0}%": "Wish rewards {0}%",
+    "상점 할인 {0}%": "Shop discount {0}%",
+    "구매 환급 확률 {0}%": "Refund chance {0}%",
+    "동일 인형 추가 {0}%": "Bonus twin {0}%",
+    "몽글솜 추가 {0}%": "Bonus fluff {0}%",
+    "실타래 추가 {0}%": "Bonus yarn {0}%",
+    "자투리 원단 추가 {0}%": "Bonus cloth {0}%",
+    "별빛 단추 추가 {0}%": "Bonus button {0}%",
+    "수확 재료 {0}%": "Harvest yield {0}%",
+    "수확 대성공 {0}%": "Bumper harvest {0}%",
+    "재료 교환 비용 {0}%": "Material trade cost {0}%",
+    "교환 재료 추가 {0}%": "Bonus trade {0}%",
+    "가구 제작 비용 {0}%": "Crafting cost {0}%",
+    "도안 분해 보상 {0}%": "Salvage rewards {0}%",
+    "도안 교환 비용 {0}%": "Pattern trade cost {0}%",
+    "별빛 보석 반환 {0}%": "Gem refund {0}%",
+    "매일 코인 {0}개": "Coins ×{0} a day",
+    "매일 몽글솜 {0}개": "Soft Fluff ×{0} a day",
+    "매일 실타래 {0}개": "Yarn Ball ×{0} a day",
+    "매일 자투리 원단 {0}개": "Cloth Scrap ×{0} a day",
+    "매일 목재 {0}개": "Wood ×{0} a day",
+    "매일 패브릭 {0}개": "Fabric ×{0} a day",
+    "매일 페인트 {0}개": "Paint ×{0} a day",
+    "매일 장식 부품 {0}개": "Fittings ×{0} a day",
+    "매일 도안 조각 {0}개": "Pattern Pieces ×{0} a day",
+    "매일 별빛 단추 {0}개": "Starlight Button ×{0} a day",
+    "매일 별빛 보석 {0}개": "Starlight gems ×{0} a day",
+    "푸쉬": "Push",
+    "3코인 · 푸쉬 뽑기 · 알까기 · 바다 친구 13종": "3 coins · Push arcade · Egg crack · 13 sea pals",
+    "← → 이동": "← → Move",
+    "복귀 중 2번 탭하면 정지": "Tap twice to stop while returning",
+    "이 기계의 친구들": "Pals in this machine",
+    "모은 친구": "Collected",
+    "매일 00:00 KST 변경 · 다음 변경까지": "Changes daily at 00:00 KST · Next in",
     "5코인 · 눈이 소복하게 쌓인 마을의 작은 선물 공방 · 12종": "5 coins · A tiny gift workshop in a snow-covered town · 12 pals",
     "이벤트 배너 펼치기 · {0}": "Expand event banner · {0}",
     "{0}번째 이벤트": "Event {0}",
