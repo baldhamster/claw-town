@@ -71,19 +71,210 @@
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
+  /* 태그·이스케이프 조각을 걷어낸 평문 — 사전에 HTML 통째로 들어간 키를
+     화면의 글자 노드와 맞추기 위해 쓴다. */
+  function plainOf(html) {
+    return String(html)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\\+["']/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function literalLen(parts) {
+    var n = 0;
+    for (var i = 0; i < parts.length; i++) n += parts[i].length;
+    return n;
+  }
+
+  function addPattern(idx, srcKey, tpl, plain) {
+    var parts = srcKey.split('{0}');
+    var entry = {
+      re: new RegExp('^' + parts.map(escRe).join('([\\s\\S]+?)') + '$'),
+      parts: parts, tpl: tpl, len: literalLen(parts), plain: !!plain,
+      hasSep: /[·・|✦•◦]/.test(srcKey),
+      html: /<[a-zA-Z/!]/.test(srcKey) || /<[a-zA-Z/!]/.test(tpl)
+    };
+    // {0} 로 시작하는 패턴은 앞두 글자로 묶을 수 없으니 빈 머리('')에 모은다
+    var head = parts[0].length >= 2 ? parts[0].slice(0, 2) : '';
+    (idx.blocks[head] = idx.blocks[head] || []).push(entry);
+  }
+
   function buildPatterns(code) {
     var map = maps[code] || {};
-    var idx = { blocks: {} };
+    var idx = { blocks: {}, labels: {} };
     for (var key in map) {
-      if (key.indexOf('{0}') < 0) continue;
-      var parts = key.split('{0}');
-      var entry = { re: new RegExp('^' + parts.map(escRe).join('([\\s\\S]+?)') + '$'), parts: parts };
-      var head = parts[0].slice(0, 2);
-      (idx.blocks[head] = idx.blocks[head] || []).push(entry);
+      if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
+      var val = map[key];
+      if (!val) continue;
+      var hasTag = key.indexOf('<') >= 0 || key.indexOf('\\') >= 0;
+      if (key.indexOf('{0}') >= 0) {
+        addPattern(idx, key, val);
+        // <b>·</b> 같은 태그가 섞인 키는 태그를 지운 평문 패턴으로도 찾게 한다
+        if (hasTag) {
+          var pk = plainOf(key), pv = plainOf(val);
+          if (pk !== key && pk.indexOf('{0}') >= 0 && pk.split('{0}').length === 2 &&
+              pk.length <= 70 && HANGUL.test(pk) && pv && !HANGUL.test(pv) &&
+              pv.indexOf('{0}') >= 0 && pv.split('{0}').length === 2) {
+            addPattern(idx, pk, pv, true);
+          }
+        }
+      } else if (hasTag) {
+        // 통째 HTML 키만 있는 버튼·라벨(예: <small>저장됨</small>) → 평문 라벨 사전
+        var lk = plainOf(key), lv = plainOf(val);
+        if (lk && lv && lk !== key && lk !== lv && lk.length <= 40 && lv.length <= 40 &&
+            HANGUL.test(lk) && !HANGUL.test(lv) && !idx.labels[lk]) {
+          idx.labels[lk] = lv;
+        }
+      }
     }
-    for (var h in idx.blocks) idx.blocks[h].sort(function (a, b) { return b.parts[0].length - a.parts[0].length; });
+    // 긴 문장 패턴이 먼저 걸리도록 (예: '{0} / {0}회' 가 '{0}회' 보다 먼저)
+    // '{0}' 로 시작하는 패턴은 어느 글자로 시작해도 걸려야 하므로 따로 둔다
+    idx.any = idx.blocks[''] || [];
+    for (var h in idx.blocks) {
+      if (!Object.prototype.hasOwnProperty.call(idx.blocks, h)) continue;
+      idx.blocks[h].sort(function (a, b) { return b.len - a.len; });
+    }
+    idx.mix = {};
+    idx.code = code;
     patternIndex[code] = idx;
     return idx;
+  }
+
+  /* 정확한 키·평문 라벨만 찾는다(패턴 없이) — 패턴에 끼워 넣을 값에 쓴다. */
+  function exactLookup(code, s) {
+    var map = maps[code];
+    if (!map || !s) return null;
+    if (Object.prototype.hasOwnProperty.call(map, s) && map[s]) return map[s];
+    var idx = patternIndex[code] || buildPatterns(code);
+    return idx.labels[s] || null;
+  }
+
+  function bucketFor(idx, head) {
+    var mix = idx.mix || (idx.mix = {});
+    var list = mix[head];
+    if (list) return list;
+    var own = idx.blocks[head];
+    var any = idx.any || [];
+    if (!own) list = any;
+    else if (!any.length) list = own;
+    else list = any.concat(own).sort(function (a, b) { return b.len - a.len; });
+    mix[head] = list;
+    return list;
+  }
+
+  var HTMLISH = /<[a-zA-Z/!]/;
+
+  function tryPatterns(idx, s) {
+    if (s.indexOf('{0}') >= 0) return null;
+    var isHtml = HTMLISH.test(s);
+    var list = bucketFor(idx, s.slice(0, 2));
+    if (!list || !list.length) return null;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i].re.exec(s);
+      if (!m) continue;
+      // 태그를 지워 만든 평문 패턴은 값 자리에 한국어가 들어오면 다른 라벨을
+      // 잘못 삼킨 것이므로 건너뛴다 (예: '보유 {0}' 가 '보유 가구'를 먹는 문제)
+      // HTML 덩어리에는 평문 패턴을 걸지 않는다(태그 사이를 통째로 삼키는 사고 방지)
+      if (isHtml && !list[i].html) continue;
+      if (list[i].plain) {
+        var bad = false;
+        for (var g = 1; g < m.length; g++) if (HANGUL.test(m[g])) { bad = true; break; }
+        if (bad) continue;
+      }
+      // 이 키에 없는 구분자(· | ✦)가 값 안에 들어오면 목록을 통째로 삼킨 것 → 양보
+      if (!list[i].hasSep) {
+        var ate = false;
+        for (var g2 = 1; g2 < m.length; g2++) if (SEP_TEST.test(m[g2])) { ate = true; break; }
+        if (ate) continue;
+      }
+      var tpl = list[i].tpl;
+      var out = tpl;
+      // {0} 가 한 키에 여러 번 나와도 앞에서부터 차례로 채운다
+      for (var j = 1; j < m.length; j++) {
+        var v = m[j];
+        var tv = exactLookup(idx.code, v);
+        out = out.replace('{0}', tv != null ? tv : v);
+      }
+      var need = (tpl.match(/\{0\}/g) || []).length;
+      if (need > m.length - 1) out = out.replace(/\{0\}/g, '');
+      return out;
+    }
+    return null;
+  }
+
+  /* 사전에 있는 그대로(정확히)·공백만 접어서·태그 지운 패턴으로 찾는다. */
+  function basicLookup(code, src) {
+    var map = maps[code];
+    if (!map) return null;
+    var idx = patternIndex[code] || buildPatterns(code);
+    var col = src.replace(/\s+/g, ' ').trim();
+    var tries = col !== src ? [col, src] : [src];
+    for (var i = 0; i < tries.length; i++) {
+      var s = tries[i];
+      if (Object.prototype.hasOwnProperty.call(map, s) && map[s]) return map[s];
+      if (idx.labels[s]) return idx.labels[s];   // 짧은 라벨이 일반 패턴보다 먼저
+      var out = tryPatterns(idx, s);
+      if (out != null) return out;
+    }
+    return null;
+  }
+
+  var CORE_CH = /[0-9A-Za-z\uAC00-\uD7A3]/;
+  // '·' 는 띄어 쓴 것만 구분 기호로 본다(고양이·햄스터 처럼 붙은 이름은 그대로)
+  var SEP_SPLIT = /(\s+[·・]\s*|\s*[·・]\s+|\s*[|✦•◦]\s*)/;
+  var SEP_TEST = /\s[·・]\s|[|✦•◦]/;
+
+  function edges(s) {
+    var a = 0, b = s.length;
+    while (a < b && !CORE_CH.test(s.charAt(a))) a++;
+    while (b > a && !CORE_CH.test(s.charAt(b - 1))) b--;
+    return { lead: s.slice(0, a), body: s.slice(a, b), trail: s.slice(b) };
+  }
+
+  /* 조립된 문구 — 앞뒤 이모지·별점, 구분 기호로 이은 목록, 뒤에 붙은 괄호.
+     한국어가 남는 조각이 하나라도 있으면 통째로 포기한다(반쪽 번역 방지). */
+  function composeLookup(code, src, depth) {
+    if (depth <= 0) return null;
+    var s = src.replace(/\s+/g, ' ').trim();
+    if (!HANGUL.test(s)) return null;
+    // HTML 덩어리는 조각내 번역하지 않는다(속성·태그 사이가 어긋날 수 있음)
+    if (/<[a-zA-Z/!]/.test(s)) return null;
+
+    var e = edges(s);
+    if (e.body && (e.lead || e.trail)) {
+      // 1) 앞 장식만 떼고 뒤는 그대로 (예: '🗓️ 매일 0시 … (보관 7일)')
+      if (e.lead) {
+        var rest = s.slice(e.lead.length);
+        var hit = basicLookup(code, rest);
+        if (hit != null) return e.lead + hit;
+      }
+      // 2) 앞뒤 장식을 모두 떼고 (예: '레어 ★★★☆☆')
+      var core = basicLookup(code, e.body) || composeLookup(code, e.body, depth - 1);
+      if (core != null) return e.lead + core + e.trail;
+    }
+
+    var pieces = s.split(SEP_SPLIT);
+    if (pieces.length > 1) {
+      var ok = true, any = false;
+      for (var i = 0; i < pieces.length; i++) {
+        if (i % 2 === 1) continue;   // 구분 기호는 그대로 둔다
+        var p = pieces[i];
+        if (!p || !HANGUL.test(p)) continue;
+        var o = basicLookup(code, p) || composeLookup(code, p, depth - 1);
+        if (o == null) { ok = false; break; }
+        pieces[i] = o;
+        any = true;
+      }
+      if (ok && any) return pieces.join('');
+    }
+
+    var par = /^(.+?)\s*(\([^()]*\))$/.exec(s);
+    if (par && HANGUL.test(par[1])) {
+      var head = basicLookup(code, par[1]) || composeLookup(code, par[1], depth - 1);
+      if (head != null) return head + ' ' + par[2];
+    }
+    return null;
   }
 
   function lookup(code, src) {
@@ -91,22 +282,8 @@
     if (!map) return null;
     var c = cache[code];
     if (c && Object.prototype.hasOwnProperty.call(c, src)) return c[src] || null;
-    var out = null;
-    if (Object.prototype.hasOwnProperty.call(map, src) && map[src]) out = map[src];
-    if (out == null && src.indexOf('{0}') < 0) {
-      var idx = patternIndex[code] || buildPatterns(code);
-      var head = src.slice(0, 2);
-      var list = (idx.blocks[head] || []);
-      for (var i = 0; i < list.length; i++) {
-        var m = list[i].re.exec(src);
-        if (!m) continue;
-        var t = maps[code][list[i].parts.join('{0}')];
-        if (!t) continue;
-        out = t;
-        for (var j = 1; j < m.length; j++) out = out.replace('{' + (j - 1) + '}', m[j]);
-        break;
-      }
-    }
+    var out = basicLookup(code, src);
+    if (out == null) out = composeLookup(code, src, 2);
     if (!c) c = cache[code] = {};
     if (Object.keys(c).length > 1200) c = cache[code] = {};
     c[src] = out || '';
@@ -232,9 +409,15 @@
 
   function element(el) {
     if (!el || el.nodeType !== 1) return;
-    if (SKIP_TAGS[el.tagName]) return;
     if (el.getAttribute && el.getAttribute('data-i18n-skip') != null) return;
     if (el.getAttribute && el.getAttribute('translate') === 'no') return;
+    if (SKIP_TAGS[el.tagName]) {
+      // 캔버스·SVG 도 바깥 설명(aria-label 등)은 번역한다 — 안쪽 내용은 그대로
+      if (el.hasAttribute) {
+        for (var a = 0; a < ATTRS.length; a++) if (el.hasAttribute(ATTRS[a])) attrOf(el, ATTRS[a]);
+      }
+      return;
+    }
 
     if (el.hasAttribute('data-i18n-html')) {
       // 통째로 바꾸는 문장(<b>·<br> 포함). 처음 본 순간의 HTML 이 원문이다.
