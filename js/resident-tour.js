@@ -211,6 +211,7 @@
     clear();
     root.classList.remove('rt-guest');
     art.style.removeProperty('background-image');
+    art.style.removeProperty('background-size');
     talk.querySelector('strong').textContent = '리나';
     skip.textContent = '건너뛰기';
     if (complete) previous.done();
@@ -230,6 +231,7 @@
       document.body.append(root);
       root.hidden = false;
       root.classList.add('rt-guest');
+      if (!actor.portrait) art.style.backgroundSize = '300% 300%';
       skip.classList.remove('low');
       skip.textContent = actor.onSkip ? '건너뛰기' : '대화 종료';
       guestLine();
