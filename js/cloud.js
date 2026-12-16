@@ -1110,7 +1110,11 @@
     var visiting = document.querySelector('#screen-myroom-visit.active');
     var person = visiting ? visit : me;
     var title = person && titleById(person.title_id);
-    var nickname = person ? person.nickname : visiting ? '방을 여는 중…' : '로그인';
+    /* 닉네임·소개는 사용자가 쓴 글이라 i18n 이 건드리지 않는다(data-i18n-skip).
+       비어 있을 때 보이는 안내만 지금 언어로 바꾼다. */
+    var nickname = person ? person.nickname
+      : visiting ? (window.I18n ? I18n.t('방을 여는 중…') : '방을 여는 중…')
+      : (window.I18n ? I18n.t('로그인') : '로그인');
     var intro = person ? (visiting ? person.intro : window.MyRoom.state.intro) : '';
     var line = document.getElementById('profileIntro');
     badge.innerHTML = title ? titleIconHTML(title, 'portrait-symbol') : '';
@@ -2112,6 +2116,9 @@
       if(e.detail.name !== 'myroom-visit') visit = null;
       renderTopbar();
     });
+    /* 언어를 바꾸면 상단바 안내(로그인 / 방을 여는 중…)도 그 언어로 다시 그린다.
+       닉네임·소개는 사용자가 쓴 글이라 그대로 둔다. */
+    document.addEventListener('claw:i18n', renderTopbar);
     onChange(function(){
       if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
       if(!visit) return;

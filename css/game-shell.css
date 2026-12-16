@@ -166,3 +166,12 @@ body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; col
 .game-hud .prof-txt small { max-width:100%; }
 #roomIntroForm { margin:12px 0; }
 #introHint, .intro-status { font-size:12px; }
+
+/* ---------- 언어 전환 (한국어 / English) ---------- */
+.game-hud .lang-btn { font: 900 11px/1 system-ui, sans-serif; letter-spacing: .02em; color: #8d5a72; }
+.game-hud .lang-btn[aria-pressed="true"] { background: #fde7f1; border-color: #e79ab8; color: #c03b6b; }
+#langSheetBtn small { display: block; font-size: 11px; color: var(--dim, #9a7f8c); font-weight: 700; }
+html[data-lang="en"] body { font-family: "Pretendard", "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* 영어 라벨은 한국어보다 길어서 좁은 버튼·메뉴에서 줄바꿈을 허용한다 */
+html[data-lang="en"] .quick-menu button span { white-space: normal; max-width: 88px; font-size: 10px; line-height: 1.15; letter-spacing: -.01em; }
+html[data-lang="en"] .game-dock span { font-size: 10px; letter-spacing: -.02em; }
