@@ -49,7 +49,7 @@
   // Replay missing room grants after interruption, without charging again.
   function reconcile() {
     WorkshopPractice.reconcile();
-    const ids = Object.keys(bag().crafted);
+    const ids = Object.keys(bag().crafted || {});
     if (ids.length) MyRoom.absorbOwned(ids);
   }
   function commit(cmd) {
