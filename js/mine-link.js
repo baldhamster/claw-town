@@ -20,7 +20,7 @@
   function ws(){
     var g = game();
     if(!g) return null;
-    if(!g.state.workshop || typeof g.state.workshop !== 'object') g.state.workshop = {};
+    if(!g.state.workshop || typeof g.state.workshop !== 'object') g.state.workshop = root.WorkshopCore.inventory({});
     var w = g.state.workshop;
     if(!w.stock || typeof w.stock !== 'object') w.stock = {};
     if(!Number.isSafeInteger(w.revision)) w.revision = 0;
