@@ -1,0 +1,55 @@
+/* Locally packaged fonts. Copyright and license texts live beside each file. */
+@font-face {
+  font-family: TownBody;
+  src: url("../assets/fonts/GowunDodum.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: TownTitle;
+  src: url("../assets/fonts/Jua.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: TownVoice;
+  src: url("../assets/fonts/GamjaFlower.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --town-body: TownBody, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --town-title: TownTitle, var(--town-body);
+}
+
+/* Keep system emoji fallback and the existing monospace account identifiers. */
+html[data-lang] body, body, input, textarea, select {
+  font-family: var(--town-body);
+}
+/* Legacy font shorthands in these panels set a system face on individual nodes. */
+:is(#screen-mine, #bagSheet) :where(div, p, label, span, b, small, i, input),
+.claim-count:not([hidden]) {
+  font-family: var(--town-body);
+}
+:is(h1, h2, h3, h4, h5, h6, button, .btn, [role="button"], [role="tab"],
+    .screen-title, .arcade-heading, .collection-card-title, .wish-heading,
+    .title-section-heading, .mr-title, .gd-title, .game-dock button, .game-hud .lang-btn),
+#screen-mine :is(button, h2, h3, .mn-btn, .mn-card b, .mn-slot b),
+#bagSheet button, #residentTour button, #residentTour .rt-talk strong {
+  font-family: var(--town-title);
+  font-synthesis: none;
+}
+
+button small, .choice-body small, #screen-diner .choice-body small {
+  font-family: var(--town-body);
+  font-synthesis: weight;
+}
+#screen-diner .choice-body small { font-size: 13px; }
+
+/* Handwriting stays inside dialogue. Keep skip and next in the button face. */
+#residentTour .rt-line {
+  font: 400 20px/1.25 TownVoice, var(--town-body);
+  overflow-wrap: anywhere;
+}
+#residentTour.rt-feature .rt-line { font-size: 18px; }
+@media (max-height: 480px) {
+  #residentTour .rt-line, #residentTour.rt-feature .rt-line { font-size: 16px; }
+}
