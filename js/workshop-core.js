@@ -18,8 +18,24 @@
   const always = () => C.seasons.find((s) => s.kind === 'always') || null;
   const byId = (id) => C.seasons.find((s) => s.id === id) || null;
   const period = (now) => Math.floor((now / 3600000 + C.gift.offset) / C.gift.hours);
-  const inventory = (state) =>
-    state.workshop || { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
+  /* 저장본이 옛 버전의 불완전한 모양({stock, revision} 만 있는 등)이어도
+     읽는 쪽(공방 탭·파코 대사·마이룸 재고)이 빠진 항목 때문에 멈추지 않게 기본값을 채운다. */
+  const blankInventory = () => ({ revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 });
+  const inventory = (state) => {
+    const w = state && state.workshop;
+    if (!w || typeof w !== 'object' || Array.isArray(w)) return blankInventory();
+    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    return {
+      ...blankInventory(),
+      ...w,
+      revision: Number.isSafeInteger(w.revision) ? w.revision : 0,
+      stock: obj(w.stock),
+      plans: obj(w.plans),
+      locked: obj(w.locked),
+      crafted: obj(w.crafted),
+      gift: Number.isSafeInteger(w.gift) ? w.gift : -1,
+    };
+  };
   const recipe = (p) => C.overrides[p.id] ?? p.cost ?? C.recipes[p.rank];
   const entries = (s) => [
     ...Object.entries(s.weights.materials),

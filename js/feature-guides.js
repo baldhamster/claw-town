@@ -61,8 +61,15 @@
     if (node.closest('#mnHelp')) return 'stay';
     if (node.closest('#mnGuideClose')) return index === 3 ? 'next' : 'stay';
     if (node.closest('#mnGuide')) return 'stay';
-    if (node.closest('[data-pick], [data-remove], #mnChips, #mnSearch, #mnPick'))
-      return !index && node.closest('[data-pick]') && MineScreen.ui.party.length === 3 ? 'next' : 'stay';
+    if (node.closest('[data-pick], [data-remove], #mnChips, #mnSearch, #mnPick')) {
+      const card = node.closest('[data-pick]');
+      if (index !== 0 || !card) return 'stay';
+      const party = MineScreen.ui.party;
+      /* 이미 고른 인형을 누르면 빠지므로 팀이 2명이 된다 — 다음 단계로 넘기지 않는다.
+         새 인형을 눌러 팀이 3명이 되거나 다른 인형으로 바뀔 때만 넘긴다. */
+      if (party.includes(card.getAttribute('data-pick'))) return 'stay';
+      return party.length >= 2 ? 'next' : 'stay';
+    }
     if (node.closest('#mnStart:enabled, #mnSame:enabled')) return index < 2 ? 'next' : 'stay';
     if (index === 2 && node.closest('.mn-cell.near:enabled')) return 'next';
     return 'done';
