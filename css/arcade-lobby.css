@@ -93,12 +93,13 @@
 /* 2) 유리창 안 대표 인형 미리보기 */
 #screen-lobby .am-glass {
   position:absolute; display:flex; align-items:flex-end; justify-content:center;
-  gap:0; padding-bottom:1.9cqw; box-sizing:border-box; pointer-events:none;
+  gap:0; padding-bottom:1.9cqw; box-sizing:border-box; pointer-events:none; overflow:hidden;
 }
 #screen-lobby .am-doll {
-  flex:0 0 auto; width:9.7cqw; height:9.7cqw; display:block;
+  flex:0 0 auto; width:14.5cqw; height:14.5cqw; display:block; margin:0 -2.7cqw;
   filter:drop-shadow(0 .35cqw .35cqw rgba(90,60,90,.25));
 }
+#screen-lobby .am-doll:nth-child(2) { position:relative; z-index:1; }
 #screen-lobby .am-doll canvas { width:100% !important; height:100% !important; display:block; }
 
 /* 3) 기계 아래 바닥 한 줄 라벨 */
