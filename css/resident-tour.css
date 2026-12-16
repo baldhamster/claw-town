@@ -137,3 +137,28 @@
 .rt-guest .rt-talk small {
   color: #526f90;
 }
+
+/* Short, tappable feature guides. Keep the highlighted control uncovered. */
+#residentTour.rt-feature {
+  pointer-events: none;
+}
+#residentTour.rt-feature .rt-talk {
+  padding: 22px 15px 27px 85px;
+  min-height: 112px;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 5px 20px #30182e44;
+}
+#residentTour.rt-feature .rt-art {
+  width: 72px;
+  left: 5px;
+  bottom: calc(50% - 36px);
+  aspect-ratio: 1;
+}
+#residentTour.rt-feature.rt-above .rt-talk {
+  bottom: auto;
+  top: calc(30px + env(safe-area-inset-top));
+}
+#residentTour.rt-feature .rt-ring {
+  box-shadow: 0 0 0 3px #ff83a1, 0 0 14px #ffbc62;
+}
