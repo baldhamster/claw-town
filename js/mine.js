@@ -765,8 +765,8 @@
 
   /* ---------------- 화면 열기 ---------------- */
   function open(){
-    if(window.FeatureGuides?.mine(enterMine)) return;
     enterMine();
+    window.FeatureGuides?.mine();
   }
 
   function enterMine(){
