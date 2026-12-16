@@ -93,10 +93,10 @@
 /* 2) 유리창 안 대표 인형 미리보기 */
 #screen-lobby .am-glass {
   position:absolute; display:flex; align-items:flex-end; justify-content:center;
-  gap:.5cqw; padding-bottom:1.9cqw; box-sizing:border-box; pointer-events:none;
+  gap:0; padding-bottom:1.9cqw; box-sizing:border-box; pointer-events:none;
 }
 #screen-lobby .am-doll {
-  flex:0 0 auto; width:6.7cqw; height:6.7cqw; display:block;
+  flex:0 0 auto; width:9.7cqw; height:9.7cqw; display:block;
   filter:drop-shadow(0 .35cqw .35cqw rgba(90,60,90,.25));
 }
 #screen-lobby .am-doll canvas { width:100% !important; height:100% !important; display:block; }
