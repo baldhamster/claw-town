@@ -1426,17 +1426,19 @@
     pushLobbyDefs().forEach(function(d){ pool.push(d.id); });
     return pool;
   }
-  function themeLiveIds(){
-    var pool = themePool();
-    var out = {};
-    if(pool.length < 2) return out;
-    if(isMayorAccount()){
-      pool.forEach(function(id){ out[id] = true; });
-      return out;
-    }
+  /* 이번 시간에 LIVE인 테마 기계 id 목록(풀 순서 유지).
+     일반 계정은 2대, 클로타운 시장 계정은 풀 전체. */
+  function themeLiveList(){
+    var pool = themePool(), list = [];
+    if(pool.length < 2) return list;
+    if(isMayorAccount()) return pool.slice();
     var i = themeHourSlot() % pool.length;
-    out[pool[i]] = true;
-    out[pool[(i+1) % pool.length]] = true;
+    list.push(pool[i], pool[(i+1) % pool.length]);
+    return list;
+  }
+  function themeLiveIds(){
+    var out = {};
+    themeLiveList().forEach(function(id){ out[id] = true; });
     return out;
   }
 
@@ -1540,12 +1542,215 @@
     return card;
   }
 
+  /* =========================================================
+     새 뽑기방 로비 — 일러스트 스테이지(941×1672)에 기계 6대를 맞춘다
+     좌상단 분홍 · 우상단 노랑 · 좌중단 민트 = 상시 3대
+     우중단 보라 · 좌하단 하늘 = 1시간 LIVE 테마 2대
+     우하단 코랄 = 시즌 한정 1대
+     좌표(px)는 배경 그림(assets/arcade-lobby-bg.webp) 픽셀 기준이며
+     css/arcade-lobby.css 의 스타일과 짝을 이룬다.
+     ========================================================= */
+  var ARCADE_W = 941, ARCADE_H = 1672;
+  var ARCADE_SLOT_GEOM = [
+    { btn:[124,214,450,672],   sign:[168,226,406,273],   glass:[159,326,414,497],   pillY:637,  bodyTop:282,  bodyRight:445 },
+    { btn:[488,214,814,672],   sign:[532,226,768,273],   glass:[523,328,775,497],   pillY:637,  bodyTop:282,  bodyRight:805 },
+    { btn:[124,675,450,1124],  sign:[168,683,407,730],   glass:[161,782,414,952],   pillY:1089, bodyTop:742,  bodyRight:445 },
+    { btn:[488,675,814,1124],  sign:[534,683,772,730],   glass:[523,782,775,952],   pillY:1089, bodyTop:742,  bodyRight:806 },
+    { btn:[124,1127,450,1590], sign:[167,1133,405,1180], glass:[158,1235,414,1409], pillY:1553, bodyTop:1190, bodyRight:445 },
+    { btn:[488,1127,814,1590], sign:[534,1133,774,1180], glass:[523,1236,782,1409], pillY:1553, bodyTop:1190, bodyRight:813 }
+  ];
+  function arcadeEscape(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+    });
+  }
+  function arcadeInfo(m){
+    if(!m) return null;
+    return { id:m.id, name:m.name, short:m.short || m.name, pool:m.pool || [], tint:m.tint || '#ffa8cf',
+             cat:m.cat, locked:!!m.locked, ended:seasonEnded(m), push:false, placeholder:false };
+  }
+  function arcadePushInfo(def){
+    var pool = (def.dolls || []).map(function(id){ return DOLLS_BY[id]; }).filter(Boolean);
+    return { id:def.id, name:def.name, short:def.short || def.name, pool:pool, tint:'#3fa9d8',
+             cat:'theme', locked:false, ended:false, push:true, placeholder:false, def:def };
+  }
+  function arcadeThemeItem(id){
+    var m = MACHINE_BY[id];
+    if(m) return arcadeInfo(m);
+    var reg = window.ClawPushMachines;
+    var def = reg && reg.get(id);
+    return def ? arcadePushInfo(def) : null;
+  }
+  function arcadePlaceholder(){
+    return { id:null, name:'테마 뽑기', short:'테마 뽑기', pool:[], tint:'#b8a8e0',
+             cat:'theme', locked:true, ended:false, push:false, placeholder:true };
+  }
+  function arcadePct(box, ref){
+    return {
+      l: (box[0]-ref[0]) / (ref[2]-ref[0]) * 100,
+      t: (box[1]-ref[1]) / (ref[3]-ref[1]) * 100,
+      w: (box[2]-box[0]) / (ref[2]-ref[0]) * 100,
+      h: (box[3]-box[1]) / (ref[3]-ref[1]) * 100
+    };
+  }
+  function arcadeBoxStyle(node, box, ref){
+    var p = arcadePct(box, ref);
+    node.style.left = p.l.toFixed(3) + '%';
+    node.style.top = p.t.toFixed(3) + '%';
+    node.style.width = p.w.toFixed(3) + '%';
+    node.style.height = p.h.toFixed(3) + '%';
+  }
+
+  /* 스테이지 한 칸(기계 1대) — 간판 이름 · 유리창 미리보기 · 바닥 1줄 라벨 · 뱃지 */
+  function arcadeCard(info, slot){
+    var g = ARCADE_SLOT_GEOM[slot];
+    var ref = g.btn;
+    var live = !!(info && info.cat === 'theme' && !info.placeholder);
+    var season = !!(info && info.cat === 'season');
+    var shut = !info || info.locked || info.ended;
+    var isPush = !!(info && info.push);
+    var cls = 'machine-card arcade-machine' +
+      (info && info.id && info.id === S.machine ? ' now' : '') +
+      (shut ? ' is-locked' : '') +
+      (isPush ? ' is-push is-theme' : (live ? ' is-theme' : ''));
+    var card = el('button', cls);
+    card.type = 'button';
+    if(info && info.tint) card.style.setProperty('--tint', info.tint);
+    card.setAttribute('data-arcade-slot', String(slot));
+    if(info && info.id) card.setAttribute('data-machine-id', info.id);
+    card.style.left = (ref[0] / ARCADE_W * 100).toFixed(3) + '%';
+    card.style.top = (ref[1] / ARCADE_H * 100).toFixed(3) + '%';
+    card.style.width = ((ref[2] - ref[0]) / ARCADE_W * 100).toFixed(3) + '%';
+    card.style.height = ((ref[3] - ref[1]) / ARCADE_H * 100).toFixed(3) + '%';
+
+    if(!info || info.placeholder){
+      card.setAttribute('aria-label', '테마 뽑기 준비 중');
+    } else if(isPush){
+      card.setAttribute('aria-label', info.name + ' 푸쉬 뽑기 화면으로');
+    } else {
+      card.setAttribute('aria-label', info.name + (info.locked ? ' · 준비 중' : (info.ended ? ' · 시즌 종료' : ' 뽑기 화면으로')));
+    }
+
+    var badge = '';
+    if(info && live) badge = '<span class="am-badge am-live">LIVE</span>';
+    else if(info && season && info.ended) badge = '<span class="am-badge am-soon">시즌 종료</span>';
+    else if(info && season) badge = '<span class="am-badge am-season">시즌</span>';
+    else if(!info || info.locked || info.placeholder) badge = '<span class="am-badge am-soon">준비 중</span>';
+
+    /* 간판은 짧은 이름을 쓴다 — 한국어는 기계 이름 그대로, 영어는 더 짧은 short 이름의 번역을 쓴다.
+       (영어 긴 이름이 간판을 꽉 채우지 않도록. 언어가 바뀌면 renderLobby 가 다시 그린다.) */
+    var signLabel = info ? info.name : '테마 뽑기';
+    if(window.I18n && I18n.getLang && I18n.getLang() === 'en' && I18n.t){
+      signLabel = I18n.t((info && info.short) || signLabel);
+    }
+
+    card.innerHTML =
+      badge +
+      '<span class="am-sign"><span class="am-name" data-i18n-skip>' + arcadeEscape(signLabel) + '</span></span>' +
+      '<span class="am-glass" aria-hidden="true"></span>' +
+      '<span class="am-pill"></span>';
+
+    var signEl = card.querySelector('.am-sign');
+    var glassEl = card.querySelector('.am-glass');
+    var pillEl = card.querySelector('.am-pill');
+    var badgeEl = card.querySelector('.am-badge');
+    arcadeBoxStyle(signEl, g.sign, ref);
+    arcadeBoxStyle(glassEl, g.glass, ref);
+    pillEl.style.top = ((g.pillY - ref[1]) / (ref[3] - ref[1]) * 100).toFixed(3) + '%';
+    if(badgeEl){
+      badgeEl.style.top = ((g.bodyTop - 12 - ref[1]) / (ref[3] - ref[1]) * 100).toFixed(3) + '%';
+      badgeEl.style.right = ((ref[2] - (g.bodyRight + 4)) / (ref[2] - ref[0]) * 100).toFixed(3) + '%';
+    }
+
+    /* 기계 아래 바닥에는 짧은 1줄만: 모은 수 / 전체 · 가격 */
+    var pill;
+    if(!info || info.placeholder || info.locked){
+      pill = '준비 중';
+    } else if(info.ended){
+      pill = '시즌 종료';
+    } else {
+      var owned = info.pool.filter(function(d){ return foundOf(d.id); }).length;
+      pill = owned + '/' + info.pool.length + ' · ' + prices[info.cat] + '코인';
+    }
+    pillEl.textContent = pill;
+
+    if(info && !info.placeholder && !info.locked && !info.ended && info.pool.length){
+      /* 유리창 안에는 희귀한 친구부터 3종을 미리 보여 준다 */
+      lobbyThumbs({ pool: info.pool }).forEach(function(d){
+        var box = el('span', 'am-doll');
+        box.appendChild(makeThumb(d.id, 128));
+        glassEl.appendChild(box);
+      });
+    }
+
+    if(info && !info.placeholder){
+      if(isPush){
+        /* 푸쉬 기계는 기존 푸쉬 화면으로 보낸다 (push-screen.js + data-go 처리) */
+        card.setAttribute('data-go', 'push');
+        card.setAttribute('data-push-machine', info.id);
+      } else {
+        card.addEventListener('click', function(){ enterMachine(info.id); });
+      }
+    }
+    return card;
+  }
+
+  /* 간판 글자가 간판 밖으로 넘치지 않도록 스테이지 폭 기준으로 폰트 크기를 맞춘다.
+     한 줄에 안 들어가면 두 줄로 접고, 그래도 크면 간판 높이에 맞춰 더 줄인다. */
+  function fitArcadeSigns(){
+    if(currentScreen !== 'lobby') return;
+    var stage = $('arcadeStage');
+    if(!stage || !stage.clientWidth) return;
+    var base = stage.clientWidth * (30 / ARCADE_W);
+    var range = document.createRange ? document.createRange() : null;
+    function textWidth(el){
+      if(range && range.selectNodeContents){ range.selectNodeContents(el); return range.getBoundingClientRect().width; }
+      return el.scrollWidth;
+    }
+    var signs = stage.querySelectorAll('.am-sign');
+    for(var i=0;i<signs.length;i++){
+      var sign = signs[i];
+      var name = sign.querySelector('.am-name');
+      if(!name) continue;
+      var fs = base, guard = 0;
+      name.style.whiteSpace = 'nowrap';
+      name.style.fontSize = fs.toFixed(2) + 'px';
+      var minOne = base * 0.72;
+      /* 간판 안쪽 양끝에 살짝 여유를 두고(94%) 한 줄에 들어가는지 잰다 */
+      var avail = name.clientWidth * 0.94;
+      while(textWidth(name) > avail && fs > minOne && guard++ < 80){
+        fs -= Math.max(0.25, base * 0.025);
+        name.style.fontSize = fs.toFixed(2) + 'px';
+      }
+      if(textWidth(name) > avail){
+        /* 한 줄로 안 들어가면 두 줄로 접어 간판 높이 안에 맞춘다 */
+        name.style.whiteSpace = 'normal';
+        var maxH = sign.clientHeight * 0.84;
+        guard = 0;
+        while(name.scrollHeight > maxH && fs > base * 0.4 && guard++ < 80){
+          fs -= 0.25;
+          name.style.fontSize = fs.toFixed(2) + 'px';
+        }
+      }
+    }
+  }
+  var arcadeFitRaf = 0, arcadeFitTimer = 0;
+  function scheduleArcadeFit(){
+    if(arcadeFitRaf) cancelAnimationFrame(arcadeFitRaf);
+    arcadeFitRaf = requestAnimationFrame(function(){
+      arcadeFitRaf = 0;
+      fitArcadeSigns();
+      clearTimeout(arcadeFitTimer);
+      arcadeFitTimer = setTimeout(fitArcadeSigns, 100);
+    });
+  }
+
   function renderLobby(){
     var host = $('lobbyGrid');
     if(!host) return;
     host.innerHTML = '';
 
-    var live = themeLiveIds();
+    var liveList = themeLiveList();
     lobbyHourSlot = themeHourSlot();
     var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
     var themeCount = themePool().length;
@@ -1554,32 +1759,58 @@
       ' · 테마 ' + themeCount +
       ' · 시즌 · 마을 친구 ' + DOLLS.length + '명';
 
-    (DATA.CATEGORIES || []).forEach(function(cat){
-      var cards = [];
-      if(cat.id === 'theme'){
-        MACHINES.forEach(function(m){
-          if(m.cat === 'theme' && !m.locked && live[m.id]) cards.push(machineCard(m, true));
-        });
-        pushLobbyDefs().forEach(function(def){
-          if(live[def.id]) cards.push(pushMachineCard(def));
-        });
-      } else {
-        MACHINES.filter(function(m){ return m.cat === cat.id; }).forEach(function(m){
-          cards.push(machineCard(m, !!live[m.id]));
-        });
+    var grid = el('div', 'lobby-grid arcade-grid');
+    var items = [
+      arcadeInfo(MACHINE_BY['a1']) || arcadePlaceholder(),
+      arcadeInfo(MACHINE_BY['a2']) || arcadePlaceholder(),
+      arcadeInfo(MACHINE_BY['a3']) || arcadePlaceholder(),
+      liveList[0] ? (arcadeThemeItem(liveList[0]) || arcadePlaceholder()) : arcadePlaceholder(),
+      liveList[1] ? (arcadeThemeItem(liveList[1]) || arcadePlaceholder()) : arcadePlaceholder(),
+      arcadeInfo(MACHINE_BY['s1']) || arcadePlaceholder()
+    ];
+    items.forEach(function(info, slot){ grid.appendChild(arcadeCard(info, slot)); });
+    host.appendChild(grid);
+
+    /* 클로타운 시장처럼 테마가 2대 넘게 모두 열린 계정: 남은 테마는 '테마 전체 보기' 패널에 그대로 보존 */
+    var extraIds = isMayorAccount() ? liveList.slice(2) : [];
+    if(extraIds.length){
+      var toggle = el('button', 'arcade-extra-btn');
+      toggle.type = 'button';
+      toggle.id = 'arcadeExtraBtn';
+      toggle.setAttribute('aria-controls', 'arcadeExtra');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.innerHTML = '🎭 테마 전체 보기 <b>' + extraIds.length + '</b>';
+      host.appendChild(toggle);
+
+      var panel = el('div', 'arcade-extra');
+      panel.id = 'arcadeExtra';
+      panel.hidden = true;
+      var box = el('div', 'arcade-extra-panel');
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', '테마 뽑기');
+      var head = el('div', 'arcade-extra-head');
+      head.innerHTML = '<b>🎭 테마 뽑기</b><button type="button" class="arcade-extra-close">닫기</button>';
+      box.appendChild(head);
+      var extraGrid = el('div', 'lobby-grid arcade-extra-grid');
+      extraIds.forEach(function(id){
+        var info = arcadeThemeItem(id);
+        if(!info) return;
+        if(info.push && info.def) extraGrid.appendChild(pushMachineCard(info.def));
+        else if(MACHINE_BY[id]) extraGrid.appendChild(machineCard(MACHINE_BY[id], true));
+      });
+      box.appendChild(extraGrid);
+      panel.appendChild(box);
+      host.appendChild(panel);
+      function setExtraOpen(open){
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
-      if(!cards.length) return;
-      var sec = el('section', 'lobby-sec sec-' + cat.id);
-      var head = el('div', 'lsec-head');
-      head.innerHTML = '<b>' + cat.emoji + ' ' + cat.name + '</b>' +
-        '<small>' + cat.sub + '</small>' +
-        '<span class="lsec-line" aria-hidden="true"></span>';
-      sec.appendChild(head);
-      var grid = el('div', 'lobby-grid');
-      cards.forEach(function(card){ grid.appendChild(card); });
-      sec.appendChild(grid);
-      host.appendChild(sec);
-    });
+      toggle.addEventListener('click', function(){ setExtraOpen(panel.hidden); });
+      panel.addEventListener('click', function(e){
+        if(e.target === panel || (e.target.closest && e.target.closest('.arcade-extra-close'))) setExtraOpen(false);
+      });
+    }
+    scheduleArcadeFit();
   }
   function updateLobbyClocks(){
     if(currentScreen !== 'lobby') return;
@@ -4955,6 +5186,11 @@
     /* 로그인/로그아웃으로 시장 계정이 바뀌면 로비의 테마 목록도 다시 그린다 */
     if(window.ClawCloud && window.ClawCloud.onChange){
       window.ClawCloud.onChange(function(){ if(currentScreen === 'lobby') renderLobby(); });
+    }
+    /* 영어/한국어 전환 때 로비 간판 이름과 글꼴 크기를 다시 맞춘다 */
+    document.addEventListener('claw:i18n', function(){ if(currentScreen === 'lobby') renderLobby(); });
+    if(window.ResizeObserver && $('arcadeStage')){
+      try { new ResizeObserver(function(){ if(currentScreen === 'lobby') scheduleArcadeFit(); }).observe($('arcadeStage')); } catch(e){}
     }
   }
 

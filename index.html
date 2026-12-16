@@ -75,6 +75,7 @@
 <link rel="stylesheet" href="css/garden.css?v=GardenNight2">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
 <link rel="stylesheet" href="css/mine.css?v=Mine4">
+<link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby1">
 </head>
 <body>
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보" data-i18n-skip>
@@ -196,18 +197,19 @@
     </div>
   </section>
 
-  <!-- ================= 뽑기방 로비 ================= -->
-  <section id="screen-lobby" class="screen">
-    <div class="room-head">
-      <button class="back" data-go="map">← 마을</button>
-      <h2 class="screen-title">인형 뽑기방</h2>
-      <span class="diner-sub" id="lobbySub">상시 3 · 테마 6 · 시즌 · 마을 친구 172명</span>
+  <!-- ================= 뽑기방 로비 (새 일러스트 스테이지) ================= -->
+  <section id="screen-lobby" class="screen arcade-screen" aria-label="인형 뽑기방">
+    <div class="arcade-stage" id="arcadeStage">
+      <img class="arcade-bg" src="assets/arcade-lobby-bg.webp" alt="" aria-hidden="true" draggable="false" decoding="async" />
+      <div class="arcade-head">
+        <button class="back arcade-back" type="button" data-go="map">← 마을</button>
+        <div class="arcade-heading">
+          <h2 class="screen-title arcade-title">인형 뽑기방</h2>
+          <span class="diner-sub arcade-sub" id="lobbySub">상시 3 · 테마 6 · 시즌 · 마을 친구 172명</span>
+        </div>
+      </div>
+      <div class="lobby-sections" id="lobbyGrid"></div>
     </div>
-    <div class="lobby-lead">
-      <b>어느 기계부터 돌려 볼까요?</b>
-      <small>상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.</small>
-    </div>
-    <div class="lobby-sections" id="lobbyGrid"></div>
   </section>
 
   <section id="screen-push" class="screen push-screen" data-push-machine="aquarium" aria-labelledby="pushTitle">
@@ -819,7 +821,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=I18n1"></script>
+<script src="js/i18n-en.js?v=I18n2"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=Potato28"></script>
@@ -841,7 +843,7 @@
 <script src="js/audio.js?v=20261212Dock1"></script>
 <script src="js/workshop-data.js?v=Deal1"></script>
 <script src="js/workshop-core.js?v=Deal2"></script>
-<script src="js/game.js?v=Mine3"></script>
+<script src="js/game.js?v=ArcadeLobby1"></script>
 <script src="js/myroom-data.js?v=Starlit1"></script>
 <script src="js/furniture-effects.js?v=Mine3"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>

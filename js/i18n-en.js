@@ -666,6 +666,8 @@ window.I18N_EN = {
     "상시 뽑기": "Regular",
     "언제나 열려 있어요 · 3대": "Always open · 3 machines",
     "테마 뽑기": "Theme",
+    "테마 전체 보기": "All themes",
+    "테마 뽑기 준비 중": "Theme arcade coming soon",
     "크레인·푸쉬 5대 중 1시간마다 두 대씩 · LIVE": "2 of 5 claw and push machines rotate hourly · LIVE",
     "시즌 뽑기": "Seasonal",
     "그때만 열리는 한정 기계": "Limited-time machines",
