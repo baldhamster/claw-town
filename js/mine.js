@@ -765,6 +765,11 @@
 
   /* ---------------- 화면 열기 ---------------- */
   function open(){
+    enterMine();
+    window.FeatureGuides?.mine();
+  }
+
+  function enterMine(){
     bind();
     refreshBag();
     var b = bag();

@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/game-shell.css?v=GardenIcon1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
-<link rel="stylesheet" href="css/resident-tour.css?v=Tweak20261213">
+<link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/workshop.css?v=FxV2">
 <link rel="stylesheet" href="css/renewal-v2.css?v=Deal3">
 <link rel="stylesheet" href="css/garden.css?v=GardenNight2">
@@ -623,6 +623,7 @@
       <header class="mn-head">
         <button type="button" class="mn-back" data-go="myroom" aria-label="마이룸으로">‹</button>
         <div class="mn-zone"><small id="mnZoneSub">새싹 광산</small><h2 id="mnZone">새싹 광산</h2></div>
+        <button type="button" class="mn-back" id="mnTutorial" aria-label="광산 안내">?</button>
         <span class="mn-depth" id="mnDepth">0 m</span>
         <button type="button" class="mn-party-btn" id="mnPartyBtn">편성 ☰</button>
       </header>
@@ -657,6 +658,7 @@
         <button type="button" class="mn-btn ghost" id="mnResume">계속하기</button>
       </div>
       <div class="mn-acts-links">
+        <button type="button" class="mn-btn link" id="mnPanelTutorial">광산 안내</button>
         <button type="button" class="mn-btn link" id="mnForge">공방 · 장신구</button>
         <button type="button" class="mn-btn link" id="mnExit">마이룸</button>
       </div>
@@ -821,7 +823,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=I18n2"></script>
+<script src="js/i18n-en.js?v=GuidedPlay3"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=Potato28"></script>
@@ -843,13 +845,13 @@
 <script src="js/audio.js?v=20261212Dock1"></script>
 <script src="js/workshop-data.js?v=Deal1"></script>
 <script src="js/workshop-core.js?v=Deal2"></script>
-<script src="js/game.js?v=ArcadeLobby1"></script>
+<script src="js/game.js?v=GuidedPlay3"></script>
 <script src="js/myroom-data.js?v=Starlit1"></script>
 <script src="js/furniture-effects.js?v=Mine3"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
 <script src="js/myroom.js?v=Mine3"></script>
 <script src="js/mine-data.js?v=Mine3"></script>
-<script src="js/mine-link.js?v=Mine3"></script>
+<script src="js/mine-link.js?v=GuidedPlay2"></script>
 <script src="js/sandwich.js?v=Fx29"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
@@ -859,13 +861,14 @@
 <script src="js/wish-fountain.js?v=WishV2"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Events1"></script>
-<script src="js/resident-tour.js?v=RenewalV2"></script>
+<script src="js/resident-tour.js?v=GuidedPlay2"></script>
 <script src="js/game-shell.js?v=Events1"></script>
 <script src="js/paco.js?v=Ethan1"></script>
 <script src="js/workshop-practice.js?v=Ethan1"></script>
-<script src="js/workshop.js?v=Mine3"></script>
+<script src="js/workshop.js?v=GuidedPlay2"></script>
 <script src="js/workshop-mine.js?v=Mine3"></script>
-<script src="js/mine.js?v=Mine3"></script>
+<script src="js/feature-guides.js?v=GuidedPlay2"></script>
+<script src="js/mine.js?v=GuidedPlay2"></script>
 <script src="js/garden-data.js?v=FlowerMagician1"></script>
 <script src="js/garden.js?v=FlowerMagician1"></script>
 <script src="js/bag.js?v=Bag1"></script>

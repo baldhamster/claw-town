@@ -209,8 +209,14 @@
     if (!previous) return;
     guest = null;
     clear();
+    if (previous.actor.focus) {
+      root.classList.remove('rt-feature', 'rt-above');
+      skip.classList.remove('low');
+      document.body.append(root);
+    }
     root.classList.remove('rt-guest');
     art.style.removeProperty('background-image');
+    art.style.removeProperty('background-size');
     talk.querySelector('strong').textContent = '리나';
     skip.textContent = '건너뛰기';
     if (complete) previous.done();
@@ -219,6 +225,51 @@
     const { key, lines, index, actor } = guest;
     actor.onLine?.(index);
     present(actor, key, index, lines[index], index === lines.length - 1);
+    positionGuide();
+  }
+
+  // Native mine dialogs live in the top layer. Keep their buttons usable.
+  function positionGuide() {
+    if (!guest?.actor.focus) return;
+    // Keep the block reference unobstructed until the player closes it.
+    root.hidden = !!document.querySelector('#mnGuide[open]');
+    if (root.hidden) return;
+    const parent = document.querySelector('#screen-mine.active dialog[open]') || document.body;
+    if (root.parentNode !== parent) parent.append(root);
+    root.classList.add('rt-feature');
+    target = guest.actor.focus(guest.index);
+    const box = target?.getBoundingClientRect();
+    ring.hidden = !box?.width || !box.height || box.bottom < 0 || box.top > innerHeight;
+    const above = !ring.hidden && box.top + box.bottom > innerHeight;
+    root.classList.toggle('rt-above', above);
+    skip.classList.toggle('low', above);
+    if (!ring.hidden) Object.assign(ring.style, {
+      left: box.left - 3 + 'px', top: box.top - 3 + 'px',
+      width: box.width + 6 + 'px', height: box.height + 6 + 'px',
+    });
+  }
+
+  // Observe the real action after the game handles it, including controls it replaces.
+  window.addEventListener('click', e => {
+    if (!guest?.actor.focus || root.contains(e.target)) return;
+    const current = guest, index = guest.index;
+    const action = current.actor.action(index, e.target);
+    if (action === 'block') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    setTimeout(() => {
+      if (guest !== current || guest.index !== index) return;
+      if (action === 'next') advanceGuest();
+      else if (action === 'stay') positionGuide();
+      else closeGuest(true);
+    }, 0);
+  }, true);
+
+  function advanceGuest() {
+    if (++guest.index >= guest.lines.length) return closeGuest(true);
+    guestLine();
   }
   window.NpcDialogue = {
     get busy() {
@@ -230,6 +281,7 @@
       document.body.append(root);
       root.hidden = false;
       root.classList.add('rt-guest');
+      if (!actor.portrait) art.style.backgroundSize = '300% 300%';
       skip.classList.remove('low');
       skip.textContent = actor.onSkip ? '건너뛰기' : '대화 종료';
       guestLine();
@@ -331,10 +383,7 @@
       line.textContent = text;
       return;
     }
-    if (guest) {
-      if (++guest.index >= guest.lines.length) return closeGuest(true);
-      return guestLine();
-    }
+    if (guest) return advanceGuest();
     const t = tour(),
       scene = scenes[t.step];
     stop();
@@ -523,7 +572,7 @@
     try {
       if (guest) {
         if (guest.owner !== account()?.id || active()) closeGuest(false);
-        else return;
+        else return positionGuide();
       }
       if (!active()) return clear();
       const t = tour(),
@@ -579,7 +628,10 @@
     },
     true,
   );
-  document.addEventListener('claw:screen', () => queueMicrotask(refresh));
+  document.addEventListener('claw:screen', ({ detail }) => {
+    if (guest?.actor.screen && guest.actor.screen !== detail.name) closeGuest(true);
+    queueMicrotask(refresh);
+  });
   document.addEventListener('claw:account-closed', refresh);
   document.addEventListener('click', () => queueMicrotask(refresh));
   document.addEventListener('close', refresh, true);
