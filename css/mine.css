@@ -50,7 +50,7 @@
   background:
     radial-gradient(126% 82% at 50% 40%, #05030b00 24%, #05030bd9 78%, #04020a 100%),
     linear-gradient(180deg, #0a0714 0%, #0c0a1d 54%, #04030a 100%);
-  opacity:calc(var(--mn-deep, 0) * .78);
+  opacity:calc(var(--mn-deep, 0) * .9);
   transition:opacity .3s ease;
 }
 
