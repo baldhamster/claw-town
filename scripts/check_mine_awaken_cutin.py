@@ -321,6 +321,8 @@ with sync_playwright() as pw:
     print('GREAT', json.dumps(g1, ensure_ascii=False))
     page.screenshot(path=os.path.join(OUT, '05-timing-great.png'))
     check('timing_judge_great', g1['verdict'] == '대성공!' and 'great' in g1['verdictCls'], g1)
+    gt = page.evaluate("() => { const t=document.getElementById('toast'); return t && t.classList.contains('on') ? t.textContent : ''; }")
+    check('great_result_toast', '대성공' in (gt or ''), gt)
     page.wait_for_selector('.mn-cutin', state='detached', timeout=3000)
     heal = page.evaluate("() => ({energy:MineScreen.state.energy, shield:MineScreen.state.shield, note:document.getElementById('mnNote').textContent})")
     print('HEAL_GREAT', json.dumps(heal, ensure_ascii=False))

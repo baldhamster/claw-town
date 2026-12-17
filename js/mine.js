@@ -388,6 +388,8 @@
       sfx('timingGreat');
       buzz([12, 26, 12, 26, 40]);
       el.classList.add('great');
+      var nm = el.querySelector('.mn-cutin-name b');
+      toast('✨ 대성공! ' + (nm ? nm.textContent : ''));
     } else if(grade === 'good'){
       sfx('timingGood');
       buzz(18);
