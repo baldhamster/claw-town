@@ -23,6 +23,8 @@
     return d ? d.name : id;
   }
   function dollOf(id){ return (game() && game().dollById) ? game().dollById(id) : null; }
+  function isEn(){ try{ return !!(window.I18n && I18n.getLang && I18n.getLang() === 'en'); }catch(e){ return false; } }
+  function t(ko, en){ return isEn() ? en : ko; }
 
   var U = { doll:'', filter:'all', sort:'level', q:'' };
 
@@ -120,18 +122,21 @@
           '<h3>' + esc(dollName(id)) + '</h3>' +
           '<span class="wsa-stars">' + '★'.repeat(Math.min(4, (doll && doll.stars) || 0)) + '</span>' +
           '<small><img src="' + tal.icon + '" alt="" style="width:14px;height:14px;vertical-align:-2px"> ' +
-            esc(tal.name) + ' · <span class="aw-badge lv' + lv + '">★' + lv + '각</span> / ' + max + '각</small>' +
-          '<small>보유 ' + (A ? A.ownedCount(id) : 1) + '마리 · 중복 ' + dupHave + '마리</small>' +
+            '<span>' + esc(tal.name) + '</span> · <span class="aw-badge lv' + lv + '">★' + lv + '각</span> <span>' + t('/ ' + max + '각', '/ ★' + max) + '</span></small>' +
+          '<small><span>' + t('보유 ' + (A ? A.ownedCount(id) : 1) + '마리', 'Owned ' + (A ? A.ownedCount(id) : 1)) + '</span> · ' +
+            '<span>' + t('중복 ' + dupHave + '마리', 'Duplicates ' + dupHave) + '</span></small>' +
         '</div>' +
       '</div>' +
       '<div class="wsa-compare">' +
-        '<div class="now"><small>지금' + (lv ? ' ★' + lv + '각' : '') + '</small><b>' + esc(now) + '</b>' +
-          '<small class="wsa-charge">충전 ' + needNow + '칸</small></div>' +
+        '<div class="now"><small><span>' + t('지금', 'Now') + '</span>' + (lv ? ' <b>★' + lv + '각</b>' : '') + '</small><b>' + esc(now) + '</b>' +
+          '<small class="wsa-charge">' + t('충전 ' + needNow + '칸', 'Charge ' + needNow) + '</small></div>' +
         '<div class="arrow" aria-hidden="true">→</div>' +
-        '<div class="next"><small>' + (next ? '★' + (lv + 1) + '각' : '최고') + '</small><b>' + esc(next || '—') + '</b>' +
-          '<small class="wsa-charge' + (needNext < needNow ? ' up' : '') + '">충전 ' + needNext + '칸</small></div>' +
+        '<div class="next"><small>' + (next ? '<b>★' + (lv + 1) + '각</b>' : t('최고', 'Max')) + '</small><b>' + esc(next || '—') + '</b>' +
+          '<small class="wsa-charge' + (needNext < needNow ? ' up' : '') + '">' + t('충전 ' + needNext + '칸', 'Charge ' + needNext) + '</small></div>' +
       '</div>' +
-      '<p class="wsa-perk">★2각 <b>재능 충전 2칸 단축</b> · ★3각 <b>재능 강화 + 반짝 테두리</b></p>' +
+      '<p class="wsa-perk">' + (isEn()
+        ? '<b>★2</b> talent charge −2 tiles · <b>★3</b> stronger talent + sparkling ring'
+        : '★2각 <b>재능 충전 2칸 단축</b> · ★3각 <b>재능 강화 + 반짝 테두리</b>') + '</p>' +
       costHTML + rateHTML +
       '<div class="wsa-acts">' + btn +
         '<button type="button" class="wsa-btn ghost" data-go="mine">⛏️ 광산</button>' +
@@ -155,20 +160,21 @@
     var st = stock();
     var total = AW().total(), awake = AW().possessed();
     var chips = [
-      ['all', '전체 ' + all.length],
-      ['ready', '각성 가능'],
-      ['awake', '1각 이상 ' + awake],
-      ['zero', '0각'],
-      ['max', D0.AW.ACTIVE_MAX + '각']
+      ['all', '<span>전체</span> <b>' + all.length + '</b>'],
+      ['ready', '<span>각성 가능</span>'],
+      ['awake', '<span>1각 이상</span> <b>' + awake + '</b>'],
+      ['zero', '<span>0각</span>'],
+      ['max', '<span>' + t(D0.AW.ACTIVE_MAX + '각', '★' + D0.AW.ACTIVE_MAX) + '</span>']
     ].map(function(c){
       return '<button type="button" class="wsa-chip' + (U.filter === c[0] ? ' on' : '') + '" data-wsa-filter="' + c[0] + '">' + c[1] + '</button>';
     }).join('');
     var sorts = [['level', '각성 높은 순'], ['ready', '각성 가능 먼저'], ['name', '이름 순']].map(function(s){
-      return '<button type="button" class="wsa-chip' + (U.sort === s[0] ? ' on' : '') + '" data-wsa-sort="' + s[0] + '">' + s[1] + '</button>';
+      return '<button type="button" class="wsa-chip' + (U.sort === s[0] ? ' on' : '') + '" data-wsa-sort="' + s[0] + '"><span>' + s[1] + '</span></button>';
     }).join('');
     var rail = ids.length ? ids.map(function(id){
       var lv = levelOf(id);
       return '<button type="button" class="wsa-doll' + (id === U.doll ? ' on' : '') + (ready(id) ? ' ready' : '') + '" data-wsa-doll="' + esc(id) + '">' +
+        (ready(id) ? '<i class="wsa-ready">' + t('각성 가능', 'Ready') + '</i>' : '') +
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span>' + esc(dollName(id)) + '</span>' +
         '<span class="aw-badge lv' + lv + '">★' + lv + '</span>' +
@@ -180,10 +186,10 @@
         '<div class="wsa-top">' +
           '<b>✨ 인형 각성</b>' +
           '<small>중복 인형 + 광산 원석·유물로 재능을 깨워요</small>' +
-          '<span class="wsa-mat"><i>⛏️</i>원석 ' + fmt(st.ore) + '</span>' +
+          '<span class="wsa-mat"><i>⛏️</i><span>원석</span> ' + fmt(st.ore) + '</span>' +
           '<span class="wsa-mat"><i>🌈</i>' + fmt(st.rainbow) + '</span>' +
           '<span class="wsa-mat"><i>🏺</i>' + fmt(st.relic) + '</span>' +
-          '<span class="wsa-mat"><i>★</i>총 ' + total + '각</span>' +
+          '<span class="wsa-mat"><i>★</i>' + t('총 ' + total + '각', total + '★') + '</span>' +
         '</div>' +
         '<div class="wsa-filters">' + chips + '</div>' +
         '<div class="wsa-filters">' + sorts + '</div>' +

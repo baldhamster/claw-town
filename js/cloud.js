@@ -2050,11 +2050,11 @@
   /* 명예의 전당 탭 5종 — 서버 get_rankings 의 목록 키와 단위를 맞춘다
      ⛏️ 광산 깊이 · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요 */
   var RANK_TABS = [
-    { id:'mine',   label:'⛏️ 광산 깊이', unit:'m',  key:'mine_best',    rankKey:'mine_rank',   empty:'아직 새싹 광산에 다녀온 사람이 없어요 — 첫 탐험가가 되어 보세요!' },
-    { id:'dex',    label:'📖 인형 도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
-    { id:'awaken', label:'✨ 인형 각성', unit:'★',  key:'awaken_total', rankKey:'awaken_rank', empty:'아직 각성한 인형이 없어요 — 공방에서 첫 각성에 도전해 보세요!' },
-    { id:'coins',  label:'🪙 보유 코인', unit:'코인', key:'coin_count',  rankKey:'coin_rank',   empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
-    { id:'likes',  label:'💖 좋아요',    unit:'개',  key:'like_count',   rankKey:'like_rank',   empty:'아직 마이룸 좋아요가 없어요' }
+    { id:'mine',   icon:'⛏️', label:'광산 깊이', unit:'m',  key:'mine_best',    rankKey:'mine_rank',   empty:'아직 새싹 광산에 다녀온 사람이 없어요 — 첫 탐험가가 되어 보세요!' },
+    { id:'dex',    icon:'📖', label:'인형 도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
+    { id:'awaken', icon:'✨', label:'인형 각성', unit:'★',  key:'awaken_total', rankKey:'awaken_rank', empty:'아직 각성한 인형이 없어요 — 공방에서 첫 각성에 도전해 보세요!' },
+    { id:'coins',  icon:'🪙', label:'보유 코인', unit:'코인', key:'coin_count',  rankKey:'coin_rank',   empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
+    { id:'likes',  icon:'💖', label:'좋아요',    unit:'개',  key:'like_count',   rankKey:'like_rank',   empty:'아직 마이룸 좋아요가 없어요' }
   ];
   function rankTabInfo(kind){
     for (var i = 0; i < RANK_TABS.length; i++) if (RANK_TABS[i].id === kind) return RANK_TABS[i];
@@ -2075,14 +2075,22 @@
     var em = (r && r.title_badge) ? String(r.title_badge).split(' ')[0] : '';
     return '<span class="rk-ico rk-ico-emoji" aria-hidden="true">' + esc(em || '🐾') + '</span>';
   }
+  function isEn(){
+    try { return !!(window.I18n && I18n.getLang && I18n.getLang() === 'en'); } catch (e) { return false; }
+  }
   function rankSub(r, kind){
-    if (kind === 'likes') return '받은 좋아요';
-    if (kind === 'mine') return '인형 ' + fmtNum(r.doll_count) + '마리와 함께';
-    if (kind === 'awaken') return '각성 인형 ' + fmtNum(r.awaken_dolls) + '종';
-    if (kind === 'dolls') return '도감 ' + fmtNum(r.dex_count) + '종';
-    if (kind === 'coins') return '도감 ' + fmtNum(r.dex_count) + '종 · 인형 ' + fmtNum(r.doll_count) + '마리';
-    if (kind === 'alba') return '감자 ' + fmtNum(r.potato_shifts) + '회 · 샌드위치 ' + fmtNum(r.sandwich_shifts) + '회';
-    return '시크릿 ' + fmtNum(r.secret_count) + '종';
+    var en = isEn();
+    if (kind === 'likes') return en ? 'Likes received' : '받은 좋아요';
+    if (kind === 'mine') return en ? 'With ' + fmtNum(r.doll_count) + ' dolls' : '인형 ' + fmtNum(r.doll_count) + '마리와 함께';
+    if (kind === 'awaken') return en ? fmtNum(r.awaken_dolls) + ' dolls awakened' : '각성 인형 ' + fmtNum(r.awaken_dolls) + '종';
+    if (kind === 'dolls') return (en ? 'Codex ' : '도감 ') + fmtNum(r.dex_count) + (en ? '' : '종');
+    if (kind === 'coins') return en
+      ? 'Codex ' + fmtNum(r.dex_count) + ' · ' + fmtNum(r.doll_count) + ' dolls'
+      : '도감 ' + fmtNum(r.dex_count) + '종 · 인형 ' + fmtNum(r.doll_count) + '마리';
+    if (kind === 'alba') return en
+      ? 'Potatoes ' + fmtNum(r.potato_shifts) + ' · Sandwiches ' + fmtNum(r.sandwich_shifts)
+      : '감자 ' + fmtNum(r.potato_shifts) + '회 · 샌드위치 ' + fmtNum(r.sandwich_shifts) + '회';
+    return en ? 'Secrets ' + fmtNum(r.secret_count) : '시크릿 ' + fmtNum(r.secret_count) + '종';
   }
   function rankRow(r, kind){
     var mine = !!(me && rankData && rankData.me && rankData.me.nickname === r.nickname);
@@ -2103,11 +2111,15 @@
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>명예의 전당</h2>' +
-      '<p class="cloud-sub">광산 깊이 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
+      '<p class="cloud-sub">' + (isEn()
+        ? 'Mine depth · Doll codex · Doll awakening · Coins · Likes TOP 20'
+        : '광산 깊이 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20') +
+        '<br><span class="rank-note">' + (isEn() ? 'Tap a nickname to visit their room' : '닉네임을 눌러 마이룸을 구경해 보세요') + '</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">';
     RANK_TABS.forEach(function(t){
-      html += '<button type="button" class="ct-tab' + (rankTab === t.id ? ' on' : '') + '" data-rtab="' + t.id + '" role="tab" aria-selected="' + (rankTab === t.id) + '">' + t.label + '</button>';
+      html += '<button type="button" class="ct-tab' + (rankTab === t.id ? ' on' : '') + '" data-rtab="' + t.id + '" role="tab" aria-selected="' + (rankTab === t.id) + '">' +
+        '<span class="rk-tab-ico" aria-hidden="true">' + t.icon + '</span> <span>' + t.label + '</span></button>';
     });
     html += '</div>';
 
