@@ -383,7 +383,7 @@
 .mn-sum-best b{ font:900 12px/1.2 system-ui; color:#7a5a4c; }
 .mn-sum-label{
   margin:9px 16px 0 !important; text-align:left;
-  font:900 10.5px/1.2 system-ui; color:#b08f6c !important; letter-spacing:.02em;
+  font:900 10.5px/1.2 system-ui; color:#b08f6c !important; letter-spacing:0;
 }
 .mn-sum-loot{
   list-style:none; margin:5px 0 0; padding:0 12px;
@@ -399,7 +399,7 @@
 }
 .mn-sum-card i{ font-style:normal; font-size:19px; line-height:1; }
 .mn-sum-card b{ font:900 14px/1.1 system-ui; color:#6b4a3e; }
-.mn-sum-card small{ font:800 9px/1.2 system-ui; color:#9a8474; }
+.mn-sum-card small{ font:800 9.5px/1.2 system-ui; color:#9a8474; letter-spacing:0; word-spacing:0; }
 @keyframes mnSumPop{ from{ opacity:0; transform:translateY(6px) scale(.92); } to{ opacity:1; transform:none; } }
 .mn-sum-none{
   flex:1 1 100%; padding:9px 8px; border-radius:13px;
