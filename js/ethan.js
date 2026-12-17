@@ -178,7 +178,7 @@
           highlight(['[data-locked="1"]','#gdCanUp','#gdShopBtn'][line]);
         }
       },
-      nextLabel:step===10?'마치기 ♥':'다음 ▸'
+      nextLabel:step===10?'마치기 ♥':'다음 ▶'
     },'garden'+step,steps[step].slice(offset),()=>commit(g,t=>{
       if([3,4,5,7,8,9].includes(step)) t.action=true;
       else advance(t,step+1);

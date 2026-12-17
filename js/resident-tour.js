@@ -188,7 +188,7 @@
   root.innerHTML =
     '<div class="rt-ring"></div><button class="rt-skip">건너뛰기</button>' +
     '<button class="rt-talk"><span class="rt-art"></span><strong>리나</strong>' +
-    '<span class="rt-line"></span><small>다음 ▸</small></button><div class="rt-hint"></div>';
+    '<span class="rt-line"></span><small>다음 ▶</small></button><div class="rt-hint"></div>';
   document.body.append(root);
   const ring = $('.rt-ring'),
     talk = $('.rt-talk'),
@@ -360,7 +360,7 @@
     }
     text = phrase;
     talk.setAttribute('aria-label', actor.name + ' · ' + text);
-    talk.querySelector('small').textContent = last ? (actor.nextLabel || '마치기 ♥') : '다음 ▸';
+    talk.querySelector('small').textContent = last ? (actor.nextLabel || '마치기 ♥') : '다음 ▶';
     line.textContent = '';
     let count = 0;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) line.textContent = text;
