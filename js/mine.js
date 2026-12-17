@@ -620,15 +620,32 @@
   /* ---------------- 화면 그리기 ---------------- */
   /* 깊이 구간 — 흙(0~29m) → 바위(30~79m) → 심층(80~149m) → 심연(150m+) */
   function depthBand(j){ return j < 30 ? 0 : j < 80 ? 1 : j < 150 ? 2 : 3; }
+  /* 두 색을 t(0~1)만큼 섞는다 — 판 테두리·홈을 깊이에 맞춰 어둡게 물들일 때 쓴다 */
+  function mixHex(a, b, t){
+    function rgb(h){
+      h = String(h).replace('#', '');
+      if(h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    var A = rgb(a), B = rgb(b), out = '#';
+    for(var i = 0; i < 3; i++){
+      out += ('0' + Math.round(A[i] + (B[i] - A[i]) * t).toString(16)).slice(-2);
+    }
+    return out;
+  }
   function paintChrome(){
     var z = zone(S.y), reg = D.REGIONS[z];
     /* css/mine.css 안에서 var() 를 쓰므로 경로는 그 파일 기준(../assets)으로 건넨다 */
     var photo = 'url("../' + reg.bg + '")';
     var scr = $('screen-mine');
     scr.style.setProperty('--mn-photo', photo);
-    scr.style.setProperty('--mn-board', reg.shade);
-    /* 내려갈수록 짙어지는 어둠(0~240m 에서 0→1)과 바위 톤 구간 */
-    scr.style.setProperty('--mn-deep', Math.min(1, S.y / 240).toFixed(3));
+    /* 내려갈수록 짙어지는 어둠(0~240m 에서 0→1)·바위 톤 구간 */
+    var deep = Math.min(1, S.y / 240);
+    scr.style.setProperty('--mn-deep', deep.toFixed(3));
+    /* 깊이감은 돌 그림이 아니라 판 홈·테두리·바깥 배경 쪽에서 만든다 */
+    scr.style.setProperty('--mn-board', mixHex(reg.shade, '#120f1d', .52 * deep));
+    scr.style.setProperty('--mn-board-line', mixHex('#654539', '#2a2438', .58 * deep));
+    scr.style.setProperty('--mn-board-edge', mixHex('#3a2a24', '#100d18', .62 * deep));
     scr.dataset.band = String(depthBand(S.y));
     $('mnZone').textContent = reg.name;
     $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
@@ -651,7 +668,9 @@
     if(!board) return;
     var top = Math.max(0, S.y - (S.armed === 5 ? 3 : 2));
     board.dataset.past = top > 0 ? '1' : '0';   /* 지나온 줄이 보일 때만 판 위쪽을 어둠에 잠근다 */
-    var html = '';
+    /* 내 줄에서부터 아래로 부드럽게 어둠이 내려오는 위치(%) — .mn-fall 그라데이션 */
+    board.style.setProperty('--mn-here', (Math.max(0, S.y - top) / 8 * 100).toFixed(1) + '%');
+    var html = '<span class="mn-fall" aria-hidden="true"></span>';
     for(var j = top; j < top + 8; j++){
       for(var i = 0; i < 7; i++){
         var t = row(j)[i], def = D.TILES[t];

@@ -33,6 +33,10 @@ errors = []
 checks = []
 
 
+def utf8(s):
+    return s or ''
+
+
 def check(name, ok, detail=None):
     checks.append((name, bool(ok), detail))
     print(('PASS ' if ok else 'FAIL ') + name +
@@ -179,6 +183,19 @@ def mean_lum(page, selector):
     return sum(vals) / len(vals) if vals else None
 
 
+def cell_rgb(page, selector):
+    """칸 하나의 가운데 40% 평균 RGB — 소재(흔·돌·바위) 색이 살아 있는지 본다"""
+    el = page.query_selector(selector)
+    if not el:
+        return None
+    im = Image.open(io.BytesIO(el.screenshot())).convert('RGB')
+    w, h = im.size
+    box = im.crop((int(w * .3), int(h * .3), int(w * .7), int(h * .7)))
+    px = list(box.getdata())
+    n = len(px)
+    return tuple(round(sum(p[k] for p in px) / n) for k in range(3))
+
+
 console = []
 page_errors = []
 failed = []
@@ -318,14 +335,148 @@ with sync_playwright() as pw:
     check('band0_rock_untinted', rock_filters[0].get('0') in (None, 'none') or 'hue-rotate' not in rock_filters[0].get('0', 'none'),
           rock_filters[0])
     check('band1_rock_muted', 'saturate' in (rock_filters[45].get('0') or ''), rock_filters[45].get('0'))
-    check('band2_rock_cool', 'hue-rotate' in (rock_filters[85].get('0') or ''), rock_filters[85].get('0'))
-    check('band3_rock_cool', 'hue-rotate' in (rock_filters[160].get('0') or ''), rock_filters[160].get('0'))
+
+    def _num(v, fn):
+        try:
+            return float(v.split(fn + '(')[1].split(')')[0])
+        except Exception:
+            return None
+
+    # 깊은 층에서도 돌 그림은 거의 원래대로 — 과한 탈색·파란 필터 없음
+    for y in (85, 160):
+        f = rock_filters[y].get('0') or ''
+        check('band_rock_kept_%dm' % y,
+              'hue-rotate' not in f and 'sepia' not in f
+              and (_num(f, 'brightness') or 0) >= .93 and (_num(f, 'saturate') or 0) >= .85,
+              f)
     check('band_changes_by_depth',
           rock_filters[85].get('0') != rock_filters[45].get('0') != rock_filters[160].get('0'),
           {k: rock_filters[k].get('0') for k in rock_filters})
     # 보석·상자는 원래 색 (톤 필터 없음)
     gem_filters = {t: f for t, f in rock_filters[85].items() if t not in ('0', '1', '2')}
     check('gems_untinted', all('hue-rotate' not in f for f in gem_filters.values()), gem_filters)
+
+    # ---------- 이번 개선 4가지 ----------
+    # (1) 지나온 칸 실루엣 통일 — 빈 칸에만 남던 무너짐/같라짐 결이 없고, 빈 칸 밝기가 돌 칸과 같은 대에 있다
+    page.evaluate(GOTO, {'y': 45})
+    page.wait_for_timeout(250)
+    laid = page.evaluate("""() => document.querySelectorAll('#mnBoard .mn-cell.sealed').length""")
+    rubble = page.evaluate("""() => {
+      const c = document.querySelector('#mnBoard .mn-cell.sealed');
+      if(!c) return null;
+      const b = getComputedStyle(c, '::before');
+      const cs = getComputedStyle(c);
+      return {before: b.content, beforeBg: b.backgroundImage.slice(0, 40), bg: cs.backgroundImage.slice(0, 40)};
+    }""")
+    check('passed_no_rubble_overlay',
+          rubble and rubble['before'] in ('none', 'normal') and 'url(' not in utf8(rubble['bg']),
+          rubble)
+    lum_dug = lum_stone = None
+    dug_row = None
+    for yy in (45, 70, 120, 15):
+        page.evaluate(GOTO, {'y': yy})
+        page.wait_for_timeout(200)
+        dug_row = page.evaluate("""() => {
+          const c = document.querySelector('#mnBoard .mn-cell.sealed[data-above="1"][data-t="6"]')
+            || document.querySelector('#mnBoard .mn-cell.sealed[data-t="6"]');
+          return c ? c.getAttribute('data-j') : null;
+        }""")
+        if dug_row is None:
+            continue
+        dug_sel = '#mnBoard .mn-cell.sealed[data-j="%s"][data-t="6"]' % dug_row
+        lum_dug = mean_lum(page, dug_sel)
+        lum_stone = mean_lum(page, '#mnBoard .mn-cell.sealed[data-j="%s"][data-t="0"], '
+                                  '#mnBoard .mn-cell.sealed[data-j="%s"][data-t="1"], '
+                                  '#mnBoard .mn-cell.sealed[data-j="%s"][data-t="2"]' % (dug_row, dug_row, dug_row))
+        if lum_dug is not None and lum_stone is not None:
+            break
+    # 같은 줄의 돌 실루엣과 같은 명암대인지 — 아주 어두운 값에서는 몇 레벨 차이는 눈에 보이지 않으므로 절대 여유도 둔다
+    check('passed_dug_matches_stone_tone',
+          lum_dug is not None and lum_stone is not None
+          and abs(lum_dug - lum_stone) <= max(10, lum_stone * .45),
+          {'dug_row': dug_row, 'dug': round(lum_dug or -1, 1), 'stone': round(lum_stone or -1, 1)})
+
+    # (2) 바깥 배경도 깊이에 맞춰 어두워진다 (.mn-cave) + 헤더·버튼 가독성 유지(배경 위에 깔리지 않음)
+    cave = {}
+    for y in (0, 45, 120, 210):
+        page.evaluate(GOTO, {'y': y})
+        page.wait_for_timeout(200)
+        cave[y] = page.evaluate("""() => {
+          const el = document.querySelector('#screen-mine .mn-cave');
+          if(!el) return null;
+          const cs = getComputedStyle(el);
+          const head = document.querySelector('#screen-mine .mn-head h2');
+          const r = head.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          const team = document.querySelector('#mnTeam .mn-member');
+          const tr = team ? team.getBoundingClientRect() : null;
+          const topTeam = tr ? document.elementFromPoint(tr.x + tr.width / 2, tr.y + tr.height / 2) : null;
+          return {
+            opacity: +cs.opacity,
+            sceneZ: getComputedStyle(document.querySelector('#screen-mine .mn-scene')).zIndex,
+            headOnTop: !!(top && head.contains(top)),
+            teamOnTop: !!(topTeam && team.contains(topTeam))
+          };
+        }""")
+    ops = [cave[y]['opacity'] for y in (0, 45, 120, 210)]
+    check('cave_off_at_surface', cave[0] and cave[0]['opacity'] < .05, cave[0])
+    check('cave_darkens_with_depth', ops == sorted(ops) and cave[210]['opacity'] >= .6, ops)
+    check('cave_behind_ui', all(c and c['headOnTop'] and c['teamOnTop'] for c in cave.values() if c), cave)
+
+    # (3) 210m 에서도 흔·돌·바위 색이 살아 있다 — 흔은 따뜻하고(R-B 큼), 바위는 푸른 기가 남는다
+    page.evaluate(GOTO, {'y': 210})
+    page.wait_for_timeout(300)
+
+    def pick_cell(t):
+        """랜턴(내 줄 주변)에서 벗어난 3줄 아래 칸 하나 — 소재 본색을 재려고"""
+        sel = page.evaluate("""(t) => {
+          const S = MineScreen.state;
+          const cells = [...document.querySelectorAll('#mnBoard .mn-cell')]
+            .filter(c => c.getAttribute('data-t') === t && !c.classList.contains('sealed')
+              && c.querySelector('.mn-tile') && +c.getAttribute('data-j') >= S.y + 3);
+          if(!cells.length) return null;
+          const c = cells[0];
+          return '#mnBoard .mn-cell[data-j="' + c.getAttribute('data-j') + '"][data-i="' + c.getAttribute('data-i') + '"]';
+        }""", t)
+        return cell_rgb(page, sel) if sel else None
+
+    dirt = pick_cell('0')
+    stone = pick_cell('1')
+    rock = pick_cell('2')
+
+    def _dist(a, b):
+        return round(sum((a[k] - b[k]) ** 2 for k in range(3)) ** .5, 1)
+
+    check('deep_materials_distinct',
+          dirt and stone and rock and (dirt[0] - dirt[2]) >= 40
+          and _dist(dirt, stone) >= 25 and _dist(dirt, rock) >= 25 and _dist(stone, rock) >= 18,
+          {'dirt': dirt, 'stone': stone, 'rock': rock})
+    deep_num = page.evaluate("""() => {
+      const c = document.querySelector('#mnBoard .mn-cell[data-t="2"]:not(.sealed) i');
+      if(!c) return null;
+      const cs = getComputedStyle(c);
+      return {display: cs.display, color: cs.color, font: cs.fontSize, visible: c.getBoundingClientRect().height > 4};
+    }""")
+    check('deep_numbers_readable', deep_num and deep_num['display'] not in ('none',) and deep_num['visible'], deep_num)
+
+    # (4) 내 줄에서 아래로 갈수록 부드럽게 어두워진다
+    page.evaluate(GOTO, {'y': 70})
+    page.wait_for_timeout(300)
+    fall = page.evaluate("""() => {
+      const f = document.querySelector('#mnBoard .mn-fall');
+      const b = document.getElementById('mnBoard');
+      return f ? {here: b.style.getPropertyValue('--mn-here'), z: getComputedStyle(f).zIndex,
+        bg: getComputedStyle(f).backgroundImage.slice(0, 80)} : null;
+    }""")
+    check('falloff_gradient_present', fall and fall['here'] and 'gradient' in utf8(fall['bg']), fall)
+    row_lums = []
+    for j in range(71, 76):
+        row_lums.append(mean_lum(page, '#mnBoard .mn-cell[data-j="%d"]' % j))
+    vals = [x for x in row_lums if x is not None]
+    check('below_gets_darker_downward',
+          len(vals) == 5 and all(vals[i] >= vals[i + 1] - 1.5 for i in range(len(vals) - 1))
+          and vals[-1] <= vals[0] * .8,
+          [round(v, 1) for v in vals])
 
     # ---------- 콘솔 · 요청 ----------
     bad_req = [u for u in failed if '/index.html' not in u and 'supabase.co' not in u]

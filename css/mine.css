@@ -42,6 +42,17 @@
   position:absolute; inset:0;
   background:linear-gradient(180deg, rgba(58,36,28,.34) 0%, rgba(58,36,28,.10) 26%, rgba(70,48,40,.30) 100%);
 }
+/* 깊이 안개 — 내려갈수록 보드 바깥(숲·동굴 그림) 위로 밤/동굴 톤이 짙어진다.
+   --mn-deep(0~1)은 js/mine.js paintChrome 이 깊이에 맞춰 넣는다.
+   헤더·에너지 바·아래 3인형 버튼은 이 층보다 위에 있어 그대로 읽힌다. */
+.mn-cave{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(126% 82% at 50% 40%, #05030b00 24%, #05030bd9 78%, #04020a 100%),
+    linear-gradient(180deg, #0a0714 0%, #0c0a1d 54%, #04030a 100%);
+  opacity:calc(var(--mn-deep, 0) * .78);
+  transition:opacity .3s ease;
+}
 
 /* ---------- 머리 ---------- */
 .mn-head{ display:flex; align-items:center; gap:7px; flex:0 0 auto; }
@@ -103,8 +114,8 @@
   display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(8,1fr); gap:3px;
   padding:5px; border-radius:16px;
   background:var(--mn-board);
-  border:3px solid #654539;
-  box-shadow:0 4px 0 #3a2a24, 0 8px 18px #3a2a2440;
+  border:3px solid var(--mn-board-line, #654539);
+  box-shadow:0 calc(4px + var(--mn-deep, 0) * 3px) 0 var(--mn-board-edge, #3a2a24), 0 8px 18px #3a2a2440;
 }
 /* 판 위쪽이 어둠에 잠기고(내려온 방향), 깊을수록 판 자체가 짙고 차가워진다 */
 .mn-board[data-past="0"]::before{ display:none; }   /* 0~1m — 위층이 없을 땐 잠그지 않는다 */
@@ -112,16 +123,26 @@
   content:''; position:absolute; inset:0; border-radius:16px; pointer-events:none; z-index:4;
   background:linear-gradient(180deg, #06040aC4 0%, #06040a75 9%, #06040a00 21%);
 }
+/* 깊이 기운 — 판 위에 아주 옅게만 곱해 둔다(0.13까지).
+   깊이감은 판 자체가 아니라 테두리·바깥 배경·아래 그라데이션 쪽에서 만든다. */
 .mn-board::after{
   content:''; position:absolute; inset:-3px; border-radius:16px; pointer-events:none; z-index:4;
   background:var(--mn-tint, #000);
-  opacity:calc(var(--mn-deep, 0) * .38);
+  opacity:calc(var(--mn-deep, 0) * .13);
   mix-blend-mode:multiply;
 }
-/* 깊이 구간 색 — 흙(0~29m) → 바위(30~79m) → 심층(80~149m) → 심연(150m+) */
-#screen-mine[data-band="1"]{ --mn-tint:#3b3346; --mn-rock-f:saturate(.82) brightness(.93); }
-#screen-mine[data-band="2"]{ --mn-tint:#353a6a; --mn-rock-f:sepia(.22) hue-rotate(190deg) saturate(1.04) brightness(.93); }
-#screen-mine[data-band="3"]{ --mn-tint:#2b2452; --mn-rock-f:sepia(.32) hue-rotate(212deg) saturate(1.08) brightness(.84); }
+/* 내 주변은 랜턴, 아래로 갈수록 부드럽게 어두워지는 그라데이션 (--mn-here 는 paintBoard 가 넣는다) */
+.mn-fall{
+  position:absolute; left:0; right:0; bottom:0; top:0; z-index:4; pointer-events:none;
+  background:linear-gradient(180deg,
+    #05030a00 0%, #05030a00 var(--mn-here, 60%), #05030a2e 100%);
+}
+/* 깊이 구간 색 — 흙(0~29m) → 바위(30~79m) → 심층(80~149m) → 심연(150m+)
+   돌 그림은 거의 건드리지 않는다(아주 옅은 분위기만) — 깊은 층에서도 흙·돌·바위·보석이
+   한눈에 구분되고 내구도 숫자가 읽혀야 한다. */
+#screen-mine[data-band="1"]{ --mn-tint:#2f2a45; --mn-rock-f:saturate(.97) brightness(.99); }
+#screen-mine[data-band="2"]{ --mn-tint:#282344; --mn-rock-f:saturate(.94) brightness(.98); }
+#screen-mine[data-band="3"]{ --mn-tint:#221d3d; --mn-rock-f:saturate(.91) brightness(.97); }
 /* 랜턴 — 내가 선 줄 주변만 은은하게 (위치는 js/mine.js fitLantern 이 잡는다) */
 .mn-lantern{
   position:absolute; z-index:4; transform:translate(-50%,-50%); pointer-events:none;
@@ -143,7 +164,10 @@
   position:absolute; right:2px; bottom:1px;
   font:900 9.5px/1 system-ui; color:#fff; text-shadow:0 1px 2px #000000cc, 0 0 3px #00000088;
 }
-.mn-cell.far{ filter:brightness(calc(.95 - .018 * var(--below, 0))) saturate(.96); }
+/* 랜턴에서 멀어질수록(아래 줄로 갈수록) 조금씩 가라앉는다 — 단, 보석·돌·숫자는 그대로 읽히게 */
+.mn-cell.far,
+.mn-cell.open,
+.mn-cell.near{ filter:brightness(calc(1 - .04 * var(--below, 0))) saturate(calc(1 - .01 * var(--below, 0))); }
 .mn-cell.near{ outline:2px solid #ffc94d; outline-offset:-1px; z-index:2; }
 .mn-cell.near .mn-tile{ transform:scale(1.04); }
 .mn-cell.here{ outline:2.5px solid #7ad3b4; outline-offset:-1px; background:#fff0c9; z-index:3; }
@@ -165,41 +189,41 @@
 }
 /* ---------- 깊이감 ----------
    · 지나온 윗줄은 명암·실루엣만 남기고 가라앉힌다(위로 갈수록 더 짙게).
-   · 내가 선 줄 주변은 랜턴 빛으로 밝고, 아래로 내려갈수록 바위 톤이 차가워진다.
+     돌 칸·빈 칸·보석 칸 모두 같은 바탕과 같은 명암으로 통일한다(빈 칸만 다른 결이 남지 않게).
+   · 내가 선 줄 주변은 랜턴 빛으로 밝고, 아래로 내려갈수록 부드럽게 가라앉는다(.mn-fall).
+   · 깊이감은 바깥 배경(.mn-cave)과 판 테두리에서 만들고, 돌 그림 자체는 거의 그대로 둔다.
    · 깊이 변수 --mn-deep(0~1 · 0~240m)와 구간 data-band(흙·바위·심층·심연)는
      js/mine.js 의 paintChrome 이 정한다. */
-#screen-mine{
-  --mn-rubble:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImcxIiB4MT0iLjE1IiB5MT0iMCIgeDI9Ii44NSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2QzYjg5OCIvPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjYTc4YjZkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNmQ1NTQwIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImcyIiB4MT0iLjg1IiB5MT0iMCIgeDI9Ii4xNSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2M2YTk4YSIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiM5YTdkNjEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1ZjQ5MzYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZzMiIHgxPSIuMyIgeTE9IjAiIHgyPSIuNyIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2JjOWY3ZiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiM4YjcwNTUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1NzQyMmYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZzQiIHgxPSIuMSIgeTE9Ii4xNSIgeDI9Ii45IiB5Mj0iLjkiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2FlOTI3NCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRmM2IyYSIvPjwvbGluZWFyR3JhZGllbnQ+PGZpbHRlciBpZD0ic2giIHg9Ii0yNSUiIHk9Ii0yNSUiIHdpZHRoPSIxNTAlIiBoZWlnaHQ9IjE1MCUiPjxmZURyb3BTaGFkb3cgZHg9IjAiIGR5PSIxLjgiIHN0ZERldmlhdGlvbj0iMSIgZmxvb2QtY29sb3I9IiMxNDBiMDYiIGZsb29kLW9wYWNpdHk9Ii42MiIvPjwvZmlsdGVyPjxyYWRpYWxHcmFkaWVudCBpZD0idmlnIiBjeD0iLjUiIGN5PSIuNjIiIHI9Ii43MiI+PHN0b3Agb2Zmc2V0PSIuNDQiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBkMDYwMyIgc3RvcC1vcGFjaXR5PSIuNjIiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzIyMTUwZiIvPjwhLS0g66y064SI7KC4IOuCtOumsCDrj4zrrLTrjZTquLAgLS0+PGcgc3Ryb2tlPSIjMjUxNzEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBmaWx0ZXI9InVybCgjc2gpIiBzdHJva2Utd2lkdGg9IjEuMyIgZD0iTTAsMCBINDYgTDUwLDIwIEwwLDI0IFoiIGZpbGw9InVybCgjZzEpIi8+PHBhdGggZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxLjYiIGQ9Ik00OCwwIEgxMDAgVjIyIEw3MiwxOCBMNTAsMTggWiIgZmlsbD0idXJsKCNnMikiLz48cGF0aCBmaWx0ZXI9InVybCgjc2gpIiBzdHJva2Utd2lkdGg9IjEuMiIgdHJhbnNmb3JtPSJyb3RhdGUoMiAxNCAzOCkiIGQ9Ik0wLDI2IEwyNiwyMiBMMzEsNTAgTDAsNTQgWiIgZmlsbD0idXJsKCNnMykiLz48cGF0aCBmaWx0ZXI9InVybCgjc2gpIiBzdHJva2Utd2lkdGg9IjEuOCIgdHJhbnNmb3JtPSJyb3RhdGUoLTIgNTQgMzYpIiBkPSJNMjgsMjAgTDcyLDE2IEw4MCw0MiBMNTgsNTggTDMyLDUyIFoiIGZpbGw9InVybCgjZzEpIi8+PHBhdGggZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxLjQiIGQ9Ik04MiwyNCBMMTAwLDI2IFY1NiBMNjIsNTQgTDc4LDQyIFoiIGZpbGw9InVybCgjZzIpIi8+PHBhdGggZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHRyYW5zZm9ybT0icm90YXRlKC0xLjUgMTkgNjgpIiBkPSJNMCw1NiBMMzAsNTIgTDM4LDgwIEwwLDg2IFoiIGZpbGw9InVybCgjZzQpIi8+PHBhdGggZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxLjIiIHRyYW5zZm9ybT0icm90YXRlKDMgNTQgNjgpIiBkPSJNNDAsNjAgTDY0LDU2IEw3Miw3NCBMNDQsODIgTDM2LDc4IFoiIGZpbGw9InVybCgjZzMpIi8+PHBhdGggZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxLjYiIGQ9Ik03NCw1OCBMMTAwLDYwIFY4NiBMNzYsODAgWiIgZmlsbD0idXJsKCNnMikiLz48ZWxsaXBzZSBmaWx0ZXI9InVybCgjc2gpIiBzdHJva2Utd2lkdGg9IjEuMSIgY3g9IjI2IiBjeT0iOTMiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSJ1cmwoI2c0KSIvPjxlbGxpcHNlIGZpbHRlcj0idXJsKCNzaCkiIHN0cm9rZS13aWR0aD0iMS4xIiBjeD0iNjMiIGN5PSI5NiIgcng9IjciIHJ5PSI0LjUiIGZpbGw9InVybCgjZzMpIi8+PGVsbGlwc2UgZmlsdGVyPSJ1cmwoI3NoKSIgc3Ryb2tlLXdpZHRoPSIxIiBjeD0iODYiIGN5PSI5NCIgcng9IjUiIHJ5PSIzLjQiIGZpbGw9InVybCgjZzQpIi8+PC9nPjwhLS0g7JyX66m0IOu5myDCtyDquIggLS0+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNOCw2IEwzNyw0IiBzdHJva2U9IiNmMWQ1YWYiIHN0cm9rZS13aWR0aD0iMS44IiBvcGFjaXR5PSIuNDQiLz48cGF0aCBkPSJNNTYsNCBMODksNiIgc3Ryb2tlPSIjZjFkNWFmIiBzdHJva2Utd2lkdGg9IjEuOCIgb3BhY2l0eT0iLjMiLz48cGF0aCBkPSJNMzgsMjQgTDY1LDIxIiBzdHJva2U9IiNmNWRjYjciIHN0cm9rZS13aWR0aD0iMS44IiBvcGFjaXR5PSIuMzgiLz48cGF0aCBkPSJNNiw2MCBMMjUsNTciIHN0cm9rZT0iI2U3Y2FhNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9Ii4zIi8+PHBhdGggZD0iTTQ2LDYxIEw2MSw1OCIgc3Ryb2tlPSIjZTdjYWE1IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iLjI2Ii8+PHBhdGggZD0iTTEyLDkyIEwyNyw5MCIgc3Ryb2tlPSIjZTJjNGEwIiBzdHJva2Utd2lkdGg9IjEuMyIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTUxLDI5IEw1NSw0MCBMNDcsNTAiIHN0cm9rZT0iIzM3MjQxYSIgc3Ryb2tlLXdpZHRoPSIxLjQiIG9wYWNpdHk9Ii41MiIvPjxwYXRoIGQ9Ik04NCw2MyBMODAsNzIiIHN0cm9rZT0iIzM1MjIxOCIgc3Ryb2tlLXdpZHRoPSIxLjEiIG9wYWNpdHk9Ii4zOCIvPjxwYXRoIGQ9Ik0xNCwzMyBMMTcsNDMiIHN0cm9rZT0iIzM1MjIxOCIgc3Ryb2tlLXdpZHRoPSIxLjEiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik02Niw2NCBMNjksNzEiIHN0cm9rZT0iIzM1MjIxOCIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIuMyIvPjwvZz48IS0tIOyynOyepeydtCDrrLTrhIjsoLgg64K066awIOq3uOuKmCAtLT48cGF0aCBkPSJNMCwwIEgxMDAgVjE1IEw3NCwyMCBMNTIsMTIgTDI4LDE5IEwwLDE2IFoiIGZpbGw9IiMxNTBjMDciIG9wYWNpdHk9Ii42Ii8+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9InVybCgjdmlnKSIvPjwvc3ZnPg==");
-}
 
-/* 지나온 층 — 캔 자리와 남은 돌이 어둠에 잠긴다(명암만 은은하게) */
+/* 지나온 층 — 남은 돌도, 캐서 빈 자리도, 남은 보석도 같은 어둠에 잠긴다 */
 .mn-cell.sealed{
-  background:#120c0a;
+  background:#17110f;
   box-shadow:
-    inset 0 4px 6px #00000080,
-    inset 0 -2px 3px #00000059,
-    inset 0 0 6px #00000066;
+    inset 0 4px 6px #0000008f,
+    inset 0 -2px 3px #00000066,
+    inset 0 0 7px #00000073;
 }
-/* 무너진 천장 결 — 아주 옅게 깔아 '지나온 층'임을 알린다 */
-.mn-cell.sealed::before{
-  content:''; position:absolute; inset:0; border-radius:8px; pointer-events:none;
-  background:var(--mn-rubble) center/100% 100% no-repeat;
-  opacity:.13;
+/* 캐서 빈 지나온 칸 — 파낸 흙바닥을 돌 실루엣과 같은 명암대까지 가라앉힌다 */
+.mn-cell.sealed[data-t="6"]{
+  background:
+    radial-gradient(circle at 30% 71%, #4b3d33 0 6%, #3c312a 10%, #3c312a00 17%),
+    radial-gradient(circle at 67% 37%, #453a31 0 5%, #382e27 9%, #382e2700 15%),
+    radial-gradient(105% 96% at 50% 42%, #40352e 0%, #342b25 54%, #241d19 100%);
 }
 .mn-cell.sealed .mn-tile{
-  opacity:.96;
-  filter:brightness(.56) saturate(.32) contrast(1.04) blur(.3px);
+  opacity:.94;
+  filter:brightness(.52) saturate(.2) contrast(1.03);
 }
-.mn-cell.sealed[data-above="2"] .mn-tile{ opacity:.9; filter:brightness(.4) saturate(.3) blur(.5px); }
-.mn-cell.sealed[data-above="3"] .mn-tile{ opacity:.75; filter:brightness(.28) saturate(.28) blur(.7px); }
+.mn-cell.sealed[data-above="2"] .mn-tile{ opacity:.88; filter:brightness(.4) saturate(.16) contrast(1.02); }
+.mn-cell.sealed[data-above="3"] .mn-tile{ opacity:.78; filter:brightness(.28) saturate(.14); }
 /* 위에서 내려오는 어둠 — 바로 위 줄은 랜턴에 조금 남고, 두 줄 위는 거의 잠긴다 */
 .mn-cell.sealed::after{
   content:''; position:absolute; inset:0; border-radius:8px; pointer-events:none;
   background:linear-gradient(180deg, #05030a 0%, #0b060e 100%);
-  opacity:.24;
+  opacity:.26;
 }
-.mn-cell.sealed[data-above="2"]::after{ opacity:.42; }
-.mn-cell.sealed[data-above="3"]::after{ opacity:.56; }
+.mn-cell.sealed[data-above="2"]::after{ opacity:.44; }
+.mn-cell.sealed[data-above="3"]::after{ opacity:.58; }
 .mn-cell.sealed > i, .mn-cell.sealed > .mn-face{ display:none; }
 .mn-cell:disabled{ opacity:1; }
 .mn-face{ display:block; width:100%; height:100%; object-fit:contain; padding:6%; }
