@@ -125,7 +125,8 @@
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
-    milestonePaid:false, fresh:true, summary:null
+    milestonePaid:false, fresh:true, summary:null,
+    pCut:{}
   };
   var U = { party:[], filter:'all', search:'', ready:false };
   var BAG = null;
@@ -214,17 +215,57 @@
     return totals;
   }
   function talentIcon(k){ return D.TALENTS[k] ? D.TALENTS[k].icon : ''; }
+  /* ---------------- 장신구 표시 ----------------
+     탐험대 인형이 낀 장신구를 이름·강화·효과까지 짧게 보여 준다.
+     · 탐험용(kind 'mine')은 초록, 생활용(kind 'life')은 분홍으로 구분.
+     · 긴 목록용으로 🔍 태그(짧은 효과)도 같이 제공한다. */
+  var ACC_BADGE = ['알바', '정원', '판매', '2배', '교환', '환급', '시작', '충전', '원석', '버섯'];
+  /* 좁은 카드·슬롯용 짧은 이름 (긴 목록인 안내 모달에서는 전체 이름) */
+  var ACC_SHORT = ['루비', '에메랄드', '황수정', '진주', '오팔', '분홍수정', '사파이어', '자수정', '다이아몬드', '월장석'];
+  function accOf(id){
+    var a = equipped(id);
+    if(!a || !D.ACC[a.t]) return null;
+    var def = D.ACC[a.t];
+    var lv = Math.max(0, Math.min(5, a.lv | 0));
+    var minus = /[−-]\s*$/.test(def.label);            /* '본인 충전 −' 처럼 부호가 붙은 라벨 */
+    return {
+      t:a.t, def:def, lv:lv, mine:def.kind === 'mine', unit:def.unit || '', value:def.scales[lv],
+      label:minus ? def.label.replace(/\s*[−-]\s*$/, '') : def.label,
+      sign:minus ? '−' : '+',
+      badge:ACC_BADGE[a.t] || def.label
+    };
+  }
+  /* 카드·슬롯·안내 — 💍 이름+강화 · 효과 (short 면 좁은 카드용 짧은 이름·효과) */
+  function accTag(id, cls, short, noDot){
+    var a = accOf(id);
+    if(!a) return '';
+    var name = short ? (ACC_SHORT[a.t] || a.def.name) : a.def.name;
+    var label = short ? a.badge : a.label;
+    return '<span class="mn-acc ' + (a.mine ? 'mine' : 'life') + (cls ? ' ' + cls : '') + '">' +
+      '<i aria-hidden="true">💍</i><b>' + esc(name) + '</b><u>+' + a.lv + '</u>' +
+      (noDot ? '' : '<span class="mn-acc-dot" aria-hidden="true">·</span>') +
+      '<span class="mn-acc-fx"><em>' + esc(label) + '</em><i>' + a.sign + a.value + esc(a.unit) + '</i></span></span>';
+  }
+  /* 재능 버튼용 짧은 배지 — 💍 시작+5 */
+  function accBadge(id){
+    var a = accOf(id);
+    if(!a) return '';
+    return '<span class="mn-acc-badge ' + (a.mine ? 'mine' : 'life') + '" title="' +
+      esc(a.def.name) + ' +' + a.lv + ' · ' + esc(a.label) + ' ' + a.sign + a.value + esc(a.unit) + '">' +
+      '<i aria-hidden="true">💍</i><em>' + esc(a.badge) + '</em><b>' + a.sign + a.value + esc(a.unit) + '</b></span>';
+  }
   function portrait(id, cls){
     return '<img class="' + (cls || 'mn-face') + '" src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">';
   }
 
   /* ---------------- 재능 컷인 (스킬 컷인 연출) ----------------
-     탐험대 재능 버튼으로 직접 쓰는 액티브 재능이 발동할 때 화면을 가로지르는 컷인을 띄운다.
-     · 0.7초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
-     · 매 칸마다 자동으로 터지는 패시브에는 뜨지 않는다 — 연타 플레이를 막지 않게.
+     재능이 발동할 때 화면을 가로지르는 컷인을 띄운다.
+     · 액티브: 0.7초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
+     · 패시브: 매 칸마다 뜨면 연타를 막으니 한 판에 재능별 처음 발동 1회만, 짧게(0.52초) 띄운다(passiveCut).
      · 겹쳐 눌러도 하나만 뜨고, 화면을 떠나면 조용히 걷힌다(효과는 적용하지 않음). */
   var CUT = { el:null, timer:0, apply:null };
   var CUT_MS = 700;
+  var CUT_PASSIVE_MS = 520;
   var CUT_COL = [
     [255, 106, 61], [61, 218, 151], [247, 201, 72], [255, 119, 169], [51, 214, 230], [143, 124, 245],
     [240, 145, 58], [90, 169, 247], [107, 139, 255], [255, 176, 58], [47, 201, 166], [185, 140, 255]
@@ -237,6 +278,9 @@
   var CUT_LINE = ['전부 부숴 버려!', '기운을 채워 줄게', '오늘은 운이 좋아', '아직 끝이 아니야!',
     '어디든 한 걸음에', '잠깐, 돌아가자', '아직 쓰러지지 않아', '내가 지켜 줄게',
     '길은 이미 보인다', '냄새가 나는데?', '다 보석이 된다!', '별이 말해 줬어'];
+  /* 편성 3칸·인형 카드에 재능 이름 밑으로 붙는 한 줄 핵심 태그 (자세한 설명은 D.TALENTS[k].desc) */
+  var TALENT_TAG = ['주변 8칸 무료', '에너지 +8', '보석 2배', '부활 1회', '5칸 이동', '3층 복귀',
+    '저에너지 −1', '무료 3회', '한 열 −2', '상자 발견', '주변 변환', '무지개 23%'];
 
   function cutinClear(){
     if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
@@ -257,7 +301,9 @@
     }
     if(apply){ try{ apply(); }catch(e){} }
   }
-  function cutin(k, dollId, apply){
+  function cutin(k, dollId, apply, opts){
+    opts = opts || {};
+    var passive = !!opts.passive;
     if(!dollId && S.active.length) dollId = S.active[0];
     var frame = document.querySelector('#screen-mine .mn-frame');
     if(!frame){ if(apply) apply(); return; }
@@ -265,7 +311,7 @@
     k = (k >= 0 && k < D.TALENTS.length) ? k : 0;
     var tal = D.TALENTS[k];
     var el = document.createElement('div');
-    el.className = 'mn-cutin';
+    el.className = 'mn-cutin' + (passive ? ' passive' : '');
     el.setAttribute('aria-hidden', 'true');
     el.style.setProperty('--c1', CUT_COL[k].join(','));
     el.style.setProperty('--c2', CUT_COL2[k].join(','));
@@ -274,7 +320,7 @@
       '<span class="mn-cutin-burst"></span><span class="mn-cutin-ring"></span>' +
       '<div class="mn-cutin-band">' +
         '<figure class="mn-cutin-art"><img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async"></figure>' +
-        '<div class="mn-cutin-txt"><small>재능 발동</small>' +
+        '<div class="mn-cutin-txt"><small>' + (passive ? '패시브 발동' : '재능 발동') + '</small>' +
           '<span class="mn-cutin-name"><b>' + esc(tal.name) + '</b><i>!</i></span>' +
           '<u>' + esc(CUT_LINE[k]) + '</u>' +
           '<em>' + esc(tal.desc) + '</em>' +
@@ -285,8 +331,20 @@
     el.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); cutinEnd(); });
     CUT.el = el; CUT.apply = apply || null;
     sfx('skillCut', { k:k });
-    buzz([10, 22, 8]);
-    CUT.timer = setTimeout(cutinEnd, CUT_MS);
+    buzz(passive ? 14 : [10, 22, 8]);
+    CUT.timer = setTimeout(cutinEnd, passive ? CUT_PASSIVE_MS : CUT_MS);
+    return true;
+  }
+
+  /* 패시브 재능 — 한 판에 재능별 처음 실제로 터진 순간에만 컷인 한 번.
+     효과는 이미 적용된 뒤라 apply 없이 연출만 얹고, 다른 컷인이 떠 있으면 다음 발동에 양보한다. */
+  function passiveCut(k){
+    if(!S.active.length || S.over || S.settling || S.waiting) return false;
+    if(S.team.indexOf(k) < 0 || S.pCut[k]) return false;
+    if(CUT.el) return false;
+    if(!document.querySelector('#screen-mine .mn-frame')) return false;   /* 광산 화면 밖이면 건너뛴다 */
+    S.pCut[k] = 1;
+    return cutin(k, S.active[S.team.indexOf(k)], null, { passive:true });
   }
 
   /* ---------------- 지형 생성 (시드 고정) ---------------- */
@@ -415,11 +473,12 @@
       var sub = passive ? (k === 3 && S.used ? '사용 완료' : '자동')
         : S.charge[k] < need(k) ? S.charge[k] + '/' + need(k)
           : selected ? '취소' : partyAction(k);
-      return '<button type="button" class="mn-member' + (selected ? ' armed' : (!disabled ? ' ready' : '')) + '"' +
-        ' data-k="' + k + '" data-idx="' + idx + '"' + (disabled ? ' disabled' : '') +
+      return '<button type="button" class="mn-member' + (selected ? ' armed' : (!disabled ? ' ready' : '')) + (disabled ? ' info' : '') + '"' +
+        ' data-k="' + k + '" data-idx="' + idx + '"' + (disabled ? ' aria-disabled="true"' : '') +
+        ' aria-label="' + esc(D.TALENTS[k].name + ' · ' + D.TALENTS[k].desc) + '"' +
         ' style="--fill:' + (passive ? 0 : Math.round(100 * Math.min(1, S.charge[k] / need(k)))) + '%">' +
         '<img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async">' +
-        '<b>' + esc(D.TALENTS[k].name) + '</b><small>' + esc(sub) + '</small></button>';
+        '<b>' + esc(D.TALENTS[k].name) + '</b><small>' + esc(sub) + '</small>' + accBadge(dollId) + '</button>';
     }).join('');
   }
 
@@ -492,12 +551,15 @@
     var r = row(j).slice();
     r[i] = 6;
     S.grid.set(j, r);
-    if(v === 3 || v === 9) S.loot += (roll(i, j, 90) * 100 < S.bonus[8] ? 1 : 0) + 1 +
-      (S.team.indexOf(2) >= 0 ? 1 : 0) + (S.perks[6] && roll(i, j, 7) < 0.25 ? 1 : 0);
+    if(v === 3 || v === 9){
+      S.loot += (roll(i, j, 90) * 100 < S.bonus[8] ? 1 : 0) + 1 +
+        (S.team.indexOf(2) >= 0 ? 1 : 0) + (S.perks[6] && roll(i, j, 7) < 0.25 ? 1 : 0);
+      if(S.team.indexOf(2) >= 0) out.luck = true;   /* 행운의 손 — 추가 보석이 실제로 붙은 순간 */
+    }
     if(v === 4) S.energy += 6 + (S.bonus[9] || 0) + 3 * S.perks[2];
-    if(v === 7) S.loot += 2 + Math.floor(roll(i, j, 8) * 5);
+    if(v === 7){ S.loot += 2 + Math.floor(roll(i, j, 8) * 5); out.chest = true; }
     if(v === 8) S.energy += 10;
-    if(v === 9) S.rare++;
+    if(v === 9){ S.rare++; out.rainbow = true; }
     if(v === 13) S.charge = S.charge.map(function(_, k){ return need(k); });
     if(v === 14){
       if(roll(i, j, 9) < 0.3){ S.relic++; out.relic = true; }
@@ -520,6 +582,9 @@
     var cost = free ? 0 : price(a, b);
     if(cost > S.energy) return draw('에너지가 부족해. 다른 길이나 재능을 써 봐!');
     if(!free && S.shield && D.TILES[t].cost) S.shield--;
+    /* 불굴의 용사 — 에너지 25% 이하에서 할인이 실제로 적용되는 채굴인가 (지불 전에 판정) */
+    var brave = !free && cost > 0 && !!D.TILES[t].cost &&
+      S.team.indexOf(6) >= 0 && S.energy <= S.cap / 4;
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
     var floor = (mode === 4 || mode === 5) ? b : S.y;
     var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
@@ -557,10 +622,20 @@
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
       rare:S.rare - beforeRare, relic:S.relic - beforeRelic };
-    if(S.deep >= S.gate){ draw(msg); hitFx(info); camp(); return; }
+    if(S.deep >= S.gate){ draw(msg); hitFx(info); camp(); passiveFx(out, brave); return; }
     finish(msg);
     info.silent = S.over || !!S.settling;
     hitFx(info);
+    passiveFx(out, brave);
+  }
+
+  /* 패시브 첫 발동 컷인 — 이번 이동에서 실제로 터진 재능만, 한 판에 한 번 */
+  function passiveFx(out, brave){
+    if(!out) return;
+    if(out.rainbow) passiveCut(11);      /* 별을 읽는 자 — 무지개 원석 */
+    if(out.luck) passiveCut(2);          /* 행운의 손 — 보석이 2개 */
+    if(out.chest) passiveCut(9);         /* 보물 사냥꾼 — 상자 */
+    if(brave) passiveCut(6);             /* 불굴의 용사 — 저에너지 할인 */
   }
 
   function finish(msg){
@@ -603,7 +678,7 @@
         steps:S.steps, grid:Array.from(S.grid), trail:S.trail, rare:S.rare, relic:S.relic,
         shield:S.shield, discount:Array.from(S.discount), perks:S.perks, gate:S.gate,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
-        waiting:S.waiting, settling:S.settling
+        waiting:S.waiting, settling:S.settling, pCut:S.pCut
       }));
     }catch(e){}
   }
@@ -627,6 +702,7 @@
     S.discount = new Set(data.discount); S.perks = data.perks || new Array(9).fill(0);
     S.gate = data.gate || 25; S.limit = data.limit || 12; S.lives = data.lives || 0;
     S.used = !!data.used; S.historyList = data.historyList || [];
+    S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     return true;
@@ -674,6 +750,7 @@
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
     S.discount = new Set(); S.gate = 25; S.perks = new Array(9).fill(0); S.historyList = [];
+    S.pCut = {};
     closeDlg($('mnPanel'));
     sfx('ticket');
     draw('← ↓ → 노란 칸으로 이동해. 위로는 못 돌아가!');
@@ -714,6 +791,31 @@
   /* ---------------- 편성 대화상자 ---------------- */
   function closeDlg(dlg){ if(dlg && dlg.open) dlg.close(); }
 
+  /* 재능 아래 배너 — 고른 재능의 아이콘·이름·효과 설명을 바로 읽게.
+     '전체'일 때는 지금 고른 3마리의 재능을 요약해 준다. */
+  function paintChipNote(){
+    var host = $('mnChipNote');
+    if(!host) return;
+    if(U.filter !== 'all'){
+      var k = Number(U.filter), t = D.TALENTS[k];
+      if(!t){ host.hidden = true; host.innerHTML = ''; return; }
+      host.hidden = false;
+      host.className = 'mn-chip-note on';
+      host.innerHTML = '<img src="' + t.icon + '" alt="">' +
+        '<span class="mn-chip-note-txt"><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em></span>';
+      return;
+    }
+    if(!U.party.length){ host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    host.className = 'mn-chip-note team';
+    host.innerHTML = '<span class="mn-chip-note-txt"><b>내 탐험대 재능</b>' +
+      '<span class="mn-chip-team">' + U.party.map(function(id){
+        var k2 = talentOf(id);
+        return '<span class="mn-chip-doll"><img src="' + talentIcon(k2) + '" alt="">' +
+          esc(D.TALENTS[k2].name) + '</span>';
+      }).join('') + '</span></span>';
+  }
+
   function paintPanel(){
     var slots = [0, 1, 2].map(function(i){
       var id = U.party[i];
@@ -726,6 +828,8 @@
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false">' +
         '<b>' + esc(dollName(id)) + '</b>' +
         '<span class="mn-talent-mini"><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</span>' +
+        '<span class="mn-slot-tag">' + esc(TALENT_TAG[k]) + '</span>' +
+        accTag(id, 'mn-slot-acc', true, true) +
         '</div>';
     }).join('');
     $('mnSlots').innerHTML = slots;
@@ -737,6 +841,7 @@
         (c.icon ? '<img src="' + c.icon + '" alt="">' : '') + esc(c.name) + '</button>';
     }).join('');
     $('mnChips').innerHTML = chips;
+    paintChipNote();
 
     var q = U.search.trim();
     var list = available().filter(function(d){
@@ -750,13 +855,13 @@
     });
     $('mnPick').innerHTML = list.length ? list.slice(0, 200).map(function(d){
       var k = d.talent, on = U.party.indexOf(d.id) >= 0;
-      var acc = equipped(d.id);
       return '<button type="button" class="mn-card' + (on ? ' on' : '') + '" data-pick="' + esc(d.id) + '">' +
         '<img class="mn-card-face" src="assets/dolls/' + esc(d.id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span class="mn-card-txt"><b>' + esc(d.name) + '</b>' +
         '<small><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</small>' +
+        '<span class="mn-card-desc">' + esc(D.TALENTS[k].desc) + '</span>' +
         '<small>' + '★'.repeat(Math.min(4, d.stars || 0)) +
-          (d.owned ? '' : ' · 체험') + (acc ? ' · 💍' : '') + '</small></span></button>';
+          (d.owned ? '' : ' · 체험') + '</small>' + accTag(d.id, 'mn-card-acc', true, true) + '</span></button>';
     }).join('') : '<p class="mn-empty">조건에 맞는 인형이 없어요</p>';
 
     $('mnStart').disabled = U.party.length !== 3;
@@ -889,10 +994,22 @@
         return;
       }
       var mem = e.target.closest('.mn-member');
-      if(mem && !mem.disabled){
+      if(mem){
         var k = Number(mem.getAttribute('data-k'));
         var who = S.active[Number(mem.getAttribute('data-idx'))] || S.active[0];
         var selected = k === 0 ? S.armed === true : S.armed === k;
+        /* 지금 쓸 수 없는 재능(패시브·충전 중)도 탭하면 무엇을 하는 재능인지 짧게 알려 준다 */
+        if(mem.getAttribute('aria-disabled') === 'true'){
+          var tal = D.TALENTS[k];
+          var line = tal.name + ' · ' + tal.desc;
+          if(k === 3 && S.used) line = tal.name + ' · 사용 완료 · ' + tal.desc;
+          else if([2, 3, 6, 9, 11].indexOf(k) < 0 && S.charge[k] < need(k)){
+            line = tal.name + ' (' + S.charge[k] + '/' + need(k) + ') · ' + tal.desc;
+          }
+          sfx('tap');
+          toast(line);
+          return;
+        }
         /* 이미 켜 둔 재능을 다시 누르면 컷인 없이 바로 취소 */
         if(selected){ S.armed = false; return draw('선택 취소'); }
         if(k === 7){
@@ -988,9 +1105,24 @@
       /* ESC 로도 빠져나갈 수 있게 — 선택 화면으로 */
       e.preventDefault(); closeDlg($('mnSummary')); openPanel();
     });
+    $('mnPanelClose').onclick = function(){
+      /* 새 탐험 준비 화면에서는 나가기(#mnExit), 탐험 중 편성으로 열었으면 보드로 복귀 */
+      if(S.over || S.settling){
+        closeDlg($('mnPanel'));
+        game().showScreen('myroom');
+        return;
+      }
+      closeDlg($('mnPanel'));
+      sfx('tap');
+      draw('계속 탐험해요');
+    };
+    $('mnSumClose').onclick = function(){ closeDlg($('mnSummary')); openPanel(); };
     $('mnHelp').onclick = function(){
       $('mnBook').innerHTML = guideHTML();
-      $('mnGuide').showModal();
+      var dlg = $('mnGuide');
+      dlg.scrollTop = 0;                 /* 다시 열 때마다 맨 위(내 탐험대 재능)부터 */
+      dlg.showModal();
+      dlg.scrollTop = 0;
     };
     $('mnGuideClose').onclick = function(){ closeDlg($('mnGuide')); };
     $('mnRest').addEventListener('cancel', function(e){ e.preventDefault(); });
@@ -1013,7 +1145,9 @@
       window.I18n.onChange(function(){
         var dlg = $('mnSummary');
         if(dlg && dlg.open && S.summary) paintSummary(S.summary);
-        if(S.seed) paintPanel();
+        if($('mnPanel').open) paintPanel();
+        var book = $('mnBook');
+        if($('mnGuide').open && book) book.innerHTML = guideHTML();
       });
     }
   }
@@ -1033,6 +1167,20 @@
   }
 
   function guideHTML(){
+    /* 내 탐험대 3인 재능 → 전체 재능 12종 → 이번 탐험·강화 → 블록 순서 */
+    var team = S.active.length ? S.active : U.party;
+    var teamRows = team.length ? team.map(function(id){
+      var k = talentOf(id), t = D.TALENTS[k];
+      return '<li class="mn-guide-talent on"><img src="' + t.icon + '" alt="">' +
+        '<span><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em>' +
+        '<small>' + esc(dollName(id)) + '</small>' + accTag(id) + '</span></li>';
+    }).join('') : '<li class="mn-guide-none"><span>탐험대를 아직 고르지 않았어요</span></li>';
+    var talents = D.TALENTS.map(function(t, k){
+      var inTeam = team.some(function(id){ return talentOf(id) === k; });
+      return '<li class="mn-guide-talent' + (inTeam ? ' mine' : '') + '">' +
+        '<img src="' + t.icon + '" alt="">' +
+        '<span><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em></span></li>';
+    }).join('');
     var tiles = D.TILES.map(function(t, k){
       if(k === 6) return '';
       return '<li><img src="' + t.art + '" alt="">' + esc(t.name) + '<em>' +
@@ -1043,8 +1191,11 @@
         return '<li><img src="' + D.BOOSTS[k].icon + '" alt="">' + esc(D.BOOSTS[k].name) + '<em>' + esc(D.BOOSTS[k].desc) + '</em></li>';
       }).join('') + '</ul>'
       : '';
-    return '<h3>이번 탐험</h3><p>150m부터 100m마다 유료 채굴 비용이 +1 (최대 +4) 늘어요. ' +
-      '4m부터 일반 원석 후보의 12%가 무지개 원석으로 바뀌고, ' +
+    return '<h3>내 탐험대 재능</h3><ul class="mn-guide-list">' + teamRows + '</ul>' +
+      '<h3>전체 재능 12종</h3><ul class="mn-guide-all">' + talents + '</ul>' +
+      '<h3>이번 탐험</h3>' +
+      '<p>150m부터 100m마다 유료 채굴 비용이 +1 (최대 +4) 늘어요.</p>' +
+      '<p>4m부터 일반 원석 후보의 12%가 무지개 원석으로 바뀌고, ' +
       (S.team.indexOf(11) >= 0 ? '별을 읽는 자와 함께라서 23%!' : '「별을 읽는 자」와 함께라면 23%!') + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
       boosts +

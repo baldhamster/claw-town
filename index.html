@@ -75,7 +75,7 @@
 <link rel="stylesheet" href="css/renewal-v2.css?v=Deal3">
 <link rel="stylesheet" href="css/garden.css?v=SeedLock1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
-<link rel="stylesheet" href="css/mine.css?v=AccUI1">
+<link rel="stylesheet" href="css/mine.css?v=Mine11">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 </head>
@@ -638,17 +638,19 @@
       <p class="mn-note" id="mnNote" aria-live="polite"></p>
       <div class="mn-board-wrap"><div class="mn-board" id="mnBoard" role="grid" aria-label="광산 지형"></div><div class="mn-fx" id="mnFx" aria-hidden="true"></div></div>
       <section class="mn-team" id="mnTeam" aria-label="탐험대 재능"></section>
-      <footer class="mn-foot"><small id="mnNext"></small><button type="button" id="mnHelp">블록 · 강화 보기</button></footer>
+      <footer class="mn-foot"><small id="mnNext"></small><button type="button" id="mnHelp">재능 · 블록 보기</button></footer>
     </div>
 
     <dialog id="mnPanel" class="mn-dlg mn-dlg-party" aria-labelledby="mnPanelTitle">
       <header class="mn-dlg-head">
         <img class="mn-dlg-art" src="assets/mine/entrance.webp" alt="">
+        <button type="button" class="mn-dlg-x" id="mnPanelClose" aria-label="닫기">×</button>
         <h2 id="mnPanelTitle">탐험대 편성</h2>
         <p class="mn-result" id="mnResult"></p>
       </header>
       <div class="mn-slots" id="mnSlots" aria-label="선택한 탐험대"></div>
       <div class="mn-chips" id="mnChips" role="group" aria-label="재능 필터"></div>
+      <div class="mn-chip-note" id="mnChipNote" hidden></div>
       <label class="mn-search"><input id="mnSearch" type="search" placeholder="인형 이름 또는 재능 검색" aria-label="인형 이름 또는 재능 검색"></label>
       <div class="mn-pick" id="mnPick" aria-label="인형 목록"></div>
       <p class="mn-info" id="mnInfo"></p>
@@ -668,6 +670,7 @@
     <dialog id="mnSummary" class="mn-dlg mn-dlg-summary" aria-labelledby="mnSummaryTitle">
       <header class="mn-sum-head">
         <img class="mn-sum-art" src="assets/mine/entrance.webp" alt="">
+        <button type="button" class="mn-dlg-x" id="mnSumClose" aria-label="닫기">×</button>
         <h2 id="mnSummaryTitle">탐험 정산</h2>
         <p class="mn-sum-zone" id="mnSumZone">새싹 광산</p>
       </header>
@@ -696,7 +699,7 @@
     </dialog>
 
     <dialog id="mnGuide" class="mn-dlg mn-dlg-guide" aria-labelledby="mnGuideTitle">
-      <h2 id="mnGuideTitle">블록 · 강화 보기</h2>
+      <h2 id="mnGuideTitle">재능 · 블록 보기</h2>
       <div class="mn-guide" id="mnBook"></div>
       <button type="button" class="mn-btn primary" id="mnGuideClose">닫기</button>
     </dialog>
@@ -848,7 +851,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=AccUI1"></script>
+<script src="js/i18n-en.js?v=MineTalent2"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=Potato28"></script>
@@ -873,7 +876,7 @@
 <script src="js/voice-data.js?v=VoiceEnc1"></script>
 <script src="js/workshop-data.js?v=Deal1"></script>
 <script src="js/workshop-core.js?v=GuidedPlay3"></script>
-<script src="js/game.js?v=GuidedPlay4"></script>
+<script src="js/game.js?v=Haptic1"></script>
 <script src="js/myroom-data.js?v=Starlit1"></script>
 <script src="js/furniture-effects.js?v=Mine3"></script>
 <script src="js/partner-dialogues.js?v=20261212Partner1"></script>
@@ -897,7 +900,7 @@
 <script src="js/workshop-mine.js?v=AccUI1"></script>
 <script src="js/feature-guides.js?v=GuidedPlay3"></script>
 <script src="js/encounter.js?v=VoiceEnc1"></script>
-<script src="js/mine.js?v=MineBal1"></script>
+<script src="js/mine.js?v=MineTalent2"></script>
 <script src="js/garden-data.js?v=SeedLock1"></script>
 <script src="js/garden.js?v=SeedLock1"></script>
 <script src="js/bag.js?v=Bag1"></script>

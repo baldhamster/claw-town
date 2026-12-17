@@ -174,7 +174,8 @@
 .mn-member small{ font:800 9.5px/1 system-ui; color:#8c6f60; }
 .mn-member.ready{ background:#fff0c4ee; }
 .mn-member.armed{ background:#ffd9a8; box-shadow:0 0 0 2px #ff9f4d inset, 0 3px 8px #4a332c33; }
-.mn-member:disabled{ opacity:.62; }
+/* 패시브·충전 중 — 누르면 재능 설명을 알려 준다(탭은 막지 않음) */
+.mn-member[aria-disabled="true"]{ opacity:.62; }
 .mn-member::after{
   content:''; position:absolute; left:0; bottom:0; height:3px; width:var(--fill,0%);
   background:var(--mn-green2); border-radius:0 3px 0 0;
@@ -204,6 +205,14 @@
 .mn-dlg[open]{ display:flex; flex-direction:column; }
 .mn-dlg h2{ margin:0; font:900 17px/1.2 system-ui; letter-spacing:-.03em; }
 .mn-dlg p{ margin:4px 0 0; font:700 11.5px/1.5 system-ui; color:#8c6f60; }
+/* 대화상자 우상단 닫기 — 편성·정산 */
+.mn-dlg-x{
+  position:absolute; top:9px; right:9px; width:27px; height:27px; padding:0;
+  display:grid; place-items:center;
+  border:0; border-radius:50%; background:#fff8ece6; color:#a08776;
+  font:900 16px/1 system-ui; box-shadow:0 1px 4px #00000018;
+}
+.mn-dlg-x:active{ transform:scale(.94); }
 
 /* 편성 — 머리 */
 .mn-dlg-party{ gap:6px; padding:0 0 10px; }
@@ -220,13 +229,13 @@
 .mn-slots{
   flex:0 0 auto;
   position:sticky; top:0; z-index:3;
-  display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
   padding:8px 14px; background:#fff9ecf2; border-bottom:1px solid #f3e1c8;
   backdrop-filter:blur(3px);
 }
 .mn-slot{
   position:relative; display:grid; justify-items:center; gap:2px;
-  min-height:74px; padding:6px 4px; border-radius:14px;
+  min-height:84px; padding:6px 4px; border-radius:14px;
   border:2px dashed #ecd6b6; background:#fffdf7; color:#a08a76;
   font:800 10px/1.2 system-ui;
 }
@@ -235,6 +244,45 @@
 .mn-slot b{ font:900 10.5px/1.2 system-ui; color:#5b4038; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mn-slot .mn-talent-mini{ display:inline-flex; align-items:center; gap:2px; font:800 9px/1 system-ui; color:#8c6f60; }
 .mn-slot .mn-talent-mini img{ width:13px; height:13px; }
+.mn-slot .mn-slot-tag{
+  display:block; max-width:100%; text-align:center;
+  font:800 8px/1.15 system-ui; color:#4f8a72; letter-spacing:-.01em;
+  white-space:normal; word-break:keep-all; overflow-wrap:break-word;
+}
+
+/* ---------- 장신구 표시 (탐험용=초록 · 생활용=분홍) ---------- */
+.mn-acc{
+  display:inline-flex; align-items:baseline; gap:2px; max-width:100%;
+  padding:1.5px 6px 2px; border-radius:999px; border:1px solid #a9dcc6;
+  background:#eefaf3; color:#2b6b56; font:800 8px/1.25 system-ui;
+}
+.mn-acc.life{ border-color:#f3bccf; background:#fff0f5; color:#a83f6c; }
+.mn-acc .mn-acc-dot{ font-style:normal; opacity:.6; }
+.mn-acc > i{ font-style:normal; font-size:9px; line-height:1; }
+.mn-acc b{
+  font-weight:900; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.mn-acc u{ text-decoration:none; font-weight:900; }
+.mn-acc .mn-acc-fx{ display:inline-flex; gap:1px; white-space:nowrap; opacity:.9; }
+.mn-acc .mn-acc-fx em{ font-style:normal; font-weight:800; }
+.mn-acc .mn-acc-fx i{ font-style:normal; font-weight:900; }
+.mn-slot .mn-acc{ font-size:7.2px; gap:0; width:100%; padding:1px 3px 1.5px; justify-content:center; flex-wrap:wrap; row-gap:0; overflow:hidden; }
+.mn-slot .mn-acc .mn-acc-dot{ margin:0 1.5px; }
+.mn-slot .mn-acc .mn-acc-fx{ flex:0 0 100%; justify-content:center; min-width:0; overflow:hidden; }
+.mn-slot .mn-acc b{ max-width:70px; }
+.mn-card .mn-acc{ font-size:8px; flex-wrap:wrap; row-gap:0; max-width:100%; overflow:hidden; }
+.mn-card .mn-acc b{ max-width:70px; }
+.mn-card .mn-acc .mn-acc-fx{ flex:0 0 100%; }
+/* 재능 버튼 안의 짧은 배지 — 💍 시작+5 */
+.mn-acc-badge{
+  display:inline-flex; align-items:baseline; gap:1.5px; margin-top:1px;
+  padding:1px 6px 1.5px; border-radius:999px; border:1px solid #a9dcc6;
+  background:#eefaf3; color:#2b6b56; font:900 8px/1.1 system-ui; white-space:nowrap;
+}
+.mn-acc-badge.life{ border-color:#f3bccf; background:#fff0f5; color:#a83f6c; }
+.mn-acc-badge i{ font-style:normal; font-size:8.5px; }
+.mn-acc-badge em{ font-style:normal; font-weight:800; }
+.mn-acc-badge b{ font-weight:900; }
 .mn-slot-x{
   position:absolute; top:-5px; right:-4px; width:19px; height:19px; padding:0;
   border:0; border-radius:50%; background:#e98a9b; color:#fff; font:900 11px/1 system-ui;
@@ -255,6 +303,31 @@
 }
 .mn-chipbtn img{ width:16px; height:16px; object-fit:contain; }
 .mn-chipbtn.on{ border-color:#8fd0b6; background:#eafaf1; color:#2f6b57; }
+/* 재능 칩 바로 아래 효과 배너 — 고른 재능의 이름·설명을 한눈에 */
+.mn-chip-note{
+  flex:0 0 auto; margin:0 14px 2px;
+  display:grid; grid-template-columns:22px minmax(0,1fr); align-items:center; gap:7px;
+  padding:7px 10px; border-radius:13px;
+  border:1.5px solid #cfe9dd; background:linear-gradient(#f3fcf7, #e8f7ef);
+  text-align:left;
+}
+.mn-chip-note[hidden]{ display:none; }
+.mn-chip-note > img{ width:22px; height:22px; object-fit:contain; }
+.mn-chip-note-txt{ min-width:0; display:grid; gap:1px; }
+.mn-chip-note-txt b{ font:900 11px/1.15 system-ui; color:#2f6b57; letter-spacing:-.02em; }
+.mn-chip-note-txt em{ font-style:normal; font:800 10px/1.35 system-ui; color:#5d8877; }
+.mn-chip-note.team{
+  grid-template-columns:minmax(0,1fr);
+  border-color:#f0dcc0; background:linear-gradient(#fffbf2, #fff3e0);
+}
+.mn-chip-note.team .mn-chip-note-txt b{ color:#8a6a52; }
+.mn-chip-note .mn-chip-team{ display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+.mn-chip-doll{
+  display:inline-flex; align-items:center; gap:3px; padding:2px 7px 3px;
+  border:1px solid #f0dcc0; border-radius:999px; background:#fff;
+  font:800 9.5px/1 system-ui; color:#7a5a4c;
+}
+.mn-chip-doll img{ width:12px; height:12px; object-fit:contain; }
 .mn-search{ flex:0 0 auto; display:block; padding:4px 14px 0; }
 .mn-search input{
   width:100%; padding:9px 12px; border:1.5px solid #f0dcc0; border-radius:12px;
@@ -266,20 +339,25 @@
 .mn-pick{
   flex:1 1 auto; min-height:120px; overflow-y:auto;
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+  align-content:start; grid-auto-rows:max-content;   /* 카드가 내용만큼 늘어나게(행 높이를 짜누르지 않도록) */
   padding:8px 14px; overscroll-behavior:contain;
 }
 .mn-card{
-  display:grid; grid-template-columns:34px 1fr; align-items:center; gap:6px;
-  padding:6px 7px; border:1.5px solid #f2e0c8; border-radius:13px;
+  display:grid; grid-template-columns:34px minmax(0,1fr); align-items:start; gap:6px;
+  padding:6px 7px 7px; border:1.5px solid #f2e0c8; border-radius:13px;
   background:#fffdf7; color:#5b4038; text-align:left; min-height:52px;
 }
 .mn-card img.mn-card-face{ width:34px; height:34px; object-fit:contain; }
 .mn-card .mn-card-txt{ min-width:0; display:grid; gap:1px; }
+.mn-card .mn-card-desc{
+  font:700 8.5px/1.25 system-ui; color:#9b8578; letter-spacing:-.01em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
 .mn-card b{ font:900 11px/1.15 system-ui; letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mn-card small{ display:flex; align-items:center; gap:3px; font:800 9px/1.1 system-ui; color:#96806f; }
 .mn-card small img{ width:13px; height:13px; object-fit:contain; }
 .mn-card.on{ border-color:#8fd0b6; background:#eafaf1; box-shadow:0 0 0 2px #8fd0b655 inset; }
-.mn-card.on b::after{ content:' ✓'; color:#2f6b57; }
+.mn-card.on .mn-card-txt > b::after{ content:' ✓'; color:#2f6b57; }
 .mn-empty{ grid-column:1/-1; padding:18px 0; text-align:center; font:800 11.5px/1.5 system-ui; color:#a08a76; }
 .mn-info{ flex:0 0 auto; padding:0 14px; font:800 10.5px/1.4 system-ui; color:#96785f; }
 .mn-acts{ flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 14px 0; }
@@ -317,6 +395,27 @@
 .mn-guide li img{ width:22px; height:22px; object-fit:contain; }
 .mn-guide li em{ font-style:normal; color:#a0846f; font-weight:800; }
 .mn-guide p{ margin:2px 0 0; font:700 10.5px/1.5 system-ui; color:#8c6f60; }
+/* 재능 목록 — 이름 + 효과 설명 카드 (전체 12종은 2열) */
+.mn-guide .mn-guide-list{ display:grid; gap:5px; }
+.mn-guide .mn-guide-all{ display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.mn-guide .mn-guide-talent{
+  display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start; gap:6px;
+  padding:5px 7px 6px; border-radius:11px;
+  border:1.5px solid #f2e0c8; background:#fffdf7; color:#5b4038;
+}
+.mn-guide .mn-guide-talent img{ width:24px; height:24px; object-fit:contain; }
+.mn-guide .mn-guide-talent > span{ min-width:0; display:grid; gap:1px; }
+.mn-guide .mn-guide-talent .mn-acc{ display:inline-flex; justify-self:start; margin-top:2px; font-size:8.5px; }
+.mn-guide .mn-guide-talent .mn-acc b,
+.mn-guide .mn-guide-talent .mn-acc u,
+.mn-guide .mn-guide-talent .mn-acc em,
+.mn-guide .mn-guide-talent .mn-acc i,
+.mn-guide .mn-guide-talent .mn-acc .mn-acc-fx{ font-size:8.5px; line-height:1.3; color:inherit; font-style:normal; }
+.mn-guide .mn-guide-talent b{ font:900 10.5px/1.2 system-ui; letter-spacing:-.02em; }
+.mn-guide .mn-guide-talent em{ font-style:normal; font:800 9px/1.32 system-ui; color:#8c6f60; }
+.mn-guide .mn-guide-talent small{ font:800 8.5px/1.2 system-ui; color:#a0866f; }
+.mn-guide .mn-guide-talent.mine{ border-color:#bfe3d3; background:#f2fbf6; }
+.mn-guide .mn-guide-none{ display:block; font:800 10px/1.4 system-ui; color:#a08a76; }
 
 /* 확인 모달 */
 .mn-ask-acts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
@@ -744,8 +843,8 @@ html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; c
 
 /* =========================================================
    재능 컷인 — 스킬 발동 순간의 컷인 연출 (js/mine.js 의 cutin)
-   · 액티브 재능을 직접 쓸 때만 뜬다(패시브는 매 칸마다 뜨지 않음)
-   · 0.72초 뒤 자동으로 걷히고, 탭하면 바로 스킵
+   · 액티브 재능은 직접 쓸 때마다, 패시브 재능은 한 판에 처음 발동한 1회만(짧게) 뜬다
+   · 0.7초(패시브 0.52초) 뒤 자동으로 걷히고, 탭하면 바로 스킵
    ========================================================= */
 .mn-cutin{
   --u:min(4.15vw, 21px);

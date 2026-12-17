@@ -10,6 +10,23 @@
   var PH = window.ClawTown.physics;
   var clamp = PH.clamp, lerp = PH.lerp, rnd = PH.rnd;
 
+  /* ---------- 웹에서도 나는 손맛(진동) ----------
+     `claw:haptic` 을 듣는 곳은 js/android.js 안드로이드 네이티브 앱(Haptics)뿐이라,
+     모바일 웹 브라우저에서는 집게·획득 순간에 아무 느낌이 없었다.
+     같은 이벤트를 웹에서는 짧게 navigator.vibrate 로 울려 준다(앱은 네이티브가 맡음). */
+  var HAPTIC_MS = 18;
+  var NATIVE_HAPTIC = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  function haptic(ms){
+    if(NATIVE_HAPTIC) return false;
+    try{
+      if(!navigator.vibrate) return false;
+      navigator.vibrate(ms || HAPTIC_MS);
+      return true;
+    }catch(e){ return false; }
+  }
+  window.ClawHaptic = haptic;
+  document.addEventListener('claw:haptic', function(){ haptic(HAPTIC_MS); });
+
   var DOLLS = DATA.DOLLS;
   var DOLLS_BY = {};
   DOLLS.forEach(function(d){ DOLLS_BY[d.id] = d; });
