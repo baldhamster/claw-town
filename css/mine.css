@@ -1057,6 +1057,44 @@ html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; c
   font:700 clamp(12.5px, 3.6vw, 20px)/1.3 system-ui; font-style:normal; color:rgba(255,255,255,.98);
   text-shadow:0 .06em .18em rgba(20,4,16,.85);
 }
+/* 판정이 성공·대성공이면 효과 표시가 그 자리에서 결과로 바뀐다 —
+   배지(성공/대성공) + 실제 효과 + 기본보다 더 붙은 값(강조 알약) */
+.mn-cutin-fx.on{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:.26em .4em; margin-top:.34em; max-width:100%;
+  animation:mnCutFxIn .4s cubic-bezier(.16,1.4,.34,1) both;
+}
+.mn-cutin-fx.on .mn-cutin-fx-badge{
+  padding:.16em .6em; border-radius:99px; white-space:nowrap;
+  font:900 clamp(9.5px, 2.8vw, 14px)/1.25 system-ui; letter-spacing:.02em;
+  color:#062a33; background:linear-gradient(160deg, #f2ffff, #8fe9ff);
+  box-shadow:0 0 0 .1em rgba(255,255,255,.72), 0 .1em .55em rgba(20,150,190,.5);
+}
+.mn-cutin-fx.on.great .mn-cutin-fx-badge{
+  color:#3f2400; background:linear-gradient(160deg, #fffbe6, #ffd45e 55%, #ffb01f);
+  box-shadow:0 0 0 .1em rgba(255,255,255,.82), 0 .1em .6em rgba(255,190,60,.75);
+}
+.mn-cutin-fx.on .mn-cutin-fx-main{
+  font:900 clamp(13px, 3.8vw, 21px)/1.24 system-ui; letter-spacing:-.01em;
+  color:#fff; text-shadow:0 .06em .18em rgba(20,4,16,.9);
+}
+.mn-cutin-fx.on.great .mn-cutin-fx-main{ color:#fffdf2; }
+.mn-cutin-fx.on .mn-cutin-fx-add{
+  padding:.12em .58em; border-radius:99px; white-space:nowrap;
+  font:900 clamp(11px, 3.2vw, 17px)/1.25 system-ui;
+  color:#04262e; background:linear-gradient(160deg, #f4ffff, #7fe6ff);
+  box-shadow:0 0 0 .1em rgba(255,255,255,.66), 0 .1em .55em rgba(30,180,220,.55);
+}
+.mn-cutin-fx.on.great .mn-cutin-fx-add{
+  color:#4a2a05; background:linear-gradient(160deg, #fffbe8, #ffd45e 60%, #ffb92e);
+  box-shadow:0 0 0 .1em rgba(255,255,255,.82), 0 .1em .6em rgba(255,190,60,.7);
+}
+.mn-cutin.grade-great .mn-cutin-fx.on{ filter:drop-shadow(0 0 .4em rgba(255,205,90,.85)); }
+@keyframes mnCutFxIn{
+  0%{ opacity:0; transform:translateY(.35em) scale(.86) }
+  60%{ opacity:1; transform:translateY(0) scale(1.04) }
+  100%{ opacity:1; transform:none }
+}
 .mn-cutin-lv{
   display:inline-block; margin-top:.42em; padding:.2em .7em; border-radius:99px;
   font:900 clamp(11px, 3.1vw, 16px)/1.2 system-ui; letter-spacing:.08em;
@@ -1160,6 +1198,7 @@ html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; c
   .mn-cutin-art, .mn-cutin-art img, .mn-cutin-name b, .mn-cutin-name i, .mn-cutin-tag{ animation:mnCutSoft .18s ease-out both; }
   .mn-cutin.out{ animation:mnCutSoftOut .18s ease-in both; }
   .mn-cutin-verdict.on{ animation:mnCutSoft .18s ease-out both; }
+  .mn-cutin-fx.on{ animation:mnCutSoft .18s ease-out both; }
   .mn-cutin-bar-hint{ animation:none; opacity:.9; }
   .mn-cutin-skip{ animation:none; opacity:.7; }
 }

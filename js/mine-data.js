@@ -223,6 +223,77 @@
     }
     return '';
   }
+  /* 타이밍 판정(성공·대성공)으로 더 붙는 효과 — 컷인 효과 표시와 보드 한 줄에 쓴다.
+     수치는 mine.js 가 실제로 적용하는 식과 같아야 하므로 여기 한 곳에서 맞춘다.
+     돌려주는 값: { grade, badge, main, add, tag, delta } · 일반 판정이면 null
+       badge = 컷인에 붙는 배지(성공 보너스 / 대성공 보너스)
+       main  = 판정 뒤 실제 효과 · add = 기본 대비 더 붙은 부분(강조) · tag·delta = 보드 한 줄용 */
+  function gradeFx(k, lvl, grade){
+    if(grade !== 'good' && grade !== 'great') return null;
+    var v = talentParams(k, lvl);
+    var en = isEn();
+    var good = grade === 'good';
+    var o = {
+      grade: grade,
+      badge: en ? (good ? 'Success bonus' : 'Perfect bonus') : (good ? '성공 보너스' : '대성공 보너스'),
+      tag: en ? (good ? 'Success' : 'Perfect') : (good ? '성공' : '대성공')
+    };
+    var heal, digs, cnv;
+    switch(k){
+      case 0:
+        o.main = en ? '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '')
+                    : '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
+        if(good){
+          o.add = en ? 'Energy +2' : '에너지 +2';
+          o.delta = en ? 'Energy +2' : '⚡ +2';
+        } else {
+          o.main = en ? '5×5 big blast' + (v.gem ? ' · gem +' + v.gem : '')
+                      : '5×5 대폭파' + (v.gem ? ' · 보석 +' + v.gem : '');
+          o.add = en ? 'wider range' : '범위 확장';
+          o.delta = en ? '5×5 blast' : '5×5 폭파';
+        }
+        break;
+      case 1:                                   /* 치유의 천사 — 성공 +2 · 대성공 ×1.5+2(최대 14)+보호막 1 */
+        heal = v.heal || 6;
+        heal = good ? heal + 2 : Math.min(14, Math.round(heal * 1.5) + 2);
+        o.main = (en ? 'Energy +' : '에너지 +') + heal;
+        o.add = good ? (en ? '+2' : '+2') : (en ? '×1.5 · Shield +1' : '×1.5 · 🛡️ +1');
+        o.delta = good ? '+2' : (en ? 'Shield +1' : '🛡️ +1');
+        break;
+      case 4:                                   /* 신출귀몰 — 성공 +2 · 대성공 이동 비용 0 */
+        o.main = en ? 'Up to ' + (v.jump || 5) + ' tiles' : '최대 ' + (v.jump || 5) + '칸 이동';
+        o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'Move cost 0' : '이동 비용 0');
+        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'Cost 0' : '이동비 0');
+        break;
+      case 5:                                   /* 시간 여행자 — 성공 +2 · 대성공 +4 */
+        o.main = en ? 'Back ' + (v.back || 3) + ' floors' : (v.back || 3) + '층까지 복귀';
+        o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'Energy +4' : '에너지 +4');
+        o.delta = good ? '⚡ +2' : '⚡ +4';
+        break;
+      case 7:                                   /* 수호천사 — 성공 +1회 · 대성공 +2회 */
+        digs = (v.shield || 3) + (good ? 1 : 2);
+        o.main = en ? digs + ' free digs' : '무료 채굴 ' + digs + '회';
+        o.add = good ? '+1' : '+2';
+        o.delta = good ? (en ? '+1 dig' : '+1회') : (en ? '+2 digs' : '+2회');
+        break;
+      case 8:                                   /* 천재 전략가 — 성공 +2 · 대성공 열 첫 보석 무료 */
+        o.main = en ? (v.layers || 5) + ' floors −' + (v.cut || 2)
+                    : (v.layers || 5) + '층 비용 −' + (v.cut || 2);
+        o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'First gem free' : '첫 보석 무료');
+        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'First gem free' : '첫 💎 무료');
+        break;
+      case 10:                                  /* 연금술사 — 성공 +1칸 · 대성공 +2칸·무지개 승격 */
+        cnv = (v.convert || 4) + (good ? 1 : 2);
+        o.main = en ? 'Convert ' + cnv + ' tiles' : '원석 ' + cnv + '칸 변환';
+        o.add = good ? (en ? '+1 tile' : '+1칸') : (en ? 'Rainbow upgrade' : '🌈 무지개 승격');
+        o.delta = good ? (en ? '+1 tile' : '+1칸') : (en ? 'Rainbow' : '🌈 승격');
+        break;
+      default:
+        return null;                            /* 패시브 재능은 판정이 없다 */
+    }
+    return o;
+  }
+
   /* 각성 비용·확률 */
   function awakenCost(lvl){
     var c = AW_COST[Math.max(0, Math.min(AW_COST.length - 1, awLevel(lvl)))];
@@ -287,6 +358,6 @@
       CHARGE_CUT: AW_CHARGE_CUT
     },
     awLevel: awLevel, awakenCost: awakenCost, awakenRate: awakenRate,
-    talentParams: talentParams, statText: statText, statTextEn: statTextEn
+    talentParams: talentParams, statText: statText, statTextEn: statTextEn, gradeFx: gradeFx
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1657,6 +1657,7 @@ window.I18N_EN = {
     "칸 변환": "tiles changed",
     "주변에 흙이나 돌이 없어": "No dirt or stone nearby!",
     "🐰 에너지 회복!": "🐰 Energy restored!",
+    "🐰 에너지 +{0}": "🐰 Energy +{0}",
     "선택 취소": "Deselect",
     "아래 노란 칸에서 열을 골라 줘": "Pick a column using the yellow tiles below.",
     "⏪ 돌아갈 층 선택 · 무료 복귀": "⏪ Pick a floor to return to for free",

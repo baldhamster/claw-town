@@ -384,6 +384,7 @@
     }
     var bar = el.querySelector('.mn-cutin-bar');
     if(bar) bar.classList.add('locked', grade);
+    cutinFxShow(el, grade);        /* 성공·대성공이면 효과 표시를 그 자리에서 바꾼다 */
     if(grade === 'great'){
       sfx('timingGreat');
       buzz([12, 26, 12, 26, 40]);
@@ -399,6 +400,34 @@
     }
     if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
     CUT.timer = setTimeout(function(){ cutinEnd(grade); }, grade === 'great' ? CUT_MS + 260 : CUT_MS);
+  }
+  /* 성공·대성공으로 확정된 순간 — 컷인 가운데 효과 표시를 판정 결과로 갈아 끼운다.
+     기본 수치만 보이면 무엇이 얼마나 더 붙었는지 알 수 없어서, 배지 + 실제 효과 + 더 붙은 값으로 나눠 보여 준다. */
+  function cutinFxShow(el, grade){
+    var host = el.querySelector('.mn-cutin-fx');
+    if(!host || !grade || grade === 'normal') return;
+    var fx = cutinFx(Number(el.getAttribute('data-k')), grade);
+    if(!fx) return;
+    host.className = 'mn-cutin-fx on ' + grade;
+    host.innerHTML =
+      '<span class="mn-cutin-fx-badge">' + esc(fx.badge) + '</span>' +
+      '<b class="mn-cutin-fx-main">' + esc(fx.main) + '</b>' +
+      (fx.add ? '<span class="mn-cutin-fx-add">' + esc(fx.add) + '</span>' : '');
+  }
+  /* 재능 k · 지금 각성 단계의 성공/대성공 효과 — 수치는 mine-data 의 gradeFx 하나로 맞춘다 */
+  function cutinFx(k, grade){
+    return (D.gradeFx && isFinite(k)) ? D.gradeFx(k, awLevelOf(k), grade) : null;
+  }
+  /* 보드 한 줄 뒤에 붙는 판정 꼬리 — ' · 성공 ⚡ +2' 처럼 짧게(일반이면 빈 문자열) */
+  function noteFx(k, grade){
+    var fx = cutinFx(k, grade);
+    if(!fx) return '';
+    return ' · ' + fx.tag + (fx.delta ? ' ' + fx.delta : '');
+  }
+  /* 판정 꼬리를 붙일 때는 본문을 먼저 번역해 둔다 — 문장 뒤에 ' · …' 이 붙으면
+     사전의 문장 통째 키가 안 맞아 한국어가 남기 때문 */
+  function tr(s){
+    try{ return (window.I18n && window.I18n.t) ? window.I18n.t(s) : s; }catch(e){ return s; }
   }
   function cutin(k, dollId, apply, opts){
     opts = opts || {};
@@ -436,7 +465,7 @@
         '<div class="mn-cutin-txt">' +
           '<span class="mn-cutin-name"><b>' + esc(tal.name) + '</b><i>!</i></span>' +
           '<u>' + esc(CUT_LINE[k]) + '</u>' +
-          '<em>' + esc(statNow) + '</em>' +
+          '<em class="mn-cutin-fx"><span class="mn-cutin-fx-base">' + esc(statNow) + '</span></em>' +
           '<span class="mn-cutin-lv">★' + lvl + '각</span>' +
         '</div>' +
       '</div>' +
@@ -1214,7 +1243,7 @@
             if(grade === 'good') add += 1;
             if(grade === 'great') add += 2;
             S.shield += add; S.charge[k] = 0; S.armed = false;
-            draw('🛡️ 무료 채굴 ' + S.shield + '회' + (grade === 'great' ? ' · 대성공!' : ''));
+            draw(tr('🛡️ 무료 채굴 ' + S.shield + '회') + noteFx(k, grade));
           });
         }
         if(k === 10){
@@ -1235,15 +1264,13 @@
               }
             }
             /* 대성공 — 변환된 첫 칸이 무지개 원석으로 승격 */
-            var rainbowUp = false;
             if(grade === 'great' && first){
               var r3 = row(first[1]).slice(); r3[first[0]] = 9; S.grid.set(first[1], r3);
               if(S.discCut) S.discCut.set(first[1] * 7 + first[0], 99);
-              rainbowUp = true;
             }
             S.armed = false;
             if(count) S.charge[k] = 0;
-            finish(count ? '💎 ' + count + '칸 변환' + (rainbowUp ? ' · 🌈 대성공!' : '') : '주변에 흙이나 돌이 없어');
+            finish(count ? tr('💎 ' + count + '칸 변환') + noteFx(k, grade) : tr('주변에 흙이나 돌이 없어'));
           });
         }
         if(k === 1){
@@ -1258,7 +1285,7 @@
             buzz(14);
             var hp = fxPoint(cellAt(S.x, S.y));
             if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡' + heal, 'gain', 0); }
-            draw('🐰 에너지 +' + heal + (grade === 'great' ? ' · 🛡️ +1 · 대성공!' : ''));
+            draw(tr('🐰 에너지 +' + heal) + noteFx(k, grade));
           });
         }
         /* 나머지 액티브 재능(폭파·순간이동·돌아가기·열 선택) — 판정이 끝나면 대상 선택으로 */
@@ -1269,10 +1296,10 @@
           S.backBonus = grade === 'great' ? 4 : 0;
           S.colGemFree = grade === 'great';
           S.armed = k === 0 ? true : k;
-          draw(k === 8 ? '아래 노란 칸에서 열을 골라 줘'
+          draw(tr(k === 8 ? '아래 노란 칸에서 열을 골라 줘'
             : k === 5 ? '⏪ 돌아갈 층 선택 · 무료 복귀'
               : k === 4 ? '노란 칸으로 이동 · 도착 칸 비용만 소모'
-                : '폭파할 노란 칸을 선택해!');
+                : '폭파할 노란 칸을 선택해!') + noteFx(k, grade));
         });
       }
       var chip = e.target.closest('[data-chip]');
