@@ -437,23 +437,30 @@
     return slot;
   }
 
-  /* 곡 하나의 비중(mix 0~1)을 페이드한다. 0 이 되면 잠시 뒤 요소를 멈춘다. */
+  /* 곡 하나의 비중(mix 0~1)을 페이드한다. 0 이 되면 잠시 뒤 요소를 멈춘다.
+     두 곡을 맞바꿀 때는 equal-power(cos/sin) 곡선을 쓴다 — 서로 다른 곡을 겹칠 때
+     합쳐진 소리 크기가 일정하게 유지되어, 전환 중에 소리가 꺼졌다 켜지는 느낌이 없다. */
   function setTrackMix(name, mix, fade){
     var s = trackSlot(name); if(!s) return;
     var v = Math.max(0, Math.min(1, mix));
     var f = fade == null ? BG_XFADE : fade;
+    var from = s.mix;
     s.mix = v;
     if(v > 0.001 && s.stopTimer){ clearTimeout(s.stopTimer); s.stopTimer = null; }
     if(s.routed && s.gain){
       try {
-        var t = now();
-        var cur = Math.max(0.0001, s.gain.gain.value);
-        s.gain.gain.cancelScheduledValues(t);
-        s.gain.gain.setValueAtTime(cur, t);
-        s.gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + f);
+        var t = now(), g = s.gain.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(from, t);
+        var N = 16, curve = new Float32Array(N);
+        for(var i = 0; i < N; i++){
+          var x = i / (N - 1) * Math.PI / 2;
+          curve[i] = from * Math.cos(x) + v * Math.sin(x);
+        }
+        g.setValueCurveAtTime(curve, t, Math.max(0.02, f));
       } catch(e){}
     } else {
-      try { s.el.volume = Math.max(0, Math.min(1, s.mix * bgmOut)); } catch(e){}
+      try { s.el.volume = Math.max(0, Math.min(1, v * bgmOut)); } catch(e){}
     }
     if(v <= 0.001 && !s.el.paused){
       if(s.stopTimer) clearTimeout(s.stopTimer);
@@ -562,30 +569,24 @@
     var f = fade == null ? BG_XFADE : fade;
     if(bgmStopTimer){ clearTimeout(bgmStopTimer); bgmStopTimer = null; }
     if(Math.abs(bgmOut - bgmTarget()) > 0.01) setBgmOutput(bgmTarget(), 0.4);
-    try {
-      var p = s.el.play();
-      if(p && typeof p.then === 'function'){
-        p.then(null, function(){ if(curTrack === name) setBgmOutput(0, 0.05); });
-      }
-    } catch(e){}
-    /* 새 곡이 아직 준비되지 않았으면(처음 받는 중) 준비될 때까지 예전 곡을 그대로 두었다가
-       바꿔 준다 — 크로스페이드 도중에 소리가 비는 일이 없다. */
+    /* 새 곡이 실제로 울리기 시작한 뒤에 바꾼다 — 먼저 예전 곡을 줄여 버리면
+       받아 오는 동안 소리가 비는 일이 생긴다. */
     var swapped = false;
     function swap(){
       if(swapped) return;
       swapped = true;
-      if(curTrack !== name) return;
+      if(curTrack !== name){ setTrackMix(name, 0, 0.2); return; }  /* 그 사이 다른 곡으로 또 바뀜 */
       setTrackMix(name, 1, f);            /* 새 곡 페이드 인 */
       if(prev) setTrackMix(prev, 0, f);   /* 예전 곡은 같은 길이로 빠진다 */
     }
-    if(s.el.readyState >= 2){ swap(); return; }
     var cap = setTimeout(swap, 2500);
-    var onReady = function(){
-      clearTimeout(cap);
-      try { s.el.removeEventListener('canplay', onReady); } catch(e){}
-      swap();
-    };
-    try { s.el.addEventListener('canplay', onReady); } catch(e){ swap(); }
+    try {
+      var p = s.el.play();
+      if(p && typeof p.then === 'function'){
+        p.then(function(){ clearTimeout(cap); swap(); },
+               function(){ clearTimeout(cap); if(curTrack === name) setBgmOutput(0, 0.05); });
+      } else { clearTimeout(cap); swap(); }
+    } catch(e){ clearTimeout(cap); swap(); }
   }
 
   function setScene(name){
