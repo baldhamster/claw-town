@@ -107,6 +107,7 @@
   box-shadow:0 4px 0 #3a2a24, 0 8px 18px #3a2a2440;
 }
 /* 판 위쪽이 어둠에 잠기고(내려온 방향), 깊을수록 판 자체가 짙고 차가워진다 */
+.mn-board[data-past="0"]::before{ display:none; }   /* 0~1m — 위층이 없을 땐 잠그지 않는다 */
 .mn-board::before{
   content:''; position:absolute; inset:0; border-radius:16px; pointer-events:none; z-index:4;
   background:linear-gradient(180deg, #06040aC4 0%, #06040a75 9%, #06040a00 21%);

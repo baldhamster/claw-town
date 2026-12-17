@@ -630,6 +630,7 @@
     var board = $('mnBoard');
     if(!board) return;
     var top = Math.max(0, S.y - (S.armed === 5 ? 3 : 2));
+    board.dataset.past = top > 0 ? '1' : '0';   /* 지나온 줄이 보일 때만 판 위쪽을 어둠에 잠근다 */
     var html = '';
     for(var j = top; j < top + 8; j++){
       for(var i = 0; i < 7; i++){
