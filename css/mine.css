@@ -1330,6 +1330,38 @@ html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; c
 .aw-badge.lv4{ background:linear-gradient(160deg, #ffe6f2, #ff9ec8); color:#5a1338; }
 .aw-badge.lv5{ background:linear-gradient(160deg, #ffe2e2, #ff8f8f); color:#5e1111; }
 html[data-theme="dark"] .aw-badge{ box-shadow:0 0 0 .1em rgba(255,255,255,.45), 0 .08em .3em rgba(0,0,0,.5); }
+/* 별 크리스탈(0~2각) · 초승달 별(★3 마스터) 배지 그림 */
+.aw-badge .aw-ico{
+  width:1.15em; height:1.15em; margin-right:.14em; object-fit:contain;
+  vertical-align:-.22em; filter:drop-shadow(0 .02em .06em rgba(120,20,80,.35));
+}
+.aw-badge.master{
+  background:linear-gradient(160deg, #8a5a12, #e5a924 45%, #fff0c2 78%, #d99a1c);
+  color:#3b2405; letter-spacing:-.01em;
+  box-shadow:0 0 0 .1em rgba(255,255,255,.85), 0 .08em .34em rgba(150,96,10,.45), 0 0 .5em rgba(255,196,80,.55);
+  animation:awMasterShine 2.6s ease-in-out infinite;
+}
+@keyframes awMasterShine{
+  0%, 100%{ box-shadow:0 0 0 .1em rgba(255,255,255,.85), 0 .08em .34em rgba(150,96,10,.45), 0 0 .38em rgba(255,196,80,.45); }
+  50%{ box-shadow:0 0 0 .1em rgba(255,255,255,.95), 0 .08em .4em rgba(150,96,10,.5), 0 0 .8em rgba(255,214,120,.85); }
+}
+@media (prefers-reduced-motion: reduce){ .aw-badge.master{ animation:none; } }
+
+/* 공방 각성 탭 머리의 배지 그림 */
+.wsa-title-badge{
+  width:1.05em; height:1.05em; margin-right:.18em; vertical-align:-.16em;
+  object-fit:contain; filter:drop-shadow(0 .04em .1em rgba(120,20,80,.3));
+}
+/* 각성 성공 연출 — 배지 그림이 위에서 떠오른다 */
+.wsa-flash-badge{
+  width:clamp(74px, 22vw, 128px); height:auto; margin:0 auto 6px; display:block;
+  object-fit:contain;
+  filter:drop-shadow(0 6px 18px rgba(255,196,80,.55)) drop-shadow(0 0 10px rgba(255,120,200,.4));
+  animation:wsaBadgePop .7s cubic-bezier(.16,1.5,.3,1) both;
+}
+.wsa-flash.master{ background:radial-gradient(circle at 50% 42%, rgba(255,240,200,.96) 0%, rgba(255,190,70,.66) 22%, rgba(58,18,40,.94) 68%); }
+@keyframes wsaBadgePop{ 0%{ transform:scale(.3) rotate(-14deg); opacity:0 } 62%{ opacity:1 } 100%{ transform:scale(1) rotate(-3deg); opacity:1 } }
+@media (prefers-reduced-motion: reduce){ .wsa-flash-badge{ animation:none; } }
 
 /* 각성한 인형 — 은은한 금빛 테두리 */
 .mn-member.awake{ box-shadow:0 0 0 .1em rgba(255,214,110,.9), 0 0 14px rgba(255,196,72,.5); }

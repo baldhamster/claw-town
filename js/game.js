@@ -30,6 +30,13 @@
   var DOLLS = DATA.DOLLS;
   var DOLLS_BY = {};
   DOLLS.forEach(function(d){ DOLLS_BY[d.id] = d; });
+  /* ★4 기념 인형 — 기계·도감 누적 수·판매·각성·광산 어디에도 넣지 않는 우편 전용 인형.
+     도감에서는 아래 '기념' 구역에만 보이고, 보통 도감 수는 BASE_DOLLS 로 센다. */
+  var GIFT_DOLLS = DOLLS.filter(function(d){ return !!d.commemorative; });
+  var GIFT_SET = {};
+  GIFT_DOLLS.forEach(function(d){ GIFT_SET[d.id] = true; });
+  var BASE_DOLLS = DOLLS.filter(function(d){ return !GIFT_SET[d.id]; });
+  function isGiftDoll(id){ return !!GIFT_SET[id]; }
   var MACHINES = DATA.MACHINES;
   var MACHINE_BY = {};
   MACHINES.forEach(function(m){
@@ -56,7 +63,6 @@
   var REFILL_MS = DATA.MACHINE_REFILL_MS;
   var PITY_MAX = DATA.PITY_MAX;
   var SECRET_COUNT = DOLLS.filter(function(d){ return d.grade === 'secret'; }).length;
-
   /* ---------- 기계 아이콘 (이모지 대신 쓰는 자체 SVG) ---------- */
   var MACHINE_ICONS = {
     cake: '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -1150,8 +1156,8 @@
   }
 
   function renderTown(){
-    var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
-    $('townCollected').textContent = collected + ' / ' + DOLLS.length;
+    var collected = BASE_DOLLS.filter(function(d){ return foundOf(d.id); }).length;
+    $('townCollected').textContent = collected + ' / ' + BASE_DOLLS.length;
     $('townPity').textContent = S.pity;
     $('townPotato').textContent = S.potatoTotal;
     if($('townSecret')) $('townSecret').textContent = SECRET_COUNT;
@@ -1176,7 +1182,7 @@
       };
       clawSub.innerHTML = '<span class="sub-part">상시 ' + cntCat('always') + ' · 테마 ' + cntCat('theme') +
         ' · 시즌 ' + cntCat('season') + '</span><i class="sub-dot"> · </i>' +
-        '<span class="sub-part sub-keep">마을 친구 ' + DOLLS.length + '명</span>';
+        '<span class="sub-part sub-keep">마을 친구 ' + BASE_DOLLS.length + '명</span>';
     }
 
     renderTownFriends(false);
@@ -1187,7 +1193,8 @@
     var sg = $('townShowGrid');
     if(!sg) return;
     sg.innerHTML = '';
-    var pool = DOLLS.filter(function(d){ return d.source !== 'wish'; });
+    /* 마을 친구들 — 기념 인형은 우편 전용이라 여기 섞지 않는다 */
+    var pool = BASE_DOLLS.filter(function(d){ return d.source !== 'wish'; });
     for(var pi = pool.length - 1; pi > 0; pi--){
       var rj = Math.floor(Math.random() * (pi + 1));
       var tmp = pool[pi]; pool[pi] = pool[rj]; pool[rj] = tmp;
@@ -1217,7 +1224,7 @@
       sg.appendChild(cell2);
     });
     var totalEl = $('townShowTotal');
-    if(totalEl) totalEl.textContent = DOLLS.length + '종';
+    if(totalEl) totalEl.textContent = BASE_DOLLS.length + '종';
     var hintEl = $('townShowHint');
     if(hintEl) hintEl.textContent = '랜덤 6명';
   }
@@ -1826,7 +1833,7 @@
     if($('lobbySub')) $('lobbySub').textContent =
       '상시 ' + alwaysCount +
       ' · 테마 ' + themeCount +
-      ' · 시즌 · 마을 친구 ' + DOLLS.length + '명';
+      ' · 시즌 · 마을 친구 ' + BASE_DOLLS.length + '명';
 
     var grid = el('div', 'lobby-grid arcade-grid');
     var items = [
@@ -3377,6 +3384,7 @@
   function openDetail(def, revealName, showMachines){
     var owned = S.got[def.id] || 0;
     var found = foundOf(def.id);
+    var gift = isGiftDoll(def.id);
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
     /* ✨ 인형 각성 — 단계 배지 · 재능 수치 · 공방 각성 탭 바로가기 */
     var MD = window.MineData, AWK = window.DollAwaken;
@@ -3387,9 +3395,12 @@
     var awStat = MD ? MD.statText(talIdx, awLv) : '';
     var awNext = (MD && awLv < awMaxLv) ? MD.statText(talIdx, awLv + 1) : '';
     var awPlan = AWK ? AWK.plan(def.id) : null;
-    var awHtml = found ? (
+    /* 기념 인형은 각성·광산 재능 대상이 아니다 — 상세에서 각성 칸을 그리지 않는다 */
+    var awHtml = (found && !gift) ? (
       '<div class="dd-aw">' +
-        '<div class="dd-aw-head"><span class="aw-badge lv' + awLv + '">★' + awLv + '각</span>' +
+        '<div class="dd-aw-head"><span class="aw-badge lv' + awLv + (awLv >= awMaxLv ? ' master' : '') + '">' +
+          '<img class="aw-ico" src="assets/mine/badge_awaken_' + (awLv >= awMaxLv ? '3' : '1') +
+          '.webp" alt="" aria-hidden="true" draggable="false" decoding="async">★' + awLv + '각</span>' +
           '<span class="dd-aw-talent">' + (MD ? '<img src="' + MD.TALENTS[talIdx].icon + '" alt="">' : '') + talName + '</span></div>' +
         '<p class="dd-aw-stat"><b>' + awStat + '</b>' +
           (awNext ? ' <em>→</em> ' + awNext : ' · 최고 단계') + '</p>' +
@@ -3401,13 +3412,20 @@
         '<div class="dd-art" id="ddArt"></div>' +
         '<h2>' + ((found || revealName) ? def.name : '???') + '</h2>' +
         '<div class="stars">' + stars5(def.stars) + '</div>' +
-        '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
+        '<div class="dd-meta">' + grade.label +
+          (DATA.DIFF_TEXT[def.grade] ? ' · ' + DATA.DIFF_TEXT[def.grade] : '') +
           ' · 보유 ' + owned + '개</div>' +
         awHtml +
-        (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
+        (gift ? '<p class="dd-gift">🎁 획득처 · 기념 우편</p>'
+              : def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>'
+              : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
-          ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
-          : '<p>아직 만나지 못한 인형이에요.' + (showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? '' : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') + '</p>') +
+          ? (def.line ? '<p class="dd-line">“' + def.line + '”</p>' : '') +
+            '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
+          : '<p>아직 만나지 못한 인형이에요.' +
+            (gift || showMachines || def.source === 'wish' || pushMachineOfDoll(def.id) ? ''
+              : ' ' + machineNameOf(def.id) + '에서 만날 수 있어요.') +
+            (gift ? ' 기념 우편으로 만날 수 있어요.' : '') + '</p>') +
         (showMachines ? '<div id="ddMachines" class="collection-machine-links"></div>' : '') +
       '</div>'
     );
@@ -3495,7 +3513,7 @@
   /* 같은 인형을 코인으로 바꾼다 — 도감 발견 기록은 그대로 남는다 */
   function exchangeDoll(id, n){
     var d = DOLLS_BY[id];
-    if(!d || d.source === 'wish') return;
+    if(!d || d.source === 'wish' || isGiftDoll(id)) return;
     var have = S.got[id] || 0;
     var cnt = (n === 'all') ? have : Math.min(have, 1);
     if(cnt <= 0){ toast('바꿀 인형이 없어요'); return; }
@@ -3512,7 +3530,7 @@
   function exchangeAll(){
     var total = 0, count = 0, bonus = 0;
     DOLLS.forEach(function(d){
-      if(d.source === 'wish') return;
+      if(d.source === 'wish' || isGiftDoll(d.id)) return;
       var have = S.got[d.id] || 0;
       if(have > 0){
         var pay = fxSell(coinValueOf(d), have);
@@ -3535,7 +3553,7 @@
     var list = $('swapList');
     if(!list) return;
     list.innerHTML = '';
-    var rows = DOLLS.filter(function(d){ return d.source !== 'wish' && (S.got[d.id] || 0) > 0; });
+    var rows = DOLLS.filter(function(d){ return d.source !== 'wish' && !isGiftDoll(d.id) && (S.got[d.id] || 0) > 0; });
     var total = 0, count = 0;
     var sellFx = fxctx();
     var sellPct = sellFx && sellFx.any() ? sellFx.up('03') : 0;
@@ -3867,6 +3885,37 @@
     host.appendChild(section);
   }
 
+  /* 도감 카드 한 장 — 일반 도감과 '기념' 구역이 같은 모양을 쓴다 */
+  function dexCardEl(d){
+    var ownership = S.got[d.id] || 0;
+    var found = foundOf(d.id);
+    var gift = isGiftDoll(d.id);
+    var card = el('div', 'dex-card' + (found ? '' : ' locked') +
+      (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : '') +
+      (gift ? ' memorial' : ''));
+    var awLv = (found && !gift && window.DollAwaken) ? window.DollAwaken.levelOf(d.id) : 0;
+    card.innerHTML =
+      '<div class="dc-art"></div>' +
+      (ownership ? '<span class="dc-own">×' + ownership + '</span>'
+                 : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
+      '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
+      '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>' +
+      (awLv
+        ? '<span class="dc-aw" aria-label="각성 ' + awLv + '각">★' + awLv + '</span>' : '');
+    card.querySelector('.dc-art').appendChild(makeThumb(d.id, 144));
+    card.addEventListener('click', function(){ openDetail(d); });
+    return card;
+  }
+  /* 🩷 기념 구역 머리 — 보통 도감 수·완성률에 들어가지 않는다는 걸 한 줄로 알린다 */
+  function giftHeadEl(){
+    var got = 0;
+    GIFT_DOLLS.forEach(function(d){ if(foundOf(d.id)) got++; });
+    var head = el('div', 'dex-section-head memorial');
+    head.innerHTML = '<b>🩷 기념 인형 <span class="dex-gift-n">' + got + ' / ' + GIFT_DOLLS.length + '</span></b>' +
+      '<small>우편으로만 만나는 특별한 친구예요 · 기존 도감 완성률에는 들어가지 않아요</small>';
+    return head;
+  }
+
   function renderDex(){
     var isSwap = (dexTab === 'swap');
     var isCollection = dexTab === 'collection';
@@ -3876,7 +3925,7 @@
     $('collectionWrap').hidden = !isCollection;
     updateCollectionBadges();
     if(isCollection){
-      $('dexSummary').textContent = Collections.total(S)+' / '+DOLLS.length+' 모음';
+      $('dexSummary').textContent = Collections.total(S)+' / '+BASE_DOLLS.length+' 모음';
       renderCollections();
       return;
     }
@@ -3892,6 +3941,7 @@
         return { id:m.id, label:(m.emoji ? m.emoji + ' ' : '') + m.short };
       })
     );
+    if(GIFT_DOLLS.length) opts.push({ id:'gift', label:'🩷 기념' });
     opts.forEach(function(o){
       var b = el('button', 'dfilter' + (dexFilter === o.id ? ' on' : ''), o.label);
       b.addEventListener('click', function(){ dexFilter = o.id; if(o.id === 'owned') missingOnly = false; renderDex(); });
@@ -3906,40 +3956,32 @@
       renderDex();
     });
     filters.appendChild(toggle);
+    var giftOnly = (dexFilter === 'gift');
     var list = DOLLS.filter(function(d){
+      if(!giftOnly && isGiftDoll(d.id)) return false;
+      if(giftOnly && !isGiftDoll(d.id)) return false;
       if(missingOnly && foundOf(d.id)) return false;
-      if(dexFilter === 'all') return true;
+      if(dexFilter === 'all' || giftOnly) return true;
       if(dexFilter === 'owned') return foundOf(d.id);
       var pm = pushReg && pushReg.get(dexFilter);
       if(pm) return (pm.dolls || []).indexOf(d.id) >= 0;
       var m = MACHINE_BY[dexFilter];
       return m && m.pool.indexOf(d) >= 0;
     });
-    var collected = DOLLS.filter(function(d){ return foundOf(d.id); }).length;
-    $('dexSummary').textContent = collected + ' / ' + DOLLS.length + ' 모음';
+    var collected = BASE_DOLLS.filter(function(d){ return foundOf(d.id); }).length;
+    /* 기념 인형은 보통 도감 수에 넣지 않는다 — 기념 구역 머리에 따로 센다 */
+    $('dexSummary').textContent = collected + ' / ' + BASE_DOLLS.length + ' 모음';
 
     var grid = $('dexGrid');
     grid.innerHTML = '';
     if(missingOnly && !list.length) grid.appendChild(el('p','','모두 수집했어요!'));
-    list.forEach(function(d){
-      var ownership = S.got[d.id] || 0;
-      var found = foundOf(d.id);
-      var card = el('div', 'dex-card' + (found ? '' : ' locked') +
-        (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : ''));
-      card.innerHTML =
-        '<div class="dc-art"></div>' +
-        (ownership ? '<span class="dc-own">×' + ownership + '</span>'
-                   : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
-        '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
-        '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>' +
-        (found && window.DollAwaken && window.DollAwaken.levelOf(d.id)
-          ? '<span class="dc-aw" aria-label="각성 ' + window.DollAwaken.levelOf(d.id) + '각">★' +
-            window.DollAwaken.levelOf(d.id) + '</span>' : '');
-      var art = card.querySelector('.dc-art');
-      art.appendChild(makeThumb(d.id, 144));
-      card.addEventListener('click', function(){ openDetail(d); });
-      grid.appendChild(card);
-    });
+    if(giftOnly && list.length) grid.appendChild(giftHeadEl());
+    list.forEach(function(d){ grid.appendChild(dexCardEl(d)); });
+    /* 전체 보기에서는 맨 끝에 '기념' 구역을 따로 붙인다 — 기존 172종 흐름을 끊지 않는다 */
+    if(dexFilter === 'all' && GIFT_DOLLS.length){
+      grid.appendChild(giftHeadEl());
+      GIFT_DOLLS.forEach(function(d){ grid.appendChild(dexCardEl(d)); });
+    }
   }
 
   /* =========================================================

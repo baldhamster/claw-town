@@ -252,6 +252,11 @@ html[data-theme="dark"] .mc-furni b{ color:var(--mp-mint); }
 .mc-title{ border-color:color-mix(in srgb, var(--mp-pink) 44%, var(--mp-line)); background:linear-gradient(150deg, color-mix(in srgb, var(--mp-pink2) 22%, var(--mp-paper)), var(--mp-paper)); }
 .mc-title b{ color:#b8335e; font-size:9.5px; }
 html[data-theme="dark"] .mc-title b{ color:var(--mp-pink2); }
+/* 🧸 인형 보상 — 기념 인형 그림을 그대로 보여 준다 */
+.mc-doll{ border-color:color-mix(in srgb, #f284ad 46%, var(--mp-line)); background:linear-gradient(150deg, color-mix(in srgb, #ffd3e2 26%, var(--mp-paper)), var(--mp-paper)); }
+.mc-doll b{ color:#c04274; font-size:9.5px; }
+.mc-doll .mc-thumb{ width:26px; height:26px; border-radius:9px; background:transparent; }
+html[data-theme="dark"] .mc-doll b{ color:#ffa9c8; }
 .mc-item{ border-color:color-mix(in srgb, var(--mp-violet) 42%, var(--mp-line)); background:linear-gradient(150deg, color-mix(in srgb, var(--mp-violet) 16%, var(--mp-paper)), var(--mp-paper)); }
 .mc-item b{ color:#6c46c2; }
 html[data-theme="dark"] .mc-item b{ color:#c8b0ff; }
@@ -348,6 +353,8 @@ html[data-theme="dark"] .mi-stamp{ background:rgba(255,255,255,.08); box-shadow:
 .mi-rw.furni{ color:#2f7a5c; border-color:color-mix(in srgb, var(--mp-mint) 42%, var(--mp-line)); background:color-mix(in srgb, var(--mp-mint) 14%, var(--mp-paper)); }
 .mi-rw.title{ color:#b8335e; border-color:color-mix(in srgb, var(--mp-pink) 44%, var(--mp-line)); background:color-mix(in srgb, var(--mp-pink2) 16%, var(--mp-paper)); }
 .mi-rw.item{ color:#6c46c2; border-color:color-mix(in srgb, var(--mp-violet) 44%, var(--mp-line)); background:color-mix(in srgb, var(--mp-violet) 13%, var(--mp-paper)); }
+.mi-rw.doll{ color:#c04274; border-color:color-mix(in srgb, #f284ad 46%, var(--mp-line)); background:color-mix(in srgb, #ffd3e2 22%, var(--mp-paper)); }
+html[data-theme="dark"] .mi-rw.doll{ color:#ffa9c8; }
 html[data-theme="dark"] .mi-rw.coin{ color:var(--mp-gold2); }
 html[data-theme="dark"] .mi-rw.ticket{ color:var(--mp-cyan); }
 html[data-theme="dark"] .mi-rw.furni{ color:var(--mp-mint); }

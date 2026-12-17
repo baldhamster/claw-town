@@ -3685,4 +3685,28 @@ window.I18N_EN = {
     "★{0}각": "★{0}",
     "각성 {0}각": "Awakening {0}"
   },
+  /* ---------- anniversary — 🩷 비서 인형 콤비(기념 인형) · 각성 배지 그림 · 우편 인형 보상
+     기념 인형은 기존 도감 완성률·시크릿 확률·판매·각성과 분리된 우편 전용 ★4 인형입니다. */
+  "anniversary": {
+    "기념": "Keepsake",
+    "🩷 기념": "🩷 Keepsake",
+    "🩷 기념 인형": "🩷 Keepsake Plushies",
+    "우편으로만 만나는 특별한 친구예요 · 기존 도감 완성률에는 들어가지 않아요": "Special friends you can only meet by mail. They don't count toward collection completion.",
+    "🎁 획득처 · 기념 우편": "🎁 Source · Keepsake mail",
+    " 기념 우편으로 만날 수 있어요.": " You can meet it in keepsake mail.",
+    " · 기념 {0}/{1}": " · Keepsake {0}/{1}",
+    "인형 id": "Plushie id",
+    "인형은 한 통에 4종까지 담을 수 있어요": "Attach up to 4 plushies per letter.",
+    "인형 id 는 영문 소문자·숫자·밑줄로 적어 주세요": "Plushie id must use lowercase English letters, digits or underscores.",
+    " 인형": " plushie",
+    "기념 인형": "Keepsake plushie",
+    "각성 성공!": "Awakening success!",
+    "연분홍 피니": "Soft Pink Pini",
+    "버터노랑 지피": "Butter Yellow Gipi",
+    "맡겨만 주세요!": "Leave it to me!",
+    "잠깐, 좋은 생각 났어!": "Wait — I have a good idea!",
+    "“맡겨만 주세요!”": "“Leave it to me!”",
+    "“잠깐, 좋은 생각 났어!”": "“Wait — I have a good idea!”",
+    "피니가 수첩을 펼치면 지피의 연필이 바빠져요.": "When Pini opens her notebook, Gipi's pencil starts scribbling."
+  },
 };

@@ -176,6 +176,9 @@
     var got = ownedMap();
     var list = [], seen = {};
     Object.keys(got).forEach(function(id){
+      /* 기념 인형(우편 전용)은 광산 재능·탐험대 대상이 아니다 */
+      var def = game() && game().dollById ? game().dollById(id) : null;
+      if(def && def.commemorative) return;
       if(got[id] > 0 && !seen[id]){
         seen[id] = true;
         list.push({ id:id, name:dollName(id), stars:dollStars(id), talent:talentOf(id), owned:true });

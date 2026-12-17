@@ -998,6 +998,8 @@
     /* 도감 최초 획득 기록(found) 기준 — 중복 개수는 세지 않는다 */
     var kinds = 0, secret = 0, xmas = 0;
     dolls.forEach(function(d){
+      /* ★4 기념 인형(우편 전용)은 도감 수·수집 칭호 진행에서 뺀다 — 기존 172종 조건 유지 */
+      if (d.commemorative) return;
       var own = !!found[d.id] || (got[d.id] || 0) > 0;
       if (!own) return;
       kinds++;

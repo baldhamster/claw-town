@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 172종 · 기계 10대(상시3·테마6·시즌1) · 전광판
+   data.js — 클로 타운 오리지널 인형 172종 + 기념 인형 2종 · 기계 10대(상시3·테마6·시즌1) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -790,7 +790,26 @@
       img:'assets/dolls/food_royal_tea_rabbit.png', imgScale:2.06,
       c:{body:'#fbe8d8',top:'#fffaf4',dark:'#e8c8b0',belly:'#ffffff',accent:'#f2a8b8',accent2:'#e8c060',eye:'#6b4a44',blush:'#f4aeb8'},
       desc:'장미가 피어나는 정원에서 특별한 티타임을 준비하는 토끼. 아주 운이 좋은 날에만 만날 수 있답니다.',
-      tip:'주전자 손잡이에만 집게가 걸려 자꾸 놓쳐요' }
+      tip:'주전자 손잡이에만 집게가 걸려 자꾸 놓쳐요' },
+
+    /* ───────── ★4 기념 인형 2종 (비서 인형 콤비 · 기념 우편 전용) ─────────
+       · 기계 풀에 넣지 않는다 → 도감 누적 수·기계별 완성 칭호·시크릿 확률에 영향 0
+       · commemorative:true → 도감 '기념' 구역에만 보이고 판매(교환)·분해·광산·각성 대상에서 빠진다
+       · 첫 배포는 우편함 기념 우편 한 통에 둘 다 담는다 (mailbox reward_dolls) */
+    { id:'pini_pink', name:'연분홍 피니', grade:'memorial', stars:4, weight:1.02, size:1.06, grip:0.60,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/pini_pink.png', imgScale:2.06,
+      source:'gift', commemorative:true, pair:'gipi_butter',
+      c:{body:'#f5a6c0',top:'#ffc9da',dark:'#de7ea0',belly:'#fff0f5',accent:'#f7c9a6',accent2:'#f6e3be',eye:'#5a3a2e',blush:'#ff9db8'},
+      line:'맡겨만 주세요!',
+      desc:'피니가 수첩을 펼치면 지피의 연필이 바빠져요.' },
+    { id:'gipi_butter', name:'버터노랑 지피', grade:'memorial', stars:4, weight:1.02, size:1.04, grip:0.62,
+      cog:{x:0.00,y:0.06},
+      img:'assets/dolls/gipi_butter.png', imgScale:2.06,
+      source:'gift', commemorative:true, pair:'pini_pink',
+      c:{body:'#fbe28a',top:'#fff3b8',dark:'#e4be55',belly:'#fff9e0',accent:'#f58a5a',accent2:'#f3a6b8',eye:'#4a3a26',blush:'#f7a8a0'},
+      line:'잠깐, 좋은 생각 났어!',
+      desc:'피니가 수첩을 펼치면 지피의 연필이 바빠져요.' }
   ];
 
   /* =========================================================
@@ -1161,7 +1180,8 @@
       easy:   { label:'노멀', cls:'normal' },
       mid:    { label:'보통', cls:'normal' },
       hard:   { label:'레어', cls:'rare' },
-      secret: { label:'시크릿', cls:'secret' }
+      secret: { label:'시크릿', cls:'secret' },
+      memorial: { label:'기념', cls:'memorial' }
     },
     DIFF_TEXT: { easy:'쉬움', mid:'보통', hard:'어려움', secret:'극악' }
   };

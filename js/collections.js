@@ -10,9 +10,12 @@
     var def = window.ClawPushMachines.get(id);
     pushSources[(def && def.source) || id] = true;
   });
+  /* ★4 기념 인형 — 어떤 기계 풀에도 넣지 않고, 누적 도감 수·완성 판정·시크릿 확률에서 뺀다. */
+  var gifts = DATA.DOLLS.filter(function(d){ return !!d.commemorative; });
+  var giftSet = new Set(gifts.map(function(d){ return d.id; }));
   var released = Array.from(new Set(Array.from(pools.values()).flat().concat(
     DATA.DOLLS.filter(function(d){return d.source === 'wish' || !!pushSources[d.source];}).map(function(d){return d.id;})
-  )));
+  ))).filter(function(id){ return !giftSet.has(id); });
   var releasedSet = new Set(released);
   var milestones = [
     [5,10],[10,20],[20,30],[30,50],[50,80],[75,100],[100,150],[125,200],
@@ -113,5 +116,6 @@
     return Array.from(pools.keys()).filter(function(mid){ return pools.get(mid).includes(id); });
   }
   window.ClawCollections = {categories:categories,machines:machines,milestones:milestones,special:special,
+    gifts:gifts, isGift:function(id){ return giftSet.has(id); },
     groups:groups,progress:progress,total:total,remember:remember,claim:claim,machineIds:machineIds};
 })();

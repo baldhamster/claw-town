@@ -260,6 +260,19 @@
       : '<i class="mc-ico" aria-hidden="true">' + esc((t && t.emoji) || '🎖️') + '</i>';
     return '<span class="mc mc-title">' + ico + '<span>' + esc(name) + '</span><b>칭호</b></span>';
   }
+  /* 🧸 인형 보상 — 기념 인형(reward_dolls)은 그림·이름을 그대로 보여 준다 */
+  function dollOf(id){
+    var g = window.ClawTown && window.ClawTown.game;
+    return g && g.dollById ? g.dollById(id) : null;
+  }
+  function chipDoll(id){
+    var d = dollOf(id);
+    var name = d ? d.name : id;
+    var img = d && d.img ? d.img : 'assets/dolls/' + esc(id) + '.png';
+    return '<span class="mc mc-doll">' +
+      '<img class="mc-thumb" src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' +
+      '<span>' + esc(name) + '</span><b>인형</b></span>';
+  }
   /* 목록용 아주 작은 보상 미리보기 (아이콘 + 수치만) */
   function compactChips(m){
     var out = [];
@@ -273,6 +286,10 @@
       var t = titleOf(m.reward_title);
       out.push('<span class="mi-rw title">🎖️ ' + esc(t ? t.name : '칭호') + '</span>');
     }
+    (m.reward_dolls || []).forEach(function(id){
+      var d0 = dollOf(id);
+      out.push('<span class="mi-rw doll">🧸 ' + esc(d0 ? d0.name : id) + '</span>');
+    });
     (m.reward_items || []).forEach(function(it){
       var meta = itemMeta(it.key);
       out.push('<span class="mi-rw item">' + esc((meta && meta.icon) || it.icon || '🎁') + ' ' +
@@ -296,6 +313,7 @@
     if (mail.reward_tickets > 0) out += chipTicket(mail.reward_tickets);
     (mail.reward_furniture || []).forEach(function(id){ out += chipFurniture(id); });
     if (mail.reward_title) out += chipTitle(mail.reward_title);
+    (mail.reward_dolls || []).forEach(function(id){ out += chipDoll(id); });
     (mail.reward_items || []).forEach(function(it){ out += chipItem(it); });
     if (!out) return opts && opts.empty ? '<span class="mc mc-none">보상 없이 마음을 전하는 편지</span>' : '';
     return '<div class="mail-chips">' + out + '</div>';
@@ -449,7 +467,7 @@
   function ensureDraft(){
     if (!M.draft) {
       M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
-                  coins:'', tickets:'', furniture:'', title_id:'',
+                  coins:'', tickets:'', furniture:'', dolls:'', title_id:'',
                   expire:'none', expireDays:'' };
       M.items = [];
     }
@@ -539,6 +557,10 @@
             '<input id="msFurniture" type="text" value="' + esc(d.furniture) + '" placeholder="pearl_lamp, acorn_lamp" autocomplete="off"></label>' +
         '</div>' +
         '<div class="ms-row">' +
+          '<label class="ms-mini wide"><span aria-hidden="true">🧸</span>인형 id' +
+            '<input id="msDolls" type="text" value="' + esc(d.dolls) + '" placeholder="pini_pink, gipi_butter" autocomplete="off"></label>' +
+        '</div>' +
+        '<div class="ms-row">' +
           '<label class="ms-mini wide"><span aria-hidden="true">🎖️</span>칭호' +
             '<select id="msTitleId">' + titleOptions(d.title_id) + '</select></label>' +
         '</div>' +
@@ -576,6 +598,7 @@
         if (r.reward_tickets > 0) bits.push('🎟️' + num(r.reward_tickets));
         if ((r.reward_furniture || []).length) bits.push('🛋️' + r.reward_furniture.length);
         if (r.reward_title) bits.push('🎖️');
+        if ((r.reward_dolls || []).length) bits.push('🧸' + r.reward_dolls.length);
         (r.reward_items || []).forEach(function(it){
           var meta = itemMeta(it.key);
           bits.push(esc((meta && meta.name) || it.name || it.icon || '🎁') + ' ' + num(it.amount));
@@ -855,6 +878,19 @@
       try { if (window.MyRoom && window.MyRoom.absorbOwned) window.MyRoom.absorbOwned(furn); } catch (e) {}
       try { if (window.MyRoom && window.MyRoom.render && document.querySelector('#screen-myroom.active')) window.MyRoom.render('myroom'); } catch (e) {}
     }
+    /* 🧸 인형 보상 — 기념 인형은 도감(found)과 보유(got)에 함께 기록한다.
+       서버(claim_mail_reward)도 같은 값을 적어 두지만, 이 기기 화면에 바로 보이려면 여기서도 반영해야 한다. */
+    var dolls = rewards.dolls || [];
+    if (dolls.length) {
+      if (!st.got || typeof st.got !== 'object') st.got = {};
+      if (!st.found || typeof st.found !== 'object') st.found = {};
+      dolls.forEach(function(id){
+        if (!/^[a-z0-9_]{1,40}$/.test(String(id || ''))) return;
+        st.got[id] = (Number(st.got[id]) || 0) + 1;
+        st.found[id] = true;
+      });
+      try { if (window.ClawTown.refreshFriends) window.ClawTown.refreshFriends(); } catch (e) {}
+    }
     var c = Number(rewards.coins) || 0, t = Number(rewards.tickets) || 0;
     if (c || t) g.addCurrency(c, t, 'mail');
     else if (g.refreshWallet) g.refreshWallet();
@@ -866,6 +902,12 @@
     if (rewards.coins > 0) bits.push('+' + num(rewards.coins) + ' 코인');
     if (rewards.tickets > 0) bits.push('+' + num(rewards.tickets) + ' 티켓');
     if ((rewards.furniture || []).length) bits.push('가구 ' + rewards.furniture.length + '개');
+    if ((rewards.dolls || []).length) {
+      bits.push(rewards.dolls.map(function(id){
+        var d0 = dollOf(id);
+        return (d0 ? d0.name : id) + ' 인형';
+      }).join(' · '));
+    }
     if (rewards.title) {
       var t = titleOf(rewards.title);
       bits.push((t ? t.name : '새 칭호') + ' 칭호');
@@ -1005,6 +1047,8 @@
     if (tk) tk.addEventListener('input', function(){ d.tickets = tk.value; });
     var f = $('msFurniture');
     if (f) f.addEventListener('input', function(){ d.furniture = f.value; });
+    var dl = $('msDolls');
+    if (dl) dl.addEventListener('input', function(){ d.dolls = dl.value; });
     var ti = $('msTitleId');
     if (ti) ti.addEventListener('change', function(){ d.title_id = ti.value; });
 
@@ -1078,6 +1122,11 @@
     });
     return out;
   }
+  /* 🧸 보낼 인형 id — 소문자·숫자·밑줄, 한 통에 4종까지 */
+  function collectDolls(){
+    return String((M.draft && M.draft.dolls) || '').split(',')
+      .map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean);
+  }
   function targetLabel(d){
     if (d.target === 'first_n') return '초기 ' + (Number(d.limit) || 1) + '명';
     if (d.target === 'nicknames') {
@@ -1100,6 +1149,11 @@
       if (!/^[a-z0-9_]{1,40}$/.test(items[i].key)) return '재화 key 는 영문 소문자·숫자·밑줄로 적어 주세요';
     }
     if (items.length > 16) return '재화는 한 통에 16종까지 담을 수 있어요';
+    var dollIds = collectDolls();
+    for (var k = 0; k < dollIds.length; k++) {
+      if (!/^[a-z0-9_]{1,40}$/.test(dollIds[k])) return '인형 id 는 영문 소문자·숫자·밑줄로 적어 주세요';
+    }
+    if (dollIds.length > 4) return '인형은 한 통에 4종까지 담을 수 있어요';
     if (d.expire === 'custom' && !expireDays(d))
       return '유효기간은 1 ~ ' + EXPIRE_MAX + '일 사이로 적어 주세요';
     M.items.forEach(function(it){
@@ -1116,6 +1170,7 @@
       reward_coins: Math.max(0, Math.floor(Number(d.coins) || 0)),
       reward_tickets: Math.max(0, Math.floor(Number(d.tickets) || 0)),
       reward_furniture: String(d.furniture || '').split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean),
+      reward_dolls: collectDolls(),
       reward_title: d.title_id || null,
       reward_items: collectItems()
     };
@@ -1151,6 +1206,7 @@
       p_reward_coins: Math.max(0, Math.floor(Number(d.coins) || 0)),
       p_reward_tickets: Math.max(0, Math.floor(Number(d.tickets) || 0)),
       p_reward_furniture: String(d.furniture || '').split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean),
+      p_reward_dolls: collectDolls(),
       p_reward_title: d.title_id || null,
       p_reward_items: collectItems(),
       p_expire_days: expireDays(d)
@@ -1168,7 +1224,7 @@
         (r.expire_days ? ' · ' + r.expire_days + '일 후 만료' : ' · 무제한');
       toast('✉️ 우편을 보냈어요 · ' + (r.targets || 0) + '명');
       M.draft = { target:'all', limit:10, nicks:'', title:'', body:'',
-                  coins:'', tickets:'', furniture:'', title_id:'',
+                  coins:'', tickets:'', furniture:'', dolls:'', title_id:'',
                   expire:'none', expireDays:'' };
       M.items = [];
       load(true);

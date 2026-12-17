@@ -1319,6 +1319,28 @@ html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--
 .dex-card.locked .dc-name{ color:var(--dim); }
 .dex-card.rare{ border-color:rgba(63,230,255,.35); }
 .dex-card.secret{ border-color:rgba(255,120,220,.55); box-shadow:0 0 22px rgba(255,79,196,.18); }
+/* 🩷 기념 인형 — 우편 전용 ★4. 도감 완성률과 분리된 구역 */
+.dex-card.memorial{ border-color:rgba(255,150,190,.7); box-shadow:0 0 20px rgba(255,120,170,.22); }
+.dex-card.memorial .dc-grade{ color:#e2648f; font-weight:800; }
+html[data-theme="light"] .dex-card.memorial .dc-grade{ color:#c4406f; }
+.dex-section-head{
+  grid-column:1 / -1; display:flex; flex-direction:column; gap:2px;
+  margin:6px 2px 0; padding:10px 4px 4px; border-top:1px dashed rgba(255,150,190,.45);
+}
+.dex-section-head b{ font-size:14px; letter-spacing:-.01em; color:#e2648f; display:flex; align-items:center; gap:6px; }
+.dex-section-head .dex-gift-n{
+  font-size:11.5px; font-weight:800; padding:1px 8px; border-radius:999px;
+  background:rgba(255,150,190,.2); color:#c04274;
+}
+.dex-section-head small{ font-size:11.5px; color:var(--dim); line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
+html[data-theme="light"] .dex-section-head b{ color:#c4406f; }
+/* 기념 인형 상세 — 도감 문구 위에 한 줄 대사 */
+.dd-line{
+  margin:2px 0 6px; padding:8px 12px; border-radius:14px;
+  background:rgba(255,180,205,.16); font-weight:800; font-size:14px; color:#e2648f;
+}
+html[data-theme="light"] .dd-line{ background:rgba(255,180,205,.28); color:#b83464; }
+.dd-gift{ font-weight:700; }
 .dex-card .dc-lock{ position:absolute; inset:6px 8px auto auto; display:flex; align-items:center; justify-content:center; font-size:16px; opacity:1; }
 
 /* ---------- 토스트 · 모달 ---------- */

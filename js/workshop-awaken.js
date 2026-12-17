@@ -28,11 +28,29 @@
 
   var U = { doll:'', filter:'all', sort:'level', q:'' };
 
+  /* ✨ 각성 배지 그림 — 0~2각은 별 크리스탈, 최고 단계(★3 마스터)는 초승달 별 */
+  var BADGE_STAR = 'assets/mine/badge_awaken_1.webp';
+  var BADGE_MASTER = 'assets/mine/badge_awaken_3.webp';
+  function isMaster(lv){ return lv >= ((D() && D().AW && D().AW.ACTIVE_MAX) || 3); }
+  function badgeIcon(lv){
+    return '<img class="aw-ico" src="' + (isMaster(lv) ? BADGE_MASTER : BADGE_STAR) +
+      '" alt="" aria-hidden="true" draggable="false" decoding="async">';
+  }
+  function awBadgeHTML(lv, extra){
+    return '<span class="aw-badge lv' + lv + (isMaster(lv) ? ' master' : '') + (extra ? ' ' + extra : '') + '">' +
+      badgeIcon(lv) + '★' + lv + '각</span>';
+  }
+
   /* ---------- 보유 인형 ---------- */
   function ownedIds(){
     var out = [];
     try{
-      (Link().ownedDolls() || []).forEach(function(d){ if(d && d.id) out.push(d.id); });
+      (Link().ownedDolls() || []).forEach(function(d){
+        /* ★4 기념 인형은 각성하지 않는다 — 중복 획득이 없어 재료를 채울 수 없다 */
+        var def = dollOf(d && d.id);
+        if(def && def.commemorative) return;
+        if(d && d.id) out.push(d.id);
+      });
     }catch(e){}
     return out;
   }
@@ -122,7 +140,7 @@
           '<h3>' + esc(dollName(id)) + '</h3>' +
           '<span class="wsa-stars">' + '★'.repeat(Math.min(4, (doll && doll.stars) || 0)) + '</span>' +
           '<small><img src="' + tal.icon + '" alt="" style="width:14px;height:14px;vertical-align:-2px"> ' +
-            '<span>' + esc(tal.name) + '</span> · <span class="aw-badge lv' + lv + '">★' + lv + '각</span> <span>' + t('/ ' + max + '각', '/ ★' + max) + '</span></small>' +
+            '<span>' + esc(tal.name) + '</span> · ' + awBadgeHTML(lv) + ' <span>' + t('/ ' + max + '각', '/ ★' + max) + '</span></small>' +
           '<small><span>' + t('보유 ' + (A ? A.ownedCount(id) : 1) + '마리', 'Owned ' + (A ? A.ownedCount(id) : 1)) + '</span> · ' +
             '<span>' + t('중복 ' + dupHave + '마리', 'Duplicates ' + dupHave) + '</span></small>' +
         '</div>' +
@@ -177,14 +195,14 @@
         (ready(id) ? '<i class="wsa-ready">' + t('각성 가능', 'Ready') + '</i>' : '') +
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span>' + esc(dollName(id)) + '</span>' +
-        '<span class="aw-badge lv' + lv + '">★' + lv + '</span>' +
+        '<span class="aw-badge lv' + lv + (isMaster(lv) ? ' master' : '') + '">' + badgeIcon(lv) + '★' + lv + '</span>' +
       '</button>';
     }).join('') : '<p class="wsa-empty">조건에 맞는 인형이 없어요.</p>';
 
     host.innerHTML =
       '<div class="wsa">' +
         '<div class="wsa-top">' +
-          '<b>✨ 인형 각성</b>' +
+          '<b><img class="wsa-title-badge" src="' + BADGE_STAR + '" alt="" aria-hidden="true" draggable="false" decoding="async">✨ 인형 각성</b>' +
           '<small>중복 인형 + 광산 원석·유물로 재능을 깨워요</small>' +
           '<span class="wsa-mat"><i>⛏️</i><span>원석</span> ' + fmt(st.ore) + '</span>' +
           '<span class="wsa-mat"><i>🌈</i>' + fmt(st.rainbow) + '</span>' +
@@ -203,8 +221,12 @@
   /* ---------- 성공·실패 연출 ---------- */
   function flash(ok, name, lv, rate){
     var el = document.createElement('div');
-    el.className = 'wsa-flash' + (ok ? '' : ' fail');
+    el.className = 'wsa-flash' + (ok ? '' : ' fail') + (ok && isMaster(lv) ? ' master' : '');
     el.innerHTML = '<div style="text-align:center">' +
+      (ok
+        ? '<img class="wsa-flash-badge" src="' + (isMaster(lv) ? BADGE_MASTER : BADGE_STAR) +
+          '" alt="" aria-hidden="true" draggable="false" decoding="async">'
+        : '') +
       '<b>' + (ok ? '각성 성공!' : '아쉬워요…') + '</b>' +
       '<p style="margin:12px 0 0;font:800 14px/1.5 system-ui;color:rgba(255,255,255,.92);text-shadow:0 1px 4px rgba(0,0,0,.5)">' +
         esc(name) + (ok ? ' · ★' + lv + '각 달성!' : ' · 성공 확률 ' + rate + '% · 재료가 사라졌어요') +
