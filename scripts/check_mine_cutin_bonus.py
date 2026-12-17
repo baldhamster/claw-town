@@ -290,6 +290,7 @@ def run_case(k, grade, shot=None, lang='ko'):
     wait(320)
     state = page.evaluate("""() => ({
       note: document.getElementById('mnNote').textContent,
+      noteClip: (()=>{ const n=document.getElementById('mnNote'); return n.scrollWidth - n.clientWidth; })(),
       grade: MineScreen.state.grade, jumpFree: MineScreen.state.jumpFree,
       backBonus: MineScreen.state.backBonus, colGemFree: MineScreen.state.colGemFree,
       energy: MineScreen.state.energy, shield: MineScreen.state.shield, cap: MineScreen.state.cap
@@ -297,6 +298,8 @@ def run_case(k, grade, shot=None, lang='ko'):
     want_note = gtag + ' ' + delta
     check('%s_note[%s]' % (tag, lang), want_note in (state.get('note') or ''),
           {'note': state.get('note'), 'want': want_note})
+    check('%s_note_not_clipped[%s]' % (tag, lang), (state.get('noteClip') or 0) <= 0,
+          {'note': state.get('note'), 'clipPx': state.get('noteClip')})
     # 판정이 실제 효과에 반영됐는지 — 상태 플래그/수치
     if k == 0:
         check('%s_effect[%s]' % (tag, lang), state['grade'] == grade, {'grade': state['grade']})
