@@ -1773,6 +1773,15 @@
     button.setAttribute('aria-pressed', String(!!UI.target && UI.target.display === display && UI.target.index === index));
   }
 
+  /* 인형이 낀 장신구 효과 요약 — 없으면 '' */
+  function dollGearText(id){
+    if(!window.MineGear || !id) return '';
+    try{
+      var it = window.MineGear.itemOfDoll(id);
+      return it ? window.MineGear.describe(it.t, it.lv) : '';
+    }catch(e){ return ''; }
+  }
+
   function renderPlush(){
     var partner = UI.plushTab === 'partner';
     var screen = $('screen-myroom-plush');
@@ -1806,7 +1815,9 @@
     var note = '칸이나 인형을 먼저 골라 주세요';
     if(chosen) note = chosen.name + ' · 놓을 칸을 골라 주세요';
     if(target) note = slotName(target.display,target.index) + (current ? ' · ' + current.name : ' · 빈칸');
+    var curGear = current ? dollGearText(current.id) : '';
     bar.innerHTML = '<div class="mr-selection"><b aria-live="polite">' + esc(note) + '</b>' +
+      (curGear ? '<span class="mr-selection-gear">💍 ' + esc(curGear) + '</span>' : '') +
       (current ? '<button type="button" data-mr="remove">회수</button>' : '') +
       (target || chosen ? '<button type="button" data-mr="unselect">선택 해제</button>' : '') +
       '<button type="button" data-mr="clear-shelves">전체 회수</button></div>';
@@ -1816,16 +1827,36 @@
       if(!items.length) return;
       strip.appendChild(el('span','mr-shelf-label',shelf.label));
       items.forEach(function(id,index){
+        var wrap = el('span','mr-pslot-wrap');
         var button = el('button','mr-pslot');
         bindPlushSlot(button,shelf.id,index,id);
-        if(id) button.appendChild(game().makeThumb(id,72));
-        else button.textContent = index + 1;
-        strip.appendChild(button);
+        if(id){
+          button.appendChild(game().makeThumb(id,72));
+          if(dollGearText(id)) wrap.classList.add('has-gear');
+        } else {
+          button.textContent = index + 1;
+        }
+        wrap.appendChild(button);
+        /* 채워진 칸은 우상단 × 로 한 번에 회수 */
+        if(id){
+          var x = el('button','mr-pslot-x','×');
+          x.type = 'button';
+          x.dataset.mr = 'pslot-remove';
+          x.dataset.d = shelf.id;
+          x.dataset.i = index;
+          x.setAttribute('aria-label', slotName(shelf.id,index) + ' · 인형 회수');
+          x.title = '회수';
+          wrap.appendChild(x);
+        }
+        strip.appendChild(wrap);
       });
     });
     bar.prepend(strip);
     var selected = strip.querySelector('[aria-pressed=true]');
-    if(selected) strip.scrollLeft = selected.offsetLeft - (strip.clientWidth - selected.offsetWidth)/2;
+    if(selected){
+      var sr = selected.getBoundingClientRect(), st = strip.getBoundingClientRect();
+      strip.scrollLeft = strip.scrollLeft + (sr.left - st.left) - (strip.clientWidth - sr.width)/2;
+    }
     bar.querySelector('[data-mr=clear-shelves]').disabled = !DISPLAYS.some(function(shelf){
       return (S.plush[shelf.id] || []).some(Boolean);
     });
@@ -1934,12 +1965,21 @@
       return (!grade || d.grade === grade) && d.name.toLowerCase().includes(query);
     }).map(function(d){
       var count = placed[d.id] || 0;
-      var available = d.count > count;
-      return '<button class="mr-doll' + (available ? '' : ' full') + '" type="button" data-mr="place" data-v="' + d.id +
-        '" aria-pressed="' + (UI.chosenDoll === d.id) + '"' + (available ? '' : ' disabled') + '>' +
+      var spare = d.count - count;
+      var gear = dollGearText(d.id);
+      return '<div class="mr-doll-wrap' + (count ? ' placed' : '') + '">' +
+        '<button class="mr-doll' + (count ? ' on' : '') + '" type="button" data-mr="place" data-v="' + d.id +
+        '" aria-pressed="' + (count ? 'true' : 'false') + '"' +
+        ' aria-label="' + esc(d.name) + (count ? ' · 진열대에서 회수' : ' · 진열대에 놓기') + '">' +
         '<span class="mr-doll-art" data-thumb="' + d.id + '"></span>' +
         '<span class="mr-doll-name">' + esc(d.name) + '</span>' +
-        '<span class="mr-doll-count">' + (count ? '진열 중 ' + count + '/' + d.count : '보유 ' + d.count) + '</span></button>';
+        '<span class="mr-doll-count">' + (count ? '진열 중 ' + count + '/' + d.count : '보유 ' + d.count) + '</span>' +
+        (gear ? '<span class="mr-doll-gear">💍 ' + esc(gear) + '</span>' : '') +
+        '</button>' +
+        (count ? '<span class="mr-doll-flag">진열 중</span>' : '') +
+        (count && spare > 0 ? '<button class="mr-doll-plus" type="button" data-mr="doll-add" data-v="' + d.id +
+          '" aria-label="' + esc(d.name) + ' 한 개 더 진열">＋</button>' : '') +
+        '</div>';
     }).join('') || '<p class="mr-empty">' + (owned.length ? '조건에 맞는 인형이 없어요.' : '뽑기방에서 인형을 뽑아 보세요!') + '</p>';
     host.querySelectorAll('[data-thumb]').forEach(function(box){
       box.appendChild(game().makeThumb(box.dataset.thumb,96));
@@ -2153,29 +2193,81 @@
   }
 
   function selectPlacement(display,index,dollId){
+    /* 칸 고르기 — 고른 칸이 기준이 된다 */
     if(display){
       if(index < 0 || index >= capacityOf(display)) return;
       UI.target = {display:display, index:index};
-    } else {
-      UI.chosenDoll = UI.chosenDoll === dollId ? null : dollId;
+      renderPlush();
+      return;
     }
-    var target = UI.target, id = UI.chosenDoll;
-    if(target && id){
-      var owned = game().ownedDolls().find(function(d){ return d.id === id; });
-      var items = S.plush[target.display];
-      if(!owned || (displayedCounts()[id] || 0) >= owned.count){
-        toast('진열할 수 있는 인형이 없어요');
-      } else if(items[target.index] !== id){
-        var replaced = items[target.index];
-        items[target.index] = id;
-        save();
-        if(replaced) toast('기존 인형은 보유 목록으로 돌아갔어요');
-        if(game().sfx) game().sfx('drop');
-        UI.target = nextEmpty(target);
-      }
-      UI.chosenDoll = null;
+    var owned = game().ownedDolls().find(function(d){ return d.id === dollId; });
+    if(!owned) return;
+    var count = displayedCounts()[dollId] || 0;
+    /* ① 이미 진열 중인 인형 → 누르면 바로 회수(토글) */
+    if(count > 0){
+      removeOne(dollId);
+      return;
     }
+    /* ② 미진열 인형 → 고른 칸(차 있으면 교체), 없으면 첫 빈 칸에 바로 놓기 */
+    var slot = UI.target || firstEmpty();
+    if(!slot){
+      toast('빈 칸이 없어요. 뺄 칸을 골라 주세요');
+      return;
+    }
+    var replaced = S.plush[slot.display][slot.index];
+    putDoll(dollId, slot, replaced && replaced !== dollId ? replaced : null);
+  }
+
+  /* 빈 칸 찾기 — 대형 진열장 → 특별 진열대 순 */
+  function firstEmpty(){
+    for(var i = 0; i < DISPLAYS.length; i++){
+      var arr = S.plush[DISPLAYS[i].id] || [];
+      for(var j = 0; j < arr.length; j++) if(!arr[j]) return {display:DISPLAYS[i].id, index:j};
+    }
+    return null;
+  }
+
+  /* 한 개 놓기 · 자리 교체면 replacedId 안내 */
+  function putDoll(dollId, slot, replacedId){
+    if(!slot || !S.plush[slot.display]) return;
+    S.plush[slot.display][slot.index] = dollId;
+    UI.chosenDoll = null;
+    save();
+    var doll = game().dollById(dollId);
+    var was = replacedId ? game().dollById(replacedId) : null;
+    if(game().sfx) game().sfx('drop');
+    toast('「' + (doll ? doll.name : dollId) + '」 ' + slotName(slot.display, slot.index) + '에 놓았어요' +
+      (was ? ' · 「' + was.name + '」은(는) 보유 목록으로 돌아갔어요' : ''));
+    UI.target = nextEmpty(slot);
     renderPlush();
+  }
+
+  /* 한 개 회수 — 가장 뒤에 놓인 칸부터 */
+  function removeOne(dollId){
+    var hit = null;
+    DISPLAYS.forEach(function(shelf){
+      (S.plush[shelf.id] || []).forEach(function(id, index){
+        if(id === dollId) hit = {display:shelf.id, index:index};
+      });
+    });
+    if(!hit) return false;
+    S.plush[hit.display][hit.index] = null;
+    save();
+    var doll = game().dollById(dollId);
+    if(game().sfx) game().sfx('drop');
+    toast('「' + (doll ? doll.name : dollId) + '」 진열대에서 회수했어요');
+    renderPlush();
+    return true;
+  }
+
+  /* 보유 수량이 남아 있으면 한 개 더 진열 */
+  function addCopy(dollId){
+    var owned = game().ownedDolls().find(function(d){ return d.id === dollId; });
+    if(!owned) return;
+    if((displayedCounts()[dollId] || 0) >= owned.count){ toast('더 놓을 인형이 없어요'); return; }
+    var slot = (UI.target && !S.plush[UI.target.display][UI.target.index]) ? UI.target : firstEmpty();
+    if(!slot){ toast('빈 칸이 없어요. 뺄 칸을 골라 주세요'); return; }
+    putDoll(dollId, slot, null);
   }
 
   /* =========================================================
@@ -2393,6 +2485,20 @@
       if(act === 'partner-clear'){ clearPartner(); return; }
       if(act === 'partner-change'){ UI.partnerChoosing = true; UI.partnerPick = null; renderPlush(); return; }
       if(act === 'pslot'){ selectPlacement(t.dataset.d, Number(t.dataset.i)); return; }
+      /* 슬롯 우상단 × — 한 번에 회수 */
+      if(act === 'pslot-remove'){
+        var rd = t.dataset.d, ri = Number(t.dataset.i);
+        var rarr = S.plush[rd];
+        if(!rarr || !rarr[ri]) return;
+        var rname = game().dollById(rarr[ri]);
+        rarr[ri] = null;
+        save();
+        if(game().sfx) game().sfx('drop');
+        toast('「' + (rname ? rname.name : '인형') + '」 회수했어요');
+        renderPlush();
+        return;
+      }
+      if(act === 'doll-add'){ addCopy(t.dataset.v); return; }
       if(act === 'place'){ selectPlacement(null, null, t.dataset.v); return; }
       if(act === 'unselect'){ resetPlacement(); renderPlush(); return; }
       if(act === 'remove' && UI.target){

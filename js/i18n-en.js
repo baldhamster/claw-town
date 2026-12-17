@@ -1401,6 +1401,21 @@ window.I18N_EN = {
     "적용 완료": "Applied",
     "<button type=\"button\" class=\"btn ghost\" data-mr=\"keep-shelves\">취소</button>": "<button type=\"button\" class=\"btn ghost\" data-mr=\"keep-shelves\">Cancel</button>",
     "<button type=\"button\" class=\"btn primary\" data-mr=\"confirm-clear\">전체 회수</button>": "<button type=\"button\" class=\"btn primary\" data-mr=\"confirm-clear\">Remove All</button>",
+
+    /* --- 2026-12-17 인형 배치 원탭 조작 --- */
+    "진열 중": "Displayed",
+    "{0} · 진열대에서 회수": "{0} · remove from display",
+    "{0} · 진열대에 놓기": "{0} · put on display",
+    "{0} 한 개 더 진열": "Display one more {0}",
+    "{0} · 인형 회수": "{0} · remove plushie",
+    "회수": "Remove",
+    "빈 칸이 없어요. 뺄 칸을 골라 주세요": "The display is full. Pick a slot to clear first",
+    "「{0}」 {0}에 놓았어요": "Placed \"{0}\" in {0}",
+    "· 「{0}」은(는) 보유 목록으로 돌아갔어요": "· \"{0}\" went back to your list",
+    "「{0}」 진열대에서 회수했어요": "Took \"{0}\" off the display",
+    "「{0}」 회수했어요": "Removed \"{0}\"",
+    "더 놓을 인형이 없어요": "No more of that plushie to display",
+    "{0} · 놓을 칸을 골라 주세요": "{0} · pick a slot",
   },
   /* ---------- mine — 새싹 광산 재능·장신구·블록·안내 (js/mine-data.js · mine.js · mine-link.js)
      192개 ---------- */
@@ -1610,6 +1625,18 @@ window.I18N_EN = {
     "지난 탐험": "Last run",
     "연습 지형 · 보상 없음": "Practice map · No rewards",
     "이동 {0}회": "Moves {0}",
+
+    /* --- 2026-12-17 장신구 효과 문구(강화 단계별 조립) --- */
+    "알바 수익 +{0}%": "Shift pay +{0}%",
+    "정원 수확량 +{0}%": "Garden harvest +{0}%",
+    "판매가 +{0}%": "Sale price +{0}%",
+    "알바 2배 +{0}%p": "Double shift +{0}%p",
+    "공방 교환 추가 +{0}%": "Extra workshop trade +{0}%",
+    "뽑기 1코인 환급 +{0}%": "1-coin claw refund +{0}%",
+    "시작 에너지 +{0}": "Start energy +{0}",
+    "본인 충전 −{0}칸": "Own recharge −{0}",
+    "원석 추가 +{0}%": "Extra ore +{0}%",
+    "버섯 회복 +{0}": "Mushroom heal +{0}",
   },
   /* ---------- garden — 마법의 정원 식물·씨앗·물뿌리개·도감 (js/garden-data.js · garden.js)
      200개 ---------- */
@@ -2030,6 +2057,31 @@ window.I18N_EN = {
     "도안 뽑기 결과": "Draw results",
     "재료 획득": "Materials received",
     "<button class=\"btn primary\" id=\"wsDone\">확인</button></section></div>": "<button class=\"btn primary\" id=\"wsDone\">OK</button></section></div>",
+
+    /* --- 2026-12-17 장신구 장착·강화 한눈에 개선 --- */
+    "장착 · 강화": "Equip · Upgrade",
+    "장신구를 낄 인형 찾기": "Find a plushie to wear it",
+    "💍 착용 중인 인형": "💍 Plushies wearing accessories",
+    "💍 착용 중인 인형 {0}명": "💍 Wearing accessories · {0}",
+    "진열대에 놓인 인형만 생활 효과가 켜져요": "Only plushies on display get the room perk",
+    "아직 없어요 · 아래에서 인형을 고르고 장신구를 장착하면 여기에 모여요": "None yet. Pick a plushie below and equip an accessory to see it here.",
+    "진열 중": "Displayed",
+    "진열 밖": "Not displayed",
+    "진열대에 놓으면 효과가 켜져요": "Put it on display to turn the perk on",
+    "✔ 지금 {0} 착용 중": "✔ Worn by {0} now",
+    "{0} 착용 중 · 누르면 교체": "Worn by {0} · tap to swap",
+    "{0} 착용 중 · 진열 중 · 누르면 교체": "Worn by {0} · Displayed · tap to swap",
+    "장착 가능": "Ready to equip",
+    "장착": "Equip",
+    "교체": "Swap",
+    "분해": "Dismantle",
+    "해제": "Remove",
+    "「{0}」 이름의 인형이 없어요": "No plushie named \"{0}\"",
+    "{0}에게 장신구를 끼웠어요": "Put the accessory on {0}",
+    "{0}에게서 옮겼어요": "Moved it from {0}",
+    "{0}에게서 해제했어요": "Removed it from {0}",
+    "해제했어요": "Removed",
+    "아직 보유한 인형이 없어요 · 인형을 뽑으면 여기에 보여요": "No plushies yet · ones you win will show up here",
   },
   /* ---------- story — 주민 대화·튜토리얼·말풍선 (js/partner-dialogues.js · ethan.js · paco.js · resident-tour.js)
      403개 ---------- */

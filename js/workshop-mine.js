@@ -2,6 +2,8 @@
    workshop-mine.js — 파코의 공방 「💍 장신구」 탭
    · 제작 | 장착·강화  (네이티브 <select> 없이 알약 탭 + 인형 얼굴 고르기)
    · 저장은 MineGear/MineLink (광산 화면과 같은 곳)
+   · 장착·강화 탭은 ① 착용 중인 인형 현황 ② 인형 고르기(검색) ③ 장신구 목록
+     순으로 한 화면에서 다 보이게 그린다 (2026-12-17 UI 개선)
    ========================================================= */
 (function(){
   'use strict';
@@ -11,8 +13,8 @@
   function game(){ return window.ClawTown && window.ClawTown.game; }
   function Link(){ return window.MineLink; }
   function Gear(){ return window.MineGear; }
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
-    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>\"]/g, function(c){
+    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;' })[c]; }); }
   function toast(m){ try{ game().toast(m); }catch(e){} }
   function sfx(n){ try{ game().sfx(n); }catch(e){} }
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -21,7 +23,7 @@
     return d ? d.name : id;
   }
 
-  var U = { tab:'make', doll:'' };
+  var U = { tab:'make', doll:'', q:'' };
 
   /* ---------- 재료 줄 ---------- */
   function stockHTML(){
@@ -58,43 +60,152 @@
       '<p class="acc-note">생활 효과는 <b>마이룸 진열대에 놓인 인형</b>이 끼면 켜져요 · 탐험 효과는 탐험대가 끼면 광산 안에서만 적용돼요</p>';
   }
 
-  /* ---------- 장착·강화 탭 ---------- */
-  function dollStrip(){
-    var shelf = Link().shelf();
-    var owned = Link().ownedDolls();
-    var ids = shelf.slice();
-    owned.forEach(function(d){ if(ids.indexOf(d.id) < 0 && ids.length < 24) ids.push(d.id); });
+  /* =========================================================
+     장착·강화 탭
+     ========================================================= */
+
+  /* 진열대에 놓인 인형 집합 */
+  function shelfMap(){
+    var m = {};
+    try{ Link().shelf().forEach(function(id){ if(id) m[id] = true; }); }catch(e){}
+    return m;
+  }
+
+  /* 착용 중인 장신구 — 인형 한 명당 한 줄 */
+  function wornItems(){
+    var seen = {}, out = [];
+    Gear().list().forEach(function(it){
+      if(!it.owner || seen[it.owner]) return;
+      seen[it.owner] = true;
+      out.push(it);
+    });
+    var inRoom = shelfMap();
+    out.sort(function(a, b){
+      var ra = inRoom[a.owner] ? 0 : 1, rb = inRoom[b.owner] ? 0 : 1;
+      if(ra !== rb) return ra - rb;
+      return String(dollName(a.owner)).localeCompare(String(dollName(b.owner)), 'ko');
+    });
+    return out;
+
+  }
+
+  /* ① 착용 중인 인형 현황 — 얼굴 · 방 진열 여부 · 장신구 · 실제 효과 · 해제 */
+  function wornHTML(){
+    var list = wornItems();
+    if(!list.length){
+      return '<div class="acc-worners"><div class="acc-wr-head"><b>💍 착용 중인 인형</b></div>' +
+        '<p class="acc-wr-none">아직 없어요 · 아래에서 인형을 고르고 장신구를 장착하면 여기에 모여요</p></div>';
+    }
+    var inRoom = shelfMap();
+    var rows = list.map(function(it){
+      var def = D.ACC[it.t];
+      var room = !!inRoom[it.owner];
+      var life = def.kind === 'life';
+      return '<div class="acc-wr-row">' +
+        '<span class="acc-wr-face"><img src="assets/dolls/' + esc(it.owner) + '.png" alt="" draggable="false" decoding="async"></span>' +
+        '<span class="acc-wr-gear"><img src="' + def.art + '" alt=""><b>+' + it.lv + '</b></span>' +
+        '<div class="acc-wr-body">' +
+          '<b class="acc-wr-name">' + esc(dollName(it.owner)) +
+            '<span class="acc-wr-tag' + (room ? ' in' : '') + '">' + (room ? '진열 중' : '진열 밖') + '</span></b>' +
+          '<small class="acc-wr-fx">' + esc(def.name) + ' · ' + esc(Gear().describe(it.t, it.lv)) + '</small>' +
+          (life && !room ? '<small class="acc-wr-warn">진열대에 놓으면 효과가 켜져요</small>' : '') +
+        '</div>' +
+        '<button type="button" class="acc-btn ghost acc-wr-off" data-acc-off="' + it.uid + '">해제</button>' +
+      '</div>';
+    }).join('');
+    return '<div class="acc-worners">' +
+      '<div class="acc-wr-head"><b>💍 착용 중인 인형 ' + list.length + '명</b>' +
+        '<small>진열대에 놓인 인형만 생활 효과가 켜져요</small></div>' +
+      rows + '</div>';
+  }
+
+  /* ② 인형 고르기 — 보유 전체, 착용 중 → 진열 중 → 나머지 순 */
+  function pickIds(){
+    var shelf = [];
+    try{ shelf = Link().shelf(); }catch(e){}
+    var inShelf = {}, worn = {}, ids = [];
+    shelf.forEach(function(id){ if(id){ inShelf[id] = true; ids.push(id); } });
+    try{
+      Link().ownedDolls().forEach(function(d){ if(ids.indexOf(d.id) < 0) ids.push(d.id); });
+    }catch(e){}
+    Gear().list().forEach(function(it){ if(it.owner) worn[it.owner] = true; });
+    ids.sort(function(a, b){
+      var ra = worn[a] ? 0 : (inShelf[a] ? 1 : 2);
+      var rb = worn[b] ? 0 : (inShelf[b] ? 1 : 2);
+      if(ra !== rb) return ra - rb;
+      return String(dollName(a)).localeCompare(String(dollName(b)), 'ko');
+    });
+    if(U.doll && ids.indexOf(U.doll) < 0) U.doll = '';
+    if(!U.doll && ids.length) U.doll = ids[0];
+    return ids;
+  }
+
+  function searchInputHTML(){
+    return '<div class="acc-doll-head">' +
+      '<input type="search" class="acc-doll-q" data-acc-q value="' + esc(U.q) + '"' +
+        ' placeholder="인형 이름 검색" aria-label="장신구를 낄 인형 찾기" autocomplete="off">' +
+      '<small class="acc-doll-n" id="accDollN">' + chipsCountText() + '</small>' +
+      '</div>';
+  }
+  function chipsCountText(){
+    var ids = pickIds();
+    var q = (U.q || '').trim().toLowerCase();
+    if(!q) return ids.length + '';
+    var n = ids.filter(function(id){ return String(dollName(id)).toLowerCase().indexOf(q) >= 0; }).length;
+    return n + ' / ' + ids.length;
+  }
+  function chipsHTML(){
+    var ids = pickIds();
     if(!ids.length) return '<p class="acc-note">아직 보유한 인형이 없어요 · 인형을 뽑으면 여기에 보여요</p>';
-    var active = U.doll && ids.indexOf(U.doll) >= 0 ? U.doll : ids[0];
-    U.doll = active;
-    return '<div class="acc-dolls" role="listbox" aria-label="장신구를 낄 인형">' + ids.map(function(id){
-      var on = id === active;
+    var inShelf = shelfMap();
+    var q = (U.q || '').trim().toLowerCase();
+    var shown = q ? ids.filter(function(id){ return String(dollName(id)).toLowerCase().indexOf(q) >= 0; }) : ids;
+    if(!shown.length){
+      return '<p class="acc-note">「' + esc(U.q) + '」 이름의 인형이 없어요</p>';
+    }
+    return '<div class="acc-dolls" role="listbox" aria-label="장신구를 낄 인형">' + shown.map(function(id){
+      var on = id === U.doll;
       var wearing = Gear().itemOfDoll(id);
-      var inRoom = shelf.indexOf(id) >= 0;
+      var def = wearing ? D.ACC[wearing.t] : null;
+      var inRoom = !!inShelf[id];
       return '<button type="button" role="option" aria-selected="' + (on ? 'true' : 'false') + '"' +
         ' class="acc-doll' + (on ? ' on' : '') + (inRoom ? ' inroom' : '') + '" data-acc-doll="' + esc(id) + '">' +
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span>' + esc(dollName(id)) + '</span>' +
-        (wearing ? '<i class="acc-worn" aria-hidden="true">💍</i>' : '') +
+        (def ? '<i class="acc-worn" title="' + esc(def.name) + ' +' + wearing.lv + '">' +
+          '<img src="' + def.art + '" alt="">+<b>' + wearing.lv + '</b></i>' : '') +
         (inRoom ? '<i class="acc-inroom" aria-hidden="true">방</i>' : '') +
         '</button>';
     }).join('') + '</div>';
   }
+  function refreshChips(){
+    var wrap = $('accDollWrap');
+    if(wrap) wrap.innerHTML = chipsHTML();
+    var n = $('accDollN');
+    if(n) n.textContent = chipsCountText();
+  }
 
+  /* ③ 장신구 목록 — 고른 인형이 낀 것이 맨 위 · 착용/교체/해제가 한눈에 */
   function equipHTML(){
-    /* 인형 줄을 먼저 그려 U.doll 을 확정한 뒤 장착 버튼을 만든다 */
-    var strip = dollStrip();
+    var hasDolls = pickIds().length > 0;
+    var strip = hasDolls
+      ? searchInputHTML() + '<div id="accDollWrap">' + chipsHTML() + '</div>'
+      : chipsHTML();
     var items = Gear().list();
+    var worn = wornHTML();
     if(!items.length){
-      return strip +
+      return worn + strip +
         '<div class="acc-empty"><b>아직 만든 장신구가 없어요</b><small>제작 탭에서 첫 장신구를 만들어 보세요</small></div>';
     }
-    var rows = items.slice().sort(function(a, b){ return (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.uid - a.uid; })
+    var rank = function(it){ return it.owner === U.doll ? 0 : (it.owner ? 1 : 2); };
+    var rows = items.slice().sort(function(a, b){ return rank(a) - rank(b) || b.uid - a.uid; })
       .map(function(it){
         var def = D.ACC[it.t];
         var mine = it.owner === U.doll;
+        var other = it.owner && !mine ? it.owner : null;
         var nextCost = it.lv < 5 ? D.cost(it.t, it.lv) : null;
         var canUp = nextCost ? Gear().canPay(nextCost) : false;
+        var inShelf = other ? !!shelfMap()[other] : false;
         return '<article class="acc-row' + (mine ? ' on' : '') + '">' +
           '<span class="acc-row-art"><img src="' + def.art + '" alt="" draggable="false" decoding="async"></span>' +
           '<div class="acc-row-body">' +
@@ -103,19 +214,25 @@
                 (def.kind === 'life' ? '생활' : '탐험') + '</span></b>' +
             '<small>' + esc(Gear().describe(it.t, it.lv)) +
               (it.lv < 5 ? ' → ' + esc(Gear().describe(it.t, it.lv + 1)) : ' · 최고 단계') + '</small>' +
-            '<small class="acc-owner">' + (it.owner ? esc(dollName(it.owner)) + ' 착용 중' : '미장착') + '</small>' +
+            (mine
+              ? '<small class="acc-owner on">✔ 지금 ' + esc(dollName(U.doll)) + ' 착용 중</small>'
+              : other
+                ? '<small class="acc-owner other">' + esc(dollName(other)) + ' 착용 중' +
+                  (inShelf ? ' · 진열 중' : '') + ' · 누르면 교체</small>'
+                : '<small class="acc-owner free">장착 가능</small>') +
             (nextCost ? '<small class="acc-cost">' + esc(nextCost.map(function(n, i){ return n ? D.MAT_NAMES[i] + ' ' + n : ''; }).filter(Boolean).join(' · ')) + '</small>' : '') +
           '</div>' +
           '<div class="acc-row-acts">' +
             (it.lv < 5 ? '<button type="button" class="acc-btn" data-acc-up="' + it.uid + '"' + (canUp ? '' : ' disabled') + '>강화</button>' : '') +
-            (it.owner
+            (mine
               ? '<button type="button" class="acc-btn ghost" data-acc-off="' + it.uid + '">해제</button>'
-              : '<button type="button" class="acc-btn" data-acc-on="' + it.uid + '"' + (U.doll ? '' : ' disabled') + '>장착</button>') +
+              : '<button type="button" class="acc-btn" data-acc-on="' + it.uid + '"' + (U.doll ? '' : ' disabled') + '>' +
+                (other ? '교체' : '장착') + '</button>') +
             '<button type="button" class="acc-btn ghost" data-acc-break="' + it.uid + '">분해</button>' +
           '</div>' +
         '</article>';
       }).join('');
-    return strip + '<div class="acc-rows">' + rows + '</div>';
+    return worn + strip + '<div class="acc-rows">' + rows + '</div>';
   }
 
   /* ---------- 생활 효과 요약 ---------- */
@@ -175,15 +292,21 @@
     }
     if(d.accOn){
       if(!U.doll){ toast('먼저 인형을 골라 주세요'); return; }
+      var before = Gear().find(Number(d.accOn));
+      var otherOwner = before && before.owner && before.owner !== U.doll ? before.owner : null;
       var on = Gear().equip(Number(d.accOn), U.doll);
       if(on.error){ toast(on.error); return; }
       sfx('ticket');
-      toast(dollName(U.doll) + '에게 장신구를 끼웠어요');
+      toast(dollName(U.doll) + '에게 장신구를 끼웠어요' +
+        (otherOwner ? ' · ' + dollName(otherOwner) + '에게서 옮겼어요' : ''));
       render();
       return;
     }
     if(d.accOff){
+      var it0 = Gear().find(Number(d.accOff));
+      var wasOwner = it0 && it0.owner ? it0.owner : '';
       Gear().unequip(Number(d.accOff));
+      toast(wasOwner ? dollName(wasOwner) + '에게서 해제했어요' : '해제했어요');
       render();
       return;
     }
@@ -199,12 +322,20 @@
     }
   });
 
+  /* 인형 이름 검색 — 입력 중에는 칩 줄만 다시 그린다(포커스 유지) */
+  document.addEventListener('input', function(e){
+    var q = e.target.closest && e.target.closest('[data-acc-q]');
+    if(!q) return;
+    U.q = q.value || '';
+    refreshChips();
+  });
+
   window.WorkshopMine = {
     render: render,
     open: function(){
       window.__wsStartTab = 'acc';
       if(game() && game().showScreen) game().showScreen('workshop');
     },
-    reset: function(){ U.tab = 'make'; U.doll = ''; }
+    reset: function(){ U.tab = 'make'; U.doll = ''; U.q = ''; }
   };
 })();

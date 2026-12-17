@@ -527,7 +527,7 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
   padding:3px 8px; border-radius:999px; background:#fffdf4; border:1px solid #f0dcb8;
   font:800 10px/1 system-ui; color:#7a5f39;
 }
-#accPanel .acc-pane{ display:grid; gap:8px; }
+#accPanel .acc-pane{ display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
 #accPanel .acc-grid{ display:grid; grid-template-columns:1fr; gap:7px; }
 @media (min-width:520px){ #accPanel .acc-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
 #accPanel .acc-card, #accPanel .acc-row, #accPanel .acc-empty{ margin:0; }
@@ -558,6 +558,13 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 #accPanel .acc-btn:disabled{ opacity:.5; box-shadow:0 2px 0 #cbbba9; }
 #accPanel .acc-btn.ghost{ border-color:#e6d3ba; box-shadow:0 2px 0 #d9c6ae; background:#fffdf7; }
 #accPanel .acc-note{ margin:0; font:700 9.5px/1.5 system-ui; color:#9a8474; }
+#accPanel .acc-doll-head{ display:flex; align-items:center; gap:6px; }
+#accPanel .acc-doll-q{
+  flex:1 1 auto; min-width:0; height:32px; padding:0 10px; border:2px solid #f0dcc0; border-radius:11px;
+  background:#fffdf6; color:#5b4038; font:800 11px/1.3 system-ui;
+}
+#accPanel .acc-doll-q::placeholder{ color:#b9a596; }
+#accPanel .acc-doll-n{ flex:0 0 auto; font:900 9.5px/1 system-ui; color:#9a8474; }
 #accPanel .acc-dolls{
   display:flex; gap:6px; overflow-x:auto; padding:2px 1px 6px;
   scrollbar-width:none; -webkit-overflow-scrolling:touch;
@@ -569,13 +576,62 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
   display:grid; justify-items:center; gap:1px; color:#7a5a44;
   font:800 8.5px/1.15 system-ui;
 }
-#accPanel .acc-doll img{ width:34px !important; height:34px !important; object-fit:contain; }
+#accPanel .acc-doll > img{ width:34px !important; height:34px !important; object-fit:contain; }
 #accPanel .acc-doll span{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #accPanel .acc-doll.on{ border-color:#8fd0b6; background:#eafaf1; box-shadow:0 0 0 3px #8fd0b633 inset; }
 #accPanel .acc-doll.inroom::after{
   content:''; position:absolute; inset:0; border-radius:12px; border:1.5px dashed #cbe3d6; pointer-events:none;
 }
-#accPanel .acc-worn{ position:absolute; top:1px; right:2px; font-style:normal; font-size:11px; }
+/* 인형 칩 위의 착용 장신구 미니 아이콘 + 강화 배지 */
+#accPanel .acc-worn{
+  position:absolute; top:-1px; right:-1px; display:inline-flex; align-items:center;
+  padding:0 3px 0 1px; border-radius:8px; background:#fff3dd; border:1px solid #f0d4ae;
+  font-style:normal; line-height:1.1; box-shadow:0 1px 2px #a8762f22;
+}
+#accPanel .acc-worn img{ width:12px !important; height:12px !important; object-fit:contain; }
+#accPanel .acc-worn b{ font:900 8px/1 system-ui; color:#a8762f; }
+
+/* ① 착용 중인 인형 현황 */
+#accPanel .acc-worners{
+  display:grid; grid-template-columns:minmax(0,1fr); gap:5px; padding:8px;
+  border:2px solid #f0dcc0; border-radius:16px; min-width:0; overflow:hidden;
+  background:linear-gradient(180deg,#fffdf6,#fff7ea);
+}
+#accPanel .acc-wr-head{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+#accPanel .acc-wr-head b{ font:900 11px/1.2 system-ui; color:#7a5a44; letter-spacing:-.02em; }
+#accPanel .acc-wr-head small{ font:700 9px/1.3 system-ui; color:#9a8474; }
+#accPanel .acc-wr-none{ margin:0; font:700 9.5px/1.45 system-ui; color:#9a8474; }
+#accPanel .acc-wr-row{
+  display:grid; grid-template-columns:24px 22px minmax(0,1fr) auto; align-items:center; gap:5px;
+  min-width:0; padding:5px 6px; border:1.5px solid #f4e2c8; border-radius:12px; background:#fffdf7;
+}
+#accPanel .acc-wr-face{
+  display:grid; place-items:center; width:24px; height:24px; overflow:hidden;
+  border-radius:8px; background:#fff6e6;
+}
+#accPanel .acc-wr-face img{ width:100% !important; height:100% !important; object-fit:contain; }
+#accPanel .acc-wr-gear{ position:relative; display:grid; place-items:center; width:22px; height:22px; }
+#accPanel .acc-wr-gear img{ width:100% !important; height:100% !important; object-fit:contain; }
+#accPanel .acc-wr-gear b{
+  position:absolute; right:-4px; bottom:-3px; padding:0 2px; border-radius:999px;
+  background:#fff3dd; border:1px solid #f0d4ae; font:900 7.5px/1.3 system-ui; color:#a8762f;
+}
+#accPanel .acc-wr-body{ min-width:0; overflow:hidden; display:grid; gap:0; }
+#accPanel .acc-wr-name{ display:flex; align-items:center; gap:4px; font:900 10.5px/1.2 system-ui; color:#5b4038; }
+#accPanel .acc-wr-tag{
+  flex:0 0 auto; padding:0 4px; border-radius:999px; background:#f1ece4; color:#9a8474;
+  font:900 7.5px/1.4 system-ui;
+}
+#accPanel .acc-wr-tag.in{ background:#eafaf1; border:1px solid #bfe3d3; color:#2f6b57; }
+#accPanel .acc-wr-fx{
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:800 9px/1.3 system-ui; color:#8b7161;
+}
+#accPanel .acc-wr-warn{ font:800 8.5px/1.3 system-ui; color:#c08a3a; }
+#accPanel .acc-wr-off{
+  grid-column:auto !important; height:30px !important; min-height:30px !important; max-height:30px;
+  min-width:44px; padding:0 8px !important; font-size:10px !important;
+}
 #accPanel .acc-inroom{
   position:absolute; bottom:14px; right:2px; font-style:normal;
   font:900 7.5px/1 system-ui; color:#2f6b57; background:#eafaf1;
@@ -594,6 +650,9 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 #accPanel .acc-row-body b em{ font-style:normal; color:#c08a3a; }
 #accPanel .acc-row-body small{ font:800 9.5px/1.3 system-ui; color:#8b7161; }
 #accPanel .acc-owner{ color:#6f8f9e !important; }
+#accPanel .acc-owner.on{ color:#2f6b57 !important; }
+#accPanel .acc-owner.other{ color:#b06a86 !important; }
+#accPanel .acc-owner.free{ color:#9a8474 !important; }
 #accPanel .acc-row-acts{ grid-column:1/-1; display:flex; align-items:center; gap:5px; }
 #accPanel .acc-row-acts .acc-btn{ flex:1 1 0; grid-column:auto; padding:0 4px; height:34px; font-size:10.5px; }
 #accPanel .acc-empty{
@@ -602,16 +661,33 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 }
 #accPanel .acc-empty b{ font:900 12px/1.3 system-ui; color:#7a5a44; }
 #accPanel .acc-empty small{ font:700 10px/1.4 system-ui; color:#9a8474; }
-html[data-theme="dark"] #accPanel .ws-acc-stock
-html[data-theme="dark"] #accPanel .acc-card
-html[data-theme="dark"] #accPanel .acc-row
-html[data-theme="dark"] #accPanel .acc-doll
-html[data-theme="dark"] #accPanel .acc-empty
+html[data-theme="dark"] #accPanel .ws-acc-stock,
+html[data-theme="dark"] #accPanel .acc-card,
+html[data-theme="dark"] #accPanel .acc-row,
+html[data-theme="dark"] #accPanel .acc-doll,
+html[data-theme="dark"] #accPanel .acc-empty,
 html[data-theme="dark"] #accPanel .acc-tab{ background:#4a3850; border-color:#6d5470; color:#ffeaf3; }
-html[data-theme="dark"] #accPanel .acc-name
-html[data-theme="dark"] #accPanel .acc-row-body b
+html[data-theme="dark"] #accPanel .acc-name,
+html[data-theme="dark"] #accPanel .acc-row-body b,
+html[data-theme="dark"] #accPanel .acc-wr-name,
 html[data-theme="dark"] #accPanel .ws-acc-mat b{ color:#ffeaf3; }
 html[data-theme="dark"] #accPanel .acc-dolls{ background:none; }
+html[data-theme="dark"] #accPanel .acc-doll-q{ background:#4a3850; border-color:#6d5470; color:#ffeaf3; }
+html[data-theme="dark"] #accPanel .acc-worners{ background:linear-gradient(180deg,#443046,#4d3850); border-color:#6d5470; }
+html[data-theme="dark"] #accPanel .acc-wr-row{ background:#3f2c44; border-color:#63496b; }
+html[data-theme="dark"] #accPanel .acc-wr-head b{ color:#ffe3ef; }
+html[data-theme="dark"] #accPanel .acc-wr-fx,
+html[data-theme="dark"] #accPanel .acc-wr-head small,
+html[data-theme="dark"] #accPanel .acc-wr-none{ color:#d8bfd2; }
+html[data-theme="dark"] #accPanel .acc-worn{ background:#5a4350; border-color:#7d5c72; }
+html[data-theme="dark"] #accPanel .acc-worn b{ color:#ffd79b; }
+html[data-theme="dark"] #accPanel .acc-wr-tag{ background:#553f5c; color:#d8bfd2; }
+html[data-theme="dark"] #accPanel .acc-wr-tag.in{ background:#3c5a4e; border-color:#5d8a76; color:#b8f0d8; }
+html[data-theme="dark"] #accPanel .acc-wr-warn{ color:#ffd79b; }
+html[data-theme="dark"] #accPanel .acc-worn-head small,
+html[data-theme="dark"] #accPanel .acc-owner.free{ color:#c7b3d8 !important; }
+html[data-theme="dark"] #accPanel .acc-owner.on{ color:#9fe8c8 !important; }
+html[data-theme="dark"] #accPanel .acc-owner.other{ color:#ffb3cc !important; }
 
 /* =========================================================
    마이룸 · 가구 효과 — 🎀 프리셋 3칸 + 진열대 생활 효과
