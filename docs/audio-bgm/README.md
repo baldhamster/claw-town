@@ -76,6 +76,7 @@
   `js/voice.js` 는 재생 중인 대사가 있는지만 보고 `duck(true/false)` 를 부른다.
 - 화면별 곡 이름은 `js/audio.js` 의 `SCENE_TRACK`, 파일은 `BGM_TRACKS` 한 곳에 모여 있다.
   화면 이름은 `js/game.js` 의 `showScreen()` 이 `SND.scene(...)` 으로 넘긴다.
+  화면과 상관없이 곡을 직접 고를 때는 `ClawAudio.setTrack('mine'|'orgel')` 을 쓴다.
 
 ## 4. 검증
 

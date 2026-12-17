@@ -642,6 +642,8 @@
   window.ClawAudio = {
     init: init, unlock: unlock, sfx: sfx,
     setMaster: setMaster, setBgm: setBgm, setScene: setScene,
+    /* 특정 곡으로 직접 바꿀 때(화면과 상관없이) — setScene 이 화면 이름으로 이걸 부른다 */
+    setTrack: function(name){ switchTrack(name); },
     setTension: setTension, motor: motorStart, motorStop: motorStop,
     chime: chime, box: box,
     duck: setDuck,                       /* js/voice.js 대사 재생 동안 BGM 낮추기 */
