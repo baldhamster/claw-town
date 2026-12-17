@@ -18,6 +18,104 @@
   function toast(m){ try{ if(game() && game().toast) game().toast(m); }catch(e){} }
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+  /* ---------------- 손맛 — 타격음·진동·흔들림·파편·플로팅 텍스트 ---------------- */
+  var FX = { reduce:false };
+  try{ FX.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+  /* 칸 종류(0~16)별 타격음과 진동 길이(ms) */
+  var DIG_SFX = { 0:'digDirt', 1:'digStone', 2:'digRock', 3:'digGem', 4:'digHeal', 5:'digBomb',
+    7:'digChest', 8:'digHeal', 9:'digRainbow', 10:'digDirt', 11:'digStone', 12:'digRock',
+    13:'digBoost', 14:'digRelic', 15:'digHeal', 16:'digBoost' };
+  var DIG_BUZZ = { 0:10, 1:18, 2:19, 3:28, 4:12, 5:32, 7:22, 8:14, 9:34, 10:10, 11:16, 12:26, 13:20, 14:32, 15:16, 16:20 };
+  function buzz(p){ try{ if(!FX.reduce && typeof navigator.vibrate === 'function') navigator.vibrate(p); }catch(e){} }
+  function shake(kind){
+    if(FX.reduce) return;
+    var wrap = document.querySelector('#screen-mine .mn-board-wrap');
+    if(!wrap) return;
+    var cls = kind === 'strong' ? 'mn-shake-strong' : kind === 'mid' ? 'mn-shake-mid' : 'mn-shake-soft';
+    wrap.classList.remove('mn-shake-soft', 'mn-shake-mid', 'mn-shake-strong');
+    void wrap.offsetWidth;
+    wrap.classList.add(cls);
+    setTimeout(function(){ wrap.classList.remove(cls); }, 320);
+  }
+  function cellAt(i, j){
+    var b = $('mnBoard');
+    return b ? b.querySelector('.mn-cell[data-i="' + i + '"][data-j="' + j + '"]') : null;
+  }
+  /* 오버레이(#mnFx)는 보드 바깥에 있어 draw()가 판을 갈아도 끊기지 않는다 */
+  function fxPoint(cell){
+    var fx = $('mnFx');
+    if(!fx || !cell) return null;
+    var f = fx.getBoundingClientRect(), r = cell.getBoundingClientRect();
+    if(!r.width && !r.height) return null;
+    return { fx:fx, x:r.left - f.left + r.width / 2, y:r.top - f.top + r.height / 2, size:r.width };
+  }
+  function floatText(pt, text, cls, lane){
+    if(!pt || !text) return;
+    var el = document.createElement('span');
+    el.className = 'mn-float' + (cls ? ' ' + cls : '');
+    el.textContent = text;
+    el.style.left = pt.x + 'px';
+    el.style.top = (pt.y - 12 - (lane || 0) * 24) + 'px';
+    el.style.animationDelay = ((lane || 0) * 70) + 'ms';
+    pt.fx.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 1400);
+  }
+  function sparks(pt, color, n){
+    if(!pt || FX.reduce) return;
+    var fx = pt.fx;
+    if(fx.childElementCount > 44) return;   /* 연타해도 DOM이 쌓이지 않게 */
+    for(var i = 0; i < n; i++){
+      var s = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = pt.size * (0.34 + Math.random() * 0.6);
+      var size = 3 + Math.random() * 3.4;
+      s.className = 'mn-spark';
+      s.style.left = pt.x + 'px';
+      s.style.top = pt.y + 'px';
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.background = color || '#fff3cf';
+      s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      s.style.setProperty('--dy', (Math.sin(ang) * dist - pt.size * 0.18).toFixed(1) + 'px');
+      fx.appendChild(s);
+      (function(node){ setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 780); })(s);
+    }
+  }
+  function hitCell(i, j){
+    var c = cellAt(i, j);
+    if(!c || FX.reduce) return;
+    c.classList.remove('hit');
+    void c.offsetWidth;
+    c.classList.add('hit');
+    setTimeout(function(){ c.classList.remove('hit'); }, 340);
+  }
+  /* 한 칸 캔 직후의 피드백 — 소리는 항상, 그림은 info.silent 일 때 생략 */
+  function hitFx(info){
+    if(!info) return;
+    var t = info.t;
+    if(t === 6 && !info.blast){                 /* 이미 캔 빈칸으로 이동 */
+      sfx('tap');
+      return;
+    }
+    var kind = info.blast ? 'strong'
+      : (t === 2 || t === 5 || t === 9 || t === 12 || t === 14) ? 'strong'
+        : (t === 1 || t === 3 || t === 7 || t === 11) ? 'mid' : 'soft';
+    sfx(info.blast ? 'digBomb' : (DIG_SFX[t] || 'digDirt'));
+    buzz(info.blast ? 32 : (DIG_BUZZ[t] || 12));
+    if(info.silent) return;                     /* 정산 팝업이 덮는 순간엔 소리만 */
+    shake(kind);
+    hitCell(info.i, info.j);
+    var pt = fxPoint(cellAt(info.i, info.j));
+    if(!pt) return;
+    sparks(pt, (D.TILES[t] && D.TILES[t].color) || '#c68660', kind === 'strong' ? 9 : kind === 'mid' ? 7 : 5);
+    var lane = 0;
+    if(info.gain > 0) floatText(pt, '+' + '⚡' + info.gain, 'gain', lane++);
+    if(info.cost > 0) floatText(pt, '-' + '⚡' + info.cost, 'cost', lane++);
+    if(info.loot > 0) floatText(pt, '+' + '💎' + info.loot, 'gem', lane++);
+    if(info.rare > 0) floatText(pt, '+' + '🌈' + info.rare, 'rare', lane++);
+    if(info.relic > 0) floatText(pt, '+' + '🏺' + info.relic, 'relic', lane++);
+  }
+
   /* ---------------- 상태 ---------------- */
   var S = {
     seed:0, x:3, y:0, energy:40, cap:40, deep:0, loot:0, steps:0,
@@ -25,7 +123,7 @@
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
-    milestonePaid:false, fresh:true
+    milestonePaid:false, fresh:true, summary:null
   };
   var U = { party:[], filter:'all', search:'', ready:false };
   var BAG = null;
@@ -351,7 +449,7 @@
     if(!free && S.shield && D.TILES[t].cost) S.shield--;
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
     var floor = (mode === 4 || mode === 5) ? b : S.y;
-    var before = S.loot, old = S.energy, beforeRare = S.rare, extra = '';
+    var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
     S.energy -= cost; S.steps++; S.trail[S.y] = S.x; S.x = a; S.y = b;
     if(t !== 6 && !mode && !free && !(cost === 0 && D.TILES[t].cost)){
       S.charge = S.charge.map(function(n, k){ return Math.min(need(k), n + 1); });
@@ -383,9 +481,13 @@
     var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : D.TILES[t].name;
     var msg = head + '　⚡ ' + (S.energy > old ? '+' : '') + (S.energy - old) +
       (S.loot > before ? '　💎 +' + (S.loot - before) : '') + extra;
-    if(D.TILES[t].cost) sfx(S.loot > before ? 'gotCommon' : 'tap');
-    if(S.deep >= S.gate){ draw(msg); camp(); return; }
+    var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
+      gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
+      rare:S.rare - beforeRare, relic:S.relic - beforeRelic };
+    if(S.deep >= S.gate){ draw(msg); hitFx(info); camp(); return; }
     finish(msg);
+    info.silent = S.over || !!S.settling;
+    hitFx(info);
   }
 
   function finish(msg){
@@ -399,14 +501,18 @@
       }
     }
     if(S.over){
+      var prevBest = bag().best || 0;
       S.over = false; S.settling = true; checkpoint();
+      U.party = S.active.slice();
       if(settled()){
         S.over = true; S.settling = false;
         sfx(S.relic ? 'gotSecret' : 'gotRare');
+        paintPanel();
+        openSummary(summaryOf(prevBest));
+      } else {
+        paintPanel();
+        openPanel();
       }
-      U.party = S.active.slice();
-      paintPanel();
-      openPanel();
     } else {
       draw(msg);
     }
@@ -585,16 +691,19 @@
       ? U.party.map(function(id){ return dollName(id); }).join(' · ') + ' (' + U.party.length + '/3) · 같은 재능은 교체'
       : '재능 3종을 골고루 넣으면 탐험에 유리해요';
 
-    var result = [];
-    if(S.seed) result.push(S.deep + ' m · 🌈 ' + S.rare + ' · 🏺 ' + S.relic +
-      ' · 보석 ' + S.loot + '개 · 이동 ' + S.steps + '회 · 최고 ' + S.record + ' m');
-    if(S.over && S.milestonePaid) result.push('첫 25m 보너스 🌈 +1 지급');
-    if(!S.over && milestoneDue()) result.push('귀환 시 첫 25m 보너스 🌈 +1');
-    if(!S.seed && !bag().first25) result.push('첫 25m 도달 후 정산하면 무지개 원석 1개를 더 받아요!');
-    if(S.settling) result.push('정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.');
-    if(S.seed && S.practice) result.push('연습 지형 (보상 없음)');
-    $('mnResult').textContent = result.join(' · ');
-    $('mnPanelTitle').textContent = (S.over && S.seed) ? '탐험 완료' : '탐험대 편성';
+    /* 정산 내역은 #mnSummary 팝업이 맡고, 이 화면은 새 탐험 준비에만 집중한다 */
+    var result = '';
+    if(S.settling){
+      result = '<span>정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.</span>';
+    } else if(S.seed){
+      var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
+      if(S.practice) tail += ' · 연습 지형 (보상 없음)';
+      result = '<span>지난 탐험</span> <b>' + tail + '</b>';
+    } else if(!bag().first25){
+      result = '<span>첫 25m 도달 후 정산하면 무지개 원석 1개를 더 받아요!</span>';
+    }
+    $('mnResult').innerHTML = result;
+    $('mnPanelTitle').textContent = (S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성';
     $('mnStart').textContent = S.seed ? (S.over ? '새 지형' : '새로 시작') : '탐험 시작';
 
     $('mnSettle').hidden = S.over;
@@ -608,6 +717,78 @@
     paintPanel();
     var dlg = $('mnPanel');
     if(!dlg.open) dlg.showModal();
+  }
+
+  /* ---------------- 탐험 정산 팝업 ---------------- */
+  function summaryOf(prevBest){
+    var best = prevBest || 0;
+    return {
+      deep:S.deep, best:best, steps:S.steps,
+      loot:S.loot, rare:S.rare, relic:S.relic,
+      bonus:!!S.milestonePaid, practice:!!S.practice,
+      record:!S.practice && S.deep > best,
+      zone:D.REGIONS[zone(S.y)],
+      team:S.active.slice()
+    };
+  }
+  function countUp(el, to){
+    if(!el) return;
+    if(FX.reduce || to <= 0){ el.textContent = String(to); return; }
+    var n = 0, step = Math.max(1, Math.round(to / 14));
+    el.textContent = '0';
+    var timer = setInterval(function(){
+      n = Math.min(to, n + step);
+      el.textContent = String(n);
+      if(n >= to) clearInterval(timer);
+    }, 34);
+  }
+  function paintSummary(d){
+    var dlg = $('mnSummary');
+    if(!dlg || !d) return;
+    $('mnSumZone').textContent = d.zone ? d.zone.name : '';
+    countUp($('mnSumDepth'), d.deep);
+    $('mnSumNew').hidden = !d.record;
+    var best = $('mnSumBest');
+    if(d.practice){
+      best.innerHTML = '';
+    } else if(d.record){
+      best.innerHTML = d.best
+        ? '<span>이전 최고</span> <b>' + d.best + ' m</b>'
+        : '<span>첫 기록이에요!</span>';
+    } else if(d.best > d.deep){
+      best.innerHTML = '<b>최고 ' + d.best + ' m</b>';
+    } else {
+      best.innerHTML = '';   /* 이번 깊이가 최고 기록과 같으면 두 번 쓰지 않는다 */
+    }
+    var cards = [];
+    if(!d.practice){
+      if(d.loot > 0) cards.push({ icon:'💎', n:'+' + d.loot, label:'보석' });
+      if(d.rare > 0) cards.push({ icon:'🌈', n:'+' + d.rare, label:'무지개 원석' });
+      if(d.relic > 0) cards.push({ icon:'🏺', n:'+' + d.relic, label:'유물' });
+      if(d.bonus) cards.push({ icon:'🎁', n:'+1', label:'첫 25m 보너스' });
+    }
+    $('mnSumLoot').innerHTML = cards.length
+      ? cards.map(function(c, i){
+          return '<li class="mn-sum-card" style="animation-delay:' + (i * 70) + 'ms">' +
+            '<i>' + c.icon + '</i><b>' + c.n + '</b><small>' + esc(c.label) + '</small></li>';
+        }).join('')
+      : '<li class="mn-sum-none"><span>' + (d.practice ? '연습 지형 · 보상 없음' : '이번 탐험엔 보상이 없어요') + '</span></li>';
+    $('mnSumTeam').innerHTML = d.team.map(function(id){
+      var k = talentOf(id);
+      return '<div class="mn-sum-doll"><img src="assets/dolls/' + esc(id) + '.png" alt="" decoding="async">' +
+        '<b>' + esc(dollName(id)) + '</b><small><img src="' + talentIcon(k) + '" alt="">' +
+        esc(D.TALENTS[k].name) + '</small></div>';
+    }).join('');
+    $('mnSumNote').textContent = '이동 ' + d.steps + '회';
+  }
+  function openSummary(d){
+    var dlg = $('mnSummary');
+    if(!dlg) return;
+    S.summary = d;
+    paintSummary(d);
+    if(!dlg.open) dlg.showModal();
+    sfx('mineSettle');
+    buzz([16, 30, 16]);
   }
 
   /* ---------------- 상태 저장/반영 ---------------- */
@@ -656,7 +837,10 @@
         }
         if(k === 1){
           S.armed = false; S.energy = Math.min(S.cap, S.energy + 8); S.charge[1] = 0;
-          sfc();
+          sfx('digHeal');
+          buzz(14);
+          var hp = fxPoint(cellAt(S.x, S.y));
+          if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡8', 'gain', 0); }
           return draw('🐰 에너지 회복!');
         }
         S.armed = selected ? false : (k === 0 ? true : k);
@@ -680,7 +864,6 @@
       var boost = e.target.closest('[data-boost]');
       if(boost){ chooseBoost(Number(boost.getAttribute('data-boost'))); return; }
     });
-    function sfc(){ sfx('gotCommon'); }
 
     $('mnSearch').addEventListener('input', function(){ U.search = this.value; paintPanel(); });
     $('mnPartyBtn').onclick = function(){ if(!U.party.length) U.party = autoParty(); openPanel(); };
@@ -708,6 +891,18 @@
       if(window.WorkshopMine && window.WorkshopMine.open) window.WorkshopMine.open();
       else game().showScreen('workshop');
     };
+    /* 정산 팝업 → 새 탐험 준비(#mnPanel)로 이어 준다 */
+    $('mnSumNext').onclick = function(){ closeDlg($('mnSummary')); openPanel(); };
+    $('mnSumForge').onclick = function(){
+      closeDlg($('mnSummary'));
+      if(window.WorkshopMine && window.WorkshopMine.open) window.WorkshopMine.open();
+      else game().showScreen('workshop');
+    };
+    $('mnSumTown').onclick = function(){ closeDlg($('mnSummary')); game().showScreen('town'); };
+    $('mnSummary').addEventListener('cancel', function(e){
+      /* ESC 로도 빠져나갈 수 있게 — 선택 화면으로 */
+      e.preventDefault(); closeDlg($('mnSummary')); openPanel();
+    });
     $('mnHelp').onclick = function(){
       $('mnBook').innerHTML = guideHTML();
       $('mnGuide').showModal();
@@ -724,9 +919,17 @@
     document.addEventListener('claw:screen', function(e){
       if(e.detail.name === 'mine'){ open(); return; }
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
-      closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide'));
+      closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });
+    /* 언어를 바꾸면 지금 떠 있는 정산 팝업·선택 화면을 그 언어로 다시 그린다 */
+    if(window.I18n && window.I18n.onChange){
+      window.I18n.onChange(function(){
+        var dlg = $('mnSummary');
+        if(dlg && dlg.open && S.summary) paintSummary(S.summary);
+        if(S.seed) paintPanel();
+      });
+    }
   }
 
   function pickDoll(id){

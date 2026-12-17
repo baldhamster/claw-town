@@ -173,6 +173,60 @@
         tone({ freq:190, to:118, type:'triangle', dur:0.15, gain:0.075, delay:d, glide:0.7 });
         noise({ freq:380, to:180, filter:'lowpass', dur:0.10, gain:0.035, delay:d });
         break;
+      /* 광산 — 칸 종류별 타격음 (js/mine.js 가 칸에 따라 골라 부른다) */
+      case 'digDirt':                                /* 흙 — 짧고 둔탁한 툭 */
+        noise({ freq:820, to:240, filter:'lowpass', dur:0.085, gain:0.05, q:0.8, delay:d });
+        tone({ freq:150, to:96, type:'sine', dur:0.10, gain:0.055, delay:d, glide:0.9 });
+        break;
+      case 'digStone':                               /* 돌 — 단단하게 딱 */
+        noise({ freq:1500, to:520, filter:'bandpass', dur:0.07, gain:0.045, q:1.6, delay:d });
+        tone({ freq:230, to:132, type:'triangle', dur:0.10, gain:0.06, delay:d, glide:0.8 });
+        break;
+      case 'digRock':                                /* 암석·용암 — 묵직한 쿵 */
+        tone({ freq:104, to:58, type:'sine', dur:0.17, gain:0.075, delay:d, glide:0.7 });
+        noise({ freq:420, to:150, filter:'lowpass', dur:0.14, gain:0.045, q:0.9, delay:d });
+        break;
+      case 'digGem':                                 /* 보석 — 경쾌한 팅! */
+        chime(hz('E6'), d, 0.9);
+        chime(hz('B6'), d + 0.055, 0.45);
+        noise({ freq:5200, filter:'highpass', dur:0.05, gain:0.016, delay:d });
+        break;
+      case 'digRainbow':                             /* 무지개 원석 — 반짝 오르는 세 음 */
+        chime(hz('G6'), d, 0.7);
+        chime(hz('C7'), d + 0.06, 0.5);
+        chime(hz('E7'), d + 0.12, 0.3);
+        break;
+      case 'digRelic':                               /* 유물·수상한 알 — 작은 팡파르 */
+        box(hz('G5'), d, 0.05, 0.4);
+        box(hz('C6'), d + 0.09, 0.05, 0.45);
+        chime(hz('G6'), d + 0.20, 0.55);
+        break;
+      case 'digBomb':                                /* 폭탄·균열 — 펑 */
+        noise({ freq:1600, to:120, filter:'lowpass', dur:0.24, gain:0.085, q:0.7, delay:d });
+        tone({ freq:180, to:48, type:'sine', dur:0.30, gain:0.08, delay:d, glide:0.6 });
+        break;
+      case 'digHeal':                                /* 버섯·에너지 결정 — 포근한 회복 */
+        tone({ freq:440, to:700, type:'sine', dur:0.18, gain:0.045, delay:d, glide:1 });
+        tone({ freq:880, to:1180, type:'sine', dur:0.12, gain:0.02, delay:d + 0.02 });
+        break;
+      case 'digChest':                               /* 보물상자 — 나무 딱 + 종 */
+        tone({ freq:300, to:196, type:'triangle', dur:0.09, gain:0.05, delay:d });
+        noise({ freq:900, filter:'bandpass', dur:0.05, gain:0.035, q:2, delay:d });
+        chime(hz('G6'), d + 0.07, 0.5);
+        break;
+      case 'digBoost':                               /* 모래시계·자석 — 짧은 반짝 */
+        box(hz('A5'), d, 0.04, 0.3, 'sine');
+        chime(hz('E6'), d + 0.06, 0.4);
+        break;
+      case 'mineSettle':                             /* 탐험 정산 — 성취감 있는 팡파르 */
+        (function(){
+          var arp = ['C5','E5','G5','C6'];
+          for(var i=0;i<arp.length;i++) box(hz(arp[i]), d + i * 0.09, 0.05, 0.55, 'triangle');
+          chime(hz('E6'), d + 0.40, 0.6);
+          chime(hz('G6'), d + 0.50, 0.4);
+          tone({ freq:hz('C4'), type:'sine', dur:1.0, gain:0.028, delay:d + 0.05, attack:0.1 });
+        })();
+        break;
       /* 알까기 */
       case 'sling':                                  /* 고무줄을 놓는 순간 — 팡 */
         (function(){
