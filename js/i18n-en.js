@@ -3462,11 +3462,11 @@ window.I18N_EN = {
     "또 보자 ♥": "See you ♥",
 
     "킁킁, 맛있는 냄새! 난 놀러 가기 전에 여기서 밥부터 먹어.": "Sniff sniff, smells so good! I always grab a bite here before I go out.",
-    "여기 감자 알바, 생각보다 손이 바빠? 그래도 맛있게 먹어 주면 다 보상받는 기분이야!": "Peeling potatoes here is busier than it looks, huh? Still, seeing you enjoy the food makes it all worth it!",
-    "다녀왔어? 고생했어!": "You're back? Good work!",
-    "오늘은 어떤 메뉴가 제일 맛있었어? 난 샌드위치에 한 표!": "Which dish was the best today? I vote sandwich!",
-    "오늘은 어떤 인형이 마음에 들어? 난 저 구름 인형이 자꾸 눈에 밟혀.": "Which plushie catches your eye today? I keep looking at that cloud one.",
-    "뽑기방 불빛은 언제 봐도 신나! 한 판만 더 하고 싶어지는 마법 같아.": "The arcade lights are so exciting, always! It's like magic that makes you want just one more try.",
+    "난 감자가 제일 좋아! 넌 뭐가 좋아?": "I love potatoes the best! What do you like?",
+    "앗, 여기야! 내 옆에 앉을래?": "Oh, here! Want to sit next to me?",
+    "오늘은 뭐 먹을 거야?": "What are you eating today?",
+    "우와, 불 켜졌다! 저기 봐, 반짝반짝해!": "Ooh, the lights are on! Look over there, so sparkly!",
+    "넌 어떤 인형이 좋아? 난 귀가 쫑긋한 애!": "Which plushie do you like? I like the one with pointy ears!",
     "어! 마을 한 바퀴 도는 중이야? 나도 같이 걸을까?": "Oh! Taking a walk around town? Shall I join you?",
 
     "궁금한 게 있으면 언제든 찾아와.": "Come find me anytime if you're curious about anything.",
@@ -3478,7 +3478,7 @@ window.I18N_EN = {
     "리나가 네 방 이야기를 하면 눈이 반짝반짝해. 나도 한번 구경 가고 싶을 정도야.": "Rina's eyes sparkle when she talks about your room. Makes me want to visit too.",
 
     "궁금한 게 생기면 언제든 편하게 물어보세요. 이웃이잖아요, 우리.": "If you're ever curious about anything, just ask. We're neighbors, after all.",
-    "물론 서두르지 않으셔도 괜찮아요. 천천히 가꾸는 것도 정원의 즐거움이니까요.": "Of course, there's no need to hurry. Taking it slow is part of the garden's joy.",
+    "천천히 하셔도 돼요. 전 매일 새싹이 얼마나 컸나 보는 게 참 좋더라고요.": "Take your time, really. I just love checking every day how much the seedlings have grown.",
     "오늘은 어떤 씨앗을 심어 볼까요? 저는 아직 못 본 꽃이 있으면 좋겠네요.": "Which seed shall we plant today? I'd love to see a flower I haven't met yet.",
     "물을 주고 나면 잎이 조금 더 반짝이는 것 같지 않나요? 기분 탓일지도 모르지만요.": "After watering, the leaves seem to shine a little more, don't they? Maybe it's just me.",
     "정원에 앉아 있으면 마음이 느긋해져요. 오늘은 조금 천천히 걸어 보세요.": "Sitting in the garden puts my heart at ease. Take a slower walk today.",

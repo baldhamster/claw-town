@@ -422,6 +422,77 @@ async function installMockAudio(page, ids) {
     }
 
     /* =========================================================
+       4-1) 700ms 이내 이탈·재진입 — 예약이 겹쳐 두 번 시도되지 않는다
+       ========================================================= */
+    console.log('\n[4-1] 700ms 이내 이탈·재진입 — 예약 중복 없음');
+    {
+      const { page, errors } = await boot(browser);
+      await dismissBanner(page);
+      /* 표시 시도(NpcDialogue.show 호출)를 센다 — 두 번째 시도는 패널이 떠 있어
+         열리지 않으므로 '호출'을 세야 중복 예약을 잡을 수 있다. */
+      await page.evaluate(() => {
+        window.__encShows = 0;
+        const orig = window.NpcDialogue.show.bind(window.NpcDialogue);
+        window.NpcDialogue.show = function (actor, key, lines, done) {
+          if (String(key).indexOf('enc-') === 0) window.__encShows++;
+          return orig(actor, key, lines, done);
+        };
+        window.ClawEncounter.chance = 1;
+        const g = window.ClawTown.game;
+        window.ClawEncounter.today();                  /* 오늘 항목 생성 */
+        g.state.encounter.cap = 2;                     /* 중복 시도가 있으면 실제로 하나 더 뜨게 */
+        g.state.encounter.shown = 0;
+        g.state.encounter.seen = [];
+        g.writeProfile();
+      });
+
+      /* 식당 → (100ms) 마을 지도 → (600ms) 식당 : 첫 예약(700ms)이 아직 살아 있는 사이 재진입.
+         두 번째 시도가 1300ms에 끝나므로, 그 사이에 패널을 닫고 다시 떠 오르는지 본다. */
+      await page.evaluate(() => window.ClawTown.game.showScreen('diner'));
+      await page.waitForTimeout(100);
+      await page.evaluate(() => window.ClawTown.game.showScreen('map'));
+      const onMap = await page.evaluate(() => window.ClawEncounter.pendingScreen);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => window.ClawTown.game.showScreen('diner'));
+      const back = await page.evaluate(() => window.ClawEncounter.pendingScreen);
+
+      /* 첫 팬널이 뜨면 바로 닫는다 — 닫은 뒤 또 떠 오르면 예약이 중복된 것이다 */
+      await page.waitForSelector('#residentTour.rt-encounter .rt-talk', { timeout: 3000 });
+      const firstShows = await page.evaluate(() => window.__encShows);
+      await page.evaluate(() => window.NpcDialogue.dismiss());
+      await page.waitForTimeout(900);
+
+      const r = await page.evaluate(() => ({
+        shows: window.__encShows,
+        pending: window.ClawEncounter.pendingScreen,
+        today: window.ClawEncounter.today(),
+        visible: !!document.querySelector('#residentTour.rt-encounter .rt-talk'),
+      }));
+      assert.strictEqual(onMap, 'map', '지도 진입 시 예약이 지도로 바뀐다: ' + onMap);
+      assert.strictEqual(back, 'diner', '재진입 시 예약이 식당으로 바뀐다: ' + back);
+      assert.strictEqual(firstShows, 1, '첫 표시는 한 번: shows=' + firstShows);
+      assert.strictEqual(r.shows, 1, '닫은 뒤 다시 뜨지 않는다(중복 예약): shows=' + r.shows);
+      assert.strictEqual(r.visible, false, '예약이 남아 패널이 되살아나지 않는다');
+      assert.strictEqual(r.today.shown, 1, '하루 횟수도 한 번만 차감: shown=' + r.today.shown);
+      assert.strictEqual(r.pending, null, '타이머가 끝나면 예약이 비워진다');
+      ok('700ms 이내 재진입 — 시도 1회 · 표시 1회', 'shows=' + r.shows + ' · shown=' + r.today.shown);
+
+      /* 인카운터가 없는 화면으로 나가면 대기 중인 예약도 취소된다 */
+      await page.evaluate(() => window.NpcDialogue.dismiss());
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.ClawTown.game.showScreen('diner'));
+      const beforeLeave = await page.evaluate(() => window.ClawEncounter.pendingScreen);
+      await page.evaluate(() => window.ClawTown.game.showScreen('town'));
+      const afterLeave = await page.evaluate(() => window.ClawEncounter.pendingScreen);
+      assert.strictEqual(beforeLeave, 'diner');
+      assert.strictEqual(afterLeave, null, '나가면 예약이 바로 취소된다: ' + afterLeave);
+      ok('화면 이탈 시 예약 취소', 'diner → town · pending=null');
+      assert.deepStrictEqual(errors, []);
+      ok('재진입 회귀 오류 0건');
+      await page.close();
+    }
+
+    /* =========================================================
        4) 파코·에단 패널 — 초상화·말풍선 확인(검수용 미리보기)
        ========================================================= */
     console.log('\n[4] 파코·에단 패널');

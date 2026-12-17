@@ -25,15 +25,15 @@
     { id: 'rina_food_01', npc: 'rina', screen: 'diner', pose: 'cheer', voice: 'rina_06',
       text: '킁킁, 맛있는 냄새! 난 놀러 가기 전에 여기서 밥부터 먹어.' },
     { id: 'rina_food_02', npc: 'rina', screen: 'diner', pose: 'praise',
-      text: '여기 감자 알바, 생각보다 손이 바빠? 그래도 맛있게 먹어 주면 다 보상받는 기분이야!' },
-    { id: 'rina_food_03', npc: 'rina', screen: 'diner', pose: 'hug', voice: 'rina_07',
-      text: '다녀왔어? 고생했어!' },
+      text: '난 감자가 제일 좋아! 넌 뭐가 좋아?' },
+    { id: 'rina_food_03', npc: 'rina', screen: 'diner', pose: 'hug',
+      text: '앗, 여기야! 내 옆에 앉을래?' },   /* rina_07(다녀왔어? 고생했어!)은 알바 완료 전용 */
     { id: 'rina_food_04', npc: 'rina', screen: 'diner', pose: 'wave',
-      text: '오늘은 어떤 메뉴가 제일 맛있었어? 난 샌드위치에 한 표!' },
+      text: '오늘은 뭐 먹을 거야?' },
     { id: 'rina_lobby_01', npc: 'rina', screen: 'lobby', pose: 'point',
-      text: '오늘은 어떤 인형이 마음에 들어? 난 저 구름 인형이 자꾸 눈에 밟혀.' },
+      text: '우와, 불 켜졌다! 저기 봐, 반짝반짝해!' },
     { id: 'rina_lobby_02', npc: 'rina', screen: 'lobby', pose: 'surprise',
-      text: '뽑기방 불빛은 언제 봐도 신나! 한 판만 더 하고 싶어지는 마법 같아.' },
+      text: '넌 어떤 인형이 좋아? 난 귀가 쫑긋한 애!' },
     { id: 'rina_map_01', npc: 'rina', screen: 'map', pose: 'cheer',
       text: '어! 마을 한 바퀴 도는 중이야? 나도 같이 걸을까?' },
 
@@ -57,7 +57,7 @@
     { id: 'ethan_garden_01', npc: 'ethan', screen: 'garden', pose: 'default', voice: 'ethan_05',
       text: '궁금한 게 생기면 언제든 편하게 물어보세요. 이웃이잖아요, 우리.' },
     { id: 'ethan_garden_02', npc: 'ethan', screen: 'garden', pose: 'thinking', voice: 'ethan_04',
-      text: '물론 서두르지 않으셔도 괜찮아요. 천천히 가꾸는 것도 정원의 즐거움이니까요.' },
+      text: '천천히 하셔도 돼요. 전 매일 새싹이 얼마나 컸나 보는 게 참 좋더라고요.' },
     { id: 'ethan_garden_03', npc: 'ethan', screen: 'garden', pose: 'default',
       text: '오늘은 어떤 씨앗을 심어 볼까요? 저는 아직 못 본 꽃이 있으면 좋겠네요.' },
     { id: 'ethan_garden_04', npc: 'ethan', screen: 'garden', pose: 'happy',
@@ -77,6 +77,8 @@
   };
 
   let chance = CHANCE;
+  let pendingTimer = null;    /* 화면 진입 1회 시도 예약 — 동시에 하나만 */
+  let pendingScreen = null;
 
   const $ = (s) => document.querySelector(s);
   const game = () => (window.ClawTown && window.ClawTown.game) || null;
@@ -202,9 +204,24 @@
     return display(item, entry);
   }
 
+  /* 예약은 하나만 유지한다. 화면을 나갔다가 700ms 안에 다시 들어오면
+     이전 화면의 타이머가 살아남아 두 번 시도(중복 예약)되던 문제를 막는다. */
+  function cancelPending() {
+    if (pendingTimer !== null) clearTimeout(pendingTimer);
+    pendingTimer = null;
+    pendingScreen = null;
+  }
+
   function schedule(name) {
+    cancelPending();
     if (!SCREENS.includes(name)) return;
-    setTimeout(() => attempt(name), DELAY_MS);
+    pendingScreen = name;
+    pendingTimer = setTimeout(() => {
+      const target = name;
+      pendingTimer = null;
+      pendingScreen = null;
+      attempt(target);
+    }, DELAY_MS);
   }
 
   /* 검수용 — 화면·상한과 상관없이 한 대사만 띄워 본다(저장하지 않음). */
@@ -228,6 +245,8 @@
     attempt,
     blockReason,
     preview,
+    cancelPending,
+    get pendingScreen() { return pendingScreen; },
     get chance() { return chance; },
     set chance(v) { chance = Number(v); if (!(chance >= 0 && chance <= 1)) chance = CHANCE; },
     today() {
