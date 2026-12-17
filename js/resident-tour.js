@@ -187,17 +187,17 @@
   root.hidden = true;
   root.innerHTML =
     '<div class="rt-ring"></div><button class="rt-skip">건너뛰기</button>' +
-    '<button class="rt-talk"><span class="rt-art"></span><strong>리나</strong>' +
-    '<span class="rt-line"></span><small>다음 ▶</small></button><div class="rt-hint"></div>';
+    '<button class="rt-talk"><span class="rt-badge enc-badge"></span><span class="rt-art"></span>' +
+    '<strong>리나</strong><span class="rt-line"></span><small>다음 ▶</small></button><div class="rt-hint"></div>';
   document.body.append(root);
   const ring = $('.rt-ring'),
     talk = $('.rt-talk'),
     hint = $('.rt-hint');
   const line = $('.rt-line'),
-    art = $('.rt-art');
+    art = $('.rt-art'),
+    badge = $('.rt-badge');
   let cue = '',
     typing,
-    voice,
     target,
     allowed,
     text = '',
@@ -214,7 +214,8 @@
       skip.classList.remove('low');
       document.body.append(root);
     }
-    root.classList.remove('rt-guest');
+    root.classList.remove('rt-guest', 'rt-encounter');
+    badge.textContent = '';
     art.style.removeProperty('background-image');
     art.style.removeProperty('background-size');
     talk.querySelector('strong').textContent = '리나';
@@ -281,6 +282,9 @@
       document.body.append(root);
       root.hidden = false;
       root.classList.add('rt-guest');
+      /* 우연한 만남(인카운터)은 따뜻한 색 패널과 배지로 구분한다 */
+      root.classList.toggle('rt-encounter', !!actor.encounter);
+      badge.textContent = actor.encounter && actor.badge ? actor.badge : '';
       if (!actor.portrait) art.style.backgroundSize = '300% 300%';
       skip.classList.remove('low');
       skip.textContent = actor.onSkip ? '건너뛰기' : '대화 종료';
@@ -294,8 +298,8 @@
   };
   function stop() {
     clearInterval(typing);
-    if (voice) voice.pause();
-    voice = null;
+    /* 세 NPC가 함께 쓰는 단일 음성 채널 — 예약된 재생까지 함께 취소한다 */
+    if (window.ClawVoice) window.ClawVoice.stop();
     cue = '';
   }
   function clear() {
@@ -370,10 +374,18 @@
         if (count >= text.length) clearInterval(typing);
       }, 34);
     document.dispatchEvent(new CustomEvent('claw:dialogue', { detail: { id, pose, text } }));
-    const src = voiceFile || actor.voices?.[id] || (actor.id === 'rina' && window.RinaVoices?.[id]);
-    if (src && !game.state.mute) {
-      voice = new Audio(src);
-      voice.play().catch(() => {});
+    /* 음성 큐: 줄에 적힌 값 → 배우별 표 → 리나 표 → 장면 연결표 순서.
+       값이 음성 ID(rina_02 등)면 ClawVoice 가 경로와 재생을 맡고,
+       예전처럼 경로가 적혀 있으면 그 파일을 같은 단일 채널로 재생한다.
+       음소거·파일 없음은 ClawVoice 안에서 조용히 넘어간다. */
+    const src =
+      voiceFile ||
+      actor.voices?.[id] ||
+      (actor.id === 'rina' && window.RinaVoices?.[id]) ||
+      window.ClawVoiceCues?.[id];
+    if (src && window.ClawVoice) {
+      if (window.ClawVoice.isValidId(src)) window.ClawVoice.play(src);
+      else window.ClawVoice.playSrc(src);
     }
   }
   talk.onclick = () => {
