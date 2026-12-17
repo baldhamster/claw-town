@@ -240,6 +240,41 @@
           tone({ freq:hz('C4'), type:'sine', dur:1.0, gain:0.028, delay:d + 0.05, attack:0.1 });
         })();
         break;
+      /* 타이밍 바 판정 — 일반 / 성공 / 대성공 */
+      case 'timingMiss':                             /* 일반 — 짧고 무던 툭 */
+        tone({ freq:300, to:240, type:'triangle', dur:0.09, gain:0.03, delay:d });
+        noise({ freq:900, filter:'lowpass', dur:0.05, gain:0.02, delay:d });
+        break;
+      case 'timingGood':                             /* 성공 — 맑은 두 음 */
+        chime(hz('G6'), d, 0.65);
+        chime(hz('C7'), d + 0.07, 0.45);
+        break;
+      case 'timingGreat':                            /* 대성공 — 금빛 팡파르 */
+        (function(){
+          var arp = ['C6','E6','G6','C7'];
+          for(var i=0;i<arp.length;i++) box(hz(arp[i]), d + i * 0.055, 0.055, 0.5, 'triangle');
+          chime(hz('E7'), d + 0.24, 0.7);
+          chime(hz('G7'), d + 0.32, 0.5);
+          noise({ freq:5200, filter:'highpass', dur:0.16, gain:0.02, delay:d + 0.02 });
+          tone({ freq:96, to:52, type:'sine', dur:0.34, gain:0.075, delay:d, glide:0.7 });
+        })();
+        break;
+      /* 인형 각성 — 성공은 반짝 오르는 팡파르, 실패는 내려앉는 두 음 */
+      case 'awaken':
+        (function(){
+          var arp = ['G5','B5','D6','G6','B6'];
+          for(var i=0;i<arp.length;i++) box(hz(arp[i]), d + i * 0.075, 0.05, 0.6, 'triangle');
+          chime(hz('D7'), d + 0.44, 0.7);
+          chime(hz('G7'), d + 0.54, 0.45);
+          noise({ freq:2400, to:6200, filter:'bandpass', dur:0.5, gain:0.03, q:0.9, delay:d + 0.06 });
+          tone({ freq:hz('G3'), type:'sine', dur:1.2, gain:0.03, delay:d + 0.02, attack:0.12 });
+        })();
+        break;
+      case 'awakenFail':
+        tone({ freq:392, to:330, type:'triangle', dur:0.26, gain:0.045, delay:d, glide:0.9 });
+        tone({ freq:262, to:196, type:'sine', dur:0.42, gain:0.05, delay:d + 0.18, glide:0.85 });
+        noise({ freq:600, to:220, filter:'lowpass', dur:0.3, gain:0.022, delay:d + 0.04 });
+        break;
       /* 알까기 */
       case 'sling':                                  /* 고무줄을 놓는 순간 — 팡 */
         (function(){

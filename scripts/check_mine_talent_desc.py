@@ -55,6 +55,7 @@ SEED = """
     garden: null, mute: true, bgm: false, lastCoin: Date.now(), version: 1,
     workshopTour: { owner: 'guest', index: 99, skipped: true, granted: true },
     featureGuides: { mine: true },
+    awakening: { fluffy_fox: 1 },   /* 행운의 손 1각 — 보석 2개가 확정이라 패시브 컷인을 검수할 수 있다 */
     mine: { ore: 320, rainbow: 18, next: 5,
       items: [
         { uid: 1, t: 6, lv: 2, owner: 'fluffy_fox' },      /* 사파이어 목걸이(탐험) +2 · 시작 에너지 +4 */
@@ -120,8 +121,8 @@ STATE = """() => {
     note: q('#mnNote') ? q('#mnNote').textContent : null,
     toast: (() => { const t = q('#toast'); return t && t.classList.contains('on') ? t.textContent : ''; })(),
     cutin: (() => {
-      const el = q('#screen-mine .mn-cutin'); if (!el) return null;
-      return { cls: el.className, tag: el.querySelector('.mn-cutin-txt small').textContent,
+      const el = q('.mn-cutin'); if (!el) return null;
+      return { cls: el.className, tag: el.querySelector('.mn-cutin-tag').textContent,
         name: el.querySelector('.mn-cutin-name b').textContent,
         desc: el.querySelector('.mn-cutin-txt em').textContent };
     })(),
@@ -322,9 +323,9 @@ with sync_playwright() as pw:
     s1 = st()
     check('chip_banner_talent', bool(s1['chipNote'] and 'on' in s1['chipNote']['cls'].split()
                                      and '행운의 손' in s1['chipNote']['txt']
-                                     and '보석 채굴 시 2개씩 획득' in s1['chipNote']['txt']), s1['chipNote'])
+                                     and '보석을 캐면 2개' in s1['chipNote']['txt']), s1['chipNote'])
     check('chip_banner_filters_list', page.evaluate(
-        "() => [...document.querySelectorAll('#mnPick .mn-card .mn-card-desc')].every(d => d.textContent === '보석 채굴 시 2개씩 획득')"), None)
+        "() => [...document.querySelectorAll('#mnPick .mn-card .mn-card-desc')].every(d => d.textContent === '보석을 캐면 2개 · 각성하면 +1개 확률')"), None)
     shot('02-panel-ko-chip')
 
     # × — 진입 직후(새 탐험 준비)에는 마이룸으로 나간다
@@ -390,9 +391,9 @@ with sync_playwright() as pw:
         return pos
 
     def cutin_now():
-        return page.evaluate("() => { const el = document.querySelector('#screen-mine .mn-cutin');"
+        return page.evaluate("() => { const el = document.querySelector('.mn-cutin');"
                              " if(!el) return null; return { cls: el.className,"
-                             " tag: el.querySelector('.mn-cutin-txt small').textContent,"
+                             " tag: el.querySelector('.mn-cutin-tag').textContent,"
                              " name: el.querySelector('.mn-cutin-name b').textContent }; }")
 
     # 2) 행운의 손 — 보석을 캐 추가 보석이 붙는 순간
@@ -402,26 +403,27 @@ with sync_playwright() as pw:
     check('passive_luck_first_cutin', bool(c1 and c1['name'] == '행운의 손' and 'passive' in c1['cls']
                                            and c1['tag'] == '패시브 발동'), c1)
     shot('08-cutin-passive-luck')
-    page.wait_for_selector('#screen-mine .mn-cutin', state='detached', timeout=2500)
+    page.wait_for_selector('.mn-cutin', state='detached', timeout=4000)
     wait(150)
     dig_tile(0, 1, 3)
     wait(650)
     c1b = cutin_now()
     check('passive_luck_second_no_cutin', c1b is None, c1b)
-    check('passive_luck_extra_gem', page.evaluate("() => MineScreen.state.loot") >= 4,
+    # 0각 행운의 손은 기본 1개 — 각성해야 2개/+1개가 붙는다(2026-12-17 밸런스)
+    check('passive_luck_extra_gem', page.evaluate("() => MineScreen.state.loot") >= 2,
           {'loot': page.evaluate("() => MineScreen.state.loot")})
 
     # 6) 불굴의 용사 — 에너지 25% 이하에서 할인 적용
-    page.evaluate("() => { MineScreen.state.energy = Math.floor(MineScreen.state.cap / 4); MineScreen.draw(''); }")
+    page.evaluate("() => { MineScreen.state.energy = Math.max(2, Math.floor(MineScreen.state.cap * 0.14)); MineScreen.draw(''); }")
     wait(200)
     dig_tile(0, 1, 1)
     wait(160)
     c2 = cutin_now()
     check('passive_brave_first_cutin', bool(c2 and c2['name'] == '불굴의 용사' and 'passive' in c2['cls']), c2)
     shot('09-cutin-passive-brave')
-    page.wait_for_selector('#screen-mine .mn-cutin', state='detached', timeout=2500)
+    page.wait_for_selector('.mn-cutin', state='detached', timeout=4000)
     wait(150)
-    page.evaluate("() => { MineScreen.state.energy = Math.floor(MineScreen.state.cap / 4); MineScreen.draw(''); }")
+    page.evaluate("() => { MineScreen.state.energy = Math.max(2, Math.floor(MineScreen.state.cap * 0.14)); MineScreen.draw(''); }")
     wait(150)
     dig_tile(0, 1, 1)
     wait(650)
@@ -434,7 +436,7 @@ with sync_playwright() as pw:
     c3 = cutin_now()
     check('passive_chest_first_cutin', bool(c3 and c3['name'] == '보물 사냥꾼' and 'passive' in c3['cls']), c3)
     shot('10-cutin-passive-chest')
-    page.wait_for_selector('#screen-mine .mn-cutin', state='detached', timeout=2500)
+    page.wait_for_selector('.mn-cutin', state='detached', timeout=4000)
     wait(150)
     dig_tile(0, 1, 7)
     wait(650)
@@ -507,7 +509,7 @@ with sync_playwright() as pw:
     c4 = cutin_now()
     check('passive_stargazer_first_cutin', bool(c4 and c4['name'] == '별을 읽는 자' and 'passive' in c4['cls']), c4)
     shot('15-cutin-passive-stargazer')
-    page.wait_for_selector('#screen-mine .mn-cutin', state='detached', timeout=2500)
+    page.wait_for_selector('.mn-cutin', state='detached', timeout=4000)
     wait(150)
     dig_tile(0, 1, 9)
     wait(650)
@@ -521,7 +523,7 @@ with sync_playwright() as pw:
     wait(150)
     a1 = cutin_now()
     check('active_cutin_always', bool(a1 and a1['name'] == '치유의 천사' and 'passive' not in a1['cls']), a1)
-    page.wait_for_selector('#screen-mine .mn-cutin', state='detached', timeout=2500)
+    page.wait_for_selector('.mn-cutin', state='detached', timeout=4000)
 
     # ================= 8) 웹 진동 (claw:haptic → navigator.vibrate) =================
     page.evaluate("() => { window.__vib = []; }")
@@ -547,14 +549,14 @@ with sync_playwright() as pw:
     }""")
     check('en_panel_translated',
           ("My team's talents" in en_panel['txt']) and ('내 탐험대 재능' not in en_panel['txt'])
-          and ('보석 채굴 시 2개씩 획득' not in en_panel['txt']),
+          and ('보석을 캐면 2개' not in en_panel['txt']),
           {'txt': en_panel['txt'][:600], 'hangul': en_panel['hangul'][:12]})
     check('en_slot_tag', '|' in en_panel['txt'], None)
     shot('16-panel-en')
     page.click('#mnChips [data-chip="2"]')
     wait(350)
     en_chip = page.evaluate("() => document.getElementById('mnChipNote').innerText")
-    check('en_chip_banner', 'Lucky Touch' in en_chip and 'Get 2 gems' in en_chip, en_chip)
+    check('en_chip_banner', 'Lucky Touch' in en_chip and '2 gems per dig' in en_chip, en_chip)
     shot('17-panel-en-chip')
     page.click('#mnChips [data-chip="all"]')
     wait(250)

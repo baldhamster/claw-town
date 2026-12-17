@@ -1865,7 +1865,7 @@
   }
 
   /* ---------- 🏆 랭킹 ---------- */
-  var rankModal = null, rankBody = null, rankTab = 'dex', rankData = null, rankLoading = false;
+  var rankModal = null, rankBody = null, rankTab = 'mine', rankData = null, rankLoading = false;
 
   var visit = null, visitRequest = 0, ownLikesRequest = 0;
 
@@ -2015,7 +2015,7 @@
     rankModal = document.getElementById('rankModal');
     rankBody = document.getElementById('rankBody');
     if (!rankModal || !rankBody) return;
-    rankTab = tab || rankTab || 'dex';
+    rankTab = tab || rankTab || 'mine';
     rankModal.classList.remove('hidden');
     requestAnimationFrame(function(){ rankModal.classList.add('on'); });
     rankModal.setAttribute('aria-hidden', 'false');
@@ -2047,13 +2047,14 @@
       renderRankings();
     });
   }
-  /* 명예의 전당 탭 5종 — 서버 get_rankings 의 목록 키와 단위를 맞춘다 */
+  /* 명예의 전당 탭 5종 — 서버 get_rankings 의 목록 키와 단위를 맞춘다
+     ⛏️ 광산 깊이 · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요 */
   var RANK_TABS = [
-    { id:'dex',   label:'도감',      unit:'종',   key:'dex_count',  rankKey:'dex_rank',  empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
-    { id:'dolls', label:'보유 인형', unit:'마리', key:'doll_count', rankKey:'doll_rank', empty:'아직 보유 인형이 없어요 — 첫 인형을 뽑아 보세요!' },
-    { id:'coins', label:'보유 코인', unit:'코인', key:'coin_count', rankKey:'coin_rank', empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
-    { id:'alba',  label:'알바 횟수', unit:'회',   key:'alba_count', rankKey:'alba_rank', empty:'아직 알바 기록이 없어요 — 첫 번째 주인공이 되어 보세요!' },
-    { id:'likes', label:'좋아요',    unit:'개',   key:'like_count', rankKey:'like_rank', empty:'아직 마이룸 좋아요가 없어요' }
+    { id:'mine',   label:'⛏️ 광산 깊이', unit:'m',  key:'mine_best',    rankKey:'mine_rank',   empty:'아직 새싹 광산에 다녀온 사람이 없어요 — 첫 탐험가가 되어 보세요!' },
+    { id:'dex',    label:'📖 인형 도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
+    { id:'awaken', label:'✨ 인형 각성', unit:'★',  key:'awaken_total', rankKey:'awaken_rank', empty:'아직 각성한 인형이 없어요 — 공방에서 첫 각성에 도전해 보세요!' },
+    { id:'coins',  label:'🪙 보유 코인', unit:'코인', key:'coin_count',  rankKey:'coin_rank',   empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
+    { id:'likes',  label:'💖 좋아요',    unit:'개',  key:'like_count',   rankKey:'like_rank',   empty:'아직 마이룸 좋아요가 없어요' }
   ];
   function rankTabInfo(kind){
     for (var i = 0; i < RANK_TABS.length; i++) if (RANK_TABS[i].id === kind) return RANK_TABS[i];
@@ -2076,8 +2077,10 @@
   }
   function rankSub(r, kind){
     if (kind === 'likes') return '받은 좋아요';
+    if (kind === 'mine') return '인형 ' + fmtNum(r.doll_count) + '마리와 함께';
+    if (kind === 'awaken') return '각성 인형 ' + fmtNum(r.awaken_dolls) + '종';
     if (kind === 'dolls') return '도감 ' + fmtNum(r.dex_count) + '종';
-    if (kind === 'coins') return '보유 인형 ' + fmtNum(r.doll_count) + '마리';
+    if (kind === 'coins') return '도감 ' + fmtNum(r.dex_count) + '종 · 인형 ' + fmtNum(r.doll_count) + '마리';
     if (kind === 'alba') return '감자 ' + fmtNum(r.potato_shifts) + '회 · 샌드위치 ' + fmtNum(r.sandwich_shifts) + '회';
     return '시크릿 ' + fmtNum(r.secret_count) + '종';
   }
@@ -2100,7 +2103,7 @@
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>명예의 전당</h2>' +
-      '<p class="cloud-sub">도감 · 보유 인형 · 보유 코인 · 알바 횟수 · 좋아요 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
+      '<p class="cloud-sub">광산 깊이 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20<br><span class="rank-note">닉네임을 눌러 마이룸을 구경해 보세요</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">';
     RANK_TABS.forEach(function(t){
@@ -2131,7 +2134,8 @@
         html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
           '<b class="rk-me-rank">' + (myRank ? myRank + '위' : '순위 없음') + '</b>' +
           '<span class="rk-me-score"><b>' + fmtNum(m[tabInfo.key]) + '</b>' + tabInfo.unit +
-          (rankTab === 'dex' ? ' · 시크릿 ' + fmtNum(m.secret_count) + '종' : '') + '</span></div>';
+          (rankTab === 'dex' ? ' · 시크릿 ' + fmtNum(m.secret_count) + '종' : '') +
+          (rankTab === 'awaken' ? ' · 각성 인형 ' + fmtNum(m.awaken_dolls) + '종' : '') + '</span></div>';
       } else if (me) {
         html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">이 계정은 랭킹에 표시되지 않아요</span></div>';
       } else {
@@ -2215,7 +2219,7 @@
     var cm = document.getElementById('cloudModal');
     if (cm) cm.addEventListener('click', function(ev){ if (ev.target === cm) close(); });
     var rb = document.getElementById('btnRank');
-    if (rb) rb.addEventListener('click', function(){ openRankings('dex'); });
+    if (rb) rb.addEventListener('click', function(){ openRankings('mine'); });
     var rc = document.getElementById('rankClose');
     if (rc) rc.addEventListener('click', closeRankings);
     var rm = document.getElementById('rankModal');

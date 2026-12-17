@@ -6,20 +6,22 @@
 (function(root){
   'use strict';
 
-  /* ---------- 재능 12종 (인형마다 하나) ---------- */
+  /* ---------- 재능 12종 (인형마다 하나) ----------
+     desc 는 각성 단계와 상관없는 한 줄 요약이고, 실제 수치는 talentParams(k, 각성) 가 돌려준다.
+     (0각 = 기본 재능을 낮춰 둔 상태, 1각부터 예전 성능, 3각에서 더 강해진다) */
   var TALENTS = [
     { name:'파괴의 화신',   desc:'선택한 칸과 주변 8칸을 무료 채굴',        icon:'assets/mine/talents/d00.webp' },
-    { name:'치유의 천사',   desc:'에너지 8 회복',                          icon:'assets/mine/talents/d01.webp' },
-    { name:'행운의 손',     desc:'보석 채굴 시 2개씩 획득',                icon:'assets/mine/talents/d02.webp' },
-    { name:'기적의 주인공', desc:'채굴 불가 시 에너지 10으로 한 번 부활',   icon:'assets/mine/talents/d03.webp' },
-    { name:'신출귀몰',      desc:'대각선 포함 최대 5칸 이동 · 기본 충전 16칸', icon:'assets/mine/talents/d04.webp' },
-    { name:'시간 여행자',   desc:'최대 3층 복귀 · 이전 깊이까지 무료 이동', icon:'assets/mine/talents/d05.webp' },
-    { name:'불굴의 용사',   desc:'에너지 25% 이하일 때 비용 1 감소 (최소 1)', icon:'assets/mine/talents/d06.webp' },
-    { name:'수호천사',      desc:'다음 유료 채굴 3번 무료',                icon:'assets/mine/talents/d07.webp' },
-    { name:'천재 전략가',   desc:'선택한 열 5층까지 비용 2 감소',          icon:'assets/mine/talents/d08.webp' },
+    { name:'치유의 천사',   desc:'에너지를 회복',                          icon:'assets/mine/talents/d01.webp' },
+    { name:'행운의 손',     desc:'보석을 캐면 2개 · 각성하면 +1개 확률',    icon:'assets/mine/talents/d02.webp' },
+    { name:'기적의 주인공', desc:'채굴이 막히면 한 번 부활',                icon:'assets/mine/talents/d03.webp' },
+    { name:'신출귀몰',      desc:'대각선 포함 멀리까지 이동',               icon:'assets/mine/talents/d04.webp' },
+    { name:'시간 여행자',   desc:'이전 층으로 무료 복귀',                   icon:'assets/mine/talents/d05.webp' },
+    { name:'불굴의 용사',   desc:'에너지가 적을 때 채굴 비용 1 감소',       icon:'assets/mine/talents/d06.webp' },
+    { name:'수호천사',      desc:'다음 유료 채굴을 무료로',                 icon:'assets/mine/talents/d07.webp' },
+    { name:'천재 전략가',   desc:'선택한 열의 채굴 비용 감소',              icon:'assets/mine/talents/d08.webp' },
     { name:'보물 사냥꾼',   desc:'숨은 상자 발견 · 일반 돌 일부가 상자로 변해', icon:'assets/mine/talents/d09.webp' },
-    { name:'연금술사',      desc:'주변 흙과 돌을 채굴 비용 1인 원석으로 변환', icon:'assets/mine/talents/d10.webp' },
-    { name:'별을 읽는 자',  desc:'일반 원석의 무지개 전환율 12% → 23%',    icon:'assets/mine/talents/d11.webp' }
+    { name:'연금술사',      desc:'주변 흙과 돌을 원석으로 변환',            icon:'assets/mine/talents/d10.webp' },
+    { name:'별을 읽는 자',  desc:'일반 원석이 무지개로 바뀔 확률 증가',     icon:'assets/mine/talents/d11.webp' }
   ];
 
   /* ---------- 블록 17종 ---------- */
@@ -108,6 +110,129 @@
     return v;
   }
 
+  /* =========================================================
+     ✨ 인형 각성 — 0~3각(해금) · 표는 5각까지 열어 둔다
+     · 성공 확률: 0→1각 100% · 1→2각 90% · 2→3각 75% · 3→4각 55% · 4→5각 40%
+     · 실패해도 재료(중복 인형·원석·무지개·유적)는 소모된다.
+     · 중복 인형은 도감·보유에 최소 1마리를 남기고 쓴다.
+     · 패시브 확률형 재능은 어느 단계에서도 100%가 되지 않는다(3각 65~75%, 5각 상한 88%).
+     ========================================================= */
+  var AW_ACTIVE_MAX = 3;      /* 지금 해금된 최대 각성 */
+  var AW_HARD_MAX = 5;        /* 표·설계상 상한(추후 4·5각) */
+  /* RATE[현재단계] = 다음 단계 성공 확률 % */
+  var AW_RATE = [100, 90, 75, 55, 40];
+  /* COST[현재단계] = { dup: 중복 인형, ore: 일반 원석, rainbow: 무지개 원석, relic: 유물 } */
+  var AW_COST = [
+    { dup:1, ore:15, rainbow:0, relic:0 },
+    { dup:2, ore:30, rainbow:0, relic:0 },
+    { dup:3, ore:50, rainbow:2, relic:1 },
+    { dup:4, ore:80, rainbow:4, relic:2 },
+    { dup:5, ore:120, rainbow:6, relic:3 }
+  ];
+  /* 인형 하나가 받는 공통 보너스 */
+  /*  2각부터 재능 충전 2칸 단축 · 3각부터 반짝 테두리(표시용) */
+  var AW_CHARGE_CUT = [0, 0, 2, 2, 3, 3];
+  /* 재능별 수치 — [0각, 1각, 2각, 3각, 4각, 5각] */
+  var AW_PARAM = {
+    0:  { radius:[1, 1, 1, 1, 2, 2], gem:[0, 0, 0, 1, 1, 2] },              /* 파괴의 화신 */
+    1:  { heal:[4, 6, 7, 9, 11, 13] },                                      /* 치유의 천사 */
+    2:  { gem2:[0, 1, 1, 1, 1, 1], third:[0.35, 0.35, 0.55, 0.72, 0.82, 0.88] }, /* 행운의 손 */
+    3:  { revive:[6, 10, 12, 14, 16, 18] },                                 /* 기적의 주인공 */
+    4:  { jump:[3, 4, 4, 5, 6, 7] },                                        /* 신출귀몰 */
+    5:  { back:[2, 3, 3, 4, 5, 6] },                                        /* 시간 여행자 */
+    6:  { brave:[0.18, 0.25, 0.30, 0.35, 0.40, 0.45] },                     /* 불굴의 용사 */
+    7:  { shield:[2, 3, 3, 4, 5, 6] },                                      /* 수호천사 */
+    8:  { layers:[4, 5, 5, 6, 7, 8], cut:[1, 1, 2, 2, 3, 3] },              /* 천재 전략가 */
+    9:  { chest:[0.08, 0.24, 0.30, 0.35, 0.40, 0.44] },                     /* 보물 사냥꾼 */
+    10: { convert:[2, 4, 5, 6, 7, 8] },                                     /* 연금술사 */
+    11: { rainbow:[0.14, 0.23, 0.27, 0.30, 0.35, 0.40] }                    /* 별을 읽는 자 */
+  };
+  /* 재능별 연출 색·파티클 — 풀스크린 컷인(css/mine.css)이 읽는다.
+     g = 위→아래 그라데이션 3색, spark = 파티클 종류(fire·leaf·coin·heart·speed·clock·ember·shield·grid·shard·gem·star) */
+  var AW_THEME = [
+    { key:'blast',    g:['#ff6a3d', '#ff9f43', '#4a0d14'], spark:'fire',   ice:'#ffe3a8' },
+    { key:'heal',     g:['#3dda97', '#a8f5d2', '#073b31'], spark:'leaf',   ice:'#e8fff4' },
+    { key:'luck',     g:['#f7c948', '#ffeaa0', '#4a3105'], spark:'coin',   ice:'#fff7d6' },
+    { key:'miracle',  g:['#ff77a9', '#ffd9e7', '#430f26'], spark:'heart',  ice:'#ffe9f2' },
+    { key:'blink',    g:['#33d6e6', '#c2f8ff', '#042c38'], spark:'speed',  ice:'#e6fdff' },
+    { key:'time',     g:['#8f7cf5', '#ded6ff', '#1a0f40'], spark:'clock',  ice:'#efe9ff' },
+    { key:'brave',    g:['#f0913a', '#ffd9a8', '#401c05'], spark:'ember',  ice:'#ffeacd' },
+    { key:'guard',    g:['#5aa9f7', '#d6ebff', '#082440'], spark:'shield', ice:'#e8f4ff' },
+    { key:'tactic',   g:['#6b8bff', '#d3dbff', '#0b1440'], spark:'grid',   ice:'#e9edff' },
+    { key:'treasure', g:['#ffb03a', '#ffe9b8', '#3d2304'], spark:'shard',  ice:'#fff3d4' },
+    { key:'alchemy',  g:['#2fc9a6', '#c0f7e8', '#03302a'], spark:'gem',    ice:'#e4fff8' },
+    { key:'star',     g:['#b98cff', '#ece3ff', '#1b0a3d'], spark:'star',   ice:'#f3ecff' }
+  ];
+  function awLevel(v){
+    var n = Math.floor(Number(v));
+    if(!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(AW_HARD_MAX, n);
+  }
+  /* 재능 k · 각성 단계 lvl 의 실제 수치 */
+  function talentParams(k, lvl){
+    var L = Math.min(AW_HARD_MAX, awLevel(lvl));
+    var p = AW_PARAM[k] || {};
+    var out = {};
+    for(var key in p){
+      if(!Object.prototype.hasOwnProperty.call(p, key)) continue;
+      out[key] = Array.isArray(p[key]) ? p[key][L] : p[key];
+    }
+    out.lvl = L;
+    out.chargeCut = AW_CHARGE_CUT[L];
+    return out;
+  }
+  /* 영어 모드용 수치 문구 — 화면 문구가 조합형이라 사전 패턴으로는 못 바꾼다 */
+  function statTextEn(k, lvl){
+    var v = talentParams(k, lvl);
+    switch(k){
+      case 0:  return '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '');
+      case 1:  return 'Energy +' + v.heal;
+      case 2:  return v.gem2 ? 'Gems 2 · ' + Math.round(v.third * 100) + '% +1' : Math.round(v.third * 100) + '% +1 gem';
+      case 3:  return 'Revive at ' + v.revive + ' energy';
+      case 4:  return 'Up to ' + v.jump + ' tiles';
+      case 5:  return 'Back ' + v.back + ' floors';
+      case 6:  return 'Cost −1 at ' + Math.round(v.brave * 100) + '%';
+      case 7:  return v.shield + ' free digs';
+      case 8:  return v.layers + ' floors −' + v.cut;
+      case 9:  return 'Chest ' + Math.round(v.chest * 100) + '%';
+      case 10: return 'Convert ' + v.convert + ' tiles';
+      case 11: return 'Rainbow ' + Math.round(v.rainbow * 100) + '%';
+    }
+    return '';
+  }
+  function isEn(){
+    try{ return !!(root.I18n && root.I18n.getLang && root.I18n.getLang() === 'en'); }catch(e){ return false; }
+  }
+  /* 재능 k · 단계 lvl 의 한 줄 수치 문구 — 배지·미리보기용 (영어 모드면 영어) */
+  function statText(k, lvl){
+    if(isEn()) return statTextEn(k, lvl);
+    var v = talentParams(k, lvl);
+    switch(k){
+      case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
+      case 1:  return '에너지 +' + v.heal;
+      case 2:  return v.gem2 ? '보석 2개 · ' + Math.round(v.third * 100) + '%로 +1개' : '보석 1개';
+      case 3:  return '부활 시 에너지 ' + v.revive;
+      case 4:  return '최대 ' + v.jump + '칸 이동';
+      case 5:  return v.back + '층까지 복귀';
+      case 6:  return '에너지 ' + Math.round(v.brave * 100) + '% 이하 −1';
+      case 7:  return '무료 채굴 ' + v.shield + '회';
+      case 8:  return v.layers + '층 −' + v.cut + ' · 아래 ' + v.layers + '칸';
+      case 9:  return '상자 전환 ' + Math.round(v.chest * 100) + '%';
+      case 10: return '원석 ' + v.convert + '칸 변환';
+      case 11: return '무지개 ' + Math.round(v.rainbow * 100) + '%';
+    }
+    return '';
+  }
+  /* 각성 비용·확률 */
+  function awakenCost(lvl){
+    var c = AW_COST[Math.max(0, Math.min(AW_COST.length - 1, awLevel(lvl)))];
+    return { dup:c.dup, ore:c.ore, rainbow:c.rainbow, relic:c.relic };
+  }
+  function awakenRate(lvl){
+    var L = awLevel(lvl);
+    return L >= AW_RATE.length ? 0 : AW_RATE[L];
+  }
+
   /* ---------- 인형 172종 → 재능 ---------- */
   var TALENT_OF = {
     abyssinian:9, acorn_squirrel:7, alpaca_baby:4, ancient_crystal_dragon:7, apprentice_wizard_cat:9, apron_dog:3,
@@ -154,6 +279,14 @@
     BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC,
     MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
     costOf: function(t, lv){ return cost(t, lv); },
-    talentOf: talentOf, TALENT_OF: TALENT_OF
+    talentOf: talentOf, TALENT_OF: TALENT_OF,
+    /* ✨ 각성 */
+    AW: {
+      ACTIVE_MAX: AW_ACTIVE_MAX, HARD_MAX: AW_HARD_MAX,
+      RATE: AW_RATE, COST: AW_COST, PARAM: AW_PARAM, THEME: AW_THEME,
+      CHARGE_CUT: AW_CHARGE_CUT
+    },
+    awLevel: awLevel, awakenCost: awakenCost, awakenRate: awakenRate,
+    talentParams: talentParams, statText: statText, statTextEn: statTextEn
   };
 })(typeof window !== 'undefined' ? window : globalThis);

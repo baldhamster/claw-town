@@ -1,0 +1,258 @@
+/* =========================================================
+   workshop-awaken.js — 파코의 공방 「✨ 인형 각성」 탭
+   · 보유 인형 목록(각성 단계·가능 여부 필터·정렬)
+   · 각성 전 → 후 수치 비교 · 필요 재료(중복 인형·원석·무지개·유물) · 성공 확률
+   · 각성 실행은 DollAwaken.tryLevel (js/mine-link.js) — 실패해도 재료는 소모된다
+   · 도감 상세의 「공방에서 각성하기 →」 와 광산 편성의 「인형 각성」 이 이 탭을 연다
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+  function game(){ return window.ClawTown && window.ClawTown.game; }
+  function D(){ return window.MineData; }
+  function AW(){ return window.DollAwaken; }
+  function Link(){ return window.MineLink; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
+  function toast(m){ try{ game().toast(m); }catch(e){} }
+  function sfx(n, o){ try{ game().sfx(n, o); }catch(e){} }
+  function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function dollName(id){
+    var d = game() && game().dollById ? game().dollById(id) : null;
+    return d ? d.name : id;
+  }
+  function dollOf(id){ return (game() && game().dollById) ? game().dollById(id) : null; }
+
+  var U = { doll:'', filter:'all', sort:'level', q:'' };
+
+  /* ---------- 보유 인형 ---------- */
+  function ownedIds(){
+    var out = [];
+    try{
+      (Link().ownedDolls() || []).forEach(function(d){ if(d && d.id) out.push(d.id); });
+    }catch(e){}
+    return out;
+  }
+  function levelOf(id){ return AW() ? AW().levelOf(id) : 0; }
+  function planOf(id){ return AW() ? AW().plan(id) : null; }
+  function ready(id){
+    var p = planOf(id);
+    return !!(p && !p.max && p.ok);
+  }
+  function filtered(){
+    var ids = ownedIds();
+    var q = (U.q || '').trim().toLowerCase();
+    ids = ids.filter(function(id){
+      if(q && String(dollName(id)).toLowerCase().indexOf(q) < 0) return false;
+      var lv = levelOf(id);
+      if(U.filter === 'ready') return ready(id);
+      if(U.filter === 'awake') return lv > 0;
+      if(U.filter === 'zero') return lv === 0;
+      if(U.filter === 'max') return lv >= D().AW.ACTIVE_MAX;
+      return true;
+    });
+    ids.sort(function(a, b){
+      if(U.sort === 'name') return String(dollName(a)).localeCompare(String(dollName(b)), 'ko');
+      if(U.sort === 'ready'){
+        var ra = ready(a) ? 0 : 1, rb = ready(b) ? 0 : 1;
+        if(ra !== rb) return ra - rb;
+      }
+      return (levelOf(b) - levelOf(a)) || String(dollName(a)).localeCompare(String(dollName(b)), 'ko');
+    });
+    return ids;
+  }
+  function ensureDoll(){
+    var ids = filtered();
+    if(U.doll && ids.indexOf(U.doll) >= 0) return U.doll;
+    U.doll = ids[0] || '';
+    return U.doll;
+  }
+
+  /* ---------- 재료 ---------- */
+  function stock(){
+    var m = (Link() && Link().mine) ? (Link().mine() || {}) : {};
+    return { ore:m.ore || 0, rainbow:m.rainbow || 0, relic:m.relic || 0 };
+  }
+  function matChip(icon, label, have, need, key){
+    var lack = have < need;
+    return '<span class="' + (lack ? 'lack' : '') + '" data-mat="' + key + '">' +
+      '<i aria-hidden="true">' + icon + '</i>' + label + ' <b>' + fmt(have) + '</b>/' + fmt(need) + '</span>';
+  }
+
+  /* ---------- 한 인형 카드 ---------- */
+  function cardHTML(id){
+    var D0 = D(), A = AW();
+    var lv = levelOf(id), k = D0.talentOf(id), tal = D0.TALENTS[k];
+    var p = planOf(id) || { max:true };
+    var max = D0.AW.ACTIVE_MAX;
+    var now = D0.statText(k, lv);
+    var next = lv < max ? D0.statText(k, lv + 1) : '';
+    var st = stock();
+    var dupHave = Math.max(0, (A ? A.ownedCount(id) : 1) - 1);
+    var doll = dollOf(id);
+    /* 재능 충전 칸 — 2각부터 2칸 줄어든다(광산 need() 와 같은 계산) */
+    var baseNeed = Math.max(k === 1 || k === 7 ? 8 : 3, 12 + (k === 4 ? 4 : 0));
+    var needNow = Math.max(2, baseNeed - (D0.AW.CHARGE_CUT[lv] || 0));
+    var needNext = lv < max ? Math.max(2, baseNeed - (D0.AW.CHARGE_CUT[lv + 1] || 0)) : needNow;
+    var costHTML = '';
+    if(!p.max){
+      costHTML = '<div class="wsa-cost">' +
+        matChip('🐾', '같은 인형', dupHave, p.need.dup, 'dup') +
+        matChip('⛏️', '원석', st.ore, p.need.ore, 'ore') +
+        (p.need.rainbow ? matChip('🌈', '무지개', st.rainbow, p.need.rainbow, 'rainbow') : '') +
+        (p.need.relic ? matChip('🏺', '유물', st.relic, p.need.relic, 'relic') : '') +
+        '</div>';
+    }
+    var rateHTML = p.max
+      ? '<div class="wsa-rate"><b>★' + lv + '각 · 최고 단계</b><small>지금은 ' + max + '각까지 열려 있어요</small></div>'
+      : '<div class="wsa-rate"><b>성공 확률 ' + p.rate + '%</b>' +
+          '<small>실패해도 재료는 소모돼요</small>' +
+          '<span class="wsa-rate-bar"><i style="width:' + p.rate + '%"></i></span></div>';
+    var btn = p.max
+      ? '<button type="button" class="wsa-btn" disabled>★' + max + '각 완료</button>'
+      : '<button type="button" class="wsa-btn" data-wsa-go="' + esc(id) + '"' + (p.ok ? '' : ' disabled') + '>' +
+          (p.ok ? '각성하기 · ' + p.rate + '%' : '재료 부족') + '</button>';
+    return '<div class="wsa-card">' +
+      '<div class="wsa-hero">' +
+        '<span class="wsa-hero-img lv' + lv + '"><img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async"></span>' +
+        '<div class="wsa-hero-txt">' +
+          '<h3>' + esc(dollName(id)) + '</h3>' +
+          '<span class="wsa-stars">' + '★'.repeat(Math.min(4, (doll && doll.stars) || 0)) + '</span>' +
+          '<small><img src="' + tal.icon + '" alt="" style="width:14px;height:14px;vertical-align:-2px"> ' +
+            esc(tal.name) + ' · <span class="aw-badge lv' + lv + '">★' + lv + '각</span> / ' + max + '각</small>' +
+          '<small>보유 ' + (A ? A.ownedCount(id) : 1) + '마리 · 중복 ' + dupHave + '마리</small>' +
+        '</div>' +
+      '</div>' +
+      '<div class="wsa-compare">' +
+        '<div class="now"><small>지금' + (lv ? ' ★' + lv + '각' : '') + '</small><b>' + esc(now) + '</b>' +
+          '<small class="wsa-charge">충전 ' + needNow + '칸</small></div>' +
+        '<div class="arrow" aria-hidden="true">→</div>' +
+        '<div class="next"><small>' + (next ? '★' + (lv + 1) + '각' : '최고') + '</small><b>' + esc(next || '—') + '</b>' +
+          '<small class="wsa-charge' + (needNext < needNow ? ' up' : '') + '">충전 ' + needNext + '칸</small></div>' +
+      '</div>' +
+      '<p class="wsa-perk">★2각 <b>재능 충전 2칸 단축</b> · ★3각 <b>재능 강화 + 반짝 테두리</b></p>' +
+      costHTML + rateHTML +
+      '<div class="wsa-acts">' + btn +
+        '<button type="button" class="wsa-btn ghost" data-go="mine">⛏️ 광산</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- 본문 ---------- */
+  function render(){
+    var host = $('awakenPanel');
+    if(!host) return;
+    var D0 = D();
+    if(!D0 || !AW()){ host.innerHTML = '<p class="wsa-empty">각성 정보를 불러오지 못했어요.</p>'; return; }
+    var all = ownedIds();
+    if(!all.length){
+      host.innerHTML = '<div class="wsa-empty">아직 보유한 인형이 없어요.<br>인형을 뽑으면 여기서 각성할 수 있어요.</div>';
+      return;
+    }
+    var ids = filtered();
+    ensureDoll();
+    var st = stock();
+    var total = AW().total(), awake = AW().possessed();
+    var chips = [
+      ['all', '전체 ' + all.length],
+      ['ready', '각성 가능'],
+      ['awake', '1각 이상 ' + awake],
+      ['zero', '0각'],
+      ['max', D0.AW.ACTIVE_MAX + '각']
+    ].map(function(c){
+      return '<button type="button" class="wsa-chip' + (U.filter === c[0] ? ' on' : '') + '" data-wsa-filter="' + c[0] + '">' + c[1] + '</button>';
+    }).join('');
+    var sorts = [['level', '각성 높은 순'], ['ready', '각성 가능 먼저'], ['name', '이름 순']].map(function(s){
+      return '<button type="button" class="wsa-chip' + (U.sort === s[0] ? ' on' : '') + '" data-wsa-sort="' + s[0] + '">' + s[1] + '</button>';
+    }).join('');
+    var rail = ids.length ? ids.map(function(id){
+      var lv = levelOf(id);
+      return '<button type="button" class="wsa-doll' + (id === U.doll ? ' on' : '') + (ready(id) ? ' ready' : '') + '" data-wsa-doll="' + esc(id) + '">' +
+        '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">' +
+        '<span>' + esc(dollName(id)) + '</span>' +
+        '<span class="aw-badge lv' + lv + '">★' + lv + '</span>' +
+      '</button>';
+    }).join('') : '<p class="wsa-empty">조건에 맞는 인형이 없어요.</p>';
+
+    host.innerHTML =
+      '<div class="wsa">' +
+        '<div class="wsa-top">' +
+          '<b>✨ 인형 각성</b>' +
+          '<small>중복 인형 + 광산 원석·유물로 재능을 깨워요</small>' +
+          '<span class="wsa-mat"><i>⛏️</i>원석 ' + fmt(st.ore) + '</span>' +
+          '<span class="wsa-mat"><i>🌈</i>' + fmt(st.rainbow) + '</span>' +
+          '<span class="wsa-mat"><i>🏺</i>' + fmt(st.relic) + '</span>' +
+          '<span class="wsa-mat"><i>★</i>총 ' + total + '각</span>' +
+        '</div>' +
+        '<div class="wsa-filters">' + chips + '</div>' +
+        '<div class="wsa-filters">' + sorts + '</div>' +
+        '<div class="wsa-rail">' + rail + '</div>' +
+        (U.doll ? cardHTML(U.doll) : '') +
+        '<p class="wsa-note">각성은 인형 종류마다 한 번씩 쌓여요 · 같은 인형은 도감·보유에 1마리를 남기고 써요 · ' +
+          '실패하면 재료만 사라지고 단계는 그대로예요</p>' +
+      '</div>';
+  }
+
+  /* ---------- 성공·실패 연출 ---------- */
+  function flash(ok, name, lv, rate){
+    var el = document.createElement('div');
+    el.className = 'wsa-flash' + (ok ? '' : ' fail');
+    el.innerHTML = '<div style="text-align:center">' +
+      '<b>' + (ok ? '각성 성공!' : '아쉬워요…') + '</b>' +
+      '<p style="margin:12px 0 0;font:800 14px/1.5 system-ui;color:rgba(255,255,255,.92);text-shadow:0 1px 4px rgba(0,0,0,.5)">' +
+        esc(name) + (ok ? ' · ★' + lv + '각 달성!' : ' · 성공 확률 ' + rate + '% · 재료가 사라졌어요') +
+      '</p></div>';
+    document.body.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, ok ? 1450 : 1650);
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-wsa-go],[data-wsa-doll],[data-wsa-filter],[data-wsa-sort]');
+    if(!t) return;
+    var d = t.dataset;
+    if(d.wsaDoll){ U.doll = d.wsaDoll; render(); return; }
+    if(d.wsaFilter){ U.filter = d.wsaFilter; render(); return; }
+    if(d.wsaSort){ U.sort = d.wsaSort; render(); return; }
+    if(d.wsaGo){
+      var id = d.wsaGo;
+      var p = planOf(id);
+      if(!p || p.max) return;
+      if(!p.ok){ toast('재료가 부족해요 · ' + (AW().lackText(p) || '')); return; }
+      var name = dollName(id);
+      var need = p.need;
+      var cost = '같은 인형 ' + need.dup + '마리 · 일반 원석 ' + need.ore +
+        (need.rainbow ? ' · 무지개 원석 ' + need.rainbow : '') + (need.relic ? ' · 유물 ' + need.relic : '');
+      if(!window.confirm(name + ' ★' + p.to + '각에 도전할까요?\n\n' +
+        '성공 확률 ' + p.rate + '% · 실패하면 재료만 사라져요\n' + cost)) return;
+      if(t.disabled) return;
+      t.disabled = true;
+      var res = AW().tryLevel(id);
+      if(res.error){ toast(res.error); render(); return; }
+      flash(res.success, name, res.level, res.rate);
+      sfx(res.success ? 'awaken' : 'awakenFail');
+      try{ if(navigator.vibrate) navigator.vibrate(res.success ? [18, 40, 18, 40, 60] : [30, 60, 30]); }catch(err){}
+      toast(res.success
+        ? '✨ ' + name + ' ★' + res.level + '각! 재능이 깨어났어요'
+        : '아쉬워요 · ' + name + '은(는) 그대로예요 (성공 확률 ' + res.rate + '%)');
+      if(window.FurnitureFX && window.FurnitureFX.refresh) { try{ window.FurnitureFX.refresh(); }catch(err){} }
+      document.dispatchEvent(new CustomEvent('mine:change'));
+      setTimeout(render, 10);
+      return;
+    }
+  });
+
+  window.WorkshopAwaken = {
+    render: render,
+    open: function(dollId){
+      if(dollId) U.doll = dollId;
+      U.filter = 'all';
+      window.__wsStartTab = 'awaken';
+      var g = game();
+      if(g && g.showScreen) g.showScreen('workshop');
+    },
+    select: function(dollId){ if(dollId) U.doll = dollId; },
+    state: U
+  };
+})();

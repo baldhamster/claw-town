@@ -79,6 +79,94 @@
     return true;
   }
 
+  /* =========================================================
+     ✨ DollAwaken — 인형 각성 (0~3각 · 표는 5각까지)
+     저장: profile.game.awakening = { dollId: 단계 }
+     재료: 같은 인형 중복(최소 1마리는 남김) + 일반/무지개 원석 + 유물
+     · 실패해도 재료는 소모된다(성공 확률 100/90/75/55/40%).
+     ========================================================= */
+  function awakening(){
+    var g = game();
+    if(!g) return null;
+    if(!g.state.awakening || typeof g.state.awakening !== 'object' || Array.isArray(g.state.awakening)){
+      g.state.awakening = {};
+    }
+    var a = g.state.awakening, D0 = D();
+    var max = D0 ? D0.AW.HARD_MAX : 5;
+    Object.keys(a).forEach(function(id){
+      var n = Math.floor(Number(a[id]));
+      if(!id || !Number.isFinite(n) || n <= 0) delete a[id];
+      else if(n > max) a[id] = max;
+      else a[id] = n;
+    });
+    return a;
+  }
+  function ownedCount(dollId){
+    var g = game();
+    return (g && g.state.got && g.state.got[dollId]) ? Math.max(0, Math.floor(g.state.got[dollId])) : 0;
+  }
+  function levelOf(dollId){
+    var a = awakening();
+    var n = a && a[dollId] ? Math.floor(Number(a[dollId])) || 0 : 0;
+    var max = D().AW.HARD_MAX;
+    return Math.max(0, Math.min(max, n));
+  }
+  function total(){
+    var a = awakening() || {};
+    return Object.keys(a).reduce(function(s, id){ return s + (Math.floor(Number(a[id])) || 0); }, 0);
+  }
+  function possessed(){ return Object.keys(awakening() || {}).filter(function(id){ return levelOf(id) > 0; }).length; }
+  /* 다음 각성에 필요한 것과 지금 가진 것 */
+  function plan(dollId){
+    var lvl = levelOf(dollId), D0 = D();
+    if(lvl >= D0.AW.ACTIVE_MAX) return { lvl:lvl, max:true, activeMax:D0.AW.ACTIVE_MAX };
+    var cost = D0.awakenCost(lvl);
+    var m = mine() || {};
+    var have = { dup:ownedCount(dollId) - 1, ore:(m.ore || 0), rainbow:(m.rainbow || 0), relic:(m.relic || 0) };
+    var need = { dup:cost.dup, ore:cost.ore, rainbow:cost.rainbow, relic:cost.relic };
+    var lack = [];
+    ['dup', 'ore', 'rainbow', 'relic'].forEach(function(k){
+      if(have[k] < need[k]) lack.push(k);
+    });
+    return { lvl:lvl, to:lvl + 1, max:false, activeMax:D0.AW.ACTIVE_MAX,
+      rate:D0.awakenRate(lvl), need:need, have:have, lack:lack, ok:!lack.length };
+  }
+  /* 각성 실행 — 재료를 먼저 소모하고 확률을 굴린다. 성공하면 단계 +1. */
+  function tryLevel(dollId){
+    var g = game(), m = mine(), D0 = D();
+    if(!g || !m) return { error:'저장 공간을 찾지 못했어요.' };
+    var p = plan(dollId);
+    if(p.max) return { error:'이미 ' + p.activeMax + '각이에요.' };
+    if(!p.ok) return { error:'재료가 부족해요 · ' + lackText(p), plan:p };
+    /* 소모 — 중복 인형은 1마리를 남긴다 */
+    var got = g.state.got || {};
+    var before = Math.floor(got[dollId] || 0);
+    if(before - p.need.dup < 1) return { error:'중복 인형이 부족해요.' };
+    got[dollId] = before - p.need.dup;
+    if(!apply([0, 0, 0, -p.need.ore, -p.need.rainbow, 0])) return { error:'원석을 쓰지 못했어요.' };
+    m.relic = Math.max(0, (m.relic || 0) - p.need.relic);
+    /* 확률 판정 */
+    var roll = Math.random() * 100;
+    var success = roll < p.rate;
+    var a = awakening();
+    if(success) a[dollId] = p.to;
+    else if(!a[dollId]) delete a[dollId];
+    saveMine();
+    return { ok:true, id:dollId, success:success, level:levelOf(dollId), to:p.to,
+      rate:p.rate, roll:Math.round(roll * 10) / 10, need:p.need };
+  }
+  function materialName(k){
+    return ({ dup:'같은 인형', ore:'일반 원석', rainbow:'무지개 원석', relic:'유물' })[k] || k;
+  }
+  function lackText(p){
+    if(!p || !p.lack) return '';
+    return p.lack.map(function(k){ return materialName(k) + ' ' + p.have[k] + '/' + p.need[k]; }).join(' · ');
+  }
+  function chargeCut(dollId){
+    var D0 = D();
+    return D0 && D0.AW ? D0.AW.CHARGE_CUT[levelOf(dollId)] : 0;
+  }
+
   /* ---------- 진열대 · 보유 인형 ---------- */
   function shelf(){
     var out = [], seen = {};
@@ -336,5 +424,12 @@
     activeDolls: function(){ return shelf(); },
     totals: lifeTotals,
     merge: merge
+  };
+  root.DollAwaken = {
+    state: awakening,
+    levelOf: levelOf, total: total, possessed: possessed, ownedCount: ownedCount,
+    plan: plan, tryLevel: tryLevel, chargeCut: chargeCut,
+    materialName: materialName, lackText: lackText,
+    save: saveMine
   };
 })(typeof window !== 'undefined' ? window : globalThis);

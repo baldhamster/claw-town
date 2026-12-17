@@ -86,7 +86,7 @@
       .map(([key, n]) => labels[key] + ' ' + n)
       .join(' · ');
   /* 인형 분해는 V1 에서 정원 수확으로 옮겼다 — 탭에서 뺀다 */
-  const tabs = ['재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함', '장신구'];
+  const tabs = ['재료 교환', '도안 뽑기', '가구 제작', '도안 교환', '재료 보관함', '장신구', '인형 각성'];
   let tab = -1,
     lastAction = -Infinity,
     period,
@@ -113,15 +113,18 @@
     '</footer></article>';
   const canPay = (cost) => Object.entries(cost).every(([k, n]) => bag().stock[k] >= n);
   const grade = (n) => (n === 4 ? 'SECRET' : '★'.repeat(n));
-  const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory', 'accessory'];
+  const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory', 'accessory', 'awaken'];
   const img = (key, size = 32) =>
-    '<img class="ws-icon" src="' +
-    (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
-    '" width="' +
-    size +
-    '" height="' +
-    size +
-    '" alt="">';
+    key === 'awaken'
+      ? '<svg class="ws-icon ws-icon-awaken" aria-hidden="true" width="' + size + '" height="' + size +
+        '"><use href="assets/ui/game-icons.svg#awaken"/></svg>'
+      : '<img class="ws-icon" src="' +
+        (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
+        '" width="' +
+        size +
+        '" height="' +
+        size +
+        '" alt="">';
   const qty = (k) => bag().stock[k] || 0;
   const groups = [
     ['정원 재료', 'cotton', 'thread', 'cloth', 'button'],
@@ -425,6 +428,11 @@
     setTimeout(function () { if (window.WorkshopMine) window.WorkshopMine.render(); }, 0);
     return '<div id="accPanel" class="ws-acc"></div>';
   }
+  /* ✨ 인형 각성 — workshop-awaken.js 가 그린다 */
+  function awaken() {
+    setTimeout(function () { if (window.WorkshopAwaken) window.WorkshopAwaken.render(); }, 0);
+    return '<div id="awakenPanel" class="ws-awaken"></div>';
+  }
   function render() {
     const s = K.active(Date.now()),
       w = bag(),
@@ -457,6 +465,7 @@
               '<b>' + img('piece') + '도안 조각 ' + qty('piece') + '개</b>' + cash() + catalog(s, true),
             inventory,
             accessory,
+            awaken,
           ][tab](s) +
           '</div>');
     if (home) host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
@@ -577,6 +586,9 @@
     if (e.detail.name === 'workshop') {
       if (window.__wsStartTab === 'acc') {
         tab = tabs.indexOf('장신구');
+        window.__wsStartTab = null;
+      } else if (window.__wsStartTab === 'awaken') {
+        tab = tabs.indexOf('인형 각성');
         window.__wsStartTab = null;
       } else tab = -1;
       WorkshopPractice.enter();

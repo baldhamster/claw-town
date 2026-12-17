@@ -121,11 +121,12 @@
   /* ---------------- 상태 ---------------- */
   var S = {
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
-    grid:new Map(), trail:{}, discount:new Set(), perks:new Array(9).fill(0), gate:25, limit:12,
+    grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:25, limit:12,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
     milestonePaid:false, fresh:true, summary:null,
+    grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
     pCut:{}
   };
   var U = { party:[], filter:'all', search:'', ready:false };
@@ -140,6 +141,24 @@
 
   /* ---------------- 인형 · 재능 ---------------- */
   function talentOf(id){ return D.talentOf(id); }
+  /* ✨ 각성 — 재능 k 를 가진 탐험대 인형의 각성 단계(0~3)와 그 단계의 재능 수치 */
+  function awLevelOf(k){
+    var idx = S.team.indexOf(k);
+    var id = idx >= 0 ? S.active[idx] : '';
+    if(!id || !window.DollAwaken) return 0;
+    return window.DollAwaken.levelOf(id);
+  }
+  function TP(k){ return D.talentParams ? D.talentParams(k, awLevelOf(k)) : {}; }
+  function statOf(k, lvl){ return D.statText ? D.statText(k, lvl === undefined ? awLevelOf(k) : lvl) : ''; }
+  /* 재능 버튼·카드에 붙는 각성 배지 */
+  function awBadge(lvl, cls){
+    if(!lvl) return '';
+    return '<span class="aw-badge lv' + lvl + (cls ? ' ' + cls : '') + '">★' + lvl + '각</span>';
+  }
+  /* 카드용 — 인형 id 로 단계를 읽는다 */
+  function awOf(id){
+    return (id && window.DollAwaken) ? window.DollAwaken.levelOf(id) : 0;
+  }
   function dollName(id){
     var d = game() && game().dollById ? game().dollById(id) : null;
     return d ? d.name : id;
@@ -258,14 +277,21 @@
     return '<img class="' + (cls || 'mn-face') + '" src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">';
   }
 
-  /* ---------------- 재능 컷인 (스킬 컷인 연출) ----------------
-     재능이 발동할 때 화면을 가로지르는 컷인을 띄운다.
-     · 액티브: 0.7초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
-     · 패시브: 매 칸마다 뜨면 연타를 막으니 한 판에 재능별 처음 발동 1회만, 짧게(0.52초) 띄운다(passiveCut).
-     · 겹쳐 눌러도 하나만 뜨고, 화면을 떠나면 조용히 걷힌다(효과는 적용하지 않음). */
-  var CUT = { el:null, timer:0, apply:null };
-  var CUT_MS = 700;
-  var CUT_PASSIVE_MS = 520;
+  /* ---------------- 재능 컷인 — 풀스크린 삐까뻔쩍 연출 + 원탭 타이밍 바 ----------------
+     · 액티브: 화면을 꽉 채우는 풀스크린 컷인이 뜨고, 아래 타이밍 바가 움직인다.
+       한 번 탭한 위치로 일반 / 성공 / 대성공이 갈리고, 그 판정이 실제 효과에 반영된다.
+       탭하지 않으면 2.6초 뒤 자동으로 일반 처리.
+     · 패시브: 같은 풀스크린 스타일로 자동 재생(탭하면 바로 스킵), 판정 바는 없다.
+     · 재능 12종마다 배경 그라데이션·스피드라인·빛줄기·파티클 종류와 색이 다르다.
+     · 겹쳐 눌러도 하나만 뜨고, 화면을 떠나면 효과 없이 걷힌다. */
+  var CUT = { el:null, timer:0, auto:0, raf:0, apply:null, bar:null, done:false };
+  var CUT_MS = 640;            /* 판정 뒤 결과를 보여 주는 시간 */
+  var CUT_PASSIVE_MS = 1500;   /* 패시브 자동 재생 길이 */
+  var CUT_AUTO_MS = 2600;      /* 탭이 없을 때 자동 일반까지 */
+  var CUT_SWEEP_MS = 950;      /* 타이밍 바가 한쪽 끝까지 가는 시간 */
+  /* 판정 구간 — 0(왼쪽)~1(오른쪽) */
+  var BAR_GREAT = 0.09;        /* 가운데 ± → 대성공 */
+  var BAR_GOOD = 0.23;         /* 가운데 ± → 성공 */
   var CUT_COL = [
     [255, 106, 61], [61, 218, 151], [247, 201, 72], [255, 119, 169], [51, 214, 230], [143, 124, 245],
     [240, 145, 58], [90, 169, 247], [107, 139, 255], [255, 176, 58], [47, 201, 166], [185, 140, 255]
@@ -278,62 +304,187 @@
   var CUT_LINE = ['전부 부숴 버려!', '기운을 채워 줄게', '오늘은 운이 좋아', '아직 끝이 아니야!',
     '어디든 한 걸음에', '잠깐, 돌아가자', '아직 쓰러지지 않아', '내가 지켜 줄게',
     '길은 이미 보인다', '냄새가 나는데?', '다 보석이 된다!', '별이 말해 줬어'];
-  /* 편성 3칸·인형 카드에 재능 이름 밑으로 붙는 한 줄 핵심 태그 (자세한 설명은 D.TALENTS[k].desc) */
-  var TALENT_TAG = ['주변 8칸 무료', '에너지 +8', '보석 2배', '부활 1회', '5칸 이동', '3층 복귀',
-    '저에너지 −1', '무료 3회', '한 열 −2', '상자 발견', '주변 변환', '무지개 23%'];
-
+  /* 파티클 개수 — 재능마다 조금씩 다르게 */
+  var CUT_PARTS = [30, 20, 24, 22, 26, 24, 26, 22, 24, 26, 24, 30];
+  function cutinDropParticles(host, k){
+    var spark = (D.AW && D.AW.THEME[k]) ? D.AW.THEME[k].spark : 'star';
+    var n = FX.reduce ? 0 : (CUT_PARTS[k] || 24);
+    for(var i = 0; i < n; i++){
+      var s = document.createElement('i');
+      var kind = i % 4 === 0 ? spark : (i % 3 === 0 ? 'dot' : spark);
+      s.className = 'mn-cutin-part k-' + kind;
+      s.style.setProperty('--x', (6 + Math.random() * 88).toFixed(2) + '%');
+      s.style.setProperty('--d', (Math.random() * 0.9).toFixed(2) + 's');
+      s.style.setProperty('--dr', (2.6 + Math.random() * 2.2).toFixed(2) + 's');
+      s.style.setProperty('--s', (0.35 + Math.random() * 0.9).toFixed(2));
+      s.style.setProperty('--r', Math.round(Math.random() * 360) + 'deg');
+      host.appendChild(s);
+    }
+  }
   function cutinClear(){
     if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
+    if(CUT.auto){ clearTimeout(CUT.auto); CUT.auto = 0; }
+    if(CUT.raf){ cancelAnimationFrame(CUT.raf); CUT.raf = 0; }
     var el = CUT.el;
-    CUT.el = null; CUT.apply = null;
+    CUT.el = null; CUT.apply = null; CUT.bar = null; CUT.done = false;
     if(el && el.parentNode) el.parentNode.removeChild(el);
   }
   /* 화면을 떠날 때 — 컷인만 걷고 효과는 적용하지 않는다 */
-  function cutinDrop(){ cutinClear(); }
-  /* 컷인을 걷고(자동 종료·탭 스킵) 그 순간 효과를 적용한다 */
-  function cutinEnd(){
+  function cutinDrop(){ cutinClear(); S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0; }
+  /* 판정 위치(0~1) → 일반 / 성공 / 대성공 */
+  function judgeAt(p){
+    var d = Math.abs(p - 0.5);
+    if(d <= BAR_GREAT) return 'great';
+    if(d <= BAR_GOOD) return 'good';
+    return 'normal';
+  }
+  /* 컷인을 걷고(판정 뒤) 그 순간 효과를 적용한다 */
+  function cutinEnd(grade){
+    if(!CUT.el) return;
     if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
+    if(CUT.auto){ clearTimeout(CUT.auto); CUT.auto = 0; }
+    if(CUT.raf){ cancelAnimationFrame(CUT.raf); CUT.raf = 0; }
     var el = CUT.el, apply = CUT.apply;
-    CUT.el = null; CUT.apply = null;
+    CUT.el = null; CUT.apply = null; CUT.bar = null;
     if(el && el.parentNode){
       el.classList.add('out');
-      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 200);
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 240);
     }
-    if(apply){ try{ apply(); }catch(e){} }
+    if(apply){ try{ apply(grade || 'normal'); }catch(e){} }
+  }
+  /* 타이밍 바 — 움직이는 마커가 가운데 대성공 구간에 있을 때 탭하면 대성공 */
+  function startBar(el, k){
+    var track = el.querySelector('.mn-cutin-marker');
+    var host = el.querySelector('.mn-cutin-bar');
+    if(!track || !host) return;
+    CUT.bar = { host:host, p:0, t0:performance.now(), stopped:false };
+    function tick(now){
+      if(!CUT.bar || CUT.bar.stopped) return;
+      var t = (now - CUT.bar.t0) / CUT_SWEEP_MS;      /* 한쪽 끝까지 가는 시간 */
+      var ph = t % 2;                                  /* 0~1 왕복 */
+      var p = ph <= 1 ? ph : 2 - ph;
+      CUT.bar.p = p;
+      host.style.setProperty('--p', p.toFixed(4));
+      CUT.raf = requestAnimationFrame(tick);
+    }
+    CUT.raf = requestAnimationFrame(tick);
+  }
+  function barResolve(el, grade){
+    if(!CUT.bar || CUT.bar.stopped) return;
+    CUT.bar.stopped = true;
+    if(CUT.raf){ cancelAnimationFrame(CUT.raf); CUT.raf = 0; }
+    if(CUT.auto){ clearTimeout(CUT.auto); CUT.auto = 0; }
+    var p = CUT.bar.p;
+    el.classList.add('judged', 'grade-' + grade);
+    el.style.setProperty('--p', p.toFixed(4));
+    var verdict = el.querySelector('.mn-cutin-verdict');
+    if(verdict){
+      verdict.textContent = grade === 'great' ? '대성공!' : grade === 'good' ? '성공!' : '일반';
+      verdict.className = 'mn-cutin-verdict on ' + grade;
+    }
+    var bar = el.querySelector('.mn-cutin-bar');
+    if(bar) bar.classList.add('locked', grade);
+    if(grade === 'great'){
+      sfx('timingGreat');
+      buzz([12, 26, 12, 26, 40]);
+      el.classList.add('great');
+    } else if(grade === 'good'){
+      sfx('timingGood');
+      buzz(18);
+    } else {
+      sfx('timingMiss');
+      buzz(8);
+    }
+    if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
+    CUT.timer = setTimeout(function(){ cutinEnd(grade); }, grade === 'great' ? CUT_MS + 260 : CUT_MS);
   }
   function cutin(k, dollId, apply, opts){
     opts = opts || {};
     var passive = !!opts.passive;
     if(!dollId && S.active.length) dollId = S.active[0];
     var frame = document.querySelector('#screen-mine .mn-frame');
-    if(!frame){ if(apply) apply(); return; }
+    if(!frame){ if(apply) apply('normal'); return false; }
     cutinClear();                              /* 겹쳐 눌러도 컷인은 하나만 */
     k = (k >= 0 && k < D.TALENTS.length) ? k : 0;
     var tal = D.TALENTS[k];
+    var theme = (D.AW && D.AW.THEME[k]) || { key:'blast', g:['#ff6a3d', '#ff9f43', '#4a0d14'], spark:'fire' };
+    var lvl = awLevelOf(k);
+    var statNow = D.statText ? D.statText(k, lvl) : tal.desc;
     var el = document.createElement('div');
-    el.className = 'mn-cutin' + (passive ? ' passive' : '');
+    el.className = 'mn-cutin k-' + theme.key + (passive ? ' passive' : '') + ' lv' + lvl;
+    el.setAttribute('data-k', k);
+    el.setAttribute('data-spark', theme.spark);
     el.setAttribute('aria-hidden', 'true');
     el.style.setProperty('--c1', CUT_COL[k].join(','));
     el.style.setProperty('--c2', CUT_COL2[k].join(','));
+    el.style.setProperty('--g1', theme.g[0]);
+    el.style.setProperty('--g2', theme.g[1]);
+    el.style.setProperty('--g3', theme.g[2]);
+    el.style.setProperty('--ice', theme.ice || '#fff');
     el.innerHTML =
-      '<span class="mn-cutin-lines"></span><span class="mn-cutin-flash"></span>' +
-      '<span class="mn-cutin-burst"></span><span class="mn-cutin-ring"></span>' +
-      '<div class="mn-cutin-band">' +
-        '<figure class="mn-cutin-art"><img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async"></figure>' +
-        '<div class="mn-cutin-txt"><small>' + (passive ? '패시브 발동' : '재능 발동') + '</small>' +
+      '<span class="mn-cutin-sky"></span><span class="mn-cutin-rays"></span>' +
+      '<span class="mn-cutin-lines"></span><span class="mn-cutin-beam b1"></span>' +
+      '<span class="mn-cutin-beam b2"></span><span class="mn-cutin-beam b3"></span>' +
+      '<span class="mn-cutin-flash"></span><span class="mn-cutin-burst"></span><span class="mn-cutin-ring"></span>' +
+      '<span class="mn-cutin-parts" aria-hidden="true"></span>' +
+      '<span class="mn-cutin-tag">' + (passive ? '패시브 발동' : '재능 발동') + '</span>' +
+      '<div class="mn-cutin-stage">' +
+        '<figure class="mn-cutin-art"><span class="mn-cutin-halo"></span>' +
+          '<img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async"></figure>' +
+        '<div class="mn-cutin-txt">' +
           '<span class="mn-cutin-name"><b>' + esc(tal.name) + '</b><i>!</i></span>' +
           '<u>' + esc(CUT_LINE[k]) + '</u>' +
-          '<em>' + esc(tal.desc) + '</em>' +
+          '<em>' + esc(statNow) + '</em>' +
+          '<span class="mn-cutin-lv">★' + lvl + '각</span>' +
         '</div>' +
       '</div>' +
-      '<span class="mn-cutin-skip">탭해서 건너뛰기</span>';
-    frame.appendChild(el);
-    el.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); cutinEnd(); });
-    CUT.el = el; CUT.apply = apply || null;
+      (passive ? '' :
+        '<div class="mn-cutin-bar" role="button" tabindex="0" aria-label="타이밍 바 · 눌러서 판정">' +
+          '<p class="mn-cutin-bar-hint">타이밍에 맞춰 탭!</p>' +
+          '<div class="mn-cutin-track">' +
+            '<span class="mn-cutin-zone norm"></span><span class="mn-cutin-zone good"></span>' +
+            '<span class="mn-cutin-zone great"></span><span class="mn-cutin-zone good r"></span>' +
+            '<span class="mn-cutin-marker"></span>' +
+          '</div>' +
+          '<ul class="mn-cutin-legend"><li class="norm">일반</li><li class="good">성공</li><li class="great">대성공</li></ul>' +
+        '</div>') +
+      '<span class="mn-cutin-verdict"></span>' +
+      (passive ? '<span class="mn-cutin-skip">탭해서 건너뛰기</span>' : '');
+    document.body.appendChild(el);
+    cutinDropParticles(el.querySelector('.mn-cutin-parts'), k);
+    CUT.el = el; CUT.apply = apply || null; CUT.done = false;
     sfx('skillCut', { k:k });
     buzz(passive ? 14 : [10, 22, 8]);
-    CUT.timer = setTimeout(cutinEnd, passive ? CUT_PASSIVE_MS : CUT_MS);
+    if(passive){
+      el.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); cutinEnd('normal'); });
+      CUT.timer = setTimeout(function(){ cutinEnd('normal'); }, CUT_PASSIVE_MS);
+      return true;
+    }
+    startBar(el, k);
+    function tap(e){
+      if(e){ e.preventDefault(); e.stopPropagation(); }
+      if(!CUT.el || CUT.done) return;
+      CUT.done = true;
+      barResolve(CUT.el, judgeAt(CUT.bar ? CUT.bar.p : 0.5));
+    }
+    el.addEventListener('click', tap);
+    el.addEventListener('keydown', function(e){
+      if(e.key === ' ' || e.key === 'Enter') tap(e);
+    });
+    /* 일정 시간 안에 탭하지 않으면 자동 일반 */
+    CUT.auto = setTimeout(function(){
+      if(!CUT.el || CUT.done) return;
+      CUT.done = true;
+      barResolve(CUT.el, 'normal');
+    }, CUT_AUTO_MS);
     return true;
+  }
+  /* 액티브 '성공'의 공통 보너스 — 에너지 2 환급 */
+  function goodBonus(grade){
+    if(grade !== 'good') return 0;
+    var before = S.energy;
+    S.energy = Math.min(S.cap, S.energy + 2);
+    return S.energy - before;
   }
 
   /* 패시브 재능 — 한 판에 재능별 처음 실제로 터진 순간에만 컷인 한 번.
@@ -378,12 +529,14 @@
       if(j === 1) a = [0, 1, 3, 0, 1, 4, 2];
       if(j === 3) a[3] = 5;
       if(j >= 4){
+        var chestP = S.team.indexOf(9) >= 0 ? (TP(9).chest || 0) : 0;
+        var rainP = S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0.12;
         a = a.map(function(t, i){
           var z = zone(j), q2 = roll(i, j, 1), pool = POOLS[z];
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
           if(z >= 2 && q2 < 0.09) return 2;
-          if((t === 1 && S.team.indexOf(9) >= 0 && roll(i, j, 3) < 0.24) || (S.perks[7] && q2 > 0.97)) return 7;
-          if(t === 3 && roll(i, j, 4) < (S.team.indexOf(11) >= 0 ? 0.23 : 0.12)) return 9;
+          if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
+          if(t === 3 && roll(i, j, 4) < rainP) return 9;
           return t;
         });
       }
@@ -396,15 +549,21 @@
     if((S.armed !== 4 || i === S.x) && j === from + 1 && j <= S.deep && S.team.indexOf(5) >= 0) return 0;
     var t = row(j)[i], c = D.TILES[t].cost;
     if(!c || S.shield) return 0;
-    if(S.discount.has(j * 7 + i)) c = Math.max(0, c - 2);
+    if(S.discount.has(j * 7 + i)) c = Math.max(0, c - ((S.discCut && S.discCut.get(j * 7 + i)) || 2));
     if(!c) return 0;
-    var minus = (t === 2 ? S.perks[0] : 0) + ((S.team.indexOf(6) >= 0 && S.energy <= S.cap / 4) ? 1 : 0);
+    /* 불굴의 용사 — 각성 단계마다 발동 기준 에너지가 올라간다 */
+    var braveP = (S.team.indexOf(6) >= 0 && S.energy <= S.cap * (TP(6).brave || 0.25)) ? 1 : 0;
+    var minus = (t === 2 ? S.perks[0] : 0) + braveP;
     var depth = (t === 3 && S.discount.has(j * 7 + i)) ? 0 : depthCost(j);
     return Math.max(1, c - minus) + depth;
   }
   function need(k){
-    return Math.max(k === 1 || k === 7 ? 8 : 3,
+    var base = Math.max(k === 1 || k === 7 ? 8 : 3,
       S.limit + (k === 4 ? 4 : 0) - ((S.bonus[7] && S.bonus[7][k]) || 0));
+    /* 2각부터 재능 충전 2칸 단축 (인형마다) */
+    var idx = S.team.indexOf(k), id = idx >= 0 ? S.active[idx] : '';
+    var cut = (id && window.DollAwaken) ? window.DollAwaken.chargeCut(id) : 0;
+    return Math.max(2, base - cut);
   }
 
   /* ---------------- 화면 그리기 ---------------- */
@@ -459,13 +618,15 @@
   }
 
   function partyAction(k){
-    return ['폭파', '회복 +8', '', '', '순간이동', '되돌리기', '', '보호막', '열 선택', '', '변환', '별 읽기'][k] || '';
+    if(k === 1) return '회복 +' + (TP(1).heal || 6);
+    return ['폭파', '회복', '', '', '순간이동', '되돌리기', '', '보호막', '열 선택', '', '변환', '별 읽기'][k] || '';
   }
   function paintTeam(){
     var host = $('mnTeam');
     if(!host) return;
     host.innerHTML = S.team.map(function(k, idx){
       var dollId = S.active[idx];
+      var lvl = awOf(dollId);
       var passive = [2, 3, 6, 9, 11].indexOf(k) >= 0;
       var selected = k === 0 ? S.armed === true : S.armed === k;
       var disabled = passive || S.charge[k] < need(k) ||
@@ -473,12 +634,13 @@
       var sub = passive ? (k === 3 && S.used ? '사용 완료' : '자동')
         : S.charge[k] < need(k) ? S.charge[k] + '/' + need(k)
           : selected ? '취소' : partyAction(k);
-      return '<button type="button" class="mn-member' + (selected ? ' armed' : (!disabled ? ' ready' : '')) + (disabled ? ' info' : '') + '"' +
-        ' data-k="' + k + '" data-idx="' + idx + '"' + (disabled ? ' aria-disabled="true"' : '') +
-        ' aria-label="' + esc(D.TALENTS[k].name + ' · ' + D.TALENTS[k].desc) + '"' +
+      return '<button type="button" class="mn-member' + (selected ? ' armed' : (!disabled ? ' ready' : '')) + (disabled ? ' info' : '') +
+        (lvl ? ' awake lv' + lvl : '') +
+        '" data-k="' + k + '" data-idx="' + idx + '"' + (disabled ? ' aria-disabled="true"' : '') +
+        ' aria-label="' + esc(D.TALENTS[k].name + ' · ★' + lvl + '각 · ' + D.TALENTS[k].desc) + '"' +
         ' style="--fill:' + (passive ? 0 : Math.round(100 * Math.min(1, S.charge[k] / need(k)))) + '%">' +
         '<img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async">' +
-        '<b>' + esc(D.TALENTS[k].name) + '</b><small>' + esc(sub) + '</small>' + accBadge(dollId) + '</button>';
+        '<b>' + esc(D.TALENTS[k].name) + awBadge(lvl) + '</b><small>' + esc(sub) + '</small>' + accBadge(dollId) + '</button>';
     }).join('');
   }
 
@@ -513,13 +675,13 @@
     var dx = Math.abs(i - S.x), dy = j - S.y;
     if(i < 0 || i > 6 || j < 0) return false;
     if(mode === 8) return j === S.y + 1;
-    if(mode === 5) return dy < 0 && dy >= -3 && i === landing(j);
+    if(mode === 5) return dy < 0 && dy >= -(TP(5).back || 3) && i === landing(j);
     if(dy < 0 || dx + dy === 0) return false;
-    if(mode === 4) return Math.max(dx, dy) <= 5 && price(i, j) <= S.energy;
+    if(mode === 4) return Math.max(dx, dy) <= (TP(4).jump || 5) && price(i, j) <= S.energy;
     return dx + dy === 1;
   }
   function canJump(){
-    for(var j = S.y; j <= S.y + 5; j++){
+    for(var j = S.y; j <= S.y + 7; j++){
       for(var i = 0; i < 7; i++) if(target(i, j, 4)) return true;
     }
     return false;
@@ -552,9 +714,12 @@
     r[i] = 6;
     S.grid.set(j, r);
     if(v === 3 || v === 9){
-      S.loot += (roll(i, j, 90) * 100 < S.bonus[8] ? 1 : 0) + 1 +
-        (S.team.indexOf(2) >= 0 ? 1 : 0) + (S.perks[6] && roll(i, j, 7) < 0.25 ? 1 : 0);
-      if(S.team.indexOf(2) >= 0) out.luck = true;   /* 행운의 손 — 추가 보석이 실제로 붙은 순간 */
+      /* 행운의 손 — 1각부터 보석 2개, 각성할수록 셋째 보석 확률이 오른다(절대 100% 아님) */
+      var luck = S.team.indexOf(2) >= 0 ? TP(2) : null;
+      var gain = 1 + ((S.bonus[8] && roll(i, j, 90) * 100 < S.bonus[8]) ? 1 : 0);
+      if(luck && luck.gem2){ gain += 1; out.luck = true; }
+      if(luck && luck.third && roll(i, j, 91) < luck.third){ gain += 1; out.luck = true; }
+      S.loot += gain + ((S.perks[6] && roll(i, j, 7) < 0.25) ? 1 : 0);
     }
     if(v === 4) S.energy += 6 + (S.bonus[9] || 0) + 3 * S.perks[2];
     if(v === 7){ S.loot += 2 + Math.floor(roll(i, j, 8) * 5); out.chest = true; }
@@ -572,19 +737,31 @@
   function move(a, b){
     if(S.over || S.settling || !target(a, b)) return;
     if(S.armed === 8){
-      for(var j2 = S.y + 1; j2 <= S.y + 5; j2++) S.discount.add(j2 * 7 + a);
+      var colP = TP(8);
+      for(var j2 = S.y + 1; j2 <= S.y + (colP.layers || 5); j2++){
+        S.discount.add(j2 * 7 + a);
+        if(S.discCut) S.discCut.set(j2 * 7 + a, colP.cut || 2);
+      }
+      /* 대성공 — 그 열의 첫 보석 1칸을 바로 무료로 */
+      if(S.grade === 'great' && S.colGemFree){
+        for(var jg = S.y + 1; jg <= S.y + (colP.layers || 5); jg++){
+          if(row(jg)[a] === 3){ S.discount.add(jg * 7 + a); if(S.discCut) S.discCut.set(jg * 7 + a, 99); break; }
+        }
+      }
       S.charge[8] = 0; S.armed = false;
-      return finish((a + 1) + '열 5칸 비용 −2');
+      S.colGemFree = false; S.grade = 'normal';
+      return finish((a + 1) + '열 ' + (colP.layers || 5) + '칸 비용 −' + (colP.cut || 2));
     }
     var mode = S.armed, t = row(b)[a];
-    var free = mode === true || mode === 5 ||
+    var free = mode === true || mode === 5 || (mode === 4 && S.grade === 'great' && S.jumpFree) ||
       ((mode === false || mode === 4) && a === S.x && b === S.y + 1 && b <= S.deep && S.team.indexOf(5) >= 0);
     var cost = free ? 0 : price(a, b);
     if(cost > S.energy) return draw('에너지가 부족해. 다른 길이나 재능을 써 봐!');
     if(!free && S.shield && D.TILES[t].cost) S.shield--;
-    /* 불굴의 용사 — 에너지 25% 이하에서 할인이 실제로 적용되는 채굴인가 (지불 전에 판정) */
+    /* 불굴의 용사 — 각성 단계의 기준 이하에서 할인이 실제로 적용되는 채굴인가 (지불 전에 판정) */
+    var braveP = S.team.indexOf(6) >= 0 ? (TP(6).brave || 0.25) : 0;
     var brave = !free && cost > 0 && !!D.TILES[t].cost &&
-      S.team.indexOf(6) >= 0 && S.energy <= S.cap / 4;
+      S.team.indexOf(6) >= 0 && S.energy <= S.cap * braveP;
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
     var floor = (mode === 4 || mode === 5) ? b : S.y;
     var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
@@ -595,7 +772,14 @@
     if(mode) S.charge[mode === true ? 0 : mode] = 0;
     S.armed = false;
     var out = {};
-    var radius = t === 5 ? 1 + S.perks[3] : (mode === true ? 1 : 0);
+    /* 파괴의 화신 — 3×3 기본, 타이밍 대성공이면 5×5 대폭파, 3각이면 보석 +1 */
+    var blastR = 1;
+    if(mode === true && S.grade === 'great') blastR = 2;
+    if(mode === true){
+      var blastGem = TP(0).gem || 0;
+      if(blastGem) S.loot += blastGem;
+    }
+    var radius = t === 5 ? 1 + S.perks[3] : (mode === true ? blastR : 0);
     for(var jj = Math.max(floor, S.y - radius); jj <= S.y + radius; jj++){
       for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++) collect(ii, jj, out);
     }
@@ -614,6 +798,11 @@
     }
     S.deep = Math.max(S.deep, S.y);
     if(!S.practice && S.deep > S.record) S.record = S.deep;
+    /* 시간 여행자 대성공 — 복귀하면서 에너지 +4 */
+    if(mode === 5 && S.grade === 'great' && S.backBonus){
+      S.energy = Math.min(S.cap, S.energy + S.backBonus);
+    }
+    S.grade = 'normal'; S.jumpFree = false; S.backBonus = 0;
     if(out.relic) extra += ' 🏺+1';
     if(S.rare > beforeRare) extra += ' 🌈+' + (S.rare - beforeRare);
     var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : D.TILES[t].name;
@@ -641,9 +830,11 @@
   function finish(msg){
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
-        S.energy = 10; S.used = true; msg = '🐱 기적의 주인공! 에너지 +10';
-        /* 한 탐험에 한 번뿐인 부활 — 이때만 패시브도 컷인을 띄우다 */
-        cutin(3, S.active[S.team.indexOf(3)], null);
+        /* 기적의 주인공 — 각성 단계마다 부활 에너지가 오른다 */
+        var revive = TP(3).revive || 10;
+        S.energy = revive; S.used = true; msg = '🐱 기적의 주인공! 에너지 +' + revive;
+        /* 한 탐험에 한 번뿐인 부활 — 이때만 패시브도 컷인을 띄우다(판정 바 없이 자동) */
+        cutin(3, S.active[S.team.indexOf(3)], null, { passive:true });
       } else if(S.lives){
         S.lives--; S.energy = 10; msg = '🥪 비상식량! 에너지 +10';
       } else {
@@ -676,7 +867,7 @@
         currentRun:S.currentRun, active:S.active, team:S.team, bonus:S.bonus, practice:S.practice,
         seed:S.seed, x:S.x, y:S.y, energy:S.energy, cap:S.cap, deep:S.deep, loot:S.loot,
         steps:S.steps, grid:Array.from(S.grid), trail:S.trail, rare:S.rare, relic:S.relic,
-        shield:S.shield, discount:Array.from(S.discount), perks:S.perks, gate:S.gate,
+        shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         waiting:S.waiting, settling:S.settling, pCut:S.pCut
       }));
@@ -699,7 +890,7 @@
     S.energy = data.energy; S.cap = data.cap || START_ENERGY; S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
-    S.discount = new Set(data.discount); S.perks = data.perks || new Array(9).fill(0);
+    S.discount = new Set(data.discount); S.discCut = new Map(data.discCut || []); S.perks = data.perks || new Array(9).fill(0);
     S.gate = data.gate || 25; S.limit = data.limit || 12; S.lives = data.lives || 0;
     S.used = !!data.used; S.historyList = data.historyList || [];
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
@@ -749,7 +940,8 @@
     S.trail = {}; S.limit = 12;
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
-    S.discount = new Set(); S.gate = 25; S.perks = new Array(9).fill(0); S.historyList = [];
+    S.discount = new Set(); S.discCut = new Map(); S.gate = 25; S.perks = new Array(9).fill(0); S.historyList = [];
+    S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
     closeDlg($('mnPanel'));
     sfx('ticket');
@@ -823,12 +1015,13 @@
         return '<div class="mn-slot"><span>＋</span><span>인형을 골라 주세요</span></div>';
       }
       var k = talentOf(id);
-      return '<div class="mn-slot filled">' +
+      var lv = awOf(id);
+      return '<div class="mn-slot filled' + (lv ? ' awake lv' + lv : '') + '">' +
         '<button type="button" class="mn-slot-x" data-remove="' + i + '" aria-label="' + esc(dollName(id)) + ' 빼기">×</button>' +
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false">' +
-        '<b>' + esc(dollName(id)) + '</b>' +
+        '<b>' + esc(dollName(id)) + awBadge(lv) + '</b>' +
         '<span class="mn-talent-mini"><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</span>' +
-        '<span class="mn-slot-tag">' + esc(TALENT_TAG[k]) + '</span>' +
+        '<span class="mn-slot-tag">' + esc(statOf(k, lv)) + '</span>' +
         accTag(id, 'mn-slot-acc', true, true) +
         '</div>';
     }).join('');
@@ -854,12 +1047,13 @@
       return (U.party.indexOf(b.id) >= 0 ? 1 : 0) - (U.party.indexOf(a.id) >= 0 ? 1 : 0);
     });
     $('mnPick').innerHTML = list.length ? list.slice(0, 200).map(function(d){
-      var k = d.talent, on = U.party.indexOf(d.id) >= 0;
-      return '<button type="button" class="mn-card' + (on ? ' on' : '') + '" data-pick="' + esc(d.id) + '">' +
+      var k = d.talent, on = U.party.indexOf(d.id) >= 0, lv = awOf(d.id);
+      return '<button type="button" class="mn-card' + (on ? ' on' : '') + (lv ? ' awake lv' + lv : '') + '" data-pick="' + esc(d.id) + '">' +
         '<img class="mn-card-face" src="assets/dolls/' + esc(d.id) + '.png" alt="" draggable="false" decoding="async">' +
-        '<span class="mn-card-txt"><b>' + esc(d.name) + '</b>' +
+        '<span class="mn-card-txt"><b>' + esc(d.name) + awBadge(lv) + '</b>' +
         '<small><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</small>' +
         '<span class="mn-card-desc">' + esc(D.TALENTS[k].desc) + '</span>' +
+        '<span class="mn-card-stat">' + esc(statOf(k, lv)) + (lv < D.AW.ACTIVE_MAX ? ' <em>→ ' + esc(statOf(k, lv + 1)) + '</em>' : '') + '</span>' +
         '<small>' + '★'.repeat(Math.min(4, d.stars || 0)) +
           (d.owned ? '' : ' · 체험') + '</small>' + accTag(d.id, 'mn-card-acc', true, true) + '</span></button>';
     }).join('') : '<p class="mn-empty">조건에 맞는 인형이 없어요</p>';
@@ -1011,41 +1205,67 @@
           return;
         }
         /* 이미 켜 둔 재능을 다시 누르면 컷인 없이 바로 취소 */
-        if(selected){ S.armed = false; return draw('선택 취소'); }
+        if(selected){ S.armed = false; S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0; return draw('선택 취소'); }
         if(k === 7){
-          return cutin(k, who, function(){
-            S.shield += 3; S.charge[k] = 0; S.armed = false;
-            draw('🛡️ 무료 채굴 ' + S.shield + '회');
+          return cutin(k, who, function(grade){
+            var add = TP(7).shield || 3;
+            if(grade === 'good') add += 1;
+            if(grade === 'great') add += 2;
+            S.shield += add; S.charge[k] = 0; S.armed = false;
+            draw('🛡️ 무료 채굴 ' + S.shield + '회' + (grade === 'great' ? ' · 대성공!' : ''));
           });
         }
         if(k === 10){
-          return cutin(k, who, function(){
-            var count = 0;
-            for(var j = S.y; j <= S.y + 2; j++){
-              for(var i = Math.max(0, S.x - 2); i <= Math.min(6, S.x + 2); i++){
+          return cutin(k, who, function(grade){
+            var maxN = TP(10).convert || 4;
+            if(grade === 'good') maxN += 1;
+            if(grade === 'great') maxN += 2;
+            var count = 0, first = null;
+            for(var j = S.y; j <= S.y + 2 && count < maxN; j++){
+              for(var i = Math.max(0, S.x - 2); i <= Math.min(6, S.x + 2) && count < maxN; i++){
                 if(row(j)[i] <= 1){
                   var r2 = row(j).slice(); r2[i] = 3; S.grid.set(j, r2);
-                  S.discount.add(j * 7 + i); count++;
+                  S.discount.add(j * 7 + i);
+                  if(S.discCut) S.discCut.set(j * 7 + i, 2);
+                  if(!first) first = [i, j];
+                  count++;
                 }
               }
             }
+            /* 대성공 — 변환된 첫 칸이 무지개 원석으로 승격 */
+            var rainbowUp = false;
+            if(grade === 'great' && first){
+              var r3 = row(first[1]).slice(); r3[first[0]] = 9; S.grid.set(first[1], r3);
+              if(S.discCut) S.discCut.set(first[1] * 7 + first[0], 99);
+              rainbowUp = true;
+            }
             S.armed = false;
             if(count) S.charge[k] = 0;
-            finish(count ? '💎 ' + count + '칸 변환' : '주변에 흙이나 돌이 없어');
+            finish(count ? '💎 ' + count + '칸 변환' + (rainbowUp ? ' · 🌈 대성공!' : '') : '주변에 흙이나 돌이 없어');
           });
         }
         if(k === 1){
-          return cutin(k, who, function(){
-            S.armed = false; S.energy = Math.min(S.cap, S.energy + 8); S.charge[1] = 0;
+          return cutin(k, who, function(grade){
+            var heal = TP(1).heal || 6;
+            if(grade === 'good') heal += 2;
+            if(grade === 'great') heal = Math.min(14, Math.round(heal * 1.5) + 2);
+            S.armed = false;
+            S.energy = Math.min(S.cap, S.energy + heal); S.charge[1] = 0;
+            if(grade === 'great') S.shield += 1;
             sfx('digHeal');
             buzz(14);
             var hp = fxPoint(cellAt(S.x, S.y));
-            if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡8', 'gain', 0); }
-            draw('🐰 에너지 회복!');
+            if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡' + heal, 'gain', 0); }
+            draw('🐰 에너지 +' + heal + (grade === 'great' ? ' · 🛡️ +1 · 대성공!' : ''));
           });
         }
-        /* 나머지 액티브 재능(폭파·순간이동·되돌리기·열 선택) — 컷인이 걷힌 뒤 대상 선택 */
-        return cutin(k, who, function(){
+        /* 나머지 액티브 재능(폭파·순간이동·돌아가기·열 선택) — 판정이 끝나면 대상 선택으로 */
+        return cutin(k, who, function(grade){
+          S.grade = grade || 'normal';
+          goodBonus(grade);
+          S.jumpFree = grade === 'great';
+          S.backBonus = grade === 'great' ? 4 : 0;
+          S.colGemFree = grade === 'great';
           S.armed = k === 0 ? true : k;
           draw(k === 8 ? '아래 노란 칸에서 열을 골라 줘'
             : k === 5 ? '⏪ 돌아갈 층 선택 · 무료 복귀'
@@ -1091,6 +1311,12 @@
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));
       if(window.WorkshopMine && window.WorkshopMine.open) window.WorkshopMine.open();
+      else game().showScreen('workshop');
+    };
+    $('mnAwaken').onclick = function(){
+      closeDlg($('mnPanel'));
+      var who = U.party[0] || (S.active && S.active[0]) || '';
+      if(window.WorkshopAwaken && window.WorkshopAwaken.open) window.WorkshopAwaken.open(who);
       else game().showScreen('workshop');
     };
     /* 정산 팝업 → 새 탐험 준비(#mnPanel)로 이어 준다 */
@@ -1170,10 +1396,16 @@
     /* 내 탐험대 3인 재능 → 전체 재능 12종 → 이번 탐험·강화 → 블록 순서 */
     var team = S.active.length ? S.active : U.party;
     var teamRows = team.length ? team.map(function(id){
-      var k = talentOf(id), t = D.TALENTS[k];
+      var k = talentOf(id), t = D.TALENTS[k], lv = awOf(id);
+      /* 문구는 조각마다 따로 넣는다 — 조각 하나가 사전과 똑같아야 영어로 바뀐다 */
       return '<li class="mn-guide-talent on"><img src="' + t.icon + '" alt="">' +
-        '<span><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em>' +
-        '<small>' + esc(dollName(id)) + '</small>' + accTag(id) + '</span></li>';
+        '<span><b><span>' + esc(t.name) + '</span>' + awBadge(lv) + '</b>' +
+        '<em><span class="mn-g-stat">' + esc(statOf(k, lv)) + '</span><span class="mn-g-desc">' + esc(t.desc) + '</span></em>' +
+        '<small><span>' + esc(dollName(id)) + '</span>' +
+        (lv < D.AW.ACTIVE_MAX
+          ? '<span class="mn-g-next"> → <b>★' + (lv + 1) + '각</b> ' + esc(statOf(k, lv + 1)) + '</span>'
+          : '<span class="mn-g-next"> · 최고 단계</span>') +
+        '</small>' + accTag(id) + '</span></li>';
     }).join('') : '<li class="mn-guide-none"><span>탐험대를 아직 고르지 않았어요</span></li>';
     var talents = D.TALENTS.map(function(t, k){
       var inTeam = team.some(function(id){ return talentOf(id) === k; });
@@ -1195,8 +1427,9 @@
       '<h3>전체 재능 12종</h3><ul class="mn-guide-all">' + talents + '</ul>' +
       '<h3>이번 탐험</h3>' +
       '<p>150m부터 100m마다 유료 채굴 비용이 +1 (최대 +4) 늘어요.</p>' +
-      '<p>4m부터 일반 원석 후보의 12%가 무지개 원석으로 바뀌고, ' +
-      (S.team.indexOf(11) >= 0 ? '별을 읽는 자와 함께라서 23%!' : '「별을 읽는 자」와 함께라면 23%!') + '</p>' +
+      '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · <span>무지개 전환</span> <b>' +
+      Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
+      (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
       boosts +
       '<h3>블록</h3><ul>' + tiles + '</ul>' +
@@ -1251,6 +1484,10 @@
     state: S,
     ui: U,
     begin: begin,
-    draw: draw
+    draw: draw,
+    /* 검수·미리보기용 — 재능 컷인을 그대로 띄운다(효과는 적용하지 않음) */
+    cutin: function(k, dollId, passive){
+      return cutin(k, dollId || S.active[0], null, { passive: !!passive });
+    }
   };
 })();

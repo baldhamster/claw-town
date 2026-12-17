@@ -140,6 +140,7 @@
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
     mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
+    awakening: null,/* ✨ 인형 각성 — { 인형id: 단계 } (js/mine-link.js DollAwaken) */
     encounter: null,/* 🎙️ 우연한 만남 — KST 날짜별 상한·본 대사 (js/encounter.js) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
@@ -152,6 +153,7 @@
       Object.keys(S).forEach(function(k){ if(p[k] !== undefined) S[k] = p[k]; });
       if(!S.got || typeof S.got !== 'object') S.got = {};
       if(!S.found || typeof S.found !== 'object') S.found = {};
+      if(S.awakening && (typeof S.awakening !== 'object' || Array.isArray(S.awakening))) S.awakening = {};
       /* 예전 저장값에는 발견 기록이 따로 없으니 보유분으로 채운다 */
       Object.keys(S.got).forEach(function(k){ if(S.got[k] > 0) S.found[k] = true; });
       /* 푸쉬 뽑기 — 처음 들어올 때는 기계가 하나뿐이라 aquariumPush 하나로 저장했다 */
@@ -3376,6 +3378,24 @@
     var owned = S.got[def.id] || 0;
     var found = foundOf(def.id);
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
+    /* ✨ 인형 각성 — 단계 배지 · 재능 수치 · 공방 각성 탭 바로가기 */
+    var MD = window.MineData, AWK = window.DollAwaken;
+    var talIdx = MD ? MD.talentOf(def.id) : 0;
+    var talName = MD ? (MD.TALENTS[talIdx] || {}).name || '' : '';
+    var awLv = AWK ? AWK.levelOf(def.id) : 0;
+    var awMaxLv = MD ? MD.AW.ACTIVE_MAX : 3;
+    var awStat = MD ? MD.statText(talIdx, awLv) : '';
+    var awNext = (MD && awLv < awMaxLv) ? MD.statText(talIdx, awLv + 1) : '';
+    var awPlan = AWK ? AWK.plan(def.id) : null;
+    var awHtml = found ? (
+      '<div class="dd-aw">' +
+        '<div class="dd-aw-head"><span class="aw-badge lv' + awLv + '">★' + awLv + '각</span>' +
+          '<span class="dd-aw-talent">' + (MD ? '<img src="' + MD.TALENTS[talIdx].icon + '" alt="">' : '') + talName + '</span></div>' +
+        '<p class="dd-aw-stat"><b>' + awStat + '</b>' +
+          (awNext ? ' <em>→</em> ' + awNext : ' · 최고 단계') + '</p>' +
+        '<span class="dd-aw-star" aria-hidden="true">' + '★'.repeat(awLv) + '☆'.repeat(Math.max(0, awMaxLv - awLv)) + '</span>' +
+        '<button type="button" class="btn primary dd-aw-go" id="ddAwake">공방에서 각성하기 →</button>' +
+      '</div>') : '';
     openModal(
       '<div class="dex-detail">' +
         '<div class="dd-art" id="ddArt"></div>' +
@@ -3383,6 +3403,7 @@
         '<div class="stars">' + stars5(def.stars) + '</div>' +
         '<div class="dd-meta">' + grade.label + ' · ' + (DATA.DIFF_TEXT[def.grade] || '') +
           ' · 보유 ' + owned + '개</div>' +
+        awHtml +
         (def.source === 'wish' ? '<p>획득처 · 소원의 분수</p>' : pushMachineOfDoll(def.id) ? '<p>획득처 · ' + pushMachineOfDoll(def.id).name + '</p>' : '') +
         (found
           ? '<p>' + def.desc + '</p>' + (def.tip ? '<div class="dd-tip">💡 ' + def.tip + '</div>' : '')
@@ -3394,6 +3415,14 @@
     var cv = art.appendChild(document.createElement('canvas'));
     renderDollInto(cv, def.id, 190);
     if(!found && (!revealName || showMachines)) cv.style.filter = 'brightness(.35) grayscale(1)';
+    if(awHtml){
+      var awGo = $('ddAwake');
+      if(awGo) awGo.addEventListener('click', function(){
+        closeModal();
+        if(window.WorkshopAwaken && window.WorkshopAwaken.open) window.WorkshopAwaken.open(def.id);
+        else showScreen('workshop');
+      });
+    }
     if(showMachines){
       var pm = pushMachineOfDoll(def.id);
       if(pm){
@@ -3902,7 +3931,10 @@
         (ownership ? '<span class="dc-own">×' + ownership + '</span>'
                    : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
         '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
-        '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>';
+        '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>' +
+        (found && window.DollAwaken && window.DollAwaken.levelOf(d.id)
+          ? '<span class="dc-aw" aria-label="각성 ' + window.DollAwaken.levelOf(d.id) + '각">★' +
+            window.DollAwaken.levelOf(d.id) + '</span>' : '');
       var art = card.querySelector('.dc-art');
       art.appendChild(makeThumb(d.id, 144));
       card.addEventListener('click', function(){ openDetail(d); });
@@ -5174,7 +5206,7 @@
     });
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
     if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
-      if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('dex');
+      if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('mine');
       else toast('🏆 명예의 광장은 잠시 후에 다시 열어 주세요');
     });
     if($('btnShowRefresh')) $('btnShowRefresh').addEventListener('click', function(){
@@ -5353,6 +5385,7 @@
          다음 저장에서 save_player 가 우편 보상을 또 더한다. */
       if(!S.got || typeof S.got !== 'object') S.got = {};
       if(!S.found || typeof S.found !== 'object') S.found = {};
+      if(S.awakening && (typeof S.awakening !== 'object' || Array.isArray(S.awakening))) S.awakening = {};
       if(!S.pushMachines || typeof S.pushMachines !== 'object') S.pushMachines = {};
       if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
       S.mailbox = mailboxCopy(S.mailbox);
