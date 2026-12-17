@@ -598,12 +598,18 @@
   }
 
   /* ---------------- 화면 그리기 ---------------- */
+  /* 깊이 구간 — 흙(0~29m) → 바위(30~79m) → 심층(80~149m) → 심연(150m+) */
+  function depthBand(j){ return j < 30 ? 0 : j < 80 ? 1 : j < 150 ? 2 : 3; }
   function paintChrome(){
     var z = zone(S.y), reg = D.REGIONS[z];
     /* css/mine.css 안에서 var() 를 쓰므로 경로는 그 파일 기준(../assets)으로 건넨다 */
     var photo = 'url("../' + reg.bg + '")';
-    $('screen-mine').style.setProperty('--mn-photo', photo);
-    $('screen-mine').style.setProperty('--mn-board', reg.shade);
+    var scr = $('screen-mine');
+    scr.style.setProperty('--mn-photo', photo);
+    scr.style.setProperty('--mn-board', reg.shade);
+    /* 내려갈수록 짙어지는 어둠(0~240m 에서 0→1)과 바위 톤 구간 */
+    scr.style.setProperty('--mn-deep', Math.min(1, S.y / 240).toFixed(3));
+    scr.dataset.band = String(depthBand(S.y));
     $('mnZone').textContent = reg.name;
     $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
       : '지하 ' + (z + 1) + '지역 · ' + z * 50 + '~' + (z * 50 + 49) + 'm';
@@ -633,7 +639,9 @@
         if(S.armed === true || S.armed === 5) c = 0;
         var ok = target(i, j);
         var sealed = j < S.y && S.armed !== 5;
-        var cls = sealed ? 'sealed' : !d ? 'here' : ok ? 'near' : (t === 6 ? 'open' : 'far');
+        var above = S.y - j;                 /* 지나온 위쪽 줄 — 1이 바로 위, 3까지(시간 여행자) */
+        var below = Math.min(7, Math.max(0, j - S.y));   /* 앞쪽 줄 — 멀수록 랜턴 빛이 조금씩 약해진다 */
+        var cls = sealed ? 'sealed passed' : !d ? 'here' : ok ? 'near' : (t === 6 ? 'open' : 'far');
         var inner;
         if(ok && S.armed === 5) inner = '<span class="mn-face" aria-hidden="true">⏪</span>';
         else if(!d) inner = S.active[0] ? portrait(S.active[0], 'mn-face') : '';
@@ -641,7 +649,9 @@
         else inner = '<img class="mn-tile" src="' + def.art + '" alt="" draggable="false" decoding="async">' +
           (c ? '<i>' + c + '</i>' : '');
         var label = sealed ? '지나온 층' : (i + 1) + '열 · ' + def.name + (c ? ' · 에너지 ' + c : '');
-        html += '<button type="button" class="mn-cell ' + cls + '" data-i="' + i + '" data-j="' + j + '"' +
+        html += '<button type="button" class="mn-cell ' + cls + '"' +
+          ' data-i="' + i + '" data-j="' + j + '" data-t="' + t + '" style="--below:' + below + '"' +
+          (sealed ? ' data-above="' + Math.min(3, above) + '"' : '') +
           (ok ? '' : ' disabled') + ' aria-label="' + label + '">' + inner + '</button>';
       }
     }
@@ -683,8 +693,22 @@
     var w = wrap.clientWidth, h = wrap.clientHeight;
     if(!w || !h) return;
     var bw = Math.min(w, Math.floor(h * 7 / 8));
+    var bh = Math.round(bw * 8 / 7);
     board.style.width = bw + 'px';
-    board.style.height = Math.round(bw * 8 / 7) + 'px';
+    board.style.height = bh + 'px';
+    fitLantern(wrap, w, h, bw, bh);
+  }
+  /* 랜턴 — 내가 서 있는 줄 주변만 은은하게 밝혀 아래로 내려가는 방향을 만든다 */
+  function fitLantern(wrap, w, h, bw, bh){
+    var lan = wrap.querySelector('.mn-lantern');
+    if(!lan) return;
+    var top = Math.max(0, S.y - (S.armed === 5 ? 3 : 2));
+    var cx = (w - bw) / 2 + (S.x + 0.5) / 7 * bw;
+    var cy = (h - bh) / 2 + (S.y - top + 0.82) / 8 * bh;
+    lan.style.width = Math.round(bw * 1.05) + 'px';
+    lan.style.height = Math.round(bh * 0.56) + 'px';
+    lan.style.left = Math.round(cx) + 'px';
+    lan.style.top = Math.round(cy) + 'px';
   }
 
   function draw(msg){
