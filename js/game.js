@@ -1238,7 +1238,8 @@
     currentScreen = name;
     if(motorOn){ SND.motor(false); motorOn = false; }
     SND.tension(0);
-    SND.scene(name === 'town' ? 'town' : (name === 'push' ? 'push' : 'room'));
+    /* 배경음악 — 새싹 광산은 자기 곡, 나머지 화면은 오르골 한 곡 */
+    SND.scene(name === 'mine' ? 'mine' : (name === 'town' ? 'town' : (name === 'push' ? 'push' : 'room')));
     document.querySelectorAll('.screen').forEach(function(sec){
       sec.classList.toggle('active', sec.id === 'screen-' + name);
     });
