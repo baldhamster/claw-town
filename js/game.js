@@ -123,6 +123,7 @@
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
     mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
+    encounter: null,/* 🎙️ 우연한 만남 — KST 날짜별 상한·본 대사 (js/encounter.js) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.
@@ -516,6 +517,8 @@
     var on = !SND.enabled;
     S.mute = !on;              /* 켜져 있으면 끄고, 꺼져 있으면 켠다 */
     SND.setEnabled(on);
+    /* 음소거하면 지금 재생 중인 NPC 음성과 예약도 함께 멈춘다 */
+    if (!on && window.ClawVoice) window.ClawVoice.stop();
     saveProfile();
     renderSoundBtn();
     renderBgmBtn();

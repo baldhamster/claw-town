@@ -1,0 +1,55 @@
+/* 우연한 만남(인카운터) — NpcDialogue 패널을 따뜻한 색으로 구분하고
+   대사는 감자꽃(TownVoice) 글꼴로 일관되게 보여 준다. */
+#residentTour.rt-encounter .rt-talk {
+  outline-color: #e7a25c;
+  background: linear-gradient(120deg, #fffdf7, #fff4df);
+}
+#residentTour.rt-encounter .rt-talk strong {
+  background: #d4804f;
+}
+#residentTour.rt-encounter .rt-talk small {
+  color: #ae653b;
+}
+#residentTour.rt-encounter .rt-art {
+  filter: drop-shadow(0 6px 8px #5a2c3940);
+}
+#residentTour.rt-encounter .rt-line {
+  font: 400 20px/1.25 TownVoice, var(--town-body);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+#residentTour.rt-encounter.rt-feature .rt-line { font-size: 18px; }
+
+.enc-badge {
+  display: none;
+  position: absolute;
+  right: 16px;
+  top: -16px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 12px;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  background: #fff0cf;
+  color: #9b5c2c;
+  font: 700 12px/1.35 TownTitle, var(--town-body);
+  white-space: nowrap;
+  box-shadow: 0 3px 8px #82345122;
+  pointer-events: none;
+}
+#residentTour.rt-encounter .enc-badge { display: inline-flex; }
+
+#residentTour.rt-encounter .rt-talk {
+  animation: enc-rise 0.22s ease-out;
+}
+@keyframes enc-rise {
+  from { transform: translateX(-50%) translateY(8px); opacity: 0.001; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #residentTour.rt-encounter .rt-talk { animation: none; }
+}
+@media (max-height: 480px) {
+  #residentTour.rt-encounter .rt-line { font-size: 16px; }
+  .enc-badge { font-size: 11px; padding: 2px 9px; }
+}

@@ -3455,4 +3455,34 @@ window.I18N_EN = {
     "{0} 빼기": "Remove {0}",
     "한 끼 먹고 집게 힘을 올리고, 알바로 코인을 모아요": "Eat a meal to boost claw strength, then earn coins with shifts",
   },
+  /* ---------- encounter — 우연한 만남 21종 대사와 표시 문구
+     (js/encounter.js, 2026-12-17) ---------- */
+  "encounter": {
+    "오늘의 우연한 만남": "A chance meeting today",
+    "또 보자 ♥": "See you ♥",
+
+    "킁킁, 맛있는 냄새! 난 놀러 가기 전에 여기서 밥부터 먹어.": "Sniff sniff, smells so good! I always grab a bite here before I go out.",
+    "난 감자가 제일 좋아! 넌 뭐가 좋아?": "I love potatoes the best! What do you like?",
+    "앗, 여기야! 내 옆에 앉을래?": "Oh, here! Want to sit next to me?",
+    "오늘은 뭐 먹을 거야?": "What are you eating today?",
+    "우와, 불 켜졌다! 저기 봐, 반짝반짝해!": "Ooh, the lights are on! Look over there, so sparkly!",
+    "넌 어떤 인형이 좋아? 난 귀가 쫑긋한 애!": "Which plushie do you like? I like the one with pointy ears!",
+    "어! 마을 한 바퀴 도는 중이야? 나도 같이 걸을까?": "Oh! Taking a walk around town? Shall I join you?",
+
+    "궁금한 게 있으면 언제든 찾아와.": "Come find me anytime if you're curious about anything.",
+    "어서 와. 오늘은 어떤 걸 만들어 볼까?": "Welcome. What shall we make today?",
+    "재료를 모으는 것도 작업의 절반이야. 정원에서 온 꽃은 특히 예쁘게 살아나지.": "Gathering materials is half the work. Flowers from the garden really come alive in a piece.",
+    "리나는 어릴 때부터 인형을 참 좋아했어. 지금도 그렇지만.": "Rina has loved plushies since she was tiny. She still does.",
+    "가구는 방의 표정을 바꿔. 네 방은 요즘 어떤 표정을 하고 있나 궁금하네.": "Furniture changes a room's expression. I wonder what yours looks like these days.",
+    "일이 잘 안 풀릴 땐 손을 잠시 쉬게 해. 나는 그럴 때 따뜻한 차를 마셔.": "When work won't go right, let your hands rest a while. I drink warm tea at times like that.",
+    "리나가 네 방 이야기를 하면 눈이 반짝반짝해. 나도 한번 구경 가고 싶을 정도야.": "Rina's eyes sparkle when she talks about your room. Makes me want to visit too.",
+
+    "궁금한 게 생기면 언제든 편하게 물어보세요. 이웃이잖아요, 우리.": "If you're ever curious about anything, just ask. We're neighbors, after all.",
+    "천천히 하셔도 돼요. 전 매일 새싹이 얼마나 컸나 보는 게 참 좋더라고요.": "Take your time, really. I just love checking every day how much the seedlings have grown.",
+    "오늘은 어떤 씨앗을 심어 볼까요? 저는 아직 못 본 꽃이 있으면 좋겠네요.": "Which seed shall we plant today? I'd love to see a flower I haven't met yet.",
+    "물을 주고 나면 잎이 조금 더 반짝이는 것 같지 않나요? 기분 탓일지도 모르지만요.": "After watering, the leaves seem to shine a little more, don't they? Maybe it's just me.",
+    "정원에 앉아 있으면 마음이 느긋해져요. 오늘은 조금 천천히 걸어 보세요.": "Sitting in the garden puts my heart at ease. Take a slower walk today.",
+    "꽃마다 피는 시간이 다 달라서, 기다리는 동안에도 볼 게 참 많답니다.": "Every flower blooms on its own schedule, so there's plenty to see while you wait.",
+    "혹시 오늘 마음이 조금 무거웠다면, 여기서 잠깐 쉬어 가세요. 제가 옆에 있을게요.": "If today felt a little heavy, rest here for a moment. I'll be right beside you.",
+  },
 };

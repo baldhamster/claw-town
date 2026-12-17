@@ -1,0 +1,134 @@
+# NPC 음성 · 우연한 만남 (npc-voice-encounter)
+
+NPC 3인(리나 · 파코 · 에단)의 음성을 한 채널로 재생하고, 한국 날짜 기준 하루 1~2회
+NPC가 먼저 말을 거는 "우연한 만남"을 담당한다.
+
+| 파일 | 역할 |
+| --- | --- |
+| `js/voice.js` | 공용 단일 음성 재생기 `window.ClawVoice` |
+| `js/voice-data.js` | 장면 대사 큐 → 음성 ID 연결표 `window.ClawVoiceCues` |
+| `js/encounter.js` | 우연한 만남 21종 · 하루 상한 · 중복 방지 `window.ClawEncounter` |
+| `css/encounter.css` | 인카운터 패널 색 · 배지 · 감자꽃 글꼴 |
+| `assets/voices/manifest.js` | 실제로 있는 음성 파일 목록(빌드가 다시 씀) |
+| `scripts/test-encounter.cjs` | Playwright 검증(무음 진행 · 모의 재생 · EN · 상한) |
+
+## 1. 음성 파일 규칙
+
+- 음성 ID: `rina_01`~`rina_10`, `paco_01`~`paco_10`, `ethan_01`~`ethan_10`
+- 파일 경로: `assets/voices/{rina|paco|ethan}/{voiceId}.mp3`
+  (예: `assets/voices/rina/rina_06.mp3`)
+- 납품은 WAV, 게임 탑재는 mp3 변환본. 형식은 44.1kHz · 모노 · -16 LUFS 목표.
+- `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다.
+  **목록에 없는 음성은 요청조차 하지 않으므로** 녹음 전에도 404·지연 없이 대사가 그대로 진행된다.
+
+## 2. 재생 규칙 (`js/voice.js`)
+
+```
+ClawVoice.play('rina_06')            // 음성 ID
+ClawVoice.playSrc('assets/…/x.mp3')  // 경로를 아는 예전 장면
+ClawVoice.stop()                     // 재생 + 예약 취소
+ClawVoice.playing / pending / current / isMuted / available(id)
+```
+
+- **단일 채널**: 새 재생 요청이 오면 재생 중인 오디오를 즉시 멈추고(`pause` + `src` 해제),
+  대기 중인 타이머도 지운다. 리나 · 파코 · 에단이 재생기를 하나만 쓰므로 서로 겹치지 않는다.
+- **150ms 디바운스**: 연타가 끝난 뒤 150ms 후 마지막 줄만 재생한다.
+- **토큰 무시**: 요청마다 시퀀스 번호를 붙여, 늦게 로드된 이전 줄의 `play()` 는 즉시 멈춘다.
+- **취소 지점**: 대사 전환(`present`), 패널 닫기(`closeGuest`), 튜토리얼 화면 정리(`clear`),
+  게임 음소거(`S.mute`)에서 모두 `stop()` 한다.
+- **음소거**: `ClawTown.game.state.mute === true` 이거나 WebAudio 마스터가 꺼져 있으면 재생하지 않는다.
+
+## 3. 장면 대사 ↔ 음성 연결 (`js/voice-data.js`)
+
+키는 `actor.id + '.' + step(key) + '.' + index` 이고 값은 음성 ID다.
+
+| 키 | 음성 | 장면 |
+| --- | --- | --- |
+| `rina.lobby.1` | rina_02 | 마을 안내 · 뽑기방 소개 |
+| `rina.miss1.1` | rina_03 | 뽑기 실패 위로 |
+| `rina.friends.1` | rina_05 | 단짝 인사 |
+| `rina.payday.1` | rina_07 | 알바 마치고 돌아옴 |
+| `rina.furnished.1` | rina_08 | 방 꾸미기 칭찬 |
+| `paco.visit.0` | paco_01 | 공방 첫 방문 인사 |
+| `paco.visit.4` | paco_02 | 공방 마무리 인사 |
+| `paco.craft.0` | paco_03 | 첫 가구 제작 |
+| `paco.photo3.0` | paco_09 | 리나 이야기(사진) |
+
+> 원문이 30선 녹음 대본과 **완전히 같을 때만** 연결했다. 문장이 다르면 더빙이 끝난 뒤
+> 같은 말이 한 번 더 나와 어색해지기 때문이다. 문장 단위가 다른 줄은 대사 쪽을 맞춘 뒤
+> 이 표에 한 줄씩 추가하면 된다.
+
+## 4. 우연한 만남 (`js/encounter.js`)
+
+- 진입 화면: 마을 지도 · 뽑기방 · 식당 · 정원 · 공방 (화면에 들어선 뒤 700ms, 50% 확률)
+- 하루 상한: 한국 날짜(`Asia/Seoul`)마다 **한 번만** 1 또는 2를 뽑아 `profile.encounter` 에 저장
+  - `{ day, cap, roll, shown, seen: [] }`
+  - 실제로 패널이 떴을 때만 `shown` 을 올리고 `seen` 에 대사 id 를 넣는다.
+  - 저장에 실패하면 두 값을 되돌린다.
+- 같은 날 같은 대사는 다시 나오지 않는다. 날짜가 바뀌면 상한·본 대사를 새로 뽑는다.
+- 건너뛰는 상황: 마을 안내(`ResidentTour.active()`), 기능 안내·NPC 대화(`NpcDialogue.busy`),
+  에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`), 뽑기 진행 중, 방 구경 화면.
+- 대사 21종 = 리나 7 · 파코 7 · 에단 7. 이 중 6종만 더빙이 연결돼 있다.
+
+### 대사 21종
+
+| id | 배우 | 화면 | 표정 | 음성 |
+| --- | --- | --- | --- | --- |
+| rina_food_01 | 리나 | 식당 | cheer | **rina_06** |
+| rina_food_02 | 리나 | 식당 | praise | — |
+| rina_food_03 | 리나 | 식당 | hug | **rina_07** |
+| rina_food_04 | 리나 | 식당 | wave | — |
+| rina_lobby_01 | 리나 | 뽑기방 | point | — |
+| rina_lobby_02 | 리나 | 뽑기방 | surprise | — |
+| rina_map_01 | 리나 | 마을 지도 | cheer | — |
+| paco_shop_01 | 파코 | 공방 | gentle | **paco_02** |
+| paco_shop_02 | 파코 | 공방 | default | — |
+| paco_shop_03 | 파코 | 공방 | sewing | — |
+| paco_shop_04 | 파코 | 공방 | plush | **paco_09** |
+| paco_shop_05 | 파코 | 공방 | thinking | — |
+| paco_shop_06 | 파코 | 공방 | gentle | — |
+| paco_shop_07 | 파코 | 공방 | default | — |
+| ethan_garden_01 | 에단 | 정원 | default | **ethan_05** |
+| ethan_garden_02 | 에단 | 정원 | thinking | **ethan_04** |
+| ethan_garden_03 | 에단 | 정원 | default | — |
+| ethan_garden_04 | 에단 | 정원 | happy | — |
+| ethan_garden_05 | 에단 | 정원 | shy | — |
+| ethan_garden_06 | 에단 | 정원 | thinking | — |
+| ethan_garden_07 | 에단 | 정원 | worried | — |
+
+대사 원문은 `js/encounter.js` 의 `ENTRIES`, 영어 번역은 `js/i18n-en.js` 의 `encounter` 구역에 있다.
+더빙을 늘리려면 ① 대사 원문을 녹음 대본과 똑같이 맞추고 ② `ENTRIES` 의 해당 줄에
+`voice: 'rina_08'` 처럼 음성 ID를 넣고 ③ mp3 를 규칙 경로에 두고 `npm run build:www` 를 돌린다.
+
+## 5. 검증
+
+```
+CHROME_BIN=<chrome-headless-shell> node scripts/test-encounter.cjs
+```
+
+확인하는 것
+
+1. 음성 파일이 하나도 없을 때: 튜토리얼·인카운터 대사가 오류·지연·404 없이 진행되고,
+   `ClawVoice.play()` 가 재생 요청을 만들지 않는다.
+2. 모의 `Audio`: 150ms 디바운스(연타 뒤 마지막 줄 1개), 새 줄 요청 시 이전 오디오 즉시 정지,
+   늦게 로드된 이전 줄 무시, 패널 닫기·음소거 시 재생·예약 취소.
+3. 하루 상한(1 또는 2)·같은 날 중복 금지·KST 날짜 경계·날짜 변경 시 초기화.
+4. 한국어·영어 패널과 감자꽃 글꼴, 파코·에단 초상화.
+
+**검증하지 않은 것**: 실제 성우 녹음 파일 재생, 실제 Android 기기 재생, 자동재생 정책이
+강한 모바일 브라우저에서의 첫 제스처 이후 재생.
+
+### 더미 mp3 로 재생 경로 확인하기
+
+녹음 파일이 오기 전에도 "목록에 넣으면 실제로 재생되는지"를 확인할 수 있다.
+
+```sh
+mkdir -p assets/voices/rina
+ffmpeg -f lavfi -i "sine=frequency=520:duration=1.2" -codec:a libmp3lame \
+  -b:a 96k -ac 1 -ar 44100 assets/voices/rina/rina_02.mp3
+npm run build:www          # manifest.js 에 rina_02 가 들어간다
+```
+
+Chromium 에서 `ClawVoice.play('rina_02')` 후 `audio.duration`(1.2초)·`currentTime` 진행·
+`mp3` 응답 200 을 확인한다. 확인 뒤 더미 파일을 지우고 `npm run build:www` 를 다시 돌리면
+목록에서 빠진다. (2026-12-17 1차 PR 검증에서 이 방식으로 1.2초 더미 mp3 를 실제 디코드·재생했다.)
