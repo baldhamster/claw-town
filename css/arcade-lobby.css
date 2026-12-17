@@ -90,28 +90,33 @@
   text-shadow:0 .1cqw 0 #fff8ea;
 }
 
-/* 2) 유리창 안 대표 인형 미리보기 */
+/* 2) 유리창 안 대표 인형 미리보기
+   · 썸네일 캔버스(128px)는 인형 그림마다 아래쪽 투명 여백(약 8~22%)이 달라 그대로 두면
+     인형이 유리창 바닥(선반)에서 떠 보인다. padding-bottom 을 없앤 뒤
+     js/game.js 가 캔버스에서 잰 발끝 높이만큼 --sink(cqw) 로 내려
+     인형 발끝이 유리창 아래 테두리(선반 선)에 나란히 닿게 한다.
+     유리창 밖으로 나가는 부분은 투명 여백이라 overflow:hidden 에 잘려도 티가 안 난다. */
 #screen-lobby .am-glass {
   position:absolute; display:flex; align-items:flex-end; justify-content:center;
-  gap:0; padding-bottom:1.9cqw; box-sizing:border-box; pointer-events:none; overflow:hidden;
+  gap:0; padding-bottom:0; box-sizing:border-box; pointer-events:none; overflow:hidden;
 }
 #screen-lobby .am-doll {
   flex:0 0 auto; width:14.5cqw; height:14.5cqw; display:block; margin:0 -2.7cqw;
+  transform:translateY(var(--sink, 2.05cqw));
   filter:drop-shadow(0 .35cqw .35cqw rgba(90,60,90,.25));
 }
 #screen-lobby .am-doll:nth-child(2) { position:relative; z-index:1; }
 #screen-lobby .am-doll canvas { width:100% !important; height:100% !important; display:block; }
 
-/* 3) 기계 아래 바닥 한 줄 라벨 */
+/* 3) 기계 하단 출구통 옆 빈 패널에 들어가는 가격 라벨 */
 #screen-lobby .am-pill {
-  position:absolute; left:50%; transform:translateX(-50%);
-  display:inline-flex; align-items:center; justify-content:center;
-  box-sizing:border-box; min-width:13cqw;
-  padding:.36cqw 1.45cqw; border-radius:999px;
-  background:#fff7e8f2; border:.24cqw solid #fff;
-  box-shadow:0 .3cqw 0 #c79b8b, 0 .5cqw .9cqw #6b40502e;
-  color:#6b4750; font-size:2.3cqw; font-weight:900; line-height:1.1;
+  position:absolute; display:flex; align-items:center; justify-content:center;
+  box-sizing:border-box; min-width:0; padding:0 .45cqw;
+  border-radius:1.05cqw; background:#fff7e8f2; border:.22cqw solid #fff;
+  box-shadow:0 .2cqw 0 #c79b8b66, 0 .35cqw .7cqw #6b40501f;
+  color:#6b4750; font-size:2.05cqw; font-weight:900; line-height:1.05;
   letter-spacing:-.03em; white-space:nowrap; pointer-events:none;
+  overflow:hidden;
 }
 #screen-lobby .arcade-machine.now .am-pill {
   background:#fff0f4; border-color:#ffd7e4; color:#b23a66;

@@ -1555,12 +1555,12 @@
      ========================================================= */
   var ARCADE_W = 941, ARCADE_H = 1672;
   var ARCADE_SLOT_GEOM = [
-    { btn:[124,214,450,672],   sign:[168,226,406,273],   glass:[159,326,414,497],   pillY:637,  bodyTop:282,  bodyRight:445 },
-    { btn:[488,214,814,672],   sign:[532,226,768,273],   glass:[523,328,775,497],   pillY:637,  bodyTop:282,  bodyRight:805 },
-    { btn:[124,675,450,1124],  sign:[168,683,407,730],   glass:[161,782,414,952],   pillY:1089, bodyTop:742,  bodyRight:445 },
-    { btn:[488,675,814,1124],  sign:[534,683,772,730],   glass:[523,782,775,952],   pillY:1089, bodyTop:742,  bodyRight:806 },
-    { btn:[124,1127,450,1590], sign:[167,1133,405,1180], glass:[158,1235,414,1409], pillY:1553, bodyTop:1190, bodyRight:445 },
-    { btn:[488,1127,814,1590], sign:[534,1133,774,1180], glass:[523,1236,782,1409], pillY:1553, bodyTop:1190, bodyRight:813 }
+    { btn:[124,214,450,672],   sign:[168,226,406,273],   glass:[159,326,414,497],   pill:[263,549,387,596],   bodyTop:282,  bodyRight:445 },
+    { btn:[488,214,814,672],   sign:[532,226,768,273],   glass:[523,328,775,497],   pill:[623,550,746,595],   bodyTop:282,  bodyRight:805 },
+    { btn:[124,675,450,1124],  sign:[168,683,407,730],   glass:[161,782,414,952],   pill:[264,1004,387,1051], bodyTop:742,  bodyRight:445 },
+    { btn:[488,675,814,1124],  sign:[534,683,772,730],   glass:[523,782,775,952],   pill:[624,1004,748,1051], bodyTop:742,  bodyRight:806 },
+    { btn:[124,1127,450,1590], sign:[167,1133,405,1180], glass:[158,1235,414,1409], pill:[264,1462,387,1510], bodyTop:1190, bodyRight:445 },
+    { btn:[488,1127,814,1590], sign:[534,1133,774,1180], glass:[523,1236,782,1409], pill:[625,1463,750,1510], bodyTop:1190, bodyRight:813 }
   ];
   function arcadeEscape(s){
     return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
@@ -1659,13 +1659,13 @@
     var badgeEl = card.querySelector('.am-badge');
     arcadeBoxStyle(signEl, g.sign, ref);
     arcadeBoxStyle(glassEl, g.glass, ref);
-    pillEl.style.top = ((g.pillY - ref[1]) / (ref[3] - ref[1]) * 100).toFixed(3) + '%';
+    arcadeBoxStyle(pillEl, g.pill, ref);
     if(badgeEl){
       badgeEl.style.top = ((g.bodyTop - 12 - ref[1]) / (ref[3] - ref[1]) * 100).toFixed(3) + '%';
       badgeEl.style.right = ((ref[2] - (g.bodyRight + 4)) / (ref[2] - ref[0]) * 100).toFixed(3) + '%';
     }
 
-    /* 기계 아래 바닥에는 짧은 1줄만: 모은 수 / 전체 · 가격 */
+    /* 기계 하단 출구통 옆 빈 패널에는 짧은 1줄만: 모은 수 / 전체 · 가격 */
     var pill;
     if(!info || info.placeholder || info.locked){
       pill = '준비 중';
@@ -1681,8 +1681,10 @@
       /* 유리창 안에는 희귀한 친구부터 3종을 미리 보여 준다 */
       lobbyThumbs({ pool: info.pool }).forEach(function(d){
         var box = el('span', 'am-doll');
-        box.appendChild(makeThumb(d.id, 128));
+        var cv = makeThumb(d.id, 128);
+        box.appendChild(cv);
         glassEl.appendChild(box);
+        fitLobbyDollFloor(box, cv, d);
       });
     }
 
@@ -1696,6 +1698,46 @@
       }
     }
     return card;
+  }
+
+  /* =========================================================
+     뽑기방 로비 대표 인형 — 유리창 바닥(선반) 밀착
+     ---------------------------------------------------------
+     renderDollInto 는 인형을 캔버스 가운데보다 약간 아래(size*0.56)에, 반지름
+     size*0.31 로 그리며, 그림마다 아래쪽 투명 여백이 달라(약 8~22%) 캔버스
+     하단에 그대로 두면 인형 발끝이 유리창 바닥에서 떠 보인다(또는 잘린다).
+     캔버스에서 가장 아래 불투명 픽셀 줄을 찾아, 그 여백만큼 .am-doll 을
+     --sink(cqw) 로 내려 발끝이 선반 선에 나란히 닿게 맞춘다.
+     (유리창 높이보다 인형이 작아 아래로 내려도 위쪽은 남는다.) */
+  var LOBBY_DOLL_CQW = 14.5;        /* .am-doll 의 width/height(cqw) */
+  function lobbyDollSink(box, cv){
+    if(!cv || !cv.width || !cv.height) return;
+    var w = cv.width, h = cv.height, data;
+    try { data = cv.getContext('2d').getImageData(0, 0, w, h).data; } catch(e){ return; }
+    var bottom = -1;
+    for(var y = h - 1; y >= 0 && bottom < 0; y--){
+      for(var x = 0; x < w; x++){
+        if(data[(y * w + x) * 4 + 3] > 40){ bottom = y; break; }
+      }
+    }
+    if(bottom < 0) return;
+    var frac = (bottom + 1) / h;                               /* 캔버스 높이 대비 발끝 위치 */
+    var sink = (1 - frac) * LOBBY_DOLL_CQW + 0.05;             /* 발끝을 선반 선에 맞추는 내림값(cqw) */
+    box.style.setProperty('--sink', sink.toFixed(3) + 'cqw');
+  }
+  function fitLobbyDollFloor(box, cv, def){
+    lobbyDollSink(box, cv);
+    if(def && def.img){
+      var im = IMG_CACHE[def.img];
+      if(!im || !im.complete || !im.naturalWidth){
+        if(!im) im = dollImage(def.img);          /* 없으면 만들며 비동기 로드를 시작한다 */
+        if(!im) im = IMG_CACHE[def.img];
+        if(im && im.addEventListener){
+          /* PNG 인형은 도착한 뒤 캔버스가 다시 그려지므로(flushImgWait) 그 다음에 다시 잰다 */
+          im.addEventListener('load', function(){ lobbyDollSink(box, cv); });
+        }
+      }
+    }
   }
 
   /* 간판 글자가 간판 밖으로 넘치지 않도록 스테이지 폭 기준으로 폰트 크기를 맞춘다.
