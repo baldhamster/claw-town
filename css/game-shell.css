@@ -167,10 +167,22 @@ body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; col
 #roomIntroForm { margin:12px 0; }
 #introHint, .intro-status { font-size:12px; }
 
-/* ---------- 언어 전환 (한국어 / English) ---------- */
-.game-hud .lang-btn { font: 900 11px/1 system-ui, sans-serif; letter-spacing: .02em; color: #8d5a72; }
-.game-hud .lang-btn[aria-pressed="true"] { background: #fde7f1; border-color: #e79ab8; color: #c03b6b; }
-#langSheetBtn small { display: block; font-size: 11px; color: var(--dim, #9a7f8c); font-weight: 700; }
+/* ---------- 상단 바 사운드 토글 (예전 EN 자리) ---------- */
+.game-hud .sound-btn { position:relative; }
+.game-hud .sound-btn .game-icon { width:20px; height:20px; }
+.game-hud .sound-btn .snd-bar {
+  display:none; position:absolute; left:50%; top:50%; width:24px; height:2.5px;
+  margin:-1.25px 0 0 -12px; border-radius:2px; background:#d34a6b;
+  transform:rotate(-45deg); box-shadow:0 0 0 1.5px #fff9f0;
+}
+.game-hud .sound-btn[aria-pressed="true"] { background:#eef8ec; border-color:#a9cfa2; }
+.game-hud .sound-btn.off { background:#f4e8e2; border-color:#ddbcb0; }
+.game-hud .sound-btn.off .game-icon { opacity:.4; filter:grayscale(1); }
+.game-hud .sound-btn.off .snd-bar { display:block; }
+@media(max-width:520px){
+  .game-hud .sound-btn .game-icon { width:17px; height:17px; }
+  .game-hud .sound-btn .snd-bar { width:20px; margin-left:-10px; }
+}
 html[data-lang="en"] body { font-family: "Pretendard", "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif; }
 /* 영어 라벨은 한국어보다 길어서 좁은 버튼·메뉴에서 줄바꿈을 허용한다 */
 html[data-lang="en"] .quick-menu button span { white-space: normal; max-width: 88px; font-size: 10px; line-height: 1.15; letter-spacing: -.01em; }

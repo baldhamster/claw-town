@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3376, "filled": 3376
+    "total": 3383, "filled": 3383
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -77,6 +77,11 @@ window.I18N_EN = {
     "리필": "Refill",
     "🎟️ 초기화 티켓": "🎟️ Refill ticket",
     "🔇 소리 끄기": "🔇 Sound off",
+    "소리 끄기": "Mute sound",
+    "소리 켜기": "Unmute sound",
+    "추천인 닉네임 (선택)": "Referrer's nickname (optional)",
+    "개인정보 수집·이용에 동의해요 (필수)": "I agree to the collection and use of personal data (required)",
+    "비밀번호 변경": "Change password",
     "미보유 인형 보기": "Show missing plushies",
     "잘 뽑는 법": "How to grab well",
     "마을 식당": "Town diner",
@@ -196,6 +201,8 @@ window.I18N_EN = {
     "소원 또는 보상 가능": "Wish or reward ready",
     "프로필": "Profile",
     "언어 · English": "Language · English",
+    "언어": "Language",
+    "낮/밤": "Day / Night",
     "배경음악": "Music",
     "마을 안내서": "Town guide",
     "안내서": "Guide",

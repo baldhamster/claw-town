@@ -509,9 +509,13 @@
   function renderSoundBtn(){
     var b = $('btnSound');
     if(!b) return;
-    b.textContent = SND.enabled ? '🔇 소리 끄기' : '🔊 소리 켜기';
-    b.setAttribute('aria-pressed', SND.enabled ? 'true' : 'false');
-    b.classList.toggle('off', !SND.enabled);
+    var on = SND.enabled;
+    /* 상단 바 아이콘 버튼 — 켜짐은 스피커, 꺼짐은 아이콘 위에 빗금(off 클래스) */
+    b.classList.toggle('off', !on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var label = on ? '소리 끄기' : '소리 켜기';
+    b.setAttribute('aria-label', label);
+    b.title = label;
   }
   function toggleSound(){
     var on = !SND.enabled;

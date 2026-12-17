@@ -1278,6 +1278,46 @@
     });
   }
 
+  /* 회원가입·로그인 창과 내 정보(프로필)에 같이 쓰는 언어 선택 (한국어 / English).
+     버튼은 js/i18n.js 가 문서 단위로 받아 I18n.setLang 으로 바로 반영하고,
+     고른 언어는 localStorage['clawtown_lang'] 에 남아 다음 접속에도 유지된다. */
+  function langPicker(){
+    var cur = (window.I18n && window.I18n.getLang && window.I18n.getLang()) || 'ko';
+    function btn(code, name){
+      var on = cur === code;
+      return '<button type="button" data-lang="' + code + '"' +
+        (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + name + '</button>';
+    }
+    return '<div class="cloud-lang"><span>언어</span>' +
+      '<div class="lang-pick" role="group" aria-label="언어">' + btn('ko', '한국어') + btn('en', 'English') + '</div></div>';
+  }
+
+  /* 낮/밤 전환 — 햄버거 메뉴의 '방 꾸미기 → 낮·밤 전환'(`#themeBtn`)과 같은 상태를 쓴다.
+     ClawTown.game.setTheme → applyTheme 이 `claw:theme` 를 쏘면 양쪽 표시를 다시 칠해
+     어느 쪽에서 바꿔도 두 곳이 항상 같게 보인다. */
+  function themePicker(){
+    var mode = 'light';
+    try { mode = (window.ClawTown && window.ClawTown.game && window.ClawTown.game.theme()) || 'light'; } catch(e){}
+    function btn(code, text){
+      var on = mode === code;
+      return '<button type="button" data-theme="' + code + '"' +
+        (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + text + '</button>';
+    }
+    return '<div class="cloud-lang"><span>낮/밤</span>' +
+      '<div class="theme-pick" role="group" aria-label="낮/밤">' + btn('light', '☀️ 낮') + btn('dark', '🌙 밤') + '</div></div>';
+  }
+
+  function paintThemePickers(){
+    var mode = 'light';
+    try { mode = (window.ClawTown && window.ClawTown.game && window.ClawTown.game.theme()) || 'light'; } catch(e){}
+    var list = document.querySelectorAll('.theme-pick [data-theme]');
+    for (var i = 0; i < list.length; i++){
+      var on = list[i].getAttribute('data-theme') === mode;
+      list[i].classList.toggle('on', on);
+      list[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
   function renderAuth(mode, note){
     currentTab = mode;
     var html = welcomeMode ? welcomeHead() : authHead();
@@ -1286,6 +1326,8 @@
       '<button type="button" class="ct-tab' + (mode === 'signup' ? ' on' : '') + '" data-auth="signup">회원가입</button>' +
       '</div>';
     if (note) html += '<p class="cloud-note">' + esc(note) + '</p>';
+    /* 언어는 상단 바 EN 대신 여기서 고른다 — 가입 전에 영어로 시작하고 싶을 때 바로 선택 */
+    html += langPicker();
 
     if (mode === 'reset') {
       html += '<form id="cloudForm" class="cloud-form" data-mode="reset" novalidate>' +
@@ -1501,6 +1543,8 @@
           '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
           '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
         '</div>' +
+        langPicker() +
+        themePicker() +
         '<form id="roomIntroForm" class="cloud-form"><label>한 줄 소개' +
           '<input name="intro" type="text" autocomplete="off" aria-describedby="introHint" value="' +
           esc(window.MyRoom.state.intro) + '"></label>' +
@@ -1634,6 +1678,18 @@
     });
     body.querySelectorAll('[data-pane]').forEach(function(btn){
       btn.addEventListener('click', function(){ renderProfile(btn.getAttribute('data-pane')); });
+    });
+    /* 낮/밤 — 언어와 함께 내 정보에서도 바로 바괸다 */
+    body.querySelectorAll('.theme-pick [data-theme]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var mode = btn.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+        if (window.ClawTown && window.ClawTown.game && window.ClawTown.game.setTheme) {
+          window.ClawTown.game.setTheme(mode);
+        } else {
+          document.documentElement.setAttribute('data-theme', mode);
+        }
+        paintThemePickers();
+      });
     });
     body.querySelectorAll('[data-title]').forEach(function(btn){
       btn.addEventListener('click', function(){
@@ -2119,6 +2175,8 @@
     /* 언어를 바꾸면 상단바 안내(로그인 / 방을 여는 중…)도 그 언어로 다시 그린다.
        닉네임·소개는 사용자가 쓴 글이라 그대로 둔다. */
     document.addEventListener('claw:i18n', renderTopbar);
+    /* 햄버거 메뉴의 낮/밤 전환(#themeBtn)과 상태를 계속 맞춘다 */
+    document.addEventListener('claw:theme', paintThemePickers);
     onChange(function(){
       if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
       if(!visit) return;

@@ -556,7 +556,18 @@
     obs.observe(doc.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ATTRS });
   }
 
-  /* ---------------- 언어 전환 버튼 ---------------- */
+  /* ---------------- 언어 전환 버튼 (EN 은 상단 바에서 빠지고 회원가입·프로필의 .lang-pick 으로 옮겼다.
+     예전 HTML 이 캐시에 남아 있어도 깨지지 않도록 #btnLang·#langSheetBtn 이 있으면 살려 둔다) ---------------- */
+
+  function paintLangPickers() {
+    if (!doc || !doc.querySelectorAll) return;
+    var picks = doc.querySelectorAll('.lang-pick [data-lang]');
+    for (var i = 0; i < picks.length; i++) {
+      var on = picks[i].getAttribute('data-lang') === lang;
+      picks[i].classList.toggle('on', on);
+      picks[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
 
   function paintLangButtons() {
     if (!doc) return;
@@ -573,15 +584,34 @@
       if (label) label.textContent = lang === 'ko' ? '언어 · English' : 'Language · 한국어';
       sheet.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
     }
+    paintLangPickers();
   }
 
   function toggle() { setLang(lang === 'ko' ? 'en' : 'ko'); }
+
+  /* .lang-pick 버튼은 모달을 다시 그릴 때마다 새로 생기므로 문서 하나에 위임한다 */
+  function bindPickers() {
+    if (!doc || doc.__i18nPick) return;
+    doc.__i18nPick = true;
+    doc.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t.nodeType === 1) {
+        if (t.hasAttribute && t.hasAttribute('data-lang') &&
+            t.closest && t.closest('.lang-pick')) {
+          setLang(t.getAttribute('data-lang'));
+          return;
+        }
+        t = t.parentNode;
+      }
+    }, false);
+  }
 
   function bind() {
     var hud = doc.getElementById('btnLang');
     if (hud) hud.addEventListener('click', toggle);
     var sheet = doc.getElementById('langSheetBtn');
     if (sheet) sheet.addEventListener('click', toggle);
+    bindPickers();
     paintLangButtons();
   }
 
@@ -613,7 +643,7 @@
     t: t, tr: tr, has: has, fill: fill,
     getLang: getLang, setLang: setLang, toggle: toggle,
     langInfo: langInfo, available: available, register: register, onChange: onChange,
-    applyDom: applyDom, KEY: LS_KEY
+    applyDom: applyDom, paintLangPickers: paintLangPickers, KEY: LS_KEY
   };
   root.I18n = api;
 
