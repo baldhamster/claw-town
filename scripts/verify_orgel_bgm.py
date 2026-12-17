@@ -7,7 +7,8 @@
   4) 전체 음소거(#btnSound) 정지·재개
   5) NPC 대사(js/voice.js) 재생 동안 BGM 덕킹, 끝나면 복귀
   6) 화면 전환(setScene)으로 소리가 끊기지 않는다
-  7) 콘솔·페이지 에러 0건, 4xx/5xx 0건
+  7) 탭 전환(document.hidden)에서 멈추고 돌아오면 재개
+  8) 콘솔·페이지 에러 0건, 4xx/5xx 0건
 
 실행: python3 scripts/verify_orgel_bgm.py [--base URL]
 --base 를 주면 그 주소(라이브)를, 없으면 repos/claw-town 을 로컬 서빙해서 본다.
@@ -238,7 +239,24 @@ def run(browser, base):
     r['duck_after'] = measure(page)
     r['rms_duck_after'] = rms(page)
 
-    # 6) 효과음은 그대로 (합성) — 예외 없이 돌아가는지
+    # 6) 탭 전환 — document.hidden 동안 멈추고, 돌아오면 이어서 재생
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable:true, get: () => true});
+      Object.defineProperty(document, 'visibilityState', {configurable:true, get: () => 'hidden'});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_timeout(900)
+    r['hidden'] = measure(page)
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable:true, get: () => false});
+      Object.defineProperty(document, 'visibilityState', {configurable:true, get: () => 'visible'});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_timeout(1500)
+    r['visible_again'] = measure(page)
+    r['rms_visible_again'] = rms(page)
+
+    # 7) 효과음은 그대로 (합성) — 예외 없이 돌아가는지
     page.evaluate("""() => {
       ['gotCommon','gotRare','gotSecret','motor','motorStop','chuck','tok','gotCommon'].forEach(n => {
         try { window.ClawAudio.sfx(n); } catch(e) { window.__sfxErr = String(e); }
@@ -249,7 +267,7 @@ def run(browser, base):
     r['sfx_error'] = page.evaluate("() => window.__sfxErr || null")
     r['rms_after_sfx'] = rms(page)
 
-    # 7) 언어 전환(영어) 화면에서도 그대로
+    # 8) 언어 전환(영어) 화면에서도 그대로
     page.evaluate("() => { const b = document.getElementById('langSheetBtn'); if(b) b.click(); }")
     page.wait_for_timeout(600)
     page.evaluate("""() => {
