@@ -1641,6 +1641,8 @@ window.I18N_EN = {
     "<div class=\"mn-slot\"><span>＋</span><span>인형을 골라 주세요</span></div>": "<div class=\"mn-slot\"><span>＋</span><span>Pick a plushie</span></div>",
     "빼기\">×</button>": " out\">×</button>",
     "<p class=\"mn-empty\">조건에 맞는 인형이 없어요</p>": "<p class=\"mn-empty\">No matching plushies</p>",
+    "<span class=\"mn-card-trial\">체험 인형</span>": "<span class=\"mn-card-trial\">Trial doll</span>",
+    "체험 인형": "Trial doll",
     "/3) · 같은 재능은 교체": "/3) · Matching talents replace each other",
     "재능 3종을 골고루 넣으면 탐험에 유리해요": "Bring 3 different talents to make exploring easier!",
     "개 · 이동": "· Moves",

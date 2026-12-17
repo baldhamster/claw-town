@@ -293,8 +293,14 @@ with sync_playwright() as pw:
     check('card_shows_talent_desc',
           bool(s0['card'] and s0['card']['desc'] and len(s0['card']['desc']) > 4 and s0['card']['descH'] <= 30),
           s0['card'])
-    check('chip_note_team_summary', bool(s0['chipNote'] and not s0['chipNote']['hidden'] and 'team' in s0['chipNote']['cls']
-                                         and '내 탐험대 재능' in s0['chipNote']['txt']), s0['chipNote'])
+    # '전체'일 때는 재능 요약 박스를 띄우지 않는다 — 바로 위 3칸이 이미 재능을 적고 있어 중복이고,
+    # 그 박스가 인형 목록을 좁히던 원인이었다(2026-12-18 가독성 개선). 필터를 고르면 그 재능 설명 배너가 뜬다.
+    check('chip_note_only_for_filter',
+          bool(s0['chipNote'] and s0['chipNote']['hidden'])
+          and len(s0['slots']) == 3 and all(t.count('|') >= 2 for t in s0['slots']),
+          {'chipNote': s0['chipNote'], 'slots': s0['slots']})
+    check('party_box_not_duplicated',
+          page.evaluate("() => !document.querySelector('#mnPanel .mn-chip-note.team')"), None)
     acc0 = s0['acc']
     exp = s0['accExpect']
     check('slot_shows_accessory',
@@ -548,8 +554,8 @@ with sync_playwright() as pw:
         hangul: Array.prototype.filter.call(t, ch => ch >= String.fromCharCode(0xAC00) && ch <= String.fromCharCode(0xD7A3)).join('') };
     }""")
     check('en_panel_translated',
-          ("My team's talents" in en_panel['txt']) and ('내 탐험대 재능' not in en_panel['txt'])
-          and ('보석을 캐면 2개' not in en_panel['txt']),
+          ('Party setup' in en_panel['txt']) and ('Lucky Touch' in en_panel['txt'])
+          and ('내 탐험대 재능' not in en_panel['txt']) and ('보석을 캐면 2개' not in en_panel['txt']),
           {'txt': en_panel['txt'][:600], 'hangul': en_panel['hangul'][:12]})
     check('en_slot_tag', '|' in en_panel['txt'], None)
     shot('16-panel-en')

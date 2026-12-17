@@ -244,6 +244,10 @@
   var ACC_BADGE = ['알바', '정원', '판매', '2배', '교환', '환급', '시작', '충전', '원석', '버섯'];
   /* 좁은 카드·슬롯용 짧은 이름 (긴 목록인 안내 모달에서는 전체 이름) */
   var ACC_SHORT = ['루비', '에메랄드', '황수정', '진주', '오팔', '분홍수정', '사파이어', '자수정', '다이아몬드', '월장석'];
+  /* 영어 모드인지 — 장신구 단위('칸')처럼 숫자 뒤에 붙는 말을 옮길 때 쓴다 */
+  function isEn(){
+    try{ return !!(window.I18n && I18n.getLang && I18n.getLang() === 'en'); }catch(e){ return false; }
+  }
   function accOf(id){
     var a = equipped(id);
     if(!a || !D.ACC[a.t]) return null;
@@ -251,7 +255,8 @@
     var lv = Math.max(0, Math.min(5, a.lv | 0));
     var minus = /[−-]\s*$/.test(def.label);            /* '본인 충전 −' 처럼 부호가 붙은 라벨 */
     return {
-      t:a.t, def:def, lv:lv, mine:def.kind === 'mine', unit:def.unit || '', value:def.scales[lv],
+      t:a.t, def:def, lv:lv, mine:def.kind === 'mine',
+      unit:(def.unit === '칸' && isEn()) ? ' tiles' : (def.unit || ''), value:def.scales[lv],
       label:minus ? def.label.replace(/\s*[−-]\s*$/, '') : def.label,
       sign:minus ? '−' : '+',
       badge:ACC_BADGE[a.t] || def.label
@@ -1082,28 +1087,17 @@
   function closeDlg(dlg){ if(dlg && dlg.open) dlg.close(); }
 
   /* 재능 아래 배너 — 고른 재능의 아이콘·이름·효과 설명을 바로 읽게.
-     '전체'일 때는 지금 고른 3마리의 재능을 요약해 준다. */
+     '전체'일 때는 배너를 띄우지 않는다: 바로 위 3칸이 이미 각 인형의 재능을 적고 있어서
+     같은 내용을 한 번 더 쌓으면 인형 목록이 그만큼 좁아진다(2026-12-18 가독성 개선). */
   function paintChipNote(){
     var host = $('mnChipNote');
     if(!host) return;
-    if(U.filter !== 'all'){
-      var k = Number(U.filter), t = D.TALENTS[k];
-      if(!t){ host.hidden = true; host.innerHTML = ''; return; }
-      host.hidden = false;
-      host.className = 'mn-chip-note on';
-      host.innerHTML = '<img src="' + t.icon + '" alt="">' +
-        '<span class="mn-chip-note-txt"><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em></span>';
-      return;
-    }
-    if(!U.party.length){ host.hidden = true; host.innerHTML = ''; return; }
+    var k = U.filter === 'all' ? NaN : Number(U.filter), t = D.TALENTS[k];
+    if(!t){ host.hidden = true; host.innerHTML = ''; return; }
     host.hidden = false;
-    host.className = 'mn-chip-note team';
-    host.innerHTML = '<span class="mn-chip-note-txt"><b>내 탐험대 재능</b>' +
-      '<span class="mn-chip-team">' + U.party.map(function(id){
-        var k2 = talentOf(id);
-        return '<span class="mn-chip-doll"><img src="' + talentIcon(k2) + '" alt="">' +
-          esc(D.TALENTS[k2].name) + '</span>';
-      }).join('') + '</span></span>';
+    host.className = 'mn-chip-note on';
+    host.innerHTML = '<img src="' + t.icon + '" alt="">' +
+      '<span class="mn-chip-note-txt"><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em></span>';
   }
 
   function paintPanel(){
@@ -1144,23 +1138,29 @@
     list.sort(function(a, b){
       return (U.party.indexOf(b.id) >= 0 ? 1 : 0) - (U.party.indexOf(a.id) >= 0 ? 1 : 0);
     });
+    /* 카드 한 장에 이름 / 재능·별 / 지금 내 수치 / 재능 설명 — 각각 한 줄로 또렷하게.
+       다음 각성 미리보기(→)는 카드에서 뺐다(공방 '인형 각성' 탭에서 본다). */
     $('mnPick').innerHTML = list.length ? list.slice(0, 200).map(function(d){
       var k = d.talent, on = U.party.indexOf(d.id) >= 0, lv = awOf(d.id);
+      var stars = '★'.repeat(Math.min(4, d.stars || 0));
       return '<button type="button" class="mn-card' + (on ? ' on' : '') + (lv ? ' awake lv' + lv : '') + '" data-pick="' + esc(d.id) + '">' +
         '<img class="mn-card-face" src="assets/dolls/' + esc(d.id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span class="mn-card-txt"><b>' + esc(d.name) + awBadge(lv) + '</b>' +
-        '<small><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</small>' +
+        '<small><img src="' + talentIcon(k) + '" alt=""><span class="mn-card-tal">' + esc(D.TALENTS[k].name) + '</span>' +
+          '<em class="mn-card-star">' + stars + '</em></small></span>' +
+        '<span class="mn-card-stat">' + esc(statOf(k, lv)) + '</span>' +
         '<span class="mn-card-desc">' + esc(D.TALENTS[k].desc) + '</span>' +
-        '<span class="mn-card-stat">' + esc(statOf(k, lv)) + (lv < D.AW.ACTIVE_MAX ? ' <em>→ ' + esc(statOf(k, lv + 1)) + '</em>' : '') + '</span>' +
-        '<small>' + '★'.repeat(Math.min(4, d.stars || 0)) +
-          (d.owned ? '' : ' · 체험') + '</small>' + accTag(d.id, 'mn-card-acc', true, true) + '</span></button>';
+        accTag(d.id, 'mn-card-acc', true, true) +
+        (d.owned ? '' : '<span class="mn-card-trial">체험 인형</span>') +
+        '</button>';
     }).join('') : '<p class="mn-empty">조건에 맞는 인형이 없어요</p>';
 
     $('mnStart').disabled = U.party.length !== 3;
     $('mnSame').disabled = U.party.length !== 3 || !S.seed;
     $('mnSame').hidden = !S.seed || S.settling;
+    /* 지금 고른 3마리는 바로 위 3칸에 이름이 다 있으니, 여기엔 진행만 짧게 적는다 */
     $('mnInfo').textContent = U.party.length
-      ? U.party.map(function(id){ return dollName(id); }).join(' · ') + ' (' + U.party.length + '/3) · 같은 재능은 교체'
+      ? '(' + U.party.length + '/3) · 같은 재능은 교체'
       : '재능 3종을 골고루 넣으면 탐험에 유리해요';
 
     /* 정산 내역은 #mnSummary 팝업이 맡고, 이 화면은 새 탐험 준비에만 집중한다 */
@@ -1442,7 +1442,7 @@
     $('mnHelp').onclick = function(){
       $('mnBook').innerHTML = guideHTML();
       var dlg = $('mnGuide');
-      dlg.scrollTop = 0;                 /* 다시 열 때마다 맨 위(내 탐험대 재능)부터 */
+      dlg.scrollTop = 0;                 /* 다시 열 때마다 맨 위(내 탐험대 3인 재능)부터 */
       dlg.showModal();
       dlg.scrollTop = 0;
     };
