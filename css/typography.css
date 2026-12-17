@@ -25,7 +25,7 @@ html[data-lang] body, body, input, textarea, select {
   font-family: var(--town-body);
 }
 /* Legacy font shorthands in these panels set a system face on individual nodes. */
-:is(#screen-mine, #bagSheet) :where(div, p, label, span, b, small, i, input),
+:is(#screen-mine, #bagSheet, #screen-myroom-fx) :where(div, p, label, span, b, small, i, input),
 .claim-count:not([hidden]) {
   font-family: var(--town-body);
 }
