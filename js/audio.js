@@ -3,12 +3,13 @@
 
   /* =========================================================
      audio.js — 클로 타운 소리 (효과음 + 배경음악)
-     · 외부 음원 파일을 쓰지 않고 WebAudio 파형만으로 합성한다.
+     · 효과음은 외부 음원 파일 없이 WebAudio 파형으로 합성한다.
        (저작권 0% · 상업 이용 가능 · 추가 다운로드 없음)
      · 효과음: 크레인 모터/집게/출구, 푸쉬 장력/톡/툭/퐁, 등급별 획득
-     · 배경음악: 오르골 + 파스텔 패드 루프 (마을 / 뽑기방 / 푸쉬)
+     · 배경음악: 시은 님의 오르골 녹음(assets/audio/bgm-orgel.mp3)을 루프한다.
      · 모바일 자동재생 정책: 첫 터치·클릭·키 입력에서 컨텍스트를 연다.
      · 음소거: master(효과음+배경음악) / bgm(배경음악만) 두 겹.
+     · NPC 대사(js/voice.js)가 나오는 동안 배경음악을 살짝 낮춘다(duck).
      ========================================================= */
 
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -60,7 +61,7 @@
     if(!c) return null;
     unlocked = true;
     if(c.state !== 'running'){ try { c.resume(); } catch(e){} }
-    if(bgmOn && !schedTimer) startBgm();
+    if(bgmOn && enabled) startBgm();
     return c;
   }
 
@@ -316,117 +317,109 @@
   }
 
   /* =========================================================
-     배경음악 — 오르골 + 파스텔 패드 루프
+     배경음악 — 오르골 녹음 파일(assets/audio/bgm-orgel.mp3) 루프
+     · 예전 WebAudio 합성 루프(마을/뽑기방/푸쉬)를 이 한 곡이 대신한다.
+     · <audio> 요소를 만들 수 있으면 bgmBus 에 물려 볼륨·페이드·덕킹을
+       WebAudio 쪽에서 처리하고, 물리지 못하는 환경에서는 요소 볼륨으로 대신한다.
+     · 모바일 자동재생 정책: 첫 제스처(unlock) 전에는 만들지도 재생하지도 않는다.
      ========================================================= */
-  var TRACKS = {
-    /* 마을 — 밝고 포근한 C 장조 4바 */
-    town: { bpm:74, pattern:[0,2,1,3,2,1,3,2], boxGain:0.042, padGain:0.035, sparkle:0.5,
-      bars:[ ['C4','E4','G4','B4'], ['A3','C4','E4','G4'], ['F3','A3','C4','E4'], ['G3','B3','D4','G4'] ] },
-    /* 뽑기방 — 조금 느리고 몽글몽글한 F 장조 */
-    room: { bpm:68, pattern:[0,-1,2,1,3,-1,2,1], boxGain:0.038, padGain:0.04, sparkle:0.35,
-      bars:[ ['F3','A3','C4','E4'], ['D4','F4','A4','C5'], ['B3','D4','F4','A4'], ['C4','E4','G4','B4'] ] },
-    /* 푸쉬 — 성긴 음, 낮은 패드 */
-    push: { bpm:60, pattern:[0,-1,-1,2,-1,1,-1,-1], boxGain:0.036, padGain:0.045, sparkle:0.22,
-      bars:[ ['D4','F4','A4','C5'], ['B3','D4','F4','A4'], ['G3','B3','D4','F4'], ['A3','C4','E4','G4'] ] }
-  };
-  var BG_ON_LEVEL = 0.5;
-  var scene = 'town', trackName = null, schedTimer = null, nextStepTime = 0, stepIndex = 0;
+  var BGM_URL = 'assets/audio/bgm-orgel.mp3';
+  var BG_ON_LEVEL = 0.52;          /* 평소 배경음악 볼륨 */
+  var BG_DUCK_LEVEL = 0.20;        /* NPC 대사가 나오는 동안 */
+  var TRACK_SCENES = ['town', 'room', 'push'];
+  var scene = 'town', bgmEl = null, bgmRouted = false, bgmStopTimer = null;
+  var ducked = false, bgmOut = 0;
+
+  function bgmTarget(){ return ducked ? BG_DUCK_LEVEL : BG_ON_LEVEL; }
+
+  /* 오디오 요소를 한 번만 만들고, 가능하면 bgmBus 에 물린다.
+     물리면 볼륨·페이드·음소거가 효과음과 같은 마스터 게인을 타므로
+     iOS 처럼 element.volume 을 무시하는 브라우저에서도 똑같이 동작한다. */
+  function bgmElement(){
+    if(bgmEl) return bgmEl;
+    var el;
+    try { el = new Audio(); } catch(e){ return null; }
+    el.loop = true;
+    el.preload = 'auto';
+    try { el.setAttribute('playsinline', ''); } catch(e){}
+    try { el.src = BGM_URL; } catch(e){ return null; }
+    bgmEl = el;
+    bgmRouted = false;
+    if(ctx && bgmBus){
+      try {
+        var src = ctx.createMediaElementSource(el);
+        src.connect(bgmBus);
+        bgmRouted = true;
+      } catch(e){ bgmRouted = false; }
+    }
+    if(!bgmRouted){ try { el.volume = 0; } catch(e){} }
+    return el;
+  }
+
+  function setBgmOutput(level, fade){
+    var v = Math.max(0.0001, Math.min(1, level));
+    bgmOut = level <= 0.0005 ? 0 : v;
+    var f = fade == null ? 0.35 : fade;
+    if(bgmRouted && bgmBus){
+      try {
+        var t = now();
+        var cur = Math.max(0.0001, bgmBus.gain.value);
+        bgmBus.gain.cancelScheduledValues(t);
+        bgmBus.gain.setValueAtTime(cur, t);
+        bgmBus.gain.exponentialRampToValueAtTime(v, t + f);
+        return;
+      } catch(e){}
+    }
+    if(bgmEl){ try { bgmEl.volume = v; } catch(e){} }
+  }
 
   function startBgm(){
     if(!bgmOn || !enabled) return;
-    if(!ctx && !unlocked) return;      /* 첫 제스처 전에는 컨텍스트를 만들지 않는다 */
+    if(!unlocked) return;                 /* 첫 제스처 전에는 시도하지 않는다 */
     var c = ensure(); if(!c) return;
     if(c.state !== 'running'){ try { c.resume(); } catch(e){} }
-    useTrack(scene);
-    if(schedTimer) return;
-    nextStepTime = now() + 0.08;
-    stepIndex = 0;
-    schedTimer = setInterval(tick, 220);
-    if(bgmBus) bgmBus.gain.setTargetAtTime(BG_ON_LEVEL, now(), 0.5);
-  }
-  function stopBgm(fade){
-    if(schedTimer){ clearInterval(schedTimer); schedTimer = null; }
-    if(bgmBus){
-      try {
-        var t = now();
-        bgmBus.gain.cancelScheduledValues(t);
-        bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), t);
-        bgmBus.gain.exponentialRampToValueAtTime(0.0001, t + (fade == null ? 0.4 : fade));
-      } catch(e){}
-    }
-    trackName = null;
-  }
-  function useTrack(name){
-    if(trackName === name) return;
-    trackName = name;
-  }
-  function setScene(name){
-    var next = TRACKS[name] ? name : 'town';
-    if(next === scene) return;
-    scene = next;
-    if(!bgmOn || !enabled) return;
-    if(!schedTimer){ startBgm(); return; }
-    /* 부드럽게 갈아탄다 — 예약된 음은 두고 곡만 바꾼다 */
-    useTrack(scene);
-    stepIndex = 0;
-    nextStepTime = Math.max(nextStepTime, now() + 0.12);
+    var el = bgmElement(); if(!el) return;
+    if(bgmStopTimer){ clearTimeout(bgmStopTimer); bgmStopTimer = null; }
+    if(el.paused || Math.abs(bgmOut - bgmTarget()) > 0.01) setBgmOutput(bgmTarget(), 0.6);
+    if(!el.paused) return;
+    try {
+      var p = el.play();
+      if(p && typeof p.then === 'function'){
+        p.then(function(){
+          /* 차단됐다가 풀린 경우 — 그 사이 꺼졌으면 다시 멈춘다 */
+          if(!bgmOn || !enabled) stopBgm(0.25);
+        }, function(){
+          /* 자동재생 차단 — 다음 제스처·화면 전환에서 다시 시도한다 */
+          setBgmOutput(0, 0.05);
+        });
+      }
+    } catch(e){}
   }
 
-  function pad(chordNotes, t, barDur, tr){
-    var c = ctx, i;
-    for(i=0;i<chordNotes.length;i++){
-      (function(freq){
-        var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-        o.type = 'sine'; o.frequency.value = freq;
-        o2.type = 'triangle'; o2.frequency.value = freq * 1.0035;
-        f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = 0.4;
-        var peak = tr.padGain / Math.sqrt(chordNotes.length);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(peak, t + barDur * 0.35);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + barDur * 1.02);
-        o.connect(f); o2.connect(f); f.connect(g); g.connect(bgmBus);
-        o.start(t); o2.start(t);
-        o.stop(t + barDur * 1.05); o2.stop(t + barDur * 1.05);
-      })(hz(chordNotes[i]) / 2);
-    }
+  function stopBgm(fade){
+    var el = bgmEl;
+    if(bgmStopTimer){ clearTimeout(bgmStopTimer); bgmStopTimer = null; }
+    if(!el) return;
+    var d = fade == null ? 0.4 : fade;
+    setBgmOutput(0, d);
+    /* 페이드가 끝난 뒤 실제로 멈춘다. 그 사이 다시 켜지면 멈추지 않는다. */
+    bgmStopTimer = setTimeout(function(){
+      bgmStopTimer = null;
+      try { if(!bgmOn || !enabled || document.hidden) el.pause(); } catch(e){}
+    }, d * 1000 + 80);
   }
-  function bgmBox(freq, t, gain, dur){
-    var c = ctx, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
-    o.type = 'triangle'; o.frequency.value = freq;
-    o2.type = 'sine'; o2.frequency.value = freq * 2.004;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(gain * 0.28, t + 0.16);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g2.gain.setValueAtTime(0.0001, t);
-    g2.gain.exponentialRampToValueAtTime(gain * 0.30, t + 0.006);
-    g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.45);
-    o.connect(g); o2.connect(g2); g.connect(bgmBus); g2.connect(bgmBus);
-    o.start(t); o2.start(t);
-    o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+
+  function setScene(name){
+    /* 녹음 한 곡을 모든 화면에서 같은 볼륨으로 쓴다. 화면 이름만 기억한다. */
+    scene = TRACK_SCENES.indexOf(name) >= 0 ? name : 'town';
   }
-  function tick(){
-    if(!ctx || !bgmOn || !enabled){ return; }
-    var tr = TRACKS[trackName] || TRACKS.town;
-    var eighth = 30 / tr.bpm;            /* 8분음표 길이(초) */
-    var horizon = now() + 0.55;
-    var guard = 0;
-    while(nextStepTime < horizon && guard++ < 16){
-      var st = stepIndex % 8;
-      var bar = Math.floor(stepIndex / 8) % tr.bars.length;
-      var chord = tr.bars[bar];
-      if(st === 0) pad(chord, nextStepTime, eighth * 8, tr);
-      var pick = tr.pattern[st];
-      if(pick >= 0 && chord[pick]){
-        var f = hz(chord[pick]) * (pick >= 3 ? 2 : 1);
-        bgmBox(f, nextStepTime, tr.boxGain, 0.9 + Math.random() * 0.4);
-        if(Math.random() < tr.sparkle * 0.5){
-          bgmBox(f * 2, nextStepTime + eighth * 0.5, tr.boxGain * 0.35, 0.7);
-        }
-      }
-      nextStepTime += eighth;
-      stepIndex++;
-    }
+
+  /* NPC 대사(js/voice.js)가 시작·종료될 때 부른다 — 배경음악을 살짝 낮춘다. */
+  function setDuck(on){
+    on = !!on;
+    if(ducked === on) return;
+    ducked = on;
+    if(bgmEl && !bgmEl.paused) setBgmOutput(bgmTarget(), on ? 0.18 : 0.5);
   }
 
   /* ---------- 전체 설정 ---------- */
@@ -467,11 +460,17 @@
     setMaster: setMaster, setBgm: setBgm, setScene: setScene,
     setTension: setTension, motor: motorStart, motorStop: motorStop,
     chime: chime, box: box,
+    duck: setDuck,                       /* js/voice.js 대사 재생 동안 BGM 낮추기 */
     get enabled(){ return enabled; },
     get bgmEnabled(){ return bgmOn; },
     get state(){ return ctx ? ctx.state : 'none'; },
     get scene(){ return scene; },
-    get track(){ return trackName; },
+    get track(){ return bgmEl ? 'orgel' : null; },
+    get bgmPlaying(){ return !!(bgmEl && !bgmEl.paused); },
+    get bgmLevel(){ return bgmOut; },
+    get bgmSrc(){ return bgmEl ? bgmEl.currentSrc || bgmEl.src : null; },
+    /* 검수용 — <audio> 요소 자체(loop·currentTime·readyState)를 본다 */
+    get bgmElement(){ return bgmEl; },
     get ctx(){ return ctx; },
     /* 검수용 — 실제로 소리가 흐르는지 분석기로 재볼 수 있게 버스만 내준다 */
     get bus(){ return { master:master, sfx:sfxBus, bgm:bgmBus }; }

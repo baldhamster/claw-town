@@ -54,6 +54,16 @@
     return false;
   }
 
+  /* 배경음악(js/audio.js)이 있으면 대사가 나오는 동안만 살짝 낮춘다(duck).
+     재생 중인 요소가 있는지(current)만 보고 맞추므로 어느 경로로 끝나도 풀린다. */
+  function syncDuck() {
+    try {
+      if (window.ClawAudio && typeof window.ClawAudio.duck === 'function') {
+        window.ClawAudio.duck(!!current);
+      }
+    } catch (e) {}
+  }
+
   function detach(el) {
     if (!el) return;
     try { el.onended = el.onerror = el.onloadedmetadata = el.oncanplay = null; } catch (e) {}
@@ -81,6 +91,7 @@
     current = null;
     currentId = null;
     pauseElement(el);
+    syncDuck();
   }
 
   /* 모든 예약과 재생을 즉시 취소한다. 패널 닫기·대사 전환·음소거에서 호출. */
@@ -142,6 +153,7 @@
     try { el = new Audio(); } catch (e) { return; }
     current = el;
     currentId = job.id;
+    syncDuck();
 
     function stale() {
       return token !== seq || current !== el;
@@ -157,6 +169,7 @@
       if (current === el) {
         current = null;
         currentId = null;
+        syncDuck();
       }
     }
 
@@ -184,6 +197,7 @@
           if (current === el) {
             current = null;
             currentId = null;
+            syncDuck();
           }
         }
       );
