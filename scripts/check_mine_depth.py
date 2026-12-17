@@ -400,7 +400,7 @@ with sync_playwright() as pw:
     cave = {}
     for y in (0, 45, 120, 210):
         page.evaluate(GOTO, {'y': y})
-        page.wait_for_timeout(200)
+        page.wait_for_timeout(520)   # .mn-cave 의 opacity transition(.3s)이 끝난 뒤에 읽는다
         cave[y] = page.evaluate("""() => {
           const el = document.querySelector('#screen-mine .mn-cave');
           if(!el) return null;
@@ -431,11 +431,15 @@ with sync_playwright() as pw:
         """랜턴(내 줄 주변)에서 벗어난 3줄 아래 칸 하나 — 소재 본색을 재려고"""
         sel = page.evaluate("""(t) => {
           const S = MineScreen.state;
-          const cells = [...document.querySelectorAll('#mnBoard .mn-cell')]
+          const all = [...document.querySelectorAll('#mnBoard .mn-cell')]
             .filter(c => c.getAttribute('data-t') === t && !c.classList.contains('sealed')
-              && c.querySelector('.mn-tile') && +c.getAttribute('data-j') >= S.y + 3);
-          if(!cells.length) return null;
-          const c = cells[0];
+              && !c.classList.contains('near') && !c.classList.contains('here')
+              && c.querySelector('.mn-tile'));
+          if(!all.length) return null;
+          // 랜턴이 닿지 않는 3줄 아래를 먼저, 없으면 그 아래 아무 칸
+          const far = all.filter(c => +c.getAttribute('data-j') >= S.y + 3);
+          const deep2 = all.filter(c => +c.getAttribute('data-j') >= S.y + 2);
+          const c = far[0] || deep2[0] || all[all.length - 1];
           return '#mnBoard .mn-cell[data-j="' + c.getAttribute('data-j') + '"][data-i="' + c.getAttribute('data-i') + '"]';
         }""", t)
         return cell_rgb(page, sel) if sel else None
