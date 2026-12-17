@@ -206,9 +206,9 @@
 /* 캐서 빈 지나온 칸 — 파낸 흙바닥을 돌 실루엣과 같은 명암대까지 가라앉힌다 */
 .mn-cell.sealed[data-t="6"]{
   background:
-    radial-gradient(circle at 30% 71%, #4b3d33 0 6%, #3c312a 10%, #3c312a00 17%),
-    radial-gradient(circle at 67% 37%, #453a31 0 5%, #382e27 9%, #382e2700 15%),
-    radial-gradient(105% 96% at 50% 42%, #40352e 0%, #342b25 54%, #241d19 100%);
+    radial-gradient(circle at 30% 71%, #474440 0 6%, #3a3733 10%, #3a373300 17%),
+    radial-gradient(circle at 67% 37%, #423f3b 0 5%, #353230 9%, #35323000 15%),
+    radial-gradient(105% 96% at 50% 42%, #3b3835 0%, #2f2c29 54%, #211f1e 100%);
 }
 .mn-cell.sealed .mn-tile{
   opacity:.94;

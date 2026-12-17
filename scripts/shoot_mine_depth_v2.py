@@ -117,6 +117,24 @@ with sync_playwright() as pw:
         page.screenshot(path=path)
         shots.append((y, path, info['zone']))
         print(y, json.dumps(info, ensure_ascii=False), path)
+    # ── 실제로 파고 내려온 화면 (지나온 빈 칸이 돌 칸과 같은 명암으로 잠기는지 눈으로 확인용)
+    page.evaluate("() => { MineScreen.begin(true); }")
+    page.wait_for_timeout(400)
+    page.evaluate(CLEAR)
+    page.evaluate("() => { const S = MineScreen.state; S.energy = S.cap; MineScreen.draw(''); }")
+    page.wait_for_timeout(250)
+    for _ in range(5):
+        loc = page.evaluate("() => ({x: MineScreen.state.x, y: MineScreen.state.y})")
+        nxt = '#mnBoard .mn-cell[data-i="%d"][data-j="%d"]' % (loc['x'], loc['y'] + 1)
+        cell = page.query_selector(nxt)
+        if not cell or cell.get_attribute('disabled') is not None:
+            break
+        cell.click()
+        page.wait_for_timeout(450)
+        page.evaluate(CLEAR)
+    walk_path = os.path.join(OUT, ('local_walk.png' if LOCAL else 'live_walk.png'))
+    page.screenshot(path=walk_path)
+    print('walk', page.evaluate("() => MineScreen.state.y"), walk_path)
     b.close()
 if srv:
     srv.shutdown()
