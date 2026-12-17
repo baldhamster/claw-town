@@ -216,6 +216,77 @@
     return '<img class="' + (cls || 'mn-face') + '" src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">';
   }
 
+  /* ---------------- 재능 컷인 (스킬 컷인 연출) ----------------
+     탐험대 재능 버튼으로 직접 쓰는 액티브 재능이 발동할 때 화면을 가로지르는 컷인을 띄운다.
+     · 0.72초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
+     · 매 칸마다 자동으로 터지는 패시브에는 뜨지 않는다 — 연타 플레이를 막지 않게.
+     · 겹쳐 눌러도 하나만 뜨고, 화면을 떠나면 조용히 걷힌다(효과는 적용하지 않음). */
+  var CUT = { el:null, timer:0, apply:null };
+  var CUT_MS = 720;
+  var CUT_COL = [
+    [255, 106, 61], [61, 218, 151], [247, 201, 72], [255, 119, 169], [51, 214, 230], [143, 124, 245],
+    [240, 145, 58], [90, 169, 247], [107, 139, 255], [255, 176, 58], [47, 201, 166], [185, 140, 255]
+  ];
+  var CUT_COL2 = [
+    [255, 209, 102], [216, 255, 233], [255, 243, 196], [255, 214, 230], [214, 251, 255], [228, 220, 255],
+    [255, 226, 194], [219, 234, 255], [224, 232, 255], [255, 240, 207], [214, 255, 246], [240, 228, 255]
+  ];
+  /* 재능별 짧은 한마디 — 컷인 배너에 이름과 함께 뜬다 */
+  var CUT_LINE = ['전부 부숴 버려!', '기운을 채워 줄게', '오늘은 운이 좋아', '아직 끝이 아니야!',
+    '어디든 한 걸음에', '잠깐, 돌아가자', '아직 쓰러지지 않아', '내가 지켜 줄게',
+    '길은 이미 보인다', '냄새가 나는데?', '다 보석이 된다!', '별이 말해 줬어'];
+
+  function cutinClear(){
+    if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
+    var el = CUT.el;
+    CUT.el = null; CUT.apply = null;
+    if(el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  /* 화면을 떠날 때 — 컷인만 걷고 효과는 적용하지 않는다 */
+  function cutinDrop(){ cutinClear(); }
+  /* 컷인을 걷고(자동 종료·탭 스킵) 그 순간 효과를 적용한다 */
+  function cutinEnd(){
+    if(CUT.timer){ clearTimeout(CUT.timer); CUT.timer = 0; }
+    var el = CUT.el, apply = CUT.apply;
+    CUT.el = null; CUT.apply = null;
+    if(el && el.parentNode){
+      el.classList.add('out');
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 240);
+    }
+    if(apply){ try{ apply(); }catch(e){} }
+  }
+  function cutin(k, dollId, apply){
+    if(!dollId && S.active.length) dollId = S.active[0];
+    var frame = document.querySelector('#screen-mine .mn-frame');
+    if(!frame){ if(apply) apply(); return; }
+    cutinClear();                              /* 겹쳐 눌러도 컷인은 하나만 */
+    k = (k >= 0 && k < D.TALENTS.length) ? k : 0;
+    var tal = D.TALENTS[k];
+    var el = document.createElement('div');
+    el.className = 'mn-cutin';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--c1', CUT_COL[k].join(','));
+    el.style.setProperty('--c2', CUT_COL2[k].join(','));
+    el.innerHTML =
+      '<span class="mn-cutin-lines"></span><span class="mn-cutin-flash"></span>' +
+      '<span class="mn-cutin-burst"></span><span class="mn-cutin-ring"></span>' +
+      '<div class="mn-cutin-band">' +
+        '<figure class="mn-cutin-art"><img src="assets/dolls/' + esc(dollId) + '.png" alt="" draggable="false" decoding="async"></figure>' +
+        '<div class="mn-cutin-txt"><small>재능 발동</small>' +
+          '<span class="mn-cutin-name"><b>' + esc(tal.name) + '</b><i>!</i></span>' +
+          '<u>' + esc(CUT_LINE[k]) + '</u>' +
+          '<em>' + esc(tal.desc) + '</em>' +
+        '</div>' +
+      '</div>' +
+      '<span class="mn-cutin-skip">탭해서 건너뛰기</span>';
+    frame.appendChild(el);
+    el.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); cutinEnd(); });
+    CUT.el = el; CUT.apply = apply || null;
+    sfx('skillCut', { k:k });
+    buzz([10, 22, 8]);
+    CUT.timer = setTimeout(cutinEnd, CUT_MS);
+  }
+
   /* ---------------- 지형 생성 (시드 고정) ---------------- */
   function zone(j){ return Math.min(5, Math.floor(j / 50)); }
   function roll(i, j, salt){
@@ -494,6 +565,8 @@
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
         S.energy = 10; S.used = true; msg = '🐱 기적의 주인공! 에너지 +10';
+        /* 한 탐험에 한 번뿐인 부활 — 이때만 패시브도 컷인을 띄우다 */
+        cutin(3, S.active[S.team.indexOf(3)], null);
       } else if(S.lives){
         S.lives--; S.energy = 10; msg = '🥪 비상식량! 에너지 +10';
       } else {
@@ -816,40 +889,50 @@
       var mem = e.target.closest('.mn-member');
       if(mem && !mem.disabled){
         var k = Number(mem.getAttribute('data-k'));
+        var who = S.active[Number(mem.getAttribute('data-idx'))] || S.active[0];
         var selected = k === 0 ? S.armed === true : S.armed === k;
+        /* 이미 켜 둔 재능을 다시 누르면 컷인 없이 바로 취소 */
+        if(selected){ S.armed = false; return draw('선택 취소'); }
         if(k === 7){
-          S.shield += 3; S.charge[k] = 0; S.armed = false;
-          return draw('🛡️ 무료 채굴 ' + S.shield + '회');
+          return cutin(k, who, function(){
+            S.shield += 3; S.charge[k] = 0; S.armed = false;
+            draw('🛡️ 무료 채굴 ' + S.shield + '회');
+          });
         }
         if(k === 10){
-          var count = 0;
-          for(var j = S.y; j <= S.y + 2; j++){
-            for(var i = Math.max(0, S.x - 2); i <= Math.min(6, S.x + 2); i++){
-              if(row(j)[i] <= 1){
-                var r2 = row(j).slice(); r2[i] = 3; S.grid.set(j, r2);
-                S.discount.add(j * 7 + i); count++;
+          return cutin(k, who, function(){
+            var count = 0;
+            for(var j = S.y; j <= S.y + 2; j++){
+              for(var i = Math.max(0, S.x - 2); i <= Math.min(6, S.x + 2); i++){
+                if(row(j)[i] <= 1){
+                  var r2 = row(j).slice(); r2[i] = 3; S.grid.set(j, r2);
+                  S.discount.add(j * 7 + i); count++;
+                }
               }
             }
-          }
-          S.armed = false;
-          if(count) S.charge[k] = 0;
-          return finish(count ? '💎 ' + count + '칸 변환' : '주변에 흙이나 돌이 없어');
+            S.armed = false;
+            if(count) S.charge[k] = 0;
+            finish(count ? '💎 ' + count + '칸 변환' : '주변에 흙이나 돌이 없어');
+          });
         }
         if(k === 1){
-          S.armed = false; S.energy = Math.min(S.cap, S.energy + 8); S.charge[1] = 0;
-          sfx('digHeal');
-          buzz(14);
-          var hp = fxPoint(cellAt(S.x, S.y));
-          if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡8', 'gain', 0); }
-          return draw('🐰 에너지 회복!');
+          return cutin(k, who, function(){
+            S.armed = false; S.energy = Math.min(S.cap, S.energy + 8); S.charge[1] = 0;
+            sfx('digHeal');
+            buzz(14);
+            var hp = fxPoint(cellAt(S.x, S.y));
+            if(hp){ sparks(hp, '#9fe7c2', 6); floatText(hp, '+' + '⚡8', 'gain', 0); }
+            draw('🐰 에너지 회복!');
+          });
         }
-        S.armed = selected ? false : (k === 0 ? true : k);
-        draw(!S.armed ? '선택 취소'
-          : k === 8 ? '아래 노란 칸에서 열을 골라 줘'
+        /* 나머지 액티브 재능(폭파·순간이동·되돌리기·열 선택) — 컷인이 걷힌 뒤 대상 선택 */
+        return cutin(k, who, function(){
+          S.armed = k === 0 ? true : k;
+          draw(k === 8 ? '아래 노란 칸에서 열을 골라 줘'
             : k === 5 ? '⏪ 돌아갈 층 선택 · 무료 복귀'
               : k === 4 ? '노란 칸으로 이동 · 도착 칸 비용만 소모'
                 : '폭파할 노란 칸을 선택해!');
-        return;
+        });
       }
       var chip = e.target.closest('[data-chip]');
       if(chip){ U.filter = chip.getAttribute('data-chip'); paintPanel(); return; }
@@ -919,6 +1002,7 @@
     document.addEventListener('claw:screen', function(e){
       if(e.detail.name === 'mine'){ open(); return; }
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
+      cutinDrop();
       closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });

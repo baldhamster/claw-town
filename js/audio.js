@@ -218,6 +218,18 @@
         box(hz('A5'), d, 0.04, 0.3, 'sine');
         chime(hz('E6'), d + 0.06, 0.4);
         break;
+      /* 재능 컷인 — 슝- 하고 지나가는 스피드 + 묵직한 타격 + 반짝 */
+      case 'skillCut':
+        (function(){
+          var k = opt.k == null ? 0 : Math.max(0, Math.min(11, opt.k));
+          var scale = ['C6','D6','E6','G6','A6'];
+          noise({ freq:300, to:4600, filter:'bandpass', dur:0.21, gain:0.05, q:0.9, delay:d });
+          tone({ freq:172, to:54, type:'sine', dur:0.26, gain:0.085, delay:d + 0.03, glide:0.6 });
+          noise({ freq:1100, to:180, filter:'lowpass', dur:0.13, gain:0.045, q:0.8, delay:d + 0.03 });
+          box(hz(scale[k % 5]), d + 0.13, 0.05, 0.45, 'triangle');
+          chime(hz(scale[(k + 2) % 5]), d + 0.21, 0.55);
+        })();
+        break;
       case 'mineSettle':                             /* 탐험 정산 — 성취감 있는 팡파르 */
         (function(){
           var arp = ['C5','E5','G5','C6'];

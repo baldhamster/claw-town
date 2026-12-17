@@ -636,3 +636,172 @@ html[data-theme="dark"] .mp-chip{ background:#5a3f66; border-color:#8a63a0; colo
 .mp-worn li img{ width:26px; height:26px; object-fit:contain; }
 .mp-worn li em{ font-style:normal; font-weight:800; color:#c0607f; font-size:10px; }
 html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; color:#ffeaf3; }
+
+/* =========================================================
+   재능 컷인 — 스킬 발동 순간의 컷인 연출 (js/mine.js 의 cutin)
+   · 액티브 재능을 직접 쓸 때만 뜬다(패시브는 매 칸마다 뜨지 않음)
+   · 0.72초 뒤 자동으로 걷히고, 탭하면 바로 스킵
+   ========================================================= */
+.mn-cutin{
+  --u:min(4.15vw, 21px);
+  --c1:255,106,61; --c2:255,209,102;
+  position:absolute; inset:0; z-index:70;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; font-size:var(--u);
+  background:radial-gradient(130% 92% at 50% 46%, rgba(26,13,28,.70) 0%, rgba(21,10,23,.86) 58%, rgba(13,6,15,.95) 100%);
+  animation:mnCutFade .13s ease-out both;
+  cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.mn-cutin.out{ pointer-events:none; animation:mnCutOut .2s ease-in both; }
+@keyframes mnCutFade{ from{ opacity:0 } to{ opacity:1 } }
+@keyframes mnCutOut{ from{ opacity:1 } to{ opacity:0 } }
+
+/* 대각선 스피드라인 */
+.mn-cutin-lines{
+  position:absolute; inset:-28% -62%; pointer-events:none;
+  background:repeating-linear-gradient(103deg,
+    rgba(255,255,255,0) 0 13px,
+    rgba(255,255,255,.30) 13px 14px,
+    rgba(255,255,255,0) 14px 32px,
+    rgba(var(--c1),.60) 32px 35px,
+    rgba(255,255,255,0) 35px 56px);
+  transform:translateX(-56%) skewX(-8deg);
+  mix-blend-mode:screen;
+  animation:mnCutLines .6s cubic-bezier(.15,.9,.2,1) both;
+}
+@keyframes mnCutLines{
+  0%{ transform:translateX(-74%) skewX(-8deg); opacity:0 }
+  22%{ opacity:.62 }
+  100%{ transform:translateX(54%) skewX(-8deg); opacity:.08 }
+}
+
+/* 발동 순간의 백색 섬광 */
+.mn-cutin-flash{
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(circle at 50% 46%, rgba(255,255,255,.96) 0%, rgba(var(--c2),.55) 26%, rgba(var(--c2),0) 62%);
+  animation:mnCutFlash .5s ease-out both;
+}
+@keyframes mnCutFlash{
+  0%{ opacity:0; transform:scale(.55) }
+  16%{ opacity:.92 }
+  100%{ opacity:0; transform:scale(1.25) }
+}
+
+/* 방사형 충격 광선 */
+.mn-cutin-burst{
+  position:absolute; left:50%; top:50%; width:30em; height:30em; margin:-15em 0 0 -15em;
+  pointer-events:none; mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,
+    rgba(255,255,255,.55) 0deg 2.2deg, rgba(255,255,255,0) 2.2deg 11deg);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 22%, #000 34%, rgba(0,0,0,0) 68%);
+  mask-image:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 22%, #000 34%, rgba(0,0,0,0) 68%);
+  animation:mnCutBurst .78s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes mnCutBurst{
+  0%{ opacity:0; transform:scale(.35) rotate(-14deg) }
+  22%{ opacity:.85 }
+  100%{ opacity:.14; transform:scale(1.08) rotate(10deg) }
+}
+
+/* 충격파 링 */
+.mn-cutin-ring{
+  position:absolute; left:50%; top:50%; width:13em; height:13em; margin:-6.5em 0 0 -6.5em;
+  pointer-events:none; border:.2em solid rgba(255,255,255,.6); border-radius:50%;
+  animation:mnCutRing .55s cubic-bezier(.15,.8,.3,1) both;
+}
+@keyframes mnCutRing{
+  0%{ opacity:.9; transform:scale(.35) }
+  100%{ opacity:0; transform:scale(2.7) }
+}
+
+/* 재능 컬러 배너 */
+.mn-cutin-band{
+  position:relative; z-index:2; width:106%; margin-left:-3%;
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.85em;
+  padding:.9em 1.1em .9em 2.1em;
+  background:linear-gradient(101deg, rgba(var(--c1),.97) 0%, rgba(var(--c1),.94) 44%, rgba(var(--c2),.96) 100%);
+  box-shadow:0 .22em .9em rgba(16,7,18,.55), inset 0 0 0 .12em rgba(255,255,255,.36);
+  transform:rotate(-5.5deg);
+  animation:mnCutBand .34s cubic-bezier(.16,1.16,.3,1) both;
+}
+.mn-cutin-band::before{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(120deg, rgba(255,255,255,.18) 0 7px, rgba(255,255,255,0) 7px 20px);
+  opacity:.55;
+}
+@keyframes mnCutBand{
+  0%{ transform:translateX(-114%) rotate(-10deg); opacity:0 }
+  55%{ opacity:1 }
+  100%{ transform:translateX(0) rotate(-5.5deg); opacity:1 }
+}
+.mn-cutin.out .mn-cutin-band{ animation:mnCutBandOut .2s ease-in both; }
+@keyframes mnCutBandOut{
+  from{ transform:translateX(0) rotate(-5.5deg); opacity:1 }
+  to{ transform:translateX(120%) rotate(-9deg); opacity:0 }
+}
+
+/* 발동한 인형 — 크게 팝인 */
+.mn-cutin-art{
+  position:relative; margin:0; width:7.8em; height:7.8em;
+  display:grid; place-items:center; border-radius:50%;
+  background:radial-gradient(circle at 50% 36%, rgba(255,255,255,.99) 0%, rgba(var(--c2),.94) 54%, rgba(var(--c2),.40) 100%);
+  box-shadow:0 0 0 .17em rgba(255,255,255,.94), 0 .35em 1.1em rgba(60,20,50,.35), 0 0 1.5em rgba(var(--c2),.9);
+  animation:mnCutArt .38s cubic-bezier(.16,1.5,.34,1) .02s both;
+}
+.mn-cutin-art img{
+  width:96%; height:96%; object-fit:contain;
+  filter:drop-shadow(0 .16em .18em rgba(58,26,42,.35));
+}
+@keyframes mnCutArt{
+  0%{ transform:scale(.4) rotate(-16deg); opacity:0 }
+  60%{ opacity:1 }
+  100%{ transform:scale(1) rotate(0deg); opacity:1 }
+}
+
+/* 재능 이름 · 한마디 · 효과 */
+.mn-cutin-txt{ min-width:0; color:#fff; text-shadow:0 .06em .16em rgba(56,19,38,.45); }
+.mn-cutin-txt small{
+  display:block; font:900 .6em/1 system-ui; letter-spacing:.24em;
+  color:rgba(255,255,255,.9);
+}
+.mn-cutin-name{
+  display:flex; align-items:baseline; gap:.06em; margin:.14em 0 .06em;
+  overflow-wrap:break-word;
+}
+.mn-cutin-name b{
+  font:900 1.66em/1.04 system-ui; font-style:italic; letter-spacing:-.045em;
+  color:#fff; text-shadow:0 .04em .02em rgba(74,24,44,.35), 0 0 .55em rgba(var(--c2),.85);
+}
+.mn-cutin-name i{
+  font:900 1.5em/1 system-ui; font-style:italic;
+  color:rgba(255,255,255,.96);
+}
+.mn-cutin-txt u{
+  display:block; text-decoration:none;
+  font:900 .9em/1.16 system-ui; letter-spacing:-.03em; color:#fff;
+}
+.mn-cutin-txt em{
+  display:block; margin-top:.2em;
+  font:700 .64em/1.28 system-ui; font-style:normal; color:rgba(255,255,255,.93);
+}
+
+/* 건너뛰기 안내 */
+.mn-cutin-skip{
+  position:absolute; left:0; right:0; bottom:2.3em; z-index:3;
+  text-align:center; font:800 .6em/1 system-ui; letter-spacing:.14em;
+  color:rgba(255,255,255,.62);
+  animation:mnCutSkip .28s .1s ease-out both;
+}
+@keyframes mnCutSkip{ from{ opacity:0 } to{ opacity:1 } }
+
+/* 움직임을 줄이기로 한 사용자 — 이동·광선 없이 부드러운 페이드만 */
+@media (prefers-reduced-motion: reduce){
+  .mn-cutin{ animation-duration:.06s; }
+  .mn-cutin-lines,.mn-cutin-burst,.mn-cutin-ring,.mn-cutin-flash{ display:none; }
+  .mn-cutin-band{ animation:mnCutSoft .16s ease-out both; }
+  .mn-cutin.out .mn-cutin-band{ animation:mnCutSoftOut .16s ease-in both; }
+  .mn-cutin-art{ animation:mnCutSoft .2s ease-out both; }
+  .mn-cutin-skip{ animation:none; opacity:.62; }
+}
+@keyframes mnCutSoft{ from{ opacity:0 } to{ opacity:1 } }
+@keyframes mnCutSoftOut{ from{ opacity:1 } to{ opacity:0 } }

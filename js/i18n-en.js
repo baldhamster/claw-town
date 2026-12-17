@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3383, "filled": 3383
+    "total": 3397, "filled": 3397
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -1403,7 +1403,7 @@ window.I18N_EN = {
     "<button type=\"button\" class=\"btn primary\" data-mr=\"confirm-clear\">전체 회수</button>": "<button type=\"button\" class=\"btn primary\" data-mr=\"confirm-clear\">Remove All</button>",
   },
   /* ---------- mine — 새싹 광산 재능·장신구·블록·안내 (js/mine-data.js · mine.js · mine-link.js)
-     178개 ---------- */
+     192개 ---------- */
   "mine": {
     "파괴의 화신": "Demolition Ace",
     "선택한 칸과 주변 8칸을 무료 채굴": "Mine a tile and its 8 neighbors for free",
@@ -1428,6 +1428,20 @@ window.I18N_EN = {
     "주변 흙과 돌을 채굴 비용 1인 원석으로 변환": "Turn nearby dirt and stone into ore that costs 1 to mine",
     "별을 읽는 자": "Stargazer",
     "일반 원석의 무지개 전환율 12% → 23%": "Chance of regular ore turning rainbow rises from 12% to 23%",
+    "재능 발동": "Talent activated",
+    "탭해서 건너뛰기": "Tap to skip",
+    "전부 부숴 버려!": "Smash it all!",
+    "기운을 채워 줄게": "Let me refill your energy",
+    "오늘은 운이 좋아": "Lucky me today",
+    "아직 끝이 아니야!": "It's not over yet!",
+    "어디든 한 걸음에": "One step to anywhere",
+    "잠깐, 돌아가자": "Wait, let's rewind",
+    "아직 쓰러지지 않아": "I'm not down yet",
+    "내가 지켜 줄게": "I'll shield you",
+    "길은 이미 보인다": "I see the path",
+    "냄새가 나는데?": "I smell treasure",
+    "다 보석이 된다!": "All turns to gems!",
+    "별이 말해 줬어": "The stars told me",
     "흙": "Dirt",
     "돌": "Stone",
     "암석": "Rock",
