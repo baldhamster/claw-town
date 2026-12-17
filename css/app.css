@@ -1332,7 +1332,7 @@ html[data-theme="light"] .dex-card.memorial .dc-grade{ color:#c4406f; }
   font-size:11.5px; font-weight:800; padding:1px 8px; border-radius:999px;
   background:rgba(255,150,190,.2); color:#c04274;
 }
-.dex-section-head small{ font-size:11.5px; color:var(--dim); line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
+.dex-section-head small{ font-size:11.5px; color:var(--dim); line-height:1.45; word-break:keep-all; }
 html[data-theme="light"] .dex-section-head b{ color:#c4406f; }
 /* 기념 인형 상세 — 도감 문구 위에 한 줄 대사 */
 .dd-line{
