@@ -147,18 +147,19 @@
       desc: '봄·여름·가을·겨울의 빛이 한 송이에 겹친 꽃. 꽃잎을 세면 계절이 바뀌어요.' },
   ];
 
-  /* 씨앗 4종 — 수량으로 사서 인벤토리에 두고, 파종할 때 1개씩 쓴다 */
+  /* 씨앗 4종 — 수량으로 사서 인벤토리에 두고, 파종할 때 1개씩 쓴다
+     reqCanLv = 이 씨앗을 살 수 있는 물뿌리개 레벨(상점 구매만 제한, 이미 가진 씨앗 심기는 자유) */
   var SEEDS = [
-    { id: 1, name: '일반 씨앗', price: 15, seconds: 60, yieldMul: 1, img: 'assets/garden/seed-cream.webp',
+    { id: 1, name: '일반 씨앗', price: 15, seconds: 60, yieldMul: 1, reqCanLv: 1, img: 'assets/garden/seed-cream.webp',
       c1: '#cdebc8', c2: '#8cc98a',
       odds: { common: 75, uncommon: 20, rare: 4.9, secret: 0.1 }, line: '기본 1분 · 수확량 ×1' },
-    { id: 2, name: '중급 씨앗', price: 40, seconds: 180, yieldMul: 2, img: 'assets/garden/seed-green.webp',
+    { id: 2, name: '중급 씨앗', price: 40, seconds: 180, yieldMul: 2, reqCanLv: 3, img: 'assets/garden/seed-green.webp',
       c1: '#d8d0ff', c2: '#8d7be0',
       odds: { common: 40, uncommon: 45, rare: 14.5, secret: 0.5 }, line: '기본 3분 · 수확량 ×2' },
-    { id: 3, name: '고급 씨앗', price: 120, seconds: 600, yieldMul: 5, img: 'assets/garden/seed-violet.webp',
+    { id: 3, name: '고급 씨앗', price: 120, seconds: 600, yieldMul: 5, reqCanLv: 5, img: 'assets/garden/seed-violet.webp',
       c1: '#ffd0dc', c2: '#e06a8e',
       odds: { common: 0, uncommon: 60, rare: 38, secret: 2 }, line: '기본 10분 · 수확량 ×5' },
-    { id: 4, name: '희귀 씨앗', price: 300, seconds: 1800, yieldMul: 12, img: 'assets/garden/seed-star.webp',
+    { id: 4, name: '희귀 씨앗', price: 300, seconds: 1800, yieldMul: 12, reqCanLv: 8, img: 'assets/garden/seed-star.webp',
       c1: '#ffe6ad', c2: '#d19a2e',
       odds: { common: 0, uncommon: 0, rare: 90, secret: 10 }, line: '기본 30분 · 수확량 ×12' },
   ];

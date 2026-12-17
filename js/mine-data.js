@@ -81,10 +81,10 @@
     { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.2,0.3,0.4,0.6,0.8,1],   mat:0, art:'assets/mine/acc/a3.webp' },
     { name:'오팔 팔찌',        kind:'life', label:'공방 교환 추가', unit:'%',  fx:'15', scales:[1,1.5,2,2.5,3,4],         mat:1, art:'assets/mine/acc/a4.webp' },
     { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'31', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:2, art:'assets/mine/acc/a5.webp' },
-    { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a6.webp' },
-    { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,1,2,2,2,3],            mat:1, art:'assets/mine/acc/a7.webp' },
-    { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[2,3,4,5,6,8],            mat:2, art:'assets/mine/acc/a8.webp' },
-    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[1,1,1,2,2,2],            mat:0, art:'assets/mine/acc/a9.webp' }
+    { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[4,7,10,14,18,24],         mat:0, art:'assets/mine/acc/a6.webp' },
+    { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,2,2,3,3,4],            mat:1, art:'assets/mine/acc/a7.webp' },
+    { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[5,8,12,16,20,25],         mat:2, art:'assets/mine/acc/a8.webp' },
+    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a9.webp' }
   ];
   var RELIC = 'assets/mine/acc/relic.webp';
 

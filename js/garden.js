@@ -978,6 +978,7 @@
   function closeSheet(id) { var d = $(id); if (d && d.open) d.close(); }
 
   /* ---------- 씨앗 상점 (수량 구매 → 재고) ---------- */
+  /* 물뿌리개 레벨이 낮으면 상점에서만 살 수 없다 — 이미 가진 씨앗을 심는 것은 언제나 자유 */
   function openSeedSheet() {
     var g = G(), list = $('gdSeedList'), sub = $('gdSeedSub');
     if (!list || !sub) return;
@@ -986,15 +987,18 @@
       var odds = D.GRADE_ORDER.filter(function (k) { return s.odds[k] > 0; }).map(function (k) {
         return D.GRADES[k].label + s.odds[k] + '%';
       }).join('·');
-      return '<article class="gd-seed" data-seed="' + s.id + '">' +
+      var locked = g.can < (s.reqCanLv || 1);
+      var buy = locked
+        ? '<div class="gd-seed-lock"><b>🔒 물뿌리개 Lv.' + s.reqCanLv + ' 해금</b></div>'
+        : '<div class="gd-buy"><span class="gd-qty"><button type="button" data-step="-1" aria-label="줄이기">−</button><b>' +
+          '<input type="number" min="1" max="99" value="1" aria-label="' + s.name + ' 수량">' +
+          '</b><button type="button" data-step="1" aria-label="늘리기">＋</button></span>' +
+          '<button type="button" class="gd-seed-buy" data-buy="' + s.id + '"><b>' + fmt(s.price) + '🪙</b><span>사기</span></button></div>';
+      return '<article class="gd-seed' + (locked ? ' is-locked' : '') + '" data-seed="' + s.id + '">' +
         '<span class="gd-seed-art">' + imgOr(s.img) + seedArt(s) + '</span>' +
         '<div class="gd-seed-txt"><b>' + s.name + ' <em class="gd-own">보유 ' + (g.seeds[s.id] || 0) + '</em></b>' +
         '<small>' + s.line + '</small>' +
-        '<em>' + odds + '</em></div>' +
-        '<div class="gd-buy"><span class="gd-qty"><button type="button" data-step="-1" aria-label="줄이기">−</button><b>' +
-        '<input type="number" min="1" max="99" value="1" aria-label="' + s.name + ' 수량">' +
-        '</b><button type="button" data-step="1" aria-label="늘리기">＋</button></span>' +
-        '<button type="button" class="gd-seed-buy" data-buy="' + s.id + '"><b>' + fmt(s.price) + '🪙</b><span>사기</span></button></div>' +
+        '<em>' + odds + '</em></div>' + buy +
         '</article>';
     }).join('');
     openSheet('gdSeedSheet');
@@ -1003,6 +1007,11 @@
   function buySeed(id, qty) {
     var g = G(), seed = D.seedById(id);
     qty = clamp(num(qty, 1), 1, 99);
+    if (g.can < (seed.reqCanLv || 1)) {
+      say('🔒 물뿌리개 Lv.' + seed.reqCanLv + ' 해금 — 물뿌리개를 먼저 강화해 주세요');
+      sound('clawMiss');
+      return false;
+    }
     var cost = seed.price * qty;
     if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return false; }
     if (!spend(cost)) return false;

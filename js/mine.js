@@ -9,6 +9,8 @@
 
   var D = window.MineData;
   var $ = function(id){ return document.getElementById(id); };
+  /* 시작 에너지 — 첫 판은 장신구 없이 15~20m에서 아쉽게 끝나고, 사파이어 목걸이로 기록을 넓혀 간다 */
+  var START_ENERGY = 30;
   function game(){ return window.ClawTown && window.ClawTown.game; }
   function Link(){ return window.MineLink; }
   function Gear(){ return window.MineGear; }
@@ -118,7 +120,7 @@
 
   /* ---------------- 상태 ---------------- */
   var S = {
-    seed:0, x:3, y:0, energy:40, cap:40, deep:0, loot:0, steps:0,
+    seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
     grid:new Map(), trail:{}, discount:new Set(), perks:new Array(9).fill(0), gate:25, limit:12,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
@@ -619,7 +621,7 @@
     if(bad) return false;
     S.currentRun = data.currentRun; S.active = data.active; S.team = data.team; S.bonus = data.bonus || [];
     S.practice = !!data.practice; S.seed = data.seed; S.x = data.x; S.y = data.y;
-    S.energy = data.energy; S.cap = data.cap || 40; S.deep = data.deep; S.loot = data.loot;
+    S.energy = data.energy; S.cap = data.cap || START_ENERGY; S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
     S.discount = new Set(data.discount); S.perks = data.perks || new Array(9).fill(0);
@@ -666,7 +668,7 @@
     });
     S.team = S.active.map(talentOf);
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
-    S.energy = S.cap = 40 + (S.bonus[6] || 0);
+    S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0);
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 12;
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
