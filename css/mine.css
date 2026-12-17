@@ -1147,9 +1147,10 @@ html[data-theme="dark"] .mp-worn li{ background:#4b3a56; border-color:#7b6488; c
 .mn-cutin-skip{
   position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 30px); z-index:3;
   text-align:center; font:800 clamp(10px, 3vw, 14px)/1 system-ui; letter-spacing:.14em;
-  color:rgba(255,255,255,.7);
-  animation:mnCutTag .3s .2s ease-out both;
+  color:rgba(255,255,255,.72);
+  animation:mnCutSkipFade .3s .2s ease-out both;
 }
+@keyframes mnCutSkipFade{ from{ opacity:0 } to{ opacity:1 } }
 
 /* 움직임을 줄이기로 한 사용자 — 이동·광선 없이 부드러운 페이드만 */
 @media (prefers-reduced-motion: reduce){

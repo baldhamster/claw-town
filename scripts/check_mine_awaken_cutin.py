@@ -414,6 +414,13 @@ with sync_playwright() as pw:
     print('PASSIVE', json.dumps(ps, ensure_ascii=False))
     check('passive_cutin_fullscreen', ps.get('passive') and ps.get('fixed') == 'fixed', ps)
     check('passive_cutin_no_bar', ps.get('bar') is False and ps.get('skip') == '탭해서 건너뛰기', ps)
+    sk = page.evaluate("""() => {
+      const el = document.querySelector('.mn-cutin-skip');
+      if(!el) return null;
+      const r = el.getBoundingClientRect();
+      return {x:+r.x.toFixed(1), w:+r.width.toFixed(1), vp:innerWidth};
+    }""")
+    check('passive_skip_centered', bool(sk) and sk['x'] >= -1 and abs((sk['x'] + sk['w'] / 2) - sk['vp'] / 2) < 2, sk)
     t_skip = time.time()
     page.click('.mn-cutin')
     page.wait_for_selector('.mn-cutin', state='detached', timeout=1500)
