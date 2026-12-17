@@ -218,11 +218,11 @@
 
   /* ---------------- 재능 컷인 (스킬 컷인 연출) ----------------
      탐험대 재능 버튼으로 직접 쓰는 액티브 재능이 발동할 때 화면을 가로지르는 컷인을 띄운다.
-     · 0.72초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
+     · 0.7초 뒤 자동으로 걷히고, 그 순간(또는 탭해서 스킵한 순간)에 효과(apply)가 적용된다.
      · 매 칸마다 자동으로 터지는 패시브에는 뜨지 않는다 — 연타 플레이를 막지 않게.
      · 겹쳐 눌러도 하나만 뜨고, 화면을 떠나면 조용히 걷힌다(효과는 적용하지 않음). */
   var CUT = { el:null, timer:0, apply:null };
-  var CUT_MS = 720;
+  var CUT_MS = 700;
   var CUT_COL = [
     [255, 106, 61], [61, 218, 151], [247, 201, 72], [255, 119, 169], [51, 214, 230], [143, 124, 245],
     [240, 145, 58], [90, 169, 247], [107, 139, 255], [255, 176, 58], [47, 201, 166], [185, 140, 255]
@@ -251,7 +251,7 @@
     CUT.el = null; CUT.apply = null;
     if(el && el.parentNode){
       el.classList.add('out');
-      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 240);
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 200);
     }
     if(apply){ try{ apply(); }catch(e){} }
   }
