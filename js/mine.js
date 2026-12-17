@@ -306,6 +306,25 @@
     '길은 이미 보인다', '냄새가 나는데?', '다 보석이 된다!', '별이 말해 줬어'];
   /* 파티클 개수 — 재능마다 조금씩 다르게 */
   var CUT_PARTS = [30, 20, 24, 22, 26, 24, 26, 22, 24, 26, 24, 30];
+  /* 고퀄 이펙트 프레임 — 테마마다 한 장(가운데가 투명한 액자 그림)을 컷인 전체에 깔아 감싼다 */
+  var CUT_FRAME_DIR = 'assets/mine/cutin/';
+  var CUT_FRAME = {};          /* src → 미리 받아 둔 Image */
+  function cutinFrameSrc(k){
+    var theme = (D.AW && D.AW.THEME[k]) || null;
+    return (theme && theme.frame) ? CUT_FRAME_DIR + theme.frame : '';
+  }
+  /* 광산에 들어올 때 네 장을 조용히 미리 받아 둔다 — 컷인 순간에 빈 액자가 뜨지 않게 */
+  function cutinPreloadFrames(){
+    if(typeof Image !== 'function') return;
+    for(var k = 0; k < CUT_COL.length; k++){
+      var src = cutinFrameSrc(k);
+      if(!src || CUT_FRAME[src]) continue;
+      var img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      CUT_FRAME[src] = img;
+    }
+  }
   function cutinDropParticles(host, k){
     var spark = (D.AW && D.AW.THEME[k]) ? D.AW.THEME[k].spark : 'star';
     var n = FX.reduce ? 0 : (CUT_PARTS[k] || 24);
@@ -453,6 +472,7 @@
     el.style.setProperty('--g3', theme.g[2]);
     el.style.setProperty('--ice', theme.ice || '#fff');
     el.innerHTML =
+      (cutinFrameSrc(k) ? '<img class="mn-cutin-frame" src="' + esc(cutinFrameSrc(k)) + '" alt="" aria-hidden="true" decoding="async" draggable="false">' : '') +
       '<span class="mn-cutin-sky"></span><span class="mn-cutin-rays"></span>' +
       '<span class="mn-cutin-lines"></span><span class="mn-cutin-beam b1"></span>' +
       '<span class="mn-cutin-beam b2"></span><span class="mn-cutin-beam b3"></span>' +
@@ -1499,6 +1519,7 @@
   function enterMine(){
     bind();
     refreshBag();
+    cutinPreloadFrames();          /* 프레임 4종을 미리 받아 컷인이 바로 뜨게 */
     var b = bag();
     S.record = b.best || 0;
     if(!U.ready){

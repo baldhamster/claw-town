@@ -148,20 +148,23 @@
     11: { rainbow:[0.14, 0.23, 0.27, 0.30, 0.35, 0.40] }                    /* 별을 읽는 자 */
   };
   /* 재능별 연출 색·파티클 — 풀스크린 컷인(css/mine.css)이 읽는다.
-     g = 위→아래 그라데이션 3색, spark = 파티클 종류(fire·leaf·coin·heart·speed·clock·ember·shield·grid·shard·gem·star) */
+     g = 위→아래 그라데이션 3색, spark = 파티클 종류(fire·leaf·coin·heart·speed·clock·ember·shield·grid·shard·gem·star)
+     frame = 컷인 전체를 감싸는 고퀄 이펙트 프레임(assets/mine/cutin/*.webp, 가운데가 투명한 액자 그림).
+       불꽃=화력 계열(0 파괴의 화신 · 6 불굴의 용사 · 9 보물 사냥꾼), 은하=이동·별 계열(4 · 5 · 8 · 11),
+       보석=행운·연금(2 · 10), 꽃·빛=치유·수호·기적(1 · 3 · 7) */
   var AW_THEME = [
-    { key:'blast',    g:['#ff6a3d', '#ff9f43', '#4a0d14'], spark:'fire',   ice:'#ffe3a8' },
-    { key:'heal',     g:['#3dda97', '#a8f5d2', '#073b31'], spark:'leaf',   ice:'#e8fff4' },
-    { key:'luck',     g:['#f7c948', '#ffeaa0', '#4a3105'], spark:'coin',   ice:'#fff7d6' },
-    { key:'miracle',  g:['#ff77a9', '#ffd9e7', '#430f26'], spark:'heart',  ice:'#ffe9f2' },
-    { key:'blink',    g:['#33d6e6', '#c2f8ff', '#042c38'], spark:'speed',  ice:'#e6fdff' },
-    { key:'time',     g:['#8f7cf5', '#ded6ff', '#1a0f40'], spark:'clock',  ice:'#efe9ff' },
-    { key:'brave',    g:['#f0913a', '#ffd9a8', '#401c05'], spark:'ember',  ice:'#ffeacd' },
-    { key:'guard',    g:['#5aa9f7', '#d6ebff', '#082440'], spark:'shield', ice:'#e8f4ff' },
-    { key:'tactic',   g:['#6b8bff', '#d3dbff', '#0b1440'], spark:'grid',   ice:'#e9edff' },
-    { key:'treasure', g:['#ffb03a', '#ffe9b8', '#3d2304'], spark:'shard',  ice:'#fff3d4' },
-    { key:'alchemy',  g:['#2fc9a6', '#c0f7e8', '#03302a'], spark:'gem',    ice:'#e4fff8' },
-    { key:'star',     g:['#b98cff', '#ece3ff', '#1b0a3d'], spark:'star',   ice:'#f3ecff' }
+    { key:'blast',    g:['#ff6a3d', '#ff9f43', '#4a0d14'], spark:'fire',   ice:'#ffe3a8', frame:'fx_flame.webp' },
+    { key:'heal',     g:['#3dda97', '#a8f5d2', '#073b31'], spark:'leaf',   ice:'#e8fff4', frame:'fx_bloom.webp' },
+    { key:'luck',     g:['#f7c948', '#ffeaa0', '#4a3105'], spark:'coin',   ice:'#fff7d6', frame:'fx_gem.webp' },
+    { key:'miracle',  g:['#ff77a9', '#ffd9e7', '#430f26'], spark:'heart',  ice:'#ffe9f2', frame:'fx_bloom.webp' },
+    { key:'blink',    g:['#33d6e6', '#c2f8ff', '#042c38'], spark:'speed',  ice:'#e6fdff', frame:'fx_galaxy.webp' },
+    { key:'time',     g:['#8f7cf5', '#ded6ff', '#1a0f40'], spark:'clock',  ice:'#efe9ff', frame:'fx_galaxy.webp' },
+    { key:'brave',    g:['#f0913a', '#ffd9a8', '#401c05'], spark:'ember',  ice:'#ffeacd', frame:'fx_flame.webp' },
+    { key:'guard',    g:['#5aa9f7', '#d6ebff', '#082440'], spark:'shield', ice:'#e8f4ff', frame:'fx_bloom.webp' },
+    { key:'tactic',   g:['#6b8bff', '#d3dbff', '#0b1440'], spark:'grid',   ice:'#e9edff', frame:'fx_galaxy.webp' },
+    { key:'treasure', g:['#ffb03a', '#ffe9b8', '#3d2304'], spark:'shard',  ice:'#fff3d4', frame:'fx_flame.webp' },
+    { key:'alchemy',  g:['#2fc9a6', '#c0f7e8', '#03302a'], spark:'gem',    ice:'#e4fff8', frame:'fx_gem.webp' },
+    { key:'star',     g:['#b98cff', '#ece3ff', '#1b0a3d'], spark:'star',   ice:'#f3ecff', frame:'fx_galaxy.webp' }
   ];
   function awLevel(v){
     var n = Math.floor(Number(v));
