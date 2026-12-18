@@ -28,7 +28,7 @@
     7:'digChest', 8:'digHeal', 9:'digRainbow', 10:'digDirt', 11:'digStone', 12:'digRock',
     13:'digBoost', 14:'digRelic', 15:'digHeal', 16:'digBoost' };
   var DIG_BUZZ = { 0:10, 1:18, 2:19, 3:28, 4:12, 5:32, 7:22, 8:14, 9:34, 10:10, 11:16, 12:26, 13:20, 14:32, 15:16, 16:20 };
-  function buzz(p){ try{ if(!FX.reduce && typeof navigator.vibrate === 'function') navigator.vibrate(p); }catch(e){} }
+  function buzz(p){ try{ if(FX.reduce) return; if(window.ClawVibration) window.ClawVibration.vibrate(p); }catch(e){} }
   function shake(kind){
     if(FX.reduce) return;
     var wrap = document.querySelector('#screen-mine .mn-board-wrap');

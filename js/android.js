@@ -5,6 +5,8 @@
 
   var plugins = cap.Plugins;
   document.addEventListener('claw:haptic', function () {
+    /* 내 정보 → 진동 끄기 설정을 따른다 (웹 진동과 같은 스위치) */
+    if (window.ClawVibration && !window.ClawVibration.isOn()) return;
     plugins.Haptics?.impact({ style: 'LIGHT' }).catch(function () {});
   });
 

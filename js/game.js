@@ -16,13 +16,31 @@
      같은 이벤트를 웹에서는 짧게 navigator.vibrate 로 울려 준다(앱은 네이티브가 맡음). */
   var HAPTIC_MS = 18;
   var NATIVE_HAPTIC = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  function haptic(ms){
-    if(NATIVE_HAPTIC) return false;
+  /* ---------- 진동 설정 (내 정보 → 진동 켜기/끄기) ----------
+     localStorage `clawtown_vibrate` 에 'on' | 'off' 로 저장한다(기본 켜기).
+     웹(Vibration API)과 앱(Capacitor Haptics) 모두 이 값을 먼저 확인하므로,
+     끄면 뽑기·광산·각성·안내서 어디에서도 진동이 울리지 않는다. */
+  var VIBE_KEY = 'clawtown_vibrate';
+  function vibrationOn(){
+    try{ return localStorage.getItem(VIBE_KEY) !== 'off'; }catch(e){ return true; }
+  }
+  function setVibration(on){
+    try{ localStorage.setItem(VIBE_KEY, on ? 'on' : 'off'); }catch(e){}
+    try{ document.dispatchEvent(new CustomEvent('claw:vibration', { detail:{ on: !!on } })); }catch(e){}
+  }
+  function webVibrate(pattern){
+    if(!vibrationOn()) return false;
     try{
-      if(!navigator.vibrate) return false;
-      navigator.vibrate(ms || HAPTIC_MS);
+      if(typeof navigator.vibrate !== 'function') return false;
+      navigator.vibrate(pattern);
       return true;
     }catch(e){ return false; }
+  }
+  window.ClawVibration = { KEY: VIBE_KEY, isOn: vibrationOn, setOn: setVibration, vibrate: webVibrate };
+  function haptic(ms){
+    if(!vibrationOn()) return false;
+    if(NATIVE_HAPTIC) return false;
+    return webVibrate(ms || HAPTIC_MS);
   }
   window.ClawHaptic = haptic;
   document.addEventListener('claw:haptic', function(){ haptic(HAPTIC_MS); });

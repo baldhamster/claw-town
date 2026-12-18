@@ -260,7 +260,7 @@
       if(res.error){ toast(res.error); render(); return; }
       flash(res.success, name, res.level, res.rate);
       sfx(res.success ? 'awaken' : 'awakenFail');
-      try{ if(navigator.vibrate) navigator.vibrate(res.success ? [18, 40, 18, 40, 60] : [30, 60, 30]); }catch(err){}
+      try{ if(window.ClawVibration) window.ClawVibration.vibrate(res.success ? [18, 40, 18, 40, 60] : [30, 60, 30]); }catch(err){}
       toast(res.success
         ? '✨ ' + name + ' ★' + res.level + '각! 재능이 깨어났어요'
         : '아쉬워요 · ' + name + '은(는) 그대로예요 (성공 확률 ' + res.rate + '%)');

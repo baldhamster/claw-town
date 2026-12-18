@@ -1320,6 +1320,32 @@
     }
   }
 
+  /* 진동 켜기/끄기 — localStorage `clawtown_vibrate` (기본 켜기).
+     실제 진동은 js/game.js 의 window.ClawVibration 이 맡고, 웹(Vibration API)과
+     앱(Capacitor Haptics) 모두 그 스위치를 확인한다. */
+  function vibeOn(){
+    try { return !window.ClawVibration || window.ClawVibration.isOn(); } catch(e){ return true; }
+  }
+  function vibePicker(){
+    var on = vibeOn();
+    function btn(code, text){
+      var sel = (code === 'on') === on;
+      return '<button type="button" data-vibe="' + code + '"' +
+        (sel ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + text + '</button>';
+    }
+    return '<div class="cloud-lang"><span>진동</span>' +
+      '<div class="vibe-pick" role="group" aria-label="진동">' + btn('on', '켜기') + btn('off', '끄기') + '</div></div>';
+  }
+  function paintVibePickers(){
+    var on = vibeOn();
+    var list = document.querySelectorAll('.vibe-pick [data-vibe]');
+    for (var i = 0; i < list.length; i++){
+      var sel = (list[i].getAttribute('data-vibe') === 'on') === on;
+      list[i].classList.toggle('on', sel);
+      list[i].setAttribute('aria-pressed', sel ? 'true' : 'false');
+    }
+  }
+
   function renderAuth(mode, note){
     currentTab = mode;
     var html = welcomeMode ? welcomeHead() : authHead();
@@ -1547,6 +1573,7 @@
         '</div>' +
         langPicker() +
         themePicker() +
+        vibePicker() +
         '<form id="roomIntroForm" class="cloud-form"><label>한 줄 소개' +
           '<input name="intro" type="text" autocomplete="off" aria-describedby="introHint" value="' +
           esc(window.MyRoom.state.intro) + '"></label>' +
@@ -1691,6 +1718,15 @@
           document.documentElement.setAttribute('data-theme', mode);
         }
         paintThemePickers();
+      });
+    });
+    /* 진동 — 켜면 손끝에 짧게 알려 주고(웹 vibrate·앱 Haptics 둘 다), 끄면 아무 소리도 울리지 않는다 */
+    body.querySelectorAll('.vibe-pick [data-vibe]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var on = btn.getAttribute('data-vibe') === 'on';
+        if (window.ClawVibration && window.ClawVibration.setOn) window.ClawVibration.setOn(on);
+        paintVibePickers();
+        if (on) document.dispatchEvent(new Event('claw:haptic'));
       });
     });
     body.querySelectorAll('[data-title]').forEach(function(btn){
@@ -2195,6 +2231,7 @@
     document.addEventListener('claw:i18n', renderTopbar);
     /* 햄버거 메뉴의 낮/밤 전환(#themeBtn)과 상태를 계속 맞춘다 */
     document.addEventListener('claw:theme', paintThemePickers);
+    document.addEventListener('claw:vibration', paintVibePickers);
     onChange(function(){
       if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
       if(!visit) return;

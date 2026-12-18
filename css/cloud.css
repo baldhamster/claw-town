@@ -183,21 +183,21 @@ html[data-theme="light"] .cloud-nav{ background:linear-gradient(150deg,#eef6ff,#
   border:1.5px solid var(--line); background:var(--panel2, var(--panel));
 }
 .cloud-lang>span{ font-size:12px; font-weight:800; color:var(--dim); }
-.lang-pick, .theme-pick{ display:inline-flex; gap:4px; padding:3px; border-radius:11px; background:color-mix(in srgb, var(--line) 40%, transparent); }
-.lang-pick button, .theme-pick button{
+.lang-pick, .theme-pick, .vibe-pick{ display:inline-flex; gap:4px; padding:3px; border-radius:11px; background:color-mix(in srgb, var(--line) 40%, transparent); }
+.lang-pick button, .theme-pick button, .vibe-pick button{
   min-width:66px; padding:5px 10px; border-radius:8px; cursor:pointer;
   border:1.5px solid transparent; background:transparent;
   font-family:inherit; font-size:12px; font-weight:800; color:var(--dim);
 }
-.lang-pick button:hover, .theme-pick button:hover{ color:var(--ink); }
-.lang-pick button.on, .theme-pick button.on{
+.lang-pick button:hover, .theme-pick button:hover, .vibe-pick button:hover{ color:var(--ink); }
+.lang-pick button.on, .theme-pick button.on, .vibe-pick button.on{
   border-color:color-mix(in srgb, var(--pink) 55%, var(--line));
   background:var(--panel); color:var(--ink); box-shadow:0 1px 4px rgba(60,30,20,.12);
 }
 @media (max-width:420px){
   .cloud-lang{ flex-direction:column; align-items:stretch; gap:6px; }
-  .lang-pick, .theme-pick{ justify-content:center; }
-  .lang-pick button, .theme-pick button{ flex:1 1 0; }
+  .lang-pick, .theme-pick, .vibe-pick{ justify-content:center; }
+  .lang-pick button, .theme-pick button, .vibe-pick button{ flex:1 1 0; }
 }
 
 /* 내 정보 · 내 특수 재화 (우편함에서 옮겨 온 카드) */
