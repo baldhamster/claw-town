@@ -53,6 +53,7 @@ SEED = """
 (function(){
   const dolls = %s;
   const got = {}; dolls.forEach(d => got[d] = 4);
+  got.baby_seal = 25;   /* 0→1(3) · 1→2(5) · 2→3(10) 각성 비용을 모두 채울 수 있게 */
   const profile = {
     coins: 6200, tickets: 3, pity: 0, tries: 0, streak: 0, got, found: Object.assign({}, got),
     machine: 'a1', theme: 'light', buff: null, foodBuff: null, potatoTotal: 0,
@@ -66,8 +67,8 @@ SEED = """
     garden: null, mute: true, bgm: false, lastCoin: Date.now(), version: 1,
     workshopTour: { owner: 'guest', index: 99, skipped: true, granted: true },
     awakening: {},
-    mine: { ore: 400, rainbow: 24, items: [], sets: [null, null, null], next: 1,
-      best: 0, relic: 6, first25: true, lastRun: '' },
+    mine: { ore: 500, rainbow: 40, items: [], sets: [null, null, null], next: 1,
+      best: 0, relic: 10, first25: true, lastRun: '' },
     workshop: { revision: 7, stock: { cotton: 1800, thread: 1500, cloth: 1200, button: 40, wood: 10,
       fabric: 8, paint: 6, parts: 5, gem: 24, piece: 12 },
       plans: {}, locked: {}, crafted: {}, gift: -1 }
@@ -179,6 +180,7 @@ with sync_playwright() as pw:
         hero:card?.querySelector('h3')?.textContent,
         compare:card?.querySelector('.wsa-compare')?.innerText,
         costs:[...panel.querySelectorAll('.wsa-cost span')].map(s=>s.textContent),
+        costKeys:[...panel.querySelectorAll('.wsa-cost span')].map(s=>s.getAttribute('data-mat')),
         rate:card?.querySelector('.wsa-rate')?.textContent,
         btn:btn?.textContent, disabled:btn?.disabled,
         rateText:/성공 확률 (\\d+)%/.exec(card?.textContent || '')?.[0],
@@ -190,23 +192,27 @@ with sync_playwright() as pw:
     check('awaken_doll_rail', (w1.get('rail') or 0) >= 10, w1.get('rail'))
     check('awaken_compare_shown', bool(w1.get('compare')) and '→' in (w1.get('compare') or ''), w1.get('compare'))
     check('awaken_success_rate_shown', bool(w1.get('rateText')) and w1.get('rateText') == '성공 확률 100%', w1.get('rateText'))
-    check('awaken_cost_shown', len(w1.get('costs') or []) >= 2, w1.get('costs'))
+    check('awaken_cost_shown', len(w1.get('costs') or []) == 3 and w1.get('costKeys') == ['dup', 'ore', 'rainbow'], w1.get('costs'))
+    check('awaken_0to1_chips', any('같은 인형 24/3' in c for c in w1.get('costs') or [])
+          and any('원석 500/40' in c for c in w1.get('costs') or [])
+          and any('무지개 40/3' in c for c in w1.get('costs') or []), w1.get('costs'))
     check('awaken_no_overflow', w1.get('overflow') == 0, w1.get('overflow'))
 
     # ---- 0→1각 : 100% 성공 ----
-    before = page.evaluate("() => ({lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, got:ClawTown.game.state.got.baby_seal})")
+    before = page.evaluate("() => ({lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, rainbow:MineLink.mine().rainbow, got:ClawTown.game.state.got.baby_seal})")
     page.evaluate("() => { window.confirm = () => true; }")
     page.click('[data-wsa-go]')
     wait(500)
     page.screenshot(path=os.path.join(OUT, '02-awaken-success.png'))
     after = page.evaluate("""() => {
       const flash = document.querySelector('.wsa-flash');
-      return {lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, got:ClawTown.game.state.got.baby_seal,
+      return {lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, rainbow:MineLink.mine().rainbow, got:ClawTown.game.state.got.baby_seal,
               flash: flash ? flash.textContent : null, saving: JSON.parse(localStorage.getItem('claw_town_orig_v1:profile')).awakening};
     }""")
     print('AWAKEN_0TO1', json.dumps({'before': before, 'after': after}, ensure_ascii=False))
     check('awaken_1_success', after['lv'] == 1, after)
-    check('awaken_1_cost', after['ore'] == before['ore'] - 15 and after['got'] == before['got'] - 1, {'before': before, 'after': after})
+    check('awaken_1_cost', after['ore'] == before['ore'] - 40 and after['rainbow'] == before['rainbow'] - 3
+          and after['got'] == before['got'] - 3, {'before': before, 'after': after})
     check('awaken_1_saved', (after.get('saving') or {}).get('baby_seal') == 1, after.get('saving'))
     check('awaken_success_flash', bool(after.get('flash')) and '각성 성공' in (after.get('flash') or ''), after.get('flash'))
     wait(1300)
@@ -217,16 +223,22 @@ with sync_playwright() as pw:
     r2 = page.evaluate("""() => {
       const card = document.querySelector('#awakenPanel .wsa-card');
       return {rate:/성공 확률 (\\d+)%/.exec(card.textContent)?.[0],
+              costs:[...card.querySelectorAll('.wsa-cost span')].map(s=>s.textContent),
+              costKeys:[...card.querySelectorAll('.wsa-cost span')].map(s=>s.getAttribute('data-mat')),
               btn:card.querySelector('[data-wsa-go]')?.textContent};
     }""")
     check('awaken_rate_90', r2.get('rate') == '성공 확률 90%', r2)
+    check('awaken_1to2_chips', r2.get('costKeys') == ['dup', 'ore', 'rainbow', 'relic']
+          and any('/5' in c for c in r2.get('costs') or []) and any('/100' in c for c in r2.get('costs') or [])
+          and any('/8' in c for c in r2.get('costs') or []) and any('/1' in c for c in r2.get('costs') or []), r2.get('costs'))
     page.click('[data-wsa-go]')
     wait(600)
     lv2 = page.evaluate("() => DollAwaken.levelOf('baby_seal')")
     print('AWAKEN_1TO2', lv2)
     # 90% 는 실패할 수도 있으니 '단계가 그대로여도 재료는 줄어야' 한다
-    st2 = page.evaluate("() => ({lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, flash:(document.querySelector('.wsa-flash')||{}).textContent||null})")
-    check('awaken_2_material_spent', st2['ore'] == after['ore'] - 30, {'after1': after['ore'], 'now': st2})
+    st2 = page.evaluate("() => ({lv:DollAwaken.levelOf('baby_seal'), ore:MineLink.mine().ore, rainbow:MineLink.mine().rainbow, relic:MineLink.mine().relic, got:ClawTown.game.state.got.baby_seal, flash:(document.querySelector('.wsa-flash')||{}).textContent||null})")
+    check('awaken_2_material_spent', st2['ore'] == after['ore'] - 100 and st2['rainbow'] == after['rainbow'] - 8
+          and st2['relic'] == 9 and st2['got'] == after['got'] - 5, {'after1': after, 'now': st2})
     wait(1400)
 
     # ---- 확률 분기 — tryLevel 을 직접 여러 번 돌려 100%·90%·75% 를 확인 ----
@@ -237,7 +249,7 @@ with sync_playwright() as pw:
       // 성공/실패를 강제로 만들어 확률 분기를 검사한다
       Math.random = () => (window.__forceRoll != null ? window.__forceRoll : orig());
       window.__forceRoll = 0;   // 성공
-      ClawTown.game.state.got.wish_star_bunny = 6;
+      ClawTown.game.state.got.wish_star_bunny = 12;
       const okRes = A.tryLevel('wish_star_bunny');
       window.__rolls.ok = {lv:A.levelOf('wish_star_bunny'), res:okRes.success, rate:okRes.rate};
       window.__forceRoll = 0.999;  // 실패 (2각 90%)

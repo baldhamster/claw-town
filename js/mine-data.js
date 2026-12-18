@@ -123,11 +123,11 @@
   var AW_RATE = [100, 90, 75, 55, 40];
   /* COST[현재단계] = { dup: 중복 인형, ore: 일반 원석, rainbow: 무지개 원석, relic: 유물 } */
   var AW_COST = [
-    { dup:1, ore:15, rainbow:0, relic:0 },
-    { dup:2, ore:30, rainbow:0, relic:0 },
-    { dup:3, ore:50, rainbow:2, relic:1 },
-    { dup:4, ore:80, rainbow:4, relic:2 },
-    { dup:5, ore:120, rainbow:6, relic:3 }
+    { dup:3,  ore:40,  rainbow:3,  relic:0 },
+    { dup:5,  ore:100, rainbow:8,  relic:1 },
+    { dup:10, ore:220, rainbow:18, relic:4 },
+    { dup:15, ore:360, rainbow:30, relic:7 },
+    { dup:20, ore:520, rainbow:45, relic:10 }
   ];
   /* 인형 하나가 받는 공통 보너스 */
   /*  2각부터 재능 충전 2칸 단축 · 3각부터 반짝 테두리(표시용) */
