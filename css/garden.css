@@ -251,7 +251,7 @@ html[data-theme="dark"] .gd-sum{ color:#ffe9f3; text-shadow:0 1px 2px #120b22; }
 html[data-theme="dark"] .gd-sum span{ background:#2f2758cc; border-color:#8a7ac4; }
 
 .gd-acts{
-  flex:none; display:grid; grid-template-columns:repeat(4,1fr); gap:5px;
+  flex:none; display:grid; grid-template-columns:repeat(5,1fr); gap:5px;
   padding:5px 8px calc(7px + env(safe-area-inset-bottom));
   background:linear-gradient(#fffaf100, #fff8ecbb 30%, #fff8ece8);
 }
@@ -264,7 +264,7 @@ html[data-theme="dark"] .gd-acts{ background:linear-gradient(#1a174000, #1a1740b
   box-shadow:0 2px 0 #c9a99a66, 0 3px 8px #6b4a3a22;
   transition:transform .14s;
 }
-.gd-acts.gd-no-bulk{ grid-template-columns:repeat(2,1fr); }
+.gd-acts.gd-no-bulk{ grid-template-columns:repeat(3,1fr); }
 .gd-acts button[hidden]{ display:none; }
 .gd-acts button:active{ transform:translateY(1px) scale(.98); }
 .gd-acts b{ font-size:16px; line-height:1; }
@@ -480,3 +480,51 @@ html[data-theme="dark"] .gd-detail-trait{ color:#a9e6cf; }
   outline:3px solid #ff91ab;outline-offset:1px;border-radius:15px;box-shadow:0 0 0 6px #fff6bd;
 }
 #screen-garden button[inert]:not(.eg-focus){opacity:.57}
+
+/* ---------- 재료 판매 (정원 수확 재료 → 코인) ---------- */
+.gd-sell{ width:min(430px,94vw); }
+.gd-sell-list{ display:grid; gap:8px; max-height:calc(80dvh - 118px); overflow:auto; padding-right:2px; }
+.gd-sell-wallet{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:7px 11px; border-radius:12px; border:2px solid #f5dfae; background:#fff6e0;
+  font-size:11.5px; font-weight:900; color:#7a5a2a;
+}
+.gd-sell-wallet b{ font-size:14px; color:#b0681e; }
+html[data-theme="dark"] .gd-sell-wallet{ background:#3a2f68; border-color:#7f6bb8; color:#ffe9c8; }
+html[data-theme="dark"] .gd-sell-wallet b{ color:#ffd97a; }
+.gd-sell-card{
+  display:grid; grid-template-columns:auto 1fr; align-items:center; gap:6px 9px;
+  padding:8px 9px; border-radius:14px; border:2px solid #f3dccb;
+  background:linear-gradient(150deg,#fffdf6,#fff4ea);
+}
+html[data-theme="dark"] .gd-sell-card{ background:linear-gradient(150deg,#3a2f68,#463569); border-color:#7f6bb8; }
+.gd-sell-art{ position:relative; width:46px; height:46px; display:grid; place-items:center; }
+.gd-sell-art em{ font-style:normal; font-size:26px; line-height:1; }
+.gd-sell-art img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; z-index:1; }
+.gd-sell-card.is-empty .gd-sell-art{ filter:grayscale(.55) opacity(.6); }
+.gd-sell-txt{ min-width:0; display:grid; grid-template-columns:1fr auto; align-items:center; gap:1px 6px; line-height:1.25; }
+.gd-sell-txt b{ grid-column:1; font-size:12.5px; font-weight:900; color:#5f4636; }
+.gd-sell-txt .gd-sell-have{
+  grid-column:2; grid-row:1; justify-self:end; font-style:normal; font-size:10px; font-weight:900;
+  color:#3f8a5c; background:#e6f6ea; border-radius:999px; padding:1px 7px; white-space:nowrap;
+}
+.gd-sell-txt small{ grid-column:1/-1; font-size:10.5px; font-weight:800; color:#b0577c; }
+html[data-theme="dark"] .gd-sell-txt b{ color:#fff3fa; }
+html[data-theme="dark"] .gd-sell-txt .gd-sell-have{ color:#b9f5c9; background:#2c4a3a; }
+html[data-theme="dark"] .gd-sell-txt small{ color:#ffb6d3; }
+.gd-sell-card.is-empty .gd-sell-txt b{ opacity:.7; }
+.gd-sell-btns{ grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.gd-sell-btn{
+  display:grid; justify-items:center; gap:0; padding:6px 4px 5px; min-height:42px;
+  border:2px solid #fff; border-radius:12px; cursor:pointer;
+  background:linear-gradient(#ffe9a8,#ffcf72); color:#66401a;
+  box-shadow:0 2px 0 #cf9c4a88; transition:transform .12s;
+}
+.gd-sell-btn b{ font-size:11.5px; font-weight:900; line-height:1.15; }
+.gd-sell-btn i{ font-style:normal; font-size:9.5px; font-weight:900; opacity:.85; }
+.gd-sell-btn.gd-sell-all{ background:linear-gradient(#ffd3e4,#ffa9cb); color:#6a2342; box-shadow:0 2px 0 #cf6f95aa; }
+.gd-sell-btn:active:not(:disabled){ transform:translateY(1px) scale(.98); }
+.gd-sell-btn:disabled{ filter:grayscale(.55) opacity(.55); cursor:default; box-shadow:none; }
+.gd-sell-btn:focus-visible{ outline:3px solid #ff9ec6; outline-offset:2px; }
+html[data-theme="dark"] .gd-sell-btn{ border-color:#c8b6e8; color:#3a2a12; }
+html[data-theme="dark"] .gd-sell-btn.gd-sell-all{ color:#4a1530; }

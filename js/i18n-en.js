@@ -1914,6 +1914,17 @@ window.I18N_EN = {
     "</b>번 피었어요": "</b> blooms",
     "정원 도감에서 잠금 상태예요": "Locked in the garden collection",
     "<button type=\"button\" class=\"gd-big\" data-dismiss>확인</button>": "<button type=\"button\" class=\"gd-big\" data-dismiss>OK</button>",
+    "재료 판매": "Sell Materials",
+    "💰 재료 판매": "💰 Sell Materials",
+    "정원에서 수확한 재료를 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요": "Sell your garden harvests for coins — tap a button and the coins arrive right away!",
+    "🪙 보유 코인": "🪙 Your coins",
+    "개당 {0}🪙": "{0}🪙 each",
+    "1개": "1",
+    "10개": "10",
+    "전부": "All",
+    "🪙 {0} {0}개를 팔아 {0}코인을 받았어요": "🪙 Sold {0} ×{0} for {0} coins",
+    "팔 수 있는 재료가 없어요": "Nothing left to sell.",
+    "보유한 재료보다 많이 팔 수 없어요": "You can't sell more than you own.",
   },
   /* ---------- workshop — 파코의 공방 도안·제작·재료·연출 (js/workshop*)
      209개 ---------- */

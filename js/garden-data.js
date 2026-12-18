@@ -208,6 +208,17 @@
     all: { coins: 5000, gems: 30, title: 'flower_magician', label: '전체 24종' },
   };
 
+  /* 재료 판매 — 정원에서 수확한 기본 재료 3종만 코인으로 판매한다 (별빛 단추·광석 제외)
+     씨앗 값(15·40·120·300) 대비 전체적으로 1.3배 안팎이 남도록 잡은 단가:
+     일반 씨앗 ~1.2배 · 중급 ~1.4배 · 고급 ~1.5배 (밭·물뿌리개를 더 키우기 전에는 크게 남지 않는다) */
+  var SELL_ORDER = ['cotton', 'thread', 'cloth'];
+  var SELL_PRICES = { cotton: 5, thread: 8, cloth: 12 };
+  var SELL_MATS = {
+    cotton: { key: 'cotton', name: '몽글솜', icon: '☁️', img: 'assets/workshop/cotton.webp', price: 5 },
+    thread: { key: 'thread', name: '실타래', icon: '🧵', img: 'assets/workshop/thread.webp', price: 8 },
+    cloth: { key: 'cloth', name: '자투리 원단', icon: '🧶', img: 'assets/workshop/cloth.webp', price: 12 },
+  };
+
   /* 성장 단계 — 물을 주지 않아도 기본 속도로 자란다 */
   var STAGES = ['planted', 'sprout1', 'sprout2', 'bud', 'bloomed'];
   var STAGE_LABEL = {
@@ -248,6 +259,7 @@
     CAN: CAN, canByLevel: function (lv) { return CAN[Math.max(1, Math.min(10, lv)) - 1]; },
     canLook: function (lv) { return CAN[Math.max(1, Math.min(10, lv)) - 1]; },
     GRADE_YIELD: GRADE_YIELD, BUTTON_CHANCE: BUTTON_CHANCE, DEX_REWARDS: DEX_REWARDS,
+    SELL_ORDER: SELL_ORDER, SELL_PRICES: SELL_PRICES, SELL_MATS: SELL_MATS,
     STAGES: STAGES, STAGE_LABEL: STAGE_LABEL,
     ASSETS: ASSETS,
     plantById: function (id) { return BY_ID[id] || null; },

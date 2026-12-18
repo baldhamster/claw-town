@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=FxV2">
 <link rel="stylesheet" href="css/renewal-v2.css?v=Deal3">
-<link rel="stylesheet" href="css/garden.css?v=SeedLock1">
+<link rel="stylesheet" href="css/garden.css?v=GardenSell1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
 <link rel="stylesheet" href="css/mine.css?v=MineBalance2">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
@@ -734,6 +734,7 @@
 
       <nav class="gd-acts" aria-label="정원 메뉴">
         <button type="button" id="gdShopBtn"><b aria-hidden="true">🌱</b><span>씨앗 상점</span></button>
+        <button type="button" id="gdSellBtn"><b aria-hidden="true">💰</b><span>재료 판매</span></button>
         <button type="button" id="gdDexBtn"><img class="gd-btn-ico" src="assets/garden/icon-dex.webp" alt="" aria-hidden="true" decoding="async" width="23" height="22" /><span>정원 도감</span></button>
         <button type="button" id="gdWaterAll" hidden><b aria-hidden="true">💧</b><span>모두 물주기</span></button>
         <button type="button" id="gdHarvestAll" hidden><b aria-hidden="true">🧺</b><span>모두 수확</span></button>
@@ -792,6 +793,11 @@
 <dialog id="gdUnlockSheet" class="game-sheet gd-sheet" aria-labelledby="gdUnlockTitle">
   <header><h2 id="gdUnlockTitle">🪴 밭 해금</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
   <div class="gd-unlock" id="gdUnlockBody"></div>
+</dialog>
+<dialog id="gdSellSheet" class="game-sheet gd-sheet gd-sell" aria-labelledby="gdSellTitle">
+  <header><h2 id="gdSellTitle">💰 재료 판매</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <p class="gd-sub" id="gdSellSub"></p>
+  <div class="gd-sell-list" id="gdSellList"></div>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -852,7 +858,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=MineBalance2"></script>
+<script src="js/i18n-en.js?v=GardenSell1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=Keepsake1"></script>
@@ -903,8 +909,8 @@
 <script src="js/feature-guides.js?v=GuidedPlay3"></script>
 <script src="js/encounter.js?v=VoiceEnc1"></script>
 <script src="js/mine.js?v=MineBalance2"></script>
-<script src="js/garden-data.js?v=SeedLock1"></script>
-<script src="js/garden.js?v=SeedLock1"></script>
+<script src="js/garden-data.js?v=GardenSell1"></script>
+<script src="js/garden.js?v=GardenSell1"></script>
 <script src="js/bag.js?v=Bag1"></script>
 <script src="js/ethan.js?v=TownType1"></script>
 <script src="js/android.js?v=VibeToggle1"></script>

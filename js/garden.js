@@ -562,6 +562,7 @@
   function renderWallet() {
     var el = $('gdCoins'); if (el) el.textContent = fmt(coinNow());
     var gm = $('gdGems'); if (gm) gm.textContent = fmt(stockOf('gem'));
+    var sc = $('gdSellCoins'); if (sc) sc.textContent = fmt(coinNow());
   }
 
   function renderCan() {
@@ -1023,6 +1024,56 @@
     return true;
   }
 
+  /* ---------- 재료 판매 (정원 수확 재료 → 코인) ----------
+     몽글솜·실타래·자투리 원단 3종만 판다(별빛 단추·원석 제외).
+     한 번 누르면 바로 팔리는 1개 / 10개 / 전부 버튼 · 보유량을 다시 읽어 초과 판매와 연타를 막는다. */
+  function sellPrice(key) { return (D.SELL_PRICES && D.SELL_PRICES[key]) || 0; }
+  function sellSheetHTML() {
+    var html = '<div class="gd-sell-wallet"><span>🪙 보유 코인</span><b id="gdSellCoins">' + fmt(coinNow()) + '</b></div>';
+    D.SELL_ORDER.forEach(function (key) {
+      var m = D.SELL_MATS[key], price = sellPrice(key), have = stockOf(key);
+      var off = have < 1 ? ' disabled' : '';
+      html += '<article class="gd-sell-card' + (have ? '' : ' is-empty') + '" data-sell-mat="' + key + '">' +
+        '<span class="gd-sell-art"><em aria-hidden="true">' + m.icon + '</em>' + imgOr(m.img) + '</span>' +
+        '<div class="gd-sell-txt"><b>' + m.name + '</b>' +
+          '<em class="gd-sell-have">보유 ' + fmt(have) + '개</em>' +
+          '<small>개당 ' + fmt(price) + '🪙</small></div>' +
+        '<div class="gd-sell-btns">' +
+          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(price) + '🪙</i></button>' +
+          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(price * 10) + '🪙</i></button>' +
+          '<button type="button" class="gd-sell-btn gd-sell-all" data-sell="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(price * have) + '🪙</i></button>' +
+        '</div></article>';
+    });
+    return html;
+  }
+  function renderSellSheet() {
+    var list = $('gdSellList'), sub = $('gdSellSub');
+    if (!list) return;
+    if (sub) sub.textContent = '정원에서 수확한 재료를 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요';
+    list.innerHTML = sellSheetHTML();
+  }
+  function openSellSheet() { renderSellSheet(); openSheet('gdSellSheet'); }
+
+  function sellMaterial(key, qty) {
+    var m = D.SELL_MATS[key], price = sellPrice(key);
+    if (!m || !price) return 0;
+    var bag = workshopBag(false);
+    var have = stockOf(key);
+    qty = Math.floor(Number(qty));
+    if (!bag || !bag.stock || !(qty >= 1) || have < 1) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
+    if (qty > have) { sound('clawMiss'); say('보유한 재료보다 많이 팔 수 없어요'); return 0; }
+    var gain = qty * price;
+    bag.stock[key] = have - qty;
+    bag.revision = (bag.revision || 0) + 1;
+    earn(gain);                       /* changeCoins + 기기 저장 + 지갑 HUD 갱신 */
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
+    sound('gotCommon');
+    render();
+    if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
+    say('🪙 ' + m.name + ' ' + qty + '개를 팔아 ' + fmt(gain) + '코인을 받았어요');
+    return gain;
+  }
+
   /* ---------- 빈 밭 → 가진 씨앗 고르기 ---------- */
   var pickTarget = null;
   function openSeedPick(plotIndex) {
@@ -1210,6 +1261,15 @@
     if (shop) shop.addEventListener('click', function () { sound('tap'); openSeedSheet(); });
     var dex = $('gdDexBtn');
     if (dex) dex.addEventListener('click', function () { sound('tap'); openDex(); });
+    var sellBtn = $('gdSellBtn');
+    if (sellBtn) sellBtn.addEventListener('click', function () { sound('tap'); openSellSheet(); });
+    var sellList = $('gdSellList');
+    if (sellList) sellList.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sell]');
+      if (!b || b.disabled) return;
+      var key = b.getAttribute('data-sell'), q = b.getAttribute('data-qty');
+      sellMaterial(key, q === 'all' ? stockOf(key) : Number(q));
+    });
     var wa = $('gdWaterAll');
     if (wa) wa.addEventListener('click', waterAll);
     var ha = $('gdHarvestAll');
@@ -1247,7 +1307,7 @@
       if (cell) openPlant(cell.getAttribute('data-dex'));
     });
 
-    ['gdSeedSheet', 'gdCanSheet', 'gdDexSheet', 'gdPlantSheet', 'gdUnlockSheet', 'gdSeedPickSheet'].forEach(function (id) {
+    ['gdSeedSheet', 'gdCanSheet', 'gdDexSheet', 'gdPlantSheet', 'gdUnlockSheet', 'gdSeedPickSheet', 'gdSellSheet'].forEach(function (id) {
       var d = $(id);
       if (!d) return;
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
@@ -1308,6 +1368,7 @@
     rollHarvest: rollHarvest,
     upgradeCan: upgradeCan, unlockPlot: unlockPlot,
     openSeedSheet: openSeedSheet, openSeedPick: openSeedPick, openDex: openDex, openCanSheet: openCanSheet,
+    openSellSheet: openSellSheet, sell: sellMaterial, sellPrice: sellPrice,
     buySeed: buySeed, claimDexReward: claimDexReward, rewardDone: rewardDone,
     readyCount: readyCount, dexCount: dexCount, dexGradeCount: dexGradeCount,
     art: { plant: plantArt, stage: stageArt, can: canArt, seed: seedArt },
