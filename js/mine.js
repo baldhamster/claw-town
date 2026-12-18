@@ -11,6 +11,11 @@
   var $ = function(id){ return document.getElementById(id); };
   /* 시작 에너지 — 첫 판은 장신구 없이 15~20m에서 아쉽게 끝나고, 사파이어 목걸이로 기록을 넓혀 간다 */
   var START_ENERGY = 30;
+  /* 쉼터 간격(m)과 강화별 상한 — 예전에는 25m마다, 배낭·작은 기적·비상식량이 무한이라 깊이 제한 없이 내려갔다 */
+  var CAMP_STEP = 35;
+  var BOOST_CAPS = [3, 2, 3, 1, 3, 3, 1, 1, 1];
+  var FALLBACK_BOOST = -1;   /* 남은 강화가 3종 미만일 때 함께 내주는 보양식(에너지 +5) */
+  var FALLBACK_HEAL = 5;
   function game(){ return window.ClawTown && window.ClawTown.game; }
   function Link(){ return window.MineLink; }
   function Gear(){ return window.MineGear; }
@@ -121,7 +126,7 @@
   /* ---------------- 상태 ---------------- */
   var S = {
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
-    grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:25, limit:12,
+    grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:12,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
@@ -137,6 +142,73 @@
   function runKey(){
     var acc = window.ClawCloud && window.ClawCloud.account;
     return 'claw.mine.run.v7:' + (acc ? acc.id : 'guest');
+  }
+
+  /* ---------------- 마지막 탐험대 기억 ----------------
+     U.party(최대 3마리)를 프로필·클라우드(game.mine.party)와 이 기기(localStorage)에 함께 저장한다.
+     탐험대를 바꿀 때마다·탐험을 시작할 때 저장하고, 편성 창을 열거나 새로고침하면 되살린다. */
+  function partyKey(){
+    var acc = window.ClawCloud && window.ClawCloud.account;
+    return 'claw.mine.party.v1:' + (acc ? acc.id : 'guest');
+  }
+  function cleanPartyIds(ids){
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function(id){
+      if(typeof id === 'string' && id && out.indexOf(id) < 0 && out.length < 3) out.push(id);
+    });
+    return out;
+  }
+  function saveParty(){
+    var party = cleanPartyIds(U.party);
+    try{
+      var ls = null;
+      try{ ls = JSON.parse(localStorage.getItem(partyKey()) || 'null'); }catch(e){ ls = null; }
+      var lsSame = Array.isArray(ls) && ls.length === party.length && ls.every(function(id, i){ return id === party[i]; });
+      if(!lsSame) localStorage.setItem(partyKey(), JSON.stringify(party));
+    }catch(e){}
+    try{
+      var m = Link().mine();
+      if(!m) return;
+      var same = Array.isArray(m.party) && m.party.length === party.length &&
+        m.party.every(function(id, i){ return id === party[i]; });
+      if(same) return;
+      m.party = party.slice();
+      if(Link().save) Link().save();      /* 프로필 저장 + 클라우드 세이브 예약 */
+      refreshBag();
+    }catch(e){}
+  }
+  function savedPartyIds(){
+    var b = bag();
+    if(b && Array.isArray(b.party) && b.party.length) return b.party.slice();
+    try{
+      var ls = JSON.parse(localStorage.getItem(partyKey()) || 'null');
+      if(Array.isArray(ls)) return ls.slice();
+    }catch(e){}
+    return [];
+  }
+  /* 지금 고를 수 있는 인형(보유 + 필요할 때 체험 인형)만 남기고, 같은 재능은 앞에 고른 한 마리만 유지 */
+  function sanitizeParty(ids){
+    var valid = {};
+    available().forEach(function(d){ valid[d.id] = d.talent; });
+    var out = [], used = {};
+    cleanPartyIds(ids).forEach(function(id){
+      if(!Object.prototype.hasOwnProperty.call(valid, id)) return;
+      var k = valid[id];
+      if(used[k]) return;
+      used[k] = true;
+      out.push(id);
+    });
+    return out;
+  }
+  /* 저장해 둔 마지막 탐험대를 되살린다 — 유효한 인형이 없으면 false */
+  function restoreParty(){
+    var saved = savedPartyIds();
+    if(!saved.length) return false;
+    var clean = sanitizeParty(saved);
+    if(!clean.length) return false;
+    U.party = clean;
+    saveParty();       /* 빠진 인형·중복 재능을 정리한 결과를 다시 저장 */
+    return true;
   }
 
   /* ---------------- 인형 · 재능 ---------------- */
@@ -566,14 +638,16 @@
     n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   }
-  function depthCost(j){ return Math.min(4, Math.max(0, Math.floor((j - 50) / 100))); }
+  /* 150m부터 100m마다 +1 — 상한 없이 계속 올라간다(깊이 도전의 벽) */
+  function depthCost(j){ return Math.max(0, Math.floor((j - 50) / 100)); }
+  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 심연은 황금 버섯·땅굴 없이 용암이 많다 */
   var POOLS = [
     [8, 7, 10, 13, 14, 15, 16],
     [4, 8, 8, 10, 13, 16],
     [11, 11, 3, 9, 8, 13],
     [7, 7, 14, 14, 16, 10],
-    [12, 12, 12, 9, 13, 16],
-    [9, 9, 15, 14, 16, 10]
+    [12, 12, 12, 2, 9, 16],
+    [12, 12, 12, 12, 2, 9]
   ];
   function row(j){
     if(!S.grid.has(j)){
@@ -596,6 +670,14 @@
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
           if(t === 3 && roll(i, j, 4) < rainP) return 9;
+          /* 150m+ 심층 — 깊어질수록 용암·암석이 늘어 유료 칸 밀도가 올라간다 */
+          if(j >= 150 && t !== 6){
+            var q3 = roll(i, j, 5), q4 = roll(i, j, 6);
+            var lavaP = j >= 200 ? Math.min(0.30, (j - 200) / 1000) : 0;
+            var rockP = Math.min(0.38, 0.04 + (j - 150) / 900);
+            if(q3 < lavaP) return 12;
+            if(q4 < rockP && (t === 0 || t === 1 || t === 3 || t === 4)) return 2;
+          }
           return t;
         });
       }
@@ -811,7 +893,8 @@
     return true;
   }
 
-  function collect(i, j, out){
+  /* indirect = 폭파 반경 안에서 밟지 않고 함께 캐인 칸 — 에너지 회복은 절반만 */
+  function collect(i, j, out, indirect){
     var v = row(j)[i];
     var r = row(j).slice();
     r[i] = 6;
@@ -824,16 +907,19 @@
       if(luck && luck.third && roll(i, j, 91) < luck.third){ gain += 1; out.luck = true; }
       S.loot += gain + ((S.perks[6] && roll(i, j, 7) < 0.25) ? 1 : 0);
     }
-    if(v === 4) S.energy += 6 + (S.bonus[9] || 0) + 3 * S.perks[2];
+    if(v === 4){
+      var heal = 6 + (S.bonus[9] || 0) + 3 * S.perks[2];
+      S.energy += indirect ? Math.floor(heal / 2) : heal;
+    }
     if(v === 7){ S.loot += 2 + Math.floor(roll(i, j, 8) * 5); out.chest = true; }
-    if(v === 8) S.energy += 10;
+    if(v === 8) S.energy += indirect ? 5 : 10;
     if(v === 9){ S.rare++; out.rainbow = true; }
     if(v === 13) S.charge = S.charge.map(function(_, k){ return need(k); });
     if(v === 14){
       if(roll(i, j, 9) < 0.3){ S.relic++; out.relic = true; }
       else S.loot += 2;
     }
-    if(v === 15){ S.cap += 5; S.energy += 5; }
+    if(v === 15){ S.cap += 5; S.energy += indirect ? 2 : 5; }
     S.energy = Math.min(S.cap, S.energy);
   }
 
@@ -884,7 +970,10 @@
     }
     var radius = t === 5 ? 1 + S.perks[3] : (mode === true ? blastR : 0);
     for(var jj = Math.max(floor, S.y - radius); jj <= S.y + radius; jj++){
-      for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++) collect(ii, jj, out);
+      for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++){
+        /* 파괴의 화신 — 밟은 중심 칸 말고 반경 안에서 함께 캐인 칸은 회복 절반 */
+        collect(ii, jj, out, mode === true && (ii !== S.x || jj !== S.y));
+      }
     }
     if(t === 16){
       for(var j3 = S.y; j3 <= S.y + 2; j3++){
@@ -948,6 +1037,7 @@
       var prevBest = bag().best || 0;
       S.over = false; S.settling = true; checkpoint();
       U.party = S.active.slice();
+      saveParty();
       if(settled()){
         S.over = true; S.settling = false;
         sfx(S.relic ? 'gotSecret' : 'gotRare');
@@ -970,7 +1060,7 @@
         currentRun:S.currentRun, active:S.active, team:S.team, bonus:S.bonus, practice:S.practice,
         seed:S.seed, x:S.x, y:S.y, energy:S.energy, cap:S.cap, deep:S.deep, loot:S.loot,
         steps:S.steps, grid:Array.from(S.grid), trail:S.trail, rare:S.rare, relic:S.relic,
-        shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate,
+        shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         waiting:S.waiting, settling:S.settling, pCut:S.pCut
       }));
@@ -994,11 +1084,14 @@
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
     S.discount = new Set(data.discount); S.discCut = new Map(data.discCut || []); S.perks = data.perks || new Array(9).fill(0);
-    S.gate = data.gate || 25; S.limit = data.limit || 12; S.lives = data.lives || 0;
+    S.gate = data.gate || CAMP_STEP; S.limit = data.limit || 12; S.lives = data.lives || 0;
+    /* 예전 25m 간격으로 저장된 탐험 — 쉼터 예정 지점을 새 간격에 맞춰 보정 */
+    if(data.gateStep !== CAMP_STEP) S.gate = (data.gate || 25) + (CAMP_STEP - 25);
     S.used = !!data.used; S.historyList = data.historyList || [];
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
+    saveParty();
     return true;
   }
   function milestoneDue(){ return !S.practice && S.deep >= 25 && !bag().first25; }
@@ -1029,6 +1122,7 @@
     S.waiting = false; S.milestonePaid = false;
     if(fresh) S.seed = 1 + Math.floor(Math.random() * 2147483646);
     S.active = U.party.slice();
+    saveParty();                        /* 탐험 시작 시 고른 탐험대를 마지막 편성으로 저장 */
     S.practice = !fresh;
     S.bonus = sum(S.active);
     S.bonus[7] = {};
@@ -1043,7 +1137,7 @@
     S.trail = {}; S.limit = 12;
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
-    S.discount = new Set(); S.discCut = new Map(); S.gate = 25; S.perks = new Array(9).fill(0); S.historyList = [];
+    S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
     closeDlg($('mnPanel'));
@@ -1053,16 +1147,24 @@
 
   function camp(resuming){
     var dlg = $('mnRest');
-    var stops = resuming ? S.gate - 25 : S.gate;
-    if(!resuming) S.gate += 25;
+    var stops = resuming ? S.gate - CAMP_STEP : S.gate;
+    if(!resuming) S.gate += CAMP_STEP;
     S.waiting = true;
     checkpoint();
     $('mnCamp').textContent = '🏕️ ' + stops + ' m 쉼터' +
-      (stops === 25 && milestoneDue() ? ' · 귀환 시 🌈 +1' : '');
+      (stops === CAMP_STEP && milestoneDue() ? ' · 귀환 시 🌈 +1' : '');
     var ids = D.BOOSTS.map(function(_, k){ return k; })
-      .filter(function(k){ return S.perks[k] < [3, Infinity, 3, 1, Infinity, 3, 1, 1, Infinity][k]; });
+      .filter(function(k){ return (S.perks[k] || 0) < BOOST_CAPS[k]; });
     ids.sort(function(a, b){ return roll(a, stops, 17) - roll(b, stops, 17); });
-    $('mnCards').innerHTML = ids.slice(0, 3).map(function(k){
+    var cards = ids.slice(0, 3);
+    /* 남은 강화가 3종보다 적거나 하나도 없으면 보양식 카드를 함께 내준다 — 쉼터에서 막히지 않게 */
+    if(cards.length < 3) cards.push(FALLBACK_BOOST);
+    $('mnCards').innerHTML = cards.map(function(k){
+      if(k === FALLBACK_BOOST){
+        return '<button type="button" class="mn-boost mn-boost-fallback" data-boost="' + FALLBACK_BOOST + '">' +
+          '<span class="mn-boost-emoji" aria-hidden="true">🍲</span>' +
+          '<span><b>따뜻한 보양식</b><small>에너지 +' + FALLBACK_HEAL + ' 회복</small></span></button>';
+      }
       return '<button type="button" class="mn-boost" data-boost="' + k + '">' +
         '<img src="' + D.BOOSTS[k].icon + '" alt="" draggable="false" decoding="async">' +
         '<span><b>' + esc(D.BOOSTS[k].name) + '</b><small>' + esc(D.BOOSTS[k].desc) + '</small></span></button>';
@@ -1071,6 +1173,15 @@
   }
   function chooseBoost(k){
     if(!S.waiting) return;
+    if(k === FALLBACK_BOOST){
+      S.waiting = false;
+      S.energy = Math.min(S.cap, S.energy + FALLBACK_HEAL);
+      closeDlg($('mnRest'));
+      sfx('drop');
+      finish('따뜻한 보양식 — 에너지 +' + FALLBACK_HEAL);
+      return;
+    }
+    if((S.perks[k] || 0) >= BOOST_CAPS[k]) return;   /* 이미 상한에 닿은 강화 */
     S.waiting = false;
     S.perks[k]++;
     S.historyList.push(k);
@@ -1186,6 +1297,11 @@
   }
 
   function openPanel(){
+    if(!U.party.length) restoreParty();
+    if(U.party.length){
+      var clean = sanitizeParty(U.party);
+      if(clean.join('|') !== U.party.join('|')){ U.party = clean; saveParty(); }
+    }
     paintPanel();
     var dlg = $('mnPanel');
     if(!dlg.open) dlg.showModal();
@@ -1378,13 +1494,17 @@
         return;
       }
       var rm = e.target.closest('[data-remove]');
-      if(rm){ U.party.splice(Number(rm.getAttribute('data-remove')), 1); paintPanel(); return; }
+      if(rm){ U.party.splice(Number(rm.getAttribute('data-remove')), 1); saveParty(); paintPanel(); return; }
       var boost = e.target.closest('[data-boost]');
       if(boost){ chooseBoost(Number(boost.getAttribute('data-boost'))); return; }
     });
 
     $('mnSearch').addEventListener('input', function(){ U.search = this.value; paintPanel(); });
-    $('mnPartyBtn').onclick = function(){ if(!U.party.length) U.party = autoParty(); openPanel(); };
+    $('mnPartyBtn').onclick = function(){
+      if(!U.party.length) restoreParty();
+      if(!U.party.length) U.party = autoParty();
+      openPanel();
+    };
     $('mnStart').onclick = function(){
       if(U.party.length !== 3) return;
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 새로 시작할까요?')) return;
@@ -1476,7 +1596,7 @@
 
   function pickDoll(id){
     var at = U.party.indexOf(id);
-    if(at >= 0){ U.party.splice(at, 1); sfx('tap'); return paintPanel(); }
+    if(at >= 0){ U.party.splice(at, 1); saveParty(); sfx('tap'); return paintPanel(); }
     var k = talentOf(id);
     var same = U.party.findIndex(function(x){ return talentOf(x) === k; });
     if(same >= 0) U.party[same] = id;
@@ -1484,6 +1604,7 @@
       if(U.party.length >= 3) U.party.shift();
       U.party.push(id);
     }
+    saveParty();
     sfx('tap');
     paintPanel();
   }
@@ -1522,7 +1643,7 @@
     return '<h3>내 탐험대 재능</h3><ul class="mn-guide-list">' + teamRows + '</ul>' +
       '<h3>전체 재능 12종</h3><ul class="mn-guide-all">' + talents + '</ul>' +
       '<h3>이번 탐험</h3>' +
-      '<p>150m부터 100m마다 유료 채굴 비용이 +1 (최대 +4) 늘어요.</p>' +
+      '<p>150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고, 35m마다 쉼터가 나와요.</p>' +
       '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · <span>무지개 전환</span> <b>' +
       Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
       (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
@@ -1557,6 +1678,7 @@
       draw($('mnNote').textContent);
       return;
     }
+    if(!U.party.length) restoreParty();
     if(!U.party.length) U.party = autoParty();
     S.over = true;
     paintChrome();

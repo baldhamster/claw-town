@@ -470,6 +470,7 @@
   background:#fffdf7; color:#5b4038; text-align:left;
 }
 .mn-boost img{ width:44px; height:44px; object-fit:contain; }
+.mn-boost-emoji{ width:44px; height:44px; display:grid; place-items:center; font-size:26px; line-height:1; }
 .mn-boost b{ display:block; font:900 12.5px/1.2 system-ui; }
 .mn-boost small{ font:800 10.5px/1.3 system-ui; color:#8c6f60; }
 

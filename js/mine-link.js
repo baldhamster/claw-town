@@ -65,6 +65,15 @@
     });
     m.first25 = !!m.first25;
     if(typeof m.lastRun !== 'string') m.lastRun = '';
+    /* 마지막 탐험대(최대 3마리 doll id) — 예전 세이브에는 없을 수 있어 빈 배열로 맞춘다 */
+    if(!Array.isArray(m.party)) m.party = [];
+    var cleanParty = [];
+    m.party.forEach(function(id){
+      if(typeof id === 'string' && id && cleanParty.indexOf(id) < 0 && cleanParty.length < 3) cleanParty.push(id);
+    });
+    if(cleanParty.length !== m.party.length || cleanParty.some(function(id, i){ return id !== m.party[i]; })){
+      m.party = cleanParty;
+    }
     return m;
   }
 
@@ -210,6 +219,7 @@
       relic: m.relic || 0,
       first25: !!m.first25,
       lastRun: m.lastRun || '',
+      party: (m.party || []).slice(),
       next: m.next || 1
     };
   }
@@ -250,6 +260,13 @@
     if(Number.isSafeInteger(bag.relic)) m.relic = Math.max(0, bag.relic);
     if(bag.first25 !== undefined) m.first25 = !!bag.first25;
     if(typeof bag.lastRun === 'string') m.lastRun = bag.lastRun;
+    if(Array.isArray(bag.party)){
+      var cleanParty = [];
+      bag.party.forEach(function(id){
+        if(typeof id === 'string' && id && cleanParty.indexOf(id) < 0 && cleanParty.length < 3) cleanParty.push(id);
+      });
+      m.party = cleanParty;
+    }
     if(Number.isSafeInteger(bag.next)) m.next = Math.max(1, bag.next);
     mine();   /* 다시 정리(방어) */
     return saveMine();
